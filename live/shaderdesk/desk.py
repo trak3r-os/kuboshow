@@ -285,13 +285,14 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             return
         shader_id = payload["id"]
         try:
-            if not isinstance(shader_id, str) or not shader_id:
-                raise ValueError("id must be a non-empty string")
-            catalog.load_source(SHADERS_DIR, shader_id)
-            entries = catalog.scan(SHADERS_DIR)
-            entry = next((e for e in entries if e["id"] == shader_id), None)
-            if entry is None or not catalog.runnable(entry):
-                raise ValueError(f"shader {shader_id} not runnable")
+            if not isinstance(shader_id, str) or not re.fullmatch(r"[a-z0-9_]+", shader_id):
+                raise ValueError("id debe ser una cadena de letras minúsculas, cifras y guiones bajos")
+            entry = next((e for e in catalog.scan(SHADERS_DIR) if e["id"] == shader_id), None)
+            if entry is None:
+                self._send_json(404, {"error": f"shader «{shader_id}» no está en el catálogo"})
+                return
+            if not catalog.runnable(entry):
+                raise ValueError(f"shader «{shader_id}» no es ejecutable")
             self.server.store.set_shader(shader_id)
             self._send_json(200, self.server.store.state())
         except ValueError as e:
