@@ -72,7 +72,11 @@ void main() {
     vec2 su = vec2(uv.x, 1.0 - uv.y);                 // pantalla del proyector: y hacia abajo (como la UI)
 
     // Recorte: los margenes (l,r,t,b) quedan negros y el contenido ocupa el resto.
-    vec2 csize = max(vec2(1.0 - outCrop.x - outCrop.y, 1.0 - outCrop.z - outCrop.w), vec2(0.01));
+    vec2 csize = vec2(1.0 - outCrop.x - outCrop.y, 1.0 - outCrop.z - outCrop.w);
+    if (csize.x <= 0.0 || csize.y <= 0.0) {
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
     vec2 cuv = (su - outCrop.xz) / csize;
     if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0) {
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
@@ -168,6 +172,24 @@ def fragmento_salida(warp: bool = False) -> str:
 
 FRAGMENTO_SALIDA = fragmento_salida(False)
 FRAGMENTO_SALIDA_WARP = fragmento_salida(True)
+
+
+def _recorte_efectivo(crop, snapshot):
+    """Calcula los margenes efectivos (l, r, t, b) combinando el recorte de pantalla del output,
+    los margenes globales y el intervalo horizontal cropStart/cropEnd. Devuelve (l, r, t, b)."""
+    l, r, t, b = (crop[key] for key in "lrtb") if crop else (0.0, 0.0, 0.0, 0.0)
+    ancho, alto = 1.0 - l - r, 1.0 - t - b
+    wl = l + ancho * snapshot.get("left", 0.0)
+    wr = r + ancho * snapshot.get("right", 0.0)
+    wt = t + alto * snapshot.get("top", 0.0)
+    wb = b + alto * snapshot.get("bottom", 0.0)
+    width = 1.0 - wl - wr
+    start = float(snapshot.get("cropStart", 0.0))
+    end = float(snapshot.get("cropEnd", 1.0))
+
+    if width <= 0.0 or end <= start:
+        return (1.0, 1.0, wt, wb)
+    return (wl + width * start, wr + width * (1.0 - end), wt, wb)
 
 
 class OutputPass:
@@ -302,18 +324,16 @@ class OutputPass:
         GL.glUniform1i(self._loc("blackout"), 1 if blackout else 0)
 
         # Output uniforms.
+        crop = out["crop"] if out else None
+        GL.glUniform4f(self._loc("outCrop"), *_recorte_efectivo(crop, snapshot))
         if out:
             region = out["region"]
-            crop = out["crop"]
             blend = out["blend"]
             corners = out["corners"]
 
             GL.glUniform4f(self._loc("outRegion"),
                            float(region["x"]), float(region["y"]),
                            float(region["w"]), float(region["h"]))
-            GL.glUniform4f(self._loc("outCrop"),
-                           float(crop["l"]), float(crop["r"]),
-                           float(crop["t"]), float(crop["b"]))
             GL.glUniform4f(self._loc("outBlend"),
                            float(blend["l"]), float(blend["r"]),
                            float(blend["t"]), float(blend["b"]))
