@@ -84,7 +84,7 @@ En **Tempo** activa el reloj interno, elige BPM **Manual** o **Audio** y pulsa *
 
 ## Rendimiento y benchmark
 
-La Mesa muestra fps y el intervalo medio entre fotogramas. **Rendimiento** permite fijar resolución interna, MSAA y profundidad del texto, o activar el ajuste automático. A 25 fps objetivo, el modo automático baja un nivel tras dos ventanas de 25 intervalos por debajo de 23 fps. Sube tras cuatro ventanas con al menos 24,5 fps. La salida conserva su resolución. Cambiar de escala o de MSAA recrea los decks. La profundidad del texto cambia la extrusión.
+La Mesa muestra fps y el intervalo medio entre fotogramas. **Rendimiento** permite fijar resolución interna, MSAA y profundidad del texto, o activar el ajuste automático. A 25 fps objetivo, el modo automático baja un nivel tras dos ventanas de 25 intervalos por debajo de 23 fps. Sube tras cuatro ventanas con al menos 24,5 fps; si la subida falla enseguida (el shader solo cumple a menor resolución), la espera para el siguiente intento se duplica hasta 16 veces la inicial y se olvida tras un rato estable. La salida conserva su resolución. Cambiar de escala o de MSAA recrea los decks. La profundidad del texto cambia la extrusión.
 
 ```bash
 python live/shaderdesk/desk.py --bench 60 --mode 640x360

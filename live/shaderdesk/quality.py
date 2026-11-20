@@ -53,6 +53,7 @@ class Governor:
         self.window = window
         self.lower_windows = lower_windows
         self.raise_windows = raise_windows
+        self._raise_need = raise_windows
         self.config = DEFAULT_QUALITY
         self.profile = AUTO_PROFILES[0]
         self.stats = None
@@ -61,6 +62,9 @@ class Governor:
 
     def _reset_window(self):
         self._level = 0
+        self._raise_need = self.raise_windows
+        self._since_move = 0
+        self._raised = False
         self._intervals = 0
         self._sum = 0.
         self._slow = self._fast = 0
@@ -97,12 +101,20 @@ class Governor:
         return True
 
     def _adjust(self, fps):
+        """Baja pronto y sube con retroceso: si una subida falla enseguida, la siguiente espera el doble."""
+        self._since_move += 1
         self._slow = self._slow + 1 if fps < 23 else 0
         self._fast = self._fast + 1 if fps >= 24.5 else 0
+        if self._since_move >= 4 * self._raise_need:
+            self._raise_need = self.raise_windows
         if self._slow >= self.lower_windows:
+            if self._raised and self._since_move <= self.lower_windows + 2:
+                self._raise_need = min(2 * self._raise_need, 16 * self.raise_windows)
             self._level = min(len(AUTO_PROFILES) - 1, self._level + 1)
-            self._slow = 0
-        elif self._fast >= self.raise_windows:
-            self._level = max(0, self._level - 1)
-            self._fast = 0
+            self._slow = self._since_move = 0
+            self._raised = False
+        elif self._fast >= self._raise_need and self._level:
+            self._level -= 1
+            self._fast = self._since_move = 0
+            self._raised = True
         self.profile = AUTO_PROFILES[self._level]

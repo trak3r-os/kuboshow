@@ -32,6 +32,30 @@ class GovernorTest(unittest.TestCase):
         self.samples(25, .1)
         self.assertEqual(tuple(self.gov.profile), (.67, 0, .5))
 
+    def test_no_oscila_con_un_shader_que_solo_cumple_en_baja_resolucion(self):
+        """Medido en la Pi con truchet_trip: a 1,0 da 20 fps y a 0,85 queda limitado a 25; sin retroceso subía y bajaba cada ~8 s."""
+        self.gov.configure(validate_quality({"mode": "auto"}))
+        cambios, esperas, anterior = [], [], self.gov.profile
+        for ventana in range(400):
+            self.samples(5, .050 if self.gov.profile.scale == 1 else .040)
+            if self.gov.profile != anterior:
+                cambios.append((ventana, self.gov.profile.scale)); anterior = self.gov.profile
+        subidas = [v for v, escala in cambios if escala == 1]
+        esperas = [b - a for a, b in zip(subidas, subidas[1:])]
+        self.assertGreater(len(subidas), 2)
+        self.assertEqual(esperas, sorted(esperas))
+        self.assertGreater(esperas[-1], 4 * esperas[0])
+        self.assertLessEqual(len(cambios), 24)  # sin retroceso serían ~160
+
+    def test_el_retroceso_se_olvida_tras_estabilizarse(self):
+        self.gov.configure(validate_quality({"mode": "auto"}))
+        for _ in range(30):  # sube, falla y baja varias veces: el retroceso crece
+            self.samples(5, .050 if self.gov.profile.scale == 1 else .040)
+        self.assertGreater(self.gov._raise_need, self.gov.raise_windows)
+        self.samples(5 * 200, .040)  # carga ligera: se queda arriba mucho tiempo
+        self.assertEqual(self.gov.profile.scale, 1)
+        self.assertEqual(self.gov._raise_need, self.gov.raise_windows)
+
     def test_mediciones_y_ventana_desde_el_segundo_frame(self):
         self.samples(5, .04)
         self.assertAlmostEqual(self.gov.stats["fps"], 25)
