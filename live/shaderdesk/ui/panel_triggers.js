@@ -76,7 +76,7 @@
     }
   `);
 
-  const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm)|osc\.[\w\/.-]+|gpio\.\d+)$/;
+  const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm)|clock\.(beat|bar)|lfo\.[1-4]|osc\.[\w\/.-]+|gpio\.\d+)$/;
   const COND = [
     { t: 'rise', l: 'sube de' },
     { t: 'fall', l: 'baja de' },
@@ -167,6 +167,7 @@
       enabled: !!r.enabled,
       source: String(r.source || 'audio.beat'),
       cond, action,
+      quantize: r.quantize === 'beat' ? 'beat' : 'off',
       cooldown: clamp(num(r.cooldown, 0), 0, 60),
       duration: clamp(num(r.duration, 0), 0, 60)
     };
@@ -268,7 +269,12 @@
     duRow.append(duInp, App.el('span', { class: 'dim' }, 's'));
     duBlk.append(duRow, App.el('div', { class: P + '-hint' }, '0 = no revierte'));
 
-    timesGrid.append(cdBlk, duBlk);
+    const quantize = App.el('select', { class: P + '-sel', 'aria-label': 'Cuantizar al pulso' },
+      App.el('option', { value: 'off' }, 'Sin cuantizar'),
+      App.el('option', { value: 'beat' }, 'Al siguiente pulso'));
+    quantize.addEventListener('change', () => { r.quantize = quantize.value; markDirty(); });
+    timesGrid.append(cdBlk, duBlk, App.el('div', { class: P + '-blk' },
+      App.el('div', { class: P + '-lbl' }, 'Cuantización'), quantize));
 
     // ---- pie ----
     const foot = App.el('div', { class: P + '-foot' });
@@ -332,6 +338,7 @@
     function applyTimes() {
       cdInp.value = r.cooldown;
       duInp.value = r.duration;
+      quantize.value = r.quantize;
     }
     function onCd() { r.cooldown = clamp(num(cdInp.value, 0), 0, 60); markDirty(); }
     function onDu() { r.duration = clamp(num(duInp.value, 0), 0, 60); markDirty(); }

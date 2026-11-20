@@ -3,7 +3,7 @@
   'use strict';
 
   const P = 'pin'; // prefijo único del panel
-  const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm)|osc\.[\w\/.-]+|gpio\.\d+)$/;
+  const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm)|clock\.(beat|bar)|lfo\.[1-4]|osc\.[\w\/.-]+|gpio\.\d+)$/;
   const GROUPS = [
     { id: 'midi', label: 'MIDI' },
     { id: 'audio', label: 'Audio' },

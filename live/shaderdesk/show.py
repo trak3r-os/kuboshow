@@ -10,6 +10,7 @@ from threading import RLock
 
 from preview import Preview
 from scenes import SceneBank
+from tempo import Tempo, validate_tempo
 from model import PARAMS, checked, validate, source_ok, _validate_output, _default_output, _MAX_OUTPUTS, _validate_base
 from triggers import Triggers
 
@@ -57,12 +58,16 @@ class Store:
         self._shader = "neon"
         self.preview = Preview()
         self._scenes = SceneBank(clock, _validate_base)
+        self._tempo = Tempo(clock)
+        self._tempo_sources = {}
+        self._tempo_overrides = {}
         self._triggers = Triggers(apply=self._run_action, clock=clock)
         self._revert = {}
         self._trigger_error = None
         self._triggers.configure(self._doc["triggers"])
 
     def _sync_triggers(self):
+        self._tempo.configure(self._doc["tempo"])
         self._triggers.configure(self._doc["triggers"])
         self._revert = {}
         self._trigger_error = None
@@ -74,6 +79,8 @@ class Store:
             if v is not None:
                 vals[track["param"]] = v
         vals.update(self._overrides)
+        if self._tempo_overrides:
+            vals.update(self._tempo_overrides)
         vals["blackout"] = self._blackout
         return vals
 
@@ -138,6 +145,7 @@ class Store:
             "render": copy.deepcopy(self._render),
             "preview": self.preview.status(),
             "scene": self._scenes.state(),
+            "tempo": self._tempo.status(),
             "triggerState": self._trigger_state(),
             "triggerError": self._trigger_error,
         }
@@ -171,6 +179,7 @@ class Store:
     def snapshot(self):
         with self._lock:
             self._triggers.tick()
+            self._tick_tempo()
             snap = self._effective(self._current_position())
             snap["shader"] = self._shader
             snap["outputs"] = copy.deepcopy(self._doc["outputs"])
@@ -183,6 +192,8 @@ class Store:
 
     def state(self):
         with self._lock:
+            self._triggers.tick()
+            self._tick_tempo()
             return self._state()
 
     def update(self, patch):
@@ -213,6 +224,9 @@ class Store:
                 raise ValueError("value must be normalized between 0 and 1")
             if not (value == value and value != float('inf') and value != float('-inf')):
                 raise ValueError("value must be finite")
+            self._tick_tempo()
+            if source == "audio.bpm":
+                self._tempo.audio(float(value))
             self._last_source = source
             self._seen[source] = (float(value), self._clock())
             if len(self._seen) > 256:
@@ -221,18 +235,63 @@ class Store:
                 if b["source"] != source:
                     continue
                 param = b["param"]
-                low, high = b["low"], b["high"]
-                spec = PARAMS[param]
-                if spec["type"] == "number":
-                    normalized = value
-                    self._overrides[param] = low + (high - low) * normalized
-                else:
-                    if value < 0.5:
-                        self._overrides[param] = low
-                    else:
-                        self._overrides[param] = high
+                self._overrides[param] = self._bound_value(b, value)
             self._triggers.feed(source, float(value))
             return {"ok": True}
+
+    @staticmethod
+    def _bound_value(binding, value):
+        low, high = binding["low"], binding["high"]
+        if PARAMS[binding["param"]]["type"] == "number":
+            return low + (high - low) * value
+        return low if value < .5 else high
+
+    def _tick_tempo(self):
+        if not self._tempo.enabled and not self._tempo_sources:
+            return
+        beats, bars, sources = self._tempo.advance()
+        self._tempo_overrides = {
+            b["param"]: self._bound_value(b, sources[b["source"]])
+            for b in self._doc["bindings"] if b["source"] in sources
+        }
+        now = self._clock()
+        self._seen.update((source, (value, now)) for source, value in sources.items())
+        for removed in self._tempo_sources.keys() - sources.keys():
+            self._seen.pop(removed, None)
+            self._triggers.feed(removed, 0.)
+        previous, self._tempo_sources = self._tempo_sources, sources
+        beat = self._tempo.status()["beat"] if bars else 0
+        for offset in range(max(0, beats - 64), beats):
+            self._triggers.on_beat()
+            self._triggers.feed("clock.beat", 0.)
+            self._triggers.feed("clock.beat", 1.)
+            if bars and (beat - beats + offset + 1) % 4 == 0:
+                self._triggers.feed("clock.bar", 0.)
+                self._triggers.feed("clock.bar", 1.)
+        for source, value in sources.items():
+            last = previous.get(source)
+            if (source == "clock.beat" and beats) or (source == "clock.bar" and bars):
+                last = 1.
+            if last != value:
+                self._triggers.feed(source, value)
+
+    def tempo(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("Indica un comando de tempo")
+            action = cmd.get("action")
+            if action == "tap":
+                self._doc["tempo"] = self._tempo.tap()
+            elif action == "configure":
+                config = validate_tempo(cmd.get("tempo"))
+                self._tempo.configure(config)
+                self._doc["tempo"] = config
+                if not config["enabled"]:
+                    self._triggers.clear_quantized()
+            else:
+                raise ValueError("Comando de tempo desconocido")
+            self._tick_tempo()
+            return self._state()
 
     def transport(self, cmd):
         with self._lock:

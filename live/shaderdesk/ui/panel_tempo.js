@@ -1,0 +1,86 @@
+(() => {
+  const waves = { '': 'Apagado', sine: 'Seno', triangle: 'Triángulo', ramp: 'Rampa', random: 'Aleatorio' };
+  const options = entries => entries.map(([value, label]) => App.el('option', { value }, label));
+  const field = (label, control) => App.el('label', {}, label, control);
+  const tap = () => App.post('/api/tempo', { action: 'tap' });
+  const bpmLabel = tempo => tempo.enabled ? `${Number(tempo.bpm.toFixed(1))} BPM` : '';
+
+  App.addCSS(`
+    .tempo-panel { max-width: 680px; margin: 0 auto; }
+    .tempo-form { display: grid; gap: .75rem; }
+    .tempo-form label { display: grid; grid-template-columns: minmax(104px, 1fr) 1fr; align-items: center; gap: .5rem; }
+    .tempo-form select, .tempo-form input[type=number] { min-height: var(--touch); }
+    .tempo-form input[type=checkbox] { justify-self: start; width: 22px; height: 22px; accent-color: var(--accent); }
+    .tempo-lfo { display: grid; grid-template-columns: minmax(150px, 2fr) minmax(100px, 1fr); gap: .5rem; }
+    .tempo-lfo label:last-child { grid-template-columns: minmax(46px, 1fr) minmax(50px, 1fr); }
+    .tempo-form .tempo-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+    .tempo-toolbar { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+    .tempo-reading { color: var(--accent); font: .83rem var(--mono); }
+  `);
+
+  App.tempoTap = () => {
+    const value = App.el('span', { class: 'tempo-reading', role: 'status' });
+    const root = App.el('div', { class: 'tempo-toolbar' },
+      App.el('button', { class: 'btn', type: 'button', onclick: tap }, 'Tap tempo'), value);
+    return {
+      root,
+      render(state) {
+        const label = bpmLabel(state.tempo);
+        if (value.textContent !== label) value.textContent = label;
+      }
+    };
+  };
+
+  let enabled, mode, bpm, lfos, readout, signature;
+
+  function init(root) {
+    enabled = App.el('input', { type: 'checkbox' });
+    mode = App.el('select', {}, options([['manual', 'Manual'], ['audio', 'Audio']]));
+    bpm = App.el('input', { type: 'number', min: 40, max: 240, step: 'any', required: true });
+    readout = App.el('p', { class: 'tempo-reading' });
+    lfos = [1, 2, 3, 4].map(id => ({
+      id,
+      wave: App.el('select', {}, options(Object.entries(waves))),
+      beats: App.el('input', { type: 'number', min: .125, max: 64, step: 'any', value: 1, required: true })
+    }));
+    const form = App.el('form', { class: 'tempo-form', onsubmit: submit },
+      field('Reloj interno', enabled), field('Fuente de BPM', mode), field('BPM manual', bpm),
+      ...lfos.map(({ id, wave, beats }) => App.el('div', { class: 'tempo-lfo' },
+        field(`Forma LFO ${id}`, wave), field('Pulsos', beats))),
+      App.el('div', { class: 'tempo-actions' },
+        App.el('button', { class: 'btn pri', type: 'submit' }, 'Aplicar tempo'),
+        App.el('button', { class: 'btn', type: 'button', onclick: tap }, 'Tap tempo')));
+    root.append(App.el('section', { class: 'card tempo-panel' }, readout, form));
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    const tempo = {
+      enabled: enabled.checked, mode: mode.value, bpm: bpm.valueAsNumber,
+      lfos: lfos.filter(row => row.wave.value).map(({ id, wave, beats }) =>
+        ({ id, wave: wave.value, beats: beats.valueAsNumber }))
+    };
+    App.post('/api/tempo', { action: 'configure', tempo });
+  }
+
+  function render(state) {
+    const settings = state.show.tempo;
+    const key = JSON.stringify(settings);
+    if (key !== signature) {
+      signature = key;
+      enabled.checked = settings.enabled;
+      mode.value = settings.mode;
+      bpm.value = settings.bpm;
+      lfos.forEach(({ id, wave, beats }) => {
+        const config = settings.lfos.find(lfo => lfo.id === id);
+        wave.value = config?.wave || '';
+        beats.value = config?.beats ?? 1;
+      });
+    }
+    const { tempo } = state;
+    const label = tempo.enabled ? `${bpmLabel(tempo)} · Compás ${tempo.bar + 1}, pulso ${tempo.beat % 4 + 1}` : 'Reloj apagado';
+    if (readout.textContent !== label) readout.textContent = label;
+  }
+
+  App.panel({ id: 'tempo', title: 'Tempo', order: 25, init, render });
+})();

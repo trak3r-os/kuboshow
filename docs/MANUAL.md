@@ -64,6 +64,12 @@ Guarda la configuración visible desde **Escenas**. Cada escena conserva el shad
 
 Lanza las escenas con sus pads o con **Anterior** y **Siguiente**, disponibles también en la Mesa y en Directo. Usa **Añadir cue** para repetir una escena y las flechas para cambiar el orden. Guarda el proyecto en la Biblioteca para conservar las escenas y su lista. Para disparar un cue desde MIDI o audio, selecciona la acción **Lanzar escena** en Disparadores.
 
+## Tempo y osciladores
+
+En **Tempo** activa el reloj interno, elige BPM **Manual** o **Audio** y pulsa **Aplicar tempo**. Mantén el ritmo con **Tap tempo** en la Mesa para ajustar el BPM sin salir de Directo. Con la fuente de audio, el reloj recupera el BPM manual tras dos segundos sin datos.
+
+`clock.beat` emite un pulso en cada tiempo y `clock.bar` cada cuatro. Configura hasta cuatro osciladores (`lfo.1` a `lfo.4`) con seno, triángulo, rampa o aleatorio mantenido y su duración en pulsos. Puedes elegirlos como cualquier fuente en Entradas y Disparadores. **Al siguiente pulso** retrasa una acción hasta el próximo pulso del reloj interno.
+
 ## Monitor de salida en el PC
 
 Con el entorno virtual de Shaderbang activo y desde la raíz del repositorio:

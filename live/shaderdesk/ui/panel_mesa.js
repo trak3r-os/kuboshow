@@ -42,7 +42,7 @@
 
   let root, fields, controls = {}, shaders = [], lastSignature = '';
 
-  let preview, cues;
+  let preview, cues, tapTempo;
 
   function initPreview(root) {
     const toggle = App.el('button', {
@@ -112,7 +112,8 @@
       App.el('span', { class: 'mesa-clock', 'aria-label': 'Tiempo transcurrido' })
     );
     cues = App.cueControls();
-    root.append(transport, cues.root);
+    tapTempo = App.tempoTap();
+    root.append(transport, cues.root, tapTempo.root);
     initPreview(root);
 
     // Shader selector
@@ -127,6 +128,7 @@
   const render = (state) => {
     renderPreview(state);
     cues.render(state);
+    tapTempo.render(state);
     const clock = root.querySelector('.mesa-clock');
     const position = App.fmtTime(state.position);
     if (clock.textContent !== position) clock.textContent = position;

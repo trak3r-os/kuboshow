@@ -216,6 +216,10 @@ def source_ok(s):
     if not isinstance(s, str) or len(s) > 48:
         return False
     parts = s.split(".")
+    if parts[0] == "clock":
+        return s in ("clock.beat", "clock.bar")
+    if parts[0] == "lfo":
+        return len(parts) == 2 and parts[1] in ("1", "2", "3", "4")
     if parts[0] == "audio":
         return len(parts) == 2 and parts[1] in _AUDIO_SOURCES
     if parts[0] == "gpio":
@@ -536,7 +540,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -609,6 +613,7 @@ def validate(doc):
     triggers = _tg.rules()
 
     from scenes import validate_scenes
+    from tempo import validate_tempo
     scenes, cues = validate_scenes(doc.get("scenes", []), doc.get("cues", []), _validate_base)
 
     return {
@@ -622,4 +627,5 @@ def validate(doc):
         "triggers": triggers,
         "scenes": scenes,
         "cues": cues,
+        "tempo": validate_tempo(doc.get("tempo", {})),
     }

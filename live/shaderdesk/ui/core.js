@@ -71,6 +71,7 @@ const App = (() => {
   A.on('state', s => {
     if (!A._learn) return;
     for (const [k, v] of Object.entries(s.inputs || {})) {
+      if (k.startsWith('clock.') || k.startsWith('lfo.')) continue;
       const p = A._prevInputs[k];
       if (p === undefined || Math.abs(p - v) > 0.04) { const cb = A._learn; A._learn = null; A.emit('learn', false); cb(k); return; }
     }

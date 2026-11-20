@@ -62,6 +62,8 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_hub()
         elif self.path == "/api/triggers":
             self._handle_triggers()
+        elif self.path == "/api/tempo":
+            self._handle_tempo()
         elif self.path == "/api/scene":
             self._handle_scene()
         elif self.path == "/api/preview":
@@ -299,6 +301,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(image)
+
+    def _handle_tempo(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        try:
+            self._send_json(200, self.server.store.tempo(payload))
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
 
     def _handle_scene(self) -> None:
         payload = self._read_json()

@@ -71,6 +71,7 @@ def main():
         probar_controles(page)
         probar_directo(page)
         probar_escenas(page)
+        probar_tempo(page)
         assert not errores, errores
         if args.capturas:
             capturar(browser, url, args.capturas)
@@ -208,6 +209,21 @@ def probar_escenas(page):
     base = page.url.split("#")[0].rstrip("/")
     page.request.post(base + "/api/input", data={"source": "audio.beat", "value": 1})
     page.wait_for_function("App.state.scene.current === 'Final'")
+
+
+def probar_tempo(page):
+    page.get_by_role("button", name="Tempo", exact=True).click()
+    enabled = page.get_by_label("Reloj interno")
+    enabled.check()
+    bpm = page.get_by_label("BPM manual")
+    bpm.fill("108")
+    page.get_by_label("Forma LFO 1").select_option("triangle")
+    page.get_by_role("button", name="Aplicar tempo").click()
+    page.wait_for_function("App.state.show.tempo.lfos[0]?.wave === 'triangle'")
+    assert estado(page)["show"]["tempo"]["bpm"] == 108
+    page.wait_for_function("'lfo.1' in App.state.inputs")
+    page.get_by_role("button", name="Mesa", exact=True).click()
+    expect(page.get_by_role("button", name="Tap tempo")).to_be_visible()
 
 
 def maximo_jpeg(page):
