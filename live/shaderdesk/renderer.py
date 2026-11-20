@@ -150,13 +150,23 @@ class Renderer(Input):
     def _ensure_gl(self):
         if self._gl is not None:
             return self._gl
-        os.environ["PYOPENGL_PLATFORM"] = "egl"
+        os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
         import OpenGL
         OpenGL.ERROR_CHECKING = True
-        OpenGL.ERROR_LOGGING = True
         from OpenGL import GL
-        self._gl = GL
-        return GL
+        try:
+            version = GL.glGetString(GL.GL_VERSION)
+        except Exception as exc:
+            raise RuntimeError("El renderizador necesita un contexto OpenGL activo") from exc
+        if not version:
+            raise RuntimeError("El renderizador necesita un contexto OpenGL activo")
+        version = version.decode("utf-8", "replace") if isinstance(version, bytes) else str(version)
+        if "OpenGL ES" in version:
+            from OpenGL import GLES3 as gl
+        else:
+            gl = GL
+        self._gl = gl
+        return gl
 
     def _build_program(self):
         """Programa de la pasada de salida (se compila una sola vez; el shader Shadertoy vive

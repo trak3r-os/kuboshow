@@ -140,9 +140,20 @@ cd live/shaderdesk && python3 -m unittest discover -q                         # 
 
 Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los once shaders y el render de recorte, solape, esquinas, decks, texturas, buffers, objeto 3D y texto 3D sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
 
+Para repetir la prueba con la revisión de Shaderbang indicada arriba y PyOpenGL real en un PC con Mesa, ejecuta estos comandos desde la raíz del repositorio con el entorno virtual activo:
+
+```bash
+LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/tools/glreal.py
+LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/tools/glreal.py --desktop
+```
+
+La prueba abre un pbuffer EGL y ejecuta los callbacks reales de Shaderbang sobre un framebuffer. Verifica por píxeles cuatro composiciones y el blackout a 640 × 360. Shaderbang puede seleccionar OpenGL de escritorio. En OpenGL ES se usa el módulo GLES3 de PyOpenGL, que evita las opciones de transferencia de texturas exclusivas de escritorio.
+
+En este PC, la rueda x86_64 de Shaderbang 0.1.0 falló al importar por el símbolo `xcb_lease`. Compilar la revisión fijada en el manual con `CFLAGS=-DXCB_LEASE=0` resolvió la carga. El pbuffer se crea por separado porque el modo `surfaceless` de Shaderbang sigue necesitando DRM.
+
 **Pendiente o limitado:**
 
-- El renderizador no se ha ejecutado de extremo a extremo en una Pi 4: faltan shaderbang y PyOpenGL en la máquina de desarrollo. No hay medición de fotogramas por segundo; los shaders pesados pueden no llegar a 25 fps a 640 × 360.
+- Queda pendiente probar la salida DRM/KMS y medir el rendimiento en la Pi 4. Los shaders pesados pueden quedar por debajo de 25 fps a 640 × 360.
 - Decks, texturas, buffers, vídeo, objetos 3D y texto 3D funcionan en el renderizador y se comprobaron en Mesa con pruebas de píxeles, pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA del objeto 3D, un vídeo decodificado por CPU o un texto largo pueden bajar de 25 fps. El vídeo en vivo (HDMI o V4L2) como canal solo está documentado.
 - Los paneles de decks, objeto, texto, canales y disparadores solo se han revisado con capturas de Chromium: no se ha probado su uso interactivo completo.
 - El texto 3D usa un contorno de DejaVu Sans Bold generado con `make_font.py`; admite ASCII, Latin-1 y `€`. Cualquier otro carácter se muestra como espacio.
