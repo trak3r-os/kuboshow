@@ -253,6 +253,92 @@ def create_demo_dos_proyectores():
     }
     return validate(demo)
 
+DEMOS_NUEVAS = {
+    "espectro_de_apertura": {
+        "title": "Espectro de Apertura",
+        "bpm": 96,
+        "model": "doble_anillo",
+        "material": "esmalte",
+        "font": "sans",
+        "image": "circuitos",
+        "text": "APERTURA",
+        "depth": 0.55,
+    },
+    "marea_y_cristal": {
+        "title": "Marea y Cristal",
+        "bpm": 108,
+        "model": "bipiramide",
+        "material": "obsidiana",
+        "font": "serif",
+        "image": "marmol",
+        "text": "MAREA",
+        "depth": 0.42,
+    },
+    "trama_de_cobre": {
+        "title": "Trama de Cobre",
+        "bpm": 120,
+        "model": "torus",
+        "material": "cian",
+        "font": "sans",
+        "image": "circuitos",
+        "text": "TRAMA",
+        "depth": 0.68,
+    },
+    "cenit_nocturno": {
+        "title": "Cenit Nocturno",
+        "bpm": 132,
+        "model": "supershape",
+        "material": "cromo",
+        "font": "serif",
+        "image": "marmol",
+        "text": "CENIT",
+        "depth": 0.5,
+    },
+}
+
+_SHADER_BY_ID = {
+    "espectro_de_apertura": ["cintas_de_luz", "marea_de_mercurio", "aurora_de_tinta"],
+    "marea_y_cristal": ["escamas_de_cobre", "reloj_de_ion", "arrecife_fotonico"],
+    "trama_de_cobre": ["cristal_de_fase", "cintas_de_luz", "escamas_de_cobre"],
+    "cenit_nocturno": ["aurora_de_tinta", "reloj_de_ion", "marea_de_mercurio"],
+}
+
+_SCENE_NAMES = {
+    "espectro_de_apertura": ["Apertura", "Refracción", "Cierre"],
+    "marea_y_cristal": ["Oleaje", "Cristal", "Retorno"],
+    "trama_de_cobre": ["Trama", "Filamento", "Sello"],
+    "cenit_nocturno": ["Cenit", "Nocturno", "Umbral"],
+}
+
+
+def _demo_original(ident, values):
+    shaders, names = _SHADER_BY_ID[ident], _SCENE_NAMES[ident]
+    default = {key: values[key] for key in ("model", "material", "font", "image", "depth")}
+    default.update(deckA="neon", hue=.5, level=.8, spin=.24, scale=1.05)
+    scenes = []
+    for name, shader, deck, mix, fade in zip(names, shaders, ("object", "text", "texture"),
+                                             (.43, .52, .29), (0., .85, 1.25)):
+        base = dict(default, deckB=deck, mix=mix, text=values["text"] if deck == "text" else "")
+        scenes.append(dict(name=name, shader=shader, base=base, fade=fade))
+    triggers = [
+        dict(id=f"cue-{i + 1}", name=name, source="clock.bar",
+             cond=dict(type="every", n=period), action=dict(type="scene", name=name))
+        for i, (name, period) in enumerate(zip(names, (5, 2, 3)))
+    ]
+    triggers.append(dict(id="pad-texto", name="Pad de texto", source="midi.note.1.36",
+                         cond=dict(type="rise"), action=dict(type="scene", name=names[1]),
+                         quantize="beat"))
+    return validate(dict(
+        name=values["title"], author="Equipo de KuboShow Live", license="MIT", duration=180., loop=True,
+        base=scenes[0]["base"], scenes=scenes, cues=names, triggers=triggers,
+        tempo=dict(enabled=True, mode="manual", bpm=values["bpm"],
+                   lfos=[dict(id=1, wave="sine", beats=8), dict(id=2, wave="triangle", beats=4)]),
+        bindings=[dict(source="lfo.1", param="rotY", low=-38, high=38),
+                  dict(source="lfo.2", param="hue", low=.3, high=.8)],
+    ))
+
+
+
 def main():
     os.makedirs("demos", exist_ok=True)
 
@@ -263,6 +349,8 @@ def main():
         ("dos_proyectores.json", create_demo_dos_proyectores())
     ]
 
+    demos.extend((ident + ".json", _demo_original(ident, values))
+                 for ident, values in DEMOS_NUEVAS.items())
     for filename, demo in demos:
         path = os.path.join("demos", filename)
         with open(path, 'w') as f:

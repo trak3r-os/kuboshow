@@ -515,7 +515,10 @@ class Store:
             self._position = 0.0
             self._playing = False
             self._overrides = {}
+
             self._sync_triggers()
+            if self._doc["cues"]:
+                self._scene_command({"action": "launch", "index": 0})
             return self._state()
 
     def _rule_duration(self, rule_id):

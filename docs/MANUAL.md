@@ -80,6 +80,12 @@ python live/shaderdesk/desk.py --bench 60 --mode 640x360
 
 `--bench` crea un pbuffer EGL, calienta cada caso y mide los fotogramas solicitados, incluidos los tiempos de espera de la GPU. Imprime media, P95 y fps sin abrir servidor ni hub. Incluye el vídeo de muestra si hay un decodificador disponible. En llvmpipe con dos hilos y 20 fotogramas por caso, Neón promedió 72,6 fps, Neón + Objeto 35,6 fps, Objeto + Texto 29,7 fps y `truchet_trip` 11,3 fps.
 
+## Demos originales
+
+En la Biblioteca, **Espectro de apertura**, **Marea y cristal**, **Trama de cobre** y **Cenit nocturno** arrancan con el primer cue y cambian entre tres escenas al ritmo del reloj interno. Incluyen una capa de objeto, texto 3D e imagen. El pad MIDI de nota 36, canal 1, lleva al cue de texto en el pulso siguiente.
+
+Los siete fondos nuevos midieron entre 8,81 y 13,69 ms de mediana en llvmpipe con dos hilos, a 640 × 360 y con 18 fotogramas por shader. Los modelos nuevos son **Doble anillo** (1152 triángulos) y **Bipirámide** (12). **Esmalte** y **Obsidiana** se calculan en el shader del objeto. El contenido con cabecera MIT se acompaña de [su licencia](../live/shaderdesk/shaders/LICENSE-MIT-CONTENIDO.txt).
+
 ## Posproceso
 
 **Posproceso** contiene resplandor, aberración cromática, caleidoscopio, pixelado, estela, viñeta y grano. Los siete mandos se pueden enlazar y se guardan en escenas. A cero se usa la pasada de salida original. La estela conserva una textura del fotograma anterior y el apagado general la borra.
@@ -158,7 +164,7 @@ La interfaz (`http://IP:8090`) tiene siete paneles. **Mesa**: parámetros, trans
 
 ### Shaders incluidos
 
-`shaders/` contiene once shaders en formato `mainImage` que compilan en OpenGL ES 3.0 y se eligen desde la Biblioteca. Nueve son de Shadertoy y no usan canales; los otros dos son propios (`eco_cromatico` y `refraccion_circuitos`, licencia MIT) y muestran buffers con realimentación y texturas como canal. Cada archivo conserva su autoría: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia CC BY-NC-SA 3.0, de modo que **su uso es no comercial** y las obras derivadas deben mantener la licencia. El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT (`shaders/LICENSE.shaderbang`).
+`shaders/` contiene dieciocho shaders en formato `mainImage` que compilan en OpenGL ES 3.0 y se eligen desde la Biblioteca. Nueve son de Shadertoy y nueve son propios con licencia MIT. `eco_cromatico` muestra buffers con realimentación y `refraccion_circuitos` muestra texturas como canal. Cada archivo conserva su autoría: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia CC BY-NC-SA 3.0, de modo que **su uso es no comercial** y las obras derivadas deben mantener la licencia. El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT (`shaders/LICENSE.shaderbang`).
 
 ### Decks A/B, texturas, objetos y texto 3D
 
@@ -194,7 +200,7 @@ cd live/shaderdesk && python3 tools/globject.py && python3 tools/glchannels.py &
 cd live/shaderdesk && python3 -m unittest discover -q                         # todas las pruebas sin GPU
 ```
 
-Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los once shaders y el render de recorte, solape, esquinas, decks, texturas, buffers, objeto 3D y texto 3D sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
+Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los dieciocho shaders y el render de recorte, solape, esquinas, decks, texturas, buffers, objeto 3D y texto 3D sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
 
 Para repetir la prueba con la revisión de Shaderbang indicada arriba y PyOpenGL real en un PC con Mesa, ejecuta estos comandos desde la raíz del repositorio con el entorno virtual activo:
 
@@ -212,7 +218,7 @@ En este PC, la rueda x86_64 de Shaderbang 0.1.0 falló al importar por el símbo
 - Queda pendiente probar la salida DRM/KMS y medir el rendimiento en la Pi 4. Los shaders pesados pueden quedar por debajo de 25 fps a 640 × 360.
 - Decks, texturas, buffers, vídeo, objetos 3D y texto 3D funcionan en el renderizador y se comprobaron en Mesa con pruebas de píxeles, pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA del objeto 3D, un vídeo decodificado por CPU o un texto largo pueden bajar de 25 fps. El vídeo en vivo (HDMI o V4L2) como canal solo está documentado.
 - En Chromium móvil se comprobó el cambio de decks, modelo y canal, la edición del título, la profundidad por teclado, la creación de un disparador y el modo Directo.
-- El texto 3D usa un contorno de DejaVu Sans Bold generado con `make_font.py`; admite ASCII, Latin-1 y `€`. Cualquier otro carácter se muestra como espacio.
+- El texto 3D admite DejaVu Sans Bold y Serif Bold mediante el selector **Tipografía**. Ambas fuentes admiten ASCII, Latin-1 y `€`. Cualquier otro carácter se muestra como espacio.
 - Las esquinas aplican un desplazamiento bilineal de primer orden, no una homografía exacta. No se corrige la rejilla de píxeles de proyectores distintos.
 - MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
 - `peer.py` (sincronía entre Pis) no está conectado a `desk.py`.

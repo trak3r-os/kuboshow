@@ -49,7 +49,7 @@ La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
   </tr>
   <tr>
     <td width="50%"><img src="docs/img/dispositivos.png" alt="Panel Dispositivos: MIDI, audio, OSC y GPIO"><br><b>Dispositivos.</b> MIDI, audio, OSC y GPIO se activan y configuran desde la web, sin tocar la terminal.</td>
-    <td width="50%"><img src="docs/img/biblioteca.png" alt="Panel Biblioteca: shaders y demos"><br><b>Biblioteca.</b> Once shaders y cuatro demos listos para lanzar.</td>
+    <td width="50%"><img src="docs/img/biblioteca.png" alt="Panel Biblioteca: shaders y demos"><br><b>Biblioteca.</b> Dieciocho shaders y ocho demos listos para lanzar.</td>
   </tr>
 </table>
 
@@ -97,7 +97,7 @@ live/
 │   ├── catalog.py, triggers.py    catálogo de activos y directivas //!, disparadores
 │   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO, y su gestión desde la web
 │   ├── ui/             paneles de la interfaz
-│   ├── shaders/        once shaders (nueve de Shadertoy y dos propios)
+│   ├── shaders/        dieciocho shaders (nueve de Shadertoy y nueve propios)
 │   ├── demos/, assets/ demos, texturas, vídeo, objetos OBJ y fuente del texto 3D
 │   └── tools/          glcheck, glrender, gldecks, globject, glchannels y gltext (comprobación en Mesa)
 └── deploy/             instalador y plantilla del servicio systemd
@@ -147,9 +147,9 @@ journalctl -u kuboshow -f                               # registros
 
 El repositorio incluye nueve shaders de Shadertoy, cada uno con su autoría en la cabecera: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia **CC BY-NC-SA 3.0**, así que **su uso es no comercial** y las obras derivadas deben conservar la licencia.
 
-Además hay dos shaders propios (`eco_cromatico`, buffers con realimentación, y `refraccion_circuitos`, texturas como canal), con licencia MIT declarada en su cabecera.
+Hay nueve shaders propios con licencia MIT. `eco_cromatico` usa buffers con realimentación y `refraccion_circuitos` muestra texturas como canal. Los siete fondos originales nuevos se usan en cuatro demos con tempo y cues.
 
-El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT. El texto 3D usa un contorno derivado de DejaVu Sans Bold (licencia libre de Bitstream Vera y DejaVu; ver `live/shaderdesk/assets/fonts/`).
+El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT. El texto 3D permite elegir DejaVu Sans Bold o DejaVu Serif Bold (licencia libre de Bitstream Vera y DejaVu; ver `live/shaderdesk/assets/fonts/`).
 
 Para el código propio de KuboShow Live todavía no hay una licencia declarada.
 
@@ -157,7 +157,7 @@ Para el código propio de KuboShow Live todavía no hay una licencia declarada.
 
 Proyecto en desarrollo. Lo que está comprobado y lo que no:
 
-**Comprobado en desarrollo (PC con Mesa):** las pruebas automáticas, la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los once shaders, el render de recorte, solape y esquinas, de los decks A/B, de las texturas y buffers como canal, del objeto 3D y del texto 3D sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
+**Comprobado en desarrollo (PC con Mesa):** las pruebas automáticas, la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los dieciocho shaders, el render de recorte, solape y esquinas, de los decks A/B, de las texturas y buffers como canal, del objeto 3D y del texto 3D sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
 
 **Pendiente o limitado:**
 
