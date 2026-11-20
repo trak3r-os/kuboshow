@@ -197,7 +197,7 @@ Proyecto en desarrollo. Lo que está comprobado y lo que no:
 
 **Pendiente o limitado:**
 
-- El renderizador no se ha ejecutado de extremo a extremo en una Pi 4 y no hay medición de fotogramas por segundo. Los shaders pesados pueden no llegar a 25 fps a 640 × 360.
+- Medido en una Pi 4 (EGL sin pantalla, sin DRM/KMS ni monitor): 15 de los 18 shaders superan 60 fps a 640×360; `truchet_trip` da ≈ 20 fps, `menger_sponge_tunnel` ≈ 26 y `stripey_torus_interior` ≈ 35. El modo automático baja a 544×306 con MSAA 2 y mantiene ≈ 24,9 fps en `truchet_trip`, con retroceso exponencial para no oscilar. En 30 min con cambios de shader y de deck: ≈ 24,9 fps, memoria disponible estable (≈ 650 MB) y RSS del servidor ≈ 125 MB sin crecer. A 1280×720 solo los shaders ligeros mantienen 25 fps (`truchet_trip` ≈ 6 fps y ≈ 14 fps en el perfil más bajo del modo automático); los siete efectos a la vez bajan a ≈ 18 fps. Sigue sin probarse sobre DRM/KMS.
 - MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
 - El instalador systemd no se ha ejecutado y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar.
 - Decks, texturas, buffers, objetos 3D y texto 3D se han probado en Mesa en un PC (imagen y pruebas de píxeles), pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA o un texto largo pueden bajar de 25 fps. La entrada de vídeo en vivo (HDMI o V4L2) como canal solo está documentada, no implementada.
