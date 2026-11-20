@@ -552,6 +552,8 @@ MATERIALES = {
                  especular=0.55, brillo=30.0, metal=0.35, rim=(0.40, 0.95, 1.0), rim_fuerza=0.85),
     "holograma": dict(familia="holo", rim_fuerza=1.25),
     "cromo": dict(familia="cromo", rim_fuerza=1.0),
+    "esmalte": dict(familia="esmalte", rim_fuerza=0.6),
+    "obsidiana": dict(familia="obsidiana", rim_fuerza=0.85),
 }
 MATERIAL_POR_DEFECTO = "weave"
 
@@ -658,7 +660,65 @@ void main() {
 }
 """
 
-FS_FAMILIAS = {"tex": FS_TEX, "holo": FS_HOLO, "cromo": FS_CROMO}
+FS_ESMALTE = _FS_CABECERA + """
+// Autor: Equipo de KuboShow Live
+// Licencia: MIT
+void main() {
+    vec3 N = normalize(vNor);
+    vec3 V = normalize(uCam - vPos);
+    if (dot(N, V) < 0.0) N = -N;
+
+    // Luz difusa suave
+    vec3 L = normalize(uLuz);
+    float dif = max(dot(N, L), 0.0);
+
+    // Brillo especular reflejado
+    vec3 H = normalize(L + V);
+    float esp = pow(max(dot(N, H), 0.0), 64.0);
+
+    // Olas pintadas finas basadas en vUv, sin textura
+    float onda = sin(vUv.x * 40.0 + uTiempo * 2.0) * sin(vUv.y * 30.0 - uTiempo * 1.5);
+    float ondaSuave = onda * 0.5 + 0.5;
+
+    // Color base esmalte: crema con toque turquesa claro
+    vec3 base = mix(vec3(0.95, 0.93, 0.88), vec3(0.75, 0.92, 0.92), ondaSuave * 0.4);
+
+    base *= mix(vec3(1.0), uTinte, 0.2);
+    vec3 color = base * (uAmbiente + dif * uColorLuz) + esp * uColorLuz * 0.6;
+    fragColor = vec4(color, 1.0);
+}
+"""
+
+FS_OBSIDIANA = _FS_CABECERA + """
+// Autor: Equipo de KuboShow Live
+// Licencia: MIT
+void main() {
+    vec3 N = normalize(vNor);
+    vec3 V = normalize(uCam - vPos);
+    if (dot(N, V) < 0.0) N = -N;
+
+    // Luz difusa tenue para vidrio volcánico
+    vec3 L = normalize(uLuz);
+    float dif = max(dot(N, L), 0.0);
+
+    // Brillo especular agudo y brillante
+    vec3 H = normalize(L + V);
+    float esp = pow(max(dot(N, H), 0.0), 128.0);
+
+    // Borde cálido (rim) para legibilidad sobre fondo oscuro
+    float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 colorRim = vec3(1.0, 0.6, 0.3) * rim * uRimFuerza;
+
+    // Color base: violeta oscuro volcánico
+    vec3 base = vec3(0.12, 0.05, 0.18);
+
+    base *= mix(vec3(1.0), uTinte, 0.2);
+    vec3 color = base * (uAmbiente + dif * uColorLuz * 0.5) + esp * uColorLuz * 0.8 + colorRim;
+    fragColor = vec4(color, 1.0);
+}
+"""
+
+FS_FAMILIAS = {"esmalte": FS_ESMALTE, "obsidiana": FS_OBSIDIANA, "tex": FS_TEX, "holo": FS_HOLO, "cromo": FS_CROMO}
 
 
 # ---------------------------------------------------------------------------

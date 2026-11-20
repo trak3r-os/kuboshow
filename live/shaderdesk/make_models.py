@@ -1,6 +1,6 @@
 """Genera los modelos OBJ de la capa de objetos (decks_object.py) en assets/models/.
 
-Siete mallas procedurales, todas cerradas salvo `terrain`, con normales suaves, uv utiles
+Nueve mallas procedurales, todas cerradas salvo `terrain`, con normales suaves, uv utiles
 (las texturas weave/cobre/cian se repiten con REPEAT) y devanado antihorario (caras hacia fuera).
 Cada modelo se centra y se escala para caber en una esfera de radio 1: con scale = 1 el objeto
 ocupa lo mismo sea cual sea. Presupuesto: de 36 a ~3300 triangulos (limite de la capa: 30 000).
@@ -94,6 +94,8 @@ class Malla:
         with open(ruta, "w") as f:
             f.write("# %s - generado por make_models.py (%d vertices, %d triangulos)\n"
                     % (nombre, len(self.p), len(self.tri)))
+            if nombre in ("bipiramide", "doble_anillo"):
+                f.write("# Autor: Equipo de KuboShow Live\n# Licencia: MIT\n")
             f.write("o %s\n" % nombre)
             for p in self.p:
                 f.write("v %.5f %.5f %.5f\n" % p)
@@ -373,7 +375,87 @@ def terrain():
     return m
 
 
+def doble_anillo():
+    """
+    Dos toros que se cruzan (uno horizontal, otro vertical) fusionados en una sola malla.
+    Normales suaves calculadas analíticamente. <= 1400 triángulos.
+    """
+    R = 0.9      # radio mayor del toro
+    r = 0.22     # radio del tubo
+    nu = 24      # segmentos alrededor del toro
+    nv = 12      # segmentos alrededor del tubo
+
+    def toro_horizontal(u, v):
+        a = u * 2.0 * math.pi
+        b = v * 2.0 * math.pi
+        cx = (R + r * math.cos(b)) * math.cos(a) - 0.27
+        cy = (R + r * math.cos(b)) * math.sin(a)
+        cz = r * math.sin(b)
+        # normal analítica del toro
+        nx = math.cos(b) * math.cos(a)
+        ny = math.cos(b) * math.sin(a)
+        nz = math.sin(b)
+        return (cx, cy, cz), (nx, ny, nz)
+
+    def toro_vertical(u, v):
+        a = u * 2.0 * math.pi
+        b = v * 2.0 * math.pi
+        # toro en plano XZ (girado 90° respecto al horizontal)
+        cx = (R + r * math.cos(b)) * math.cos(a) + 0.27
+        cy = -r * math.sin(b)
+        cz = (R + r * math.cos(b)) * math.sin(a)
+        nx = math.cos(b) * math.cos(a)
+        ny = -math.sin(b)
+        nz = math.cos(b) * math.sin(a)
+        return (cx, cy, cz), (nx, ny, nz)
+
+    m = Malla()
+
+    def anadir_toro(fn):
+        idx = [[0] * nv for _ in range(nu)]
+        for i in range(nu):
+            u = i / nu
+            for j in range(nv):
+                v = j / nv
+                p, n = fn(u, v)
+                uv = (u, v)
+                idx[i][j] = m.vertice(p, _norm(n), uv)
+        for i in range(nu):
+            i2 = (i + 1) % nu
+            for j in range(nv):
+                j2 = (j + 1) % nv
+                a = idx[i][j]
+                b = idx[i2][j]
+                c = idx[i2][j2]
+                d = idx[i][j2]
+                m.quad(a, b, c, d)
+
+    anadir_toro(toro_horizontal)
+    anadir_toro(toro_vertical)
+
+    m.normalizar()
+    m.orientar()
+    return m
+
+
+def bipiramide():
+    """Cristal hexagonal con doce caras planas."""
+    m = Malla()
+    base = [(math.cos(k * math.tau / 6), 0., -math.sin(k * math.tau / 6)) for k in range(6)]
+    top, bottom = (0., 1.25, 0.), (0., -.84, 0.)
+    for i, a in enumerate(base):
+        b = base[(i + 1) % len(base)]
+        for x, y, tip in ((a, b, top), (b, a, bottom)):
+            normal = _norm(_cruz(_sub(y, x), _sub(tip, x)))
+            m.triangulo(m.vertice(x, normal, (0., 0.)), m.vertice(y, normal, (1., 0.)),
+                        m.vertice(tip, normal, (.5, 1.)))
+    m.orientar()
+    return m
+
+
 MODELOS = {
+    "bipiramide": bipiramide,
+    "doble_anillo": doble_anillo,
     "beveled_cube": beveled_cube,
     "icosphere": icosphere,
     "prism": prism,
