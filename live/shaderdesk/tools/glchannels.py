@@ -43,7 +43,7 @@ from PIL import Image                   # noqa: E402
 
 import glshim                           # noqa: E402
 
-SALIDA = "/tmp/claude-1000/-home-anortes-Code-kuboshow/93362683-6d13-49b5-8180-d17065bdeaff/scratchpad/gl2"
+SALIDA = os.path.join(tempfile.gettempdir(), "kuboshow_glchannels")
 W, H = 640, 360
 fallos = []
 
