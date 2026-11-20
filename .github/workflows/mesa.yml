@@ -9,6 +9,37 @@ permissions:
   contents: read
 
 jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Instalar dependencias CPU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install Pillow numpy av
+      - name: Validar sintaxis JavaScript
+        working-directory: live/shaderdesk/ui
+        shell: bash
+        run: |
+          shopt -s globstar
+          for f in **/*.js; do
+            node --check "$f"
+          done
+      - name: Pruebas de Shader Desk
+        working-directory: live/shaderdesk
+        run: python -m unittest discover -q
+      - name: Pruebas de la escaleta clásica
+        working-directory: live
+        run: python -m unittest -q test_live
+
   pruebas:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -23,12 +54,6 @@ jobs:
           sudo apt-get install -y build-essential ffmpeg mpv libdrm-dev libgbm-dev libegl-dev libgles-dev libgl1-mesa-dri libevdev2
           CFLAGS=-DXCB_LEASE=0 python -m pip install Pillow PyOpenGL numpy av playwright 'shaderbang @ git+https://github.com/astefanutti/shaderbang.git@22db88a5e54a3a7788ff56f26504a234de35d18d'
           python -m playwright install --with-deps chromium
-      - name: Pruebas de Shader Desk
-        working-directory: live/shaderdesk
-        run: python -m unittest discover -q
-      - name: Pruebas de la escaleta clásica
-        working-directory: live
-        run: python -m unittest -q test_live
       - name: Pruebas de píxeles en Mesa
         run: bash live/shaderdesk/tools/test_gpu.sh python
       - name: Interacción en Chromium
