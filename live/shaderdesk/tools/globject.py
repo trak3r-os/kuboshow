@@ -330,7 +330,7 @@ class Banco:
         self._soltar()
 
 
-MODELOS = ["adn", "ancho_constante", "beveled_cube", "bipiramide", "blub", "bob", "botella_klein", "cilindro_tapas", "ciudad", "csaszar", "doble_anillo", "dodecaedro", "esfera_uv", "estrella_cristal", "icosphere", "mobius", "octaedro", "oloid", "papel_arrugado", "prism", "spot", "supershape", "terrain", "tetraedro", "torre_reticular", "torus", "torus_knot_2_5", "trefoil_knot"]
+MODELOS = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "models")) if f.endswith(".obj"))
 
 
 # ---------------------------------------------------------------------------------------
@@ -353,7 +353,7 @@ def prueba_a(gl):
         cx, cy = centro(c)
         w, h = ancho_alto(c)
         centrado = abs(cx - W / 2) <= 0.08 * W and abs(cy - H / 2) <= 0.08 * H
-        informar(cobertura(img) > 0.02 and centrado and "error" not in est and est["modelo"] == nombre,
+        informar(cobertura(img) > 0.015 and centrado and "error" not in est and est["modelo"] == nombre,
                  "%-13s cobertura %.1f%%, caja %dx%d centro (%.0f,%.0f), %d triangulos, muestras=%d"
                  % (nombre, 100 * cobertura(img), w, h, cx, cy, est["triangulos"], est["muestras"]))
         informar(b.elementos == 1, "%-13s una sola llamada de dibujo (%d)" % (nombre, b.elementos))

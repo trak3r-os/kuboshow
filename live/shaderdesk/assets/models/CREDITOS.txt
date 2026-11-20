@@ -14,3 +14,19 @@ conserva autor, licencia y origen):
   spot (Spot), blub (Blub), bob (Bob), oloid (Oloid), csaszar (poliedro de Császár),
   botella_klein (Klein Box), ciudad (Chiba City Blues), ancho_constante (superficie de ancho constante),
   papel_arrugado (Crumpled Developable).
+
+Importados de Poly Haven (https://polyhaven.com), todos CC0 1.0 Universal (no exige atribución; se cita por cortesía).
+Convertidos de glTF a OBJ, soldados por posición y simplificados por colapso de aristas con métrica cuádrica a
+unos 5000 triángulos con tools/importar_gltf.py (la cabecera de cada OBJ conserva autor, licencia y origen):
+
+  Benny Weimer: gothic_statue.
+  Bhargav Kubal: garden_gnome.
+  Greg Zaal: carved_wooden_elephant.
+  James Ray Cock: ceramic_vase_01.
+  Kirill Sannikov: chandelier_01.
+  Luis José Fernández Rodríguez: vintage_microscope.
+  Plat251: rubber_duck_toy.
+  Rico Cilliers: brass_vase_01, horse_statue_01, marble_bust_01.
+  Rico Cilliers, Riley Queen: concrete_cat_statue.
+  Thomas Paul Mouilleron: boombox.
+  Tina: bronze_ray_statue, bronze_shark_statue, bronze_whale_statue, bull_head, horse_head, lion_head.
