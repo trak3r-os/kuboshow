@@ -212,7 +212,10 @@ def run(store, args):
     )
 
     if sb.init(byref(opt)) != 0:
-        raise RuntimeError("shaderbang init failed")
+        raise RuntimeError(
+            "shaderbang init failed: no se pudo abrir la salida DRM/KMS. Comprueba que hay un monitor "
+            "o proyector conectado por HDMI (y --connector/--mode correctos), que el usuario esta en los "
+            "grupos video y render y que ningun otro proceso usa la pantalla. Sin pantalla usa --mesa.")
 
     if sb.run() != 0:
         raise RuntimeError("shaderbang run failed")
