@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+*.key
+.env
+# datos de ejecución (proyectos, vídeos subidos, configuración del hub)
+kuboshow-data/
+rigdata/

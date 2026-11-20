@@ -1,0 +1,376 @@
+"""VJ show runtime: transport, live input, and project persistence."""
+
+import copy
+import json
+import os
+import tempfile
+import time
+import unicodedata
+from threading import RLock
+
+from model import PARAMS, checked, validate, source_ok, _validate_output, _default_output, _MAX_OUTPUTS
+
+
+def _interpolate(keys, t):
+    if not keys:
+        return None
+    if t < keys[0]["t"]:
+        return None
+    if t == keys[0]["t"]:
+        return keys[0]["value"]
+    for i in range(len(keys) - 1):
+        k0, k1 = keys[i], keys[i + 1]
+        if t < k1["t"]:
+            if isinstance(k0["value"], (int, float)) and not isinstance(k0["value"], bool):
+                if k0["curve"] == "linear" and k1["t"] > k0["t"]:
+                    frac = (t - k0["t"]) / (k1["t"] - k0["t"])
+                    return k0["value"] + (k1["value"] - k0["value"]) * frac
+            return k0["value"]
+        if t == k1["t"]:
+            return k1["value"]
+    return keys[-1]["value"]
+
+
+class Store:
+    def __init__(self, data=None, clock=time.monotonic):
+        self._lock = RLock()
+        self._data = data
+        self._memory = {}
+        if data is not None:
+            os.makedirs(data, exist_ok=True)
+        self._clock = clock
+        self._doc = validate({})
+        self._position = 0.0
+        self._playing = False
+        self._anchor = 0.0
+        self._overrides = {}
+        self._last_source = None
+        self._seen = {}
+        self._blackout = False
+        self._shader = "neon"
+
+    def _effective(self, position):
+        vals = dict(self._doc["base"])
+        for track in self._doc["tracks"]:
+            v = _interpolate(track["keys"], position)
+            if v is not None:
+                vals[track["param"]] = v
+        vals.update(self._overrides)
+        vals["blackout"] = self._blackout
+        return vals
+
+    def _current_position(self):
+        if not self._playing:
+            return self._position
+        elapsed = self._clock() - self._anchor
+        dur = self._doc["duration"]
+        if self._doc["loop"]:
+            return elapsed % dur
+        p = elapsed
+        if p >= dur:
+            self._position = dur
+            self._playing = False
+            return dur
+        return p
+
+    def _safe_name(self, name):
+        if not isinstance(name, str) or not name:
+            raise ValueError("project name must be a non-empty string")
+        if name in (".", ".."):
+            raise ValueError("invalid project name")
+        if any(c in name for c in "/\\\0"):
+            raise ValueError("project name contains path separator")
+        if any(unicodedata.category(c).startswith("C") for c in name):
+            raise ValueError("project name contains control characters")
+        if len(name) > 96:
+            raise ValueError("project name too long")
+        return name
+
+    def _projects(self):
+        if self._data is None:
+            return sorted(self._memory.keys())
+        names = []
+        for fn in os.listdir(self._data):
+            if not fn.endswith(".json"):
+                continue
+            path = os.path.join(self._data, fn)
+            if os.path.islink(path) or not os.path.isfile(path):
+                continue
+            name = fn[:-5]
+            try:
+                self._safe_name(name)
+            except ValueError:
+                continue
+            names.append(name)
+        return sorted(names)
+
+    def _state(self):
+        pos = self._current_position()
+        return {
+            "schema": PARAMS,
+            "values": self._effective(pos),
+            "show": copy.deepcopy(self._doc),
+            "position": pos,
+            "playing": self._playing,
+            "lastSource": self._last_source,
+            "projects": self._projects(),
+            "shader": self._shader,
+            "inputs": self._recent_inputs(),
+            "demos": self._demo_names(),
+        }
+
+    def _recent_inputs(self, window=10.0, cap=64):
+        now = self._clock()
+        live = [(t, k, v) for k, (v, t) in self._seen.items() if now - t <= window]
+        live.sort(reverse=True)
+        for k in [k for k, (_, t) in self._seen.items() if now - t > window]:
+            del self._seen[k]
+        return {k: round(v, 4) for _, k, v in live[:cap]}
+
+    def _demo_names(self):
+        d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demos")
+        try:
+            return sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json") and f[:-5].replace("_", "").isalnum())
+        except OSError:
+            return []
+
+    def snapshot(self):
+        with self._lock:
+            snap = self._effective(self._current_position())
+            snap["shader"] = self._shader
+            snap["outputs"] = copy.deepcopy(self._doc["outputs"])
+            return snap
+
+    def state(self):
+        with self._lock:
+            return self._state()
+
+    def update(self, patch):
+        with self._lock:
+            if not isinstance(patch, dict):
+                raise ValueError("patch must be a dict")
+            for k, v in patch.items():
+                checked(k, v)
+            for k, v in patch.items():
+                if k == "blackout":
+                    self._blackout = v
+                else:
+                    self._doc["base"][k] = checked(k, v)
+                    self._overrides[k] = checked(k, v)
+            return self._effective(self._current_position())
+
+    def input(self, event):
+        with self._lock:
+            if not isinstance(event, dict):
+                raise ValueError("event must be a dict")
+            source = event.get("source")
+            value = event.get("value")
+            if not source_ok(source):
+                raise ValueError("invalid source")
+            if not isinstance(value, (int, float)) or isinstance(value, bool):
+                raise ValueError("value must be a number")
+            if not (0 <= value <= 1):
+                raise ValueError("value must be normalized between 0 and 1")
+            if not (value == value and value != float('inf') and value != float('-inf')):
+                raise ValueError("value must be finite")
+            self._last_source = source
+            self._seen[source] = (float(value), self._clock())
+            if len(self._seen) > 256:
+                self._seen.pop(next(iter(self._seen)))
+            for b in self._doc["bindings"]:
+                if b["source"] != source:
+                    continue
+                param = b["param"]
+                low, high = b["low"], b["high"]
+                spec = PARAMS[param]
+                if spec["type"] == "number":
+                    normalized = value
+                    self._overrides[param] = low + (high - low) * normalized
+                else:
+                    if value < 0.5:
+                        self._overrides[param] = low
+                    else:
+                        self._overrides[param] = high
+            return {"ok": True}
+
+    def transport(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("cmd must be a dict")
+            action = cmd.get("action")
+            if action == "play":
+                if self._playing:
+                    return self._state()
+                pos = self._current_position()
+                dur = self._doc["duration"]
+                if pos >= dur:
+                    self._position = 0.0
+                    self._anchor = self._clock()
+                else:
+                    self._anchor = self._clock() - self._position
+                self._playing = True
+                self._overrides = {}
+                return self._state()
+            elif action == "pause":
+                self._position = self._current_position()
+                self._playing = False
+            elif action == "stop":
+                self._position = 0.0
+                self._playing = False
+                self._overrides = {}
+            elif action == "seek":
+                pos = cmd.get("position", 0.0)
+                if not isinstance(pos, (int, float)) or isinstance(pos, bool):
+                    raise ValueError("position must be a number")
+                if not (pos == pos and pos != float('inf') and pos != float('-inf')):
+                    raise ValueError("position must be finite")
+                dur = self._doc["duration"]
+                self._position = max(0.0, min(float(pos), dur))
+                if self._playing:
+                    self._anchor = self._clock() - self._position
+                self._overrides = {}
+            else:
+                raise ValueError("unknown transport action: %r" % action)
+            return self._state()
+
+    def configure(self, doc):
+        with self._lock:
+            new_doc = validate(doc)
+            pos = self._current_position()
+            playing = self._playing
+            blackout = self._blackout
+            self._doc = new_doc
+            self._overrides = {}
+            self._blackout = blackout
+            dur = self._doc["duration"]
+            self._position = min(pos, dur)
+            if playing:
+                self._anchor = self._clock() - self._position
+            return self._state()
+
+    def project(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("cmd must be a dict")
+            action = cmd.get("action")
+            name = cmd.get("name")
+            if action == "save":
+                safe = self._safe_name(name)
+                if self._data is None:
+                    self._doc["name"] = safe
+                    self._memory[safe] = copy.deepcopy(self._doc)
+                else:
+                    path = os.path.join(self._data, safe + ".json")
+                    if os.path.islink(path):
+                        raise ValueError("project path is a symlink")
+                    if os.path.exists(path) and not os.path.isfile(path):
+                        raise ValueError("project path is not a regular file")
+                    fd, tmp = tempfile.mkstemp(dir=self._data, suffix=".tmp")
+                    try:
+                        doc = copy.deepcopy(self._doc)
+                        doc["name"] = safe
+                        if "blackout" in doc.get("base", {}):
+                            del doc["base"]["blackout"]
+                        if doc.get("blackout", False):
+                            doc["blackout"] = False
+                        with os.fdopen(fd, "w", encoding="utf-8") as f:
+                            json.dump(doc, f, ensure_ascii=False, indent=2)
+                            f.flush()
+                            os.fsync(f.fileno())
+                        os.replace(tmp, path)
+                        self._doc["name"] = safe
+                    except Exception:
+                        try:
+                            os.unlink(tmp)
+                        except OSError:
+                            pass
+                        raise
+            elif action == "load":
+                safe = self._safe_name(name)
+                if self._data is None:
+                    if safe not in self._memory:
+                        raise ValueError("project not found")
+                    self._doc = validate(copy.deepcopy(self._memory[safe]))
+                else:
+                    path = os.path.join(self._data, safe + ".json")
+                    if os.path.islink(path) or not os.path.isfile(path):
+                        raise ValueError("project path is not a regular file")
+                    with open(path, "r", encoding="utf-8") as f:
+                        raw = json.load(f)
+                    self._doc = validate(raw)
+                self._position = 0.0
+                self._playing = False
+                self._overrides = {}
+                self._last_source = None
+            else:
+                raise ValueError("unknown project action: %r" % action)
+            return self._state()
+
+    def set_shader(self, shader_id):
+        with self._lock:
+            if not isinstance(shader_id, str):
+                raise ValueError("id must be a string")
+            if not shader_id:
+                raise ValueError("id must be non-empty")
+            self._shader = shader_id
+            return self._state()
+
+    def output(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("cmd must be a dict")
+            action = cmd.get("action")
+            if action == "set":
+                index = cmd.get("index")
+                if not isinstance(index, int) or isinstance(index, bool):
+                    raise ValueError("index must be an integer")
+                if index < 0 or index >= len(self._doc["outputs"]):
+                    raise ValueError("index out of range")
+                patch = cmd.get("patch")
+                if not isinstance(patch, dict):
+                    raise ValueError("patch must be a dict")
+                merged = dict(self._doc["outputs"][index])
+                for k, v in patch.items():
+                    merged[k] = v
+                self._doc["outputs"][index] = _validate_output(merged, index)
+            elif action == "add":
+                if len(self._doc["outputs"]) >= _MAX_OUTPUTS:
+                    raise ValueError("outputs exceeds %d entries" % _MAX_OUTPUTS)
+                base = cmd.get("output")
+                if base is None:
+                    base = _default_output()
+                    base["name"] = "out%d" % len(self._doc["outputs"])
+                if not isinstance(base, dict):
+                    raise ValueError("output must be a dict")
+                self._doc["outputs"].append(_validate_output(base, len(self._doc["outputs"])))
+            elif action == "remove":
+                index = cmd.get("index")
+                if not isinstance(index, int) or isinstance(index, bool):
+                    raise ValueError("index must be an integer")
+                if index < 0 or index >= len(self._doc["outputs"]):
+                    raise ValueError("index out of range")
+                if len(self._doc["outputs"]) <= 1:
+                    raise ValueError("cannot remove last output")
+                del self._doc["outputs"][index]
+            elif action == "reset":
+                self._doc["outputs"] = [_default_output()]
+            else:
+                raise ValueError("unknown output action: %r" % action)
+            return self._state()
+
+    def demo(self, name=None):
+        with self._lock:
+            base = os.path.dirname(os.path.abspath(__file__))
+            if name is None:
+                path = os.path.join(base, "demo.json")
+            else:
+                if not isinstance(name, str) or name not in self._demo_names():
+                    raise ValueError("unknown demo")
+                path = os.path.join(base, "demos", name + ".json")
+            with open(path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            self._doc = validate(raw)
+            self._position = 0.0
+            self._playing = False
+            self._overrides = {}
+            return self._state()

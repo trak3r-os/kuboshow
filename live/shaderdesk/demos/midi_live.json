@@ -1,0 +1,132 @@
+{
+  "name": "MIDI Live",
+  "duration": 120.0,
+  "loop": true,
+  "base": {
+    "hue": 0.5,
+    "speed": 1.0,
+    "level": 0.7,
+    "blackout": false,
+    "text": "KuboShow",
+    "deckA": "live",
+    "deckB": "neon",
+    "material": "weave",
+    "mix": 0.5,
+    "blend": "add",
+    "rotX": 0.0,
+    "rotY": 0.0,
+    "rotZ": 0.0,
+    "scale": 1.0,
+    "posX": 0.0,
+    "posY": 0.0,
+    "titleX": 0.05,
+    "titleY": 0.05,
+    "titleScale": 1.0,
+    "left": 0.0,
+    "right": 0.0,
+    "top": 0.0,
+    "bottom": 0.0,
+    "gamma": 1.0,
+    "cropStart": 0.0,
+    "cropEnd": 1.0,
+    "keystone": 0.0
+  },
+  "tracks": [],
+  "bindings": [
+    {
+      "source": "midi.cc.1.1",
+      "param": "hue",
+      "low": 0.0,
+      "high": 1.0
+    },
+    {
+      "source": "midi.cc.1.2",
+      "param": "speed",
+      "low": 0.5,
+      "high": 2.0
+    },
+    {
+      "source": "midi.cc.1.3",
+      "param": "level",
+      "low": 0.0,
+      "high": 1.0
+    },
+    {
+      "source": "midi.cc.1.4",
+      "param": "mix",
+      "low": 0.0,
+      "high": 1.0
+    },
+    {
+      "source": "midi.cc.1.5",
+      "param": "rotX",
+      "low": -180.0,
+      "high": 180.0
+    },
+    {
+      "source": "midi.cc.1.6",
+      "param": "rotY",
+      "low": -180.0,
+      "high": 180.0
+    },
+    {
+      "source": "midi.cc.1.7",
+      "param": "rotZ",
+      "low": -180.0,
+      "high": 180.0
+    },
+    {
+      "source": "midi.cc.1.8",
+      "param": "scale",
+      "low": 0.5,
+      "high": 2.0
+    }
+  ],
+  "outputs": [
+    {
+      "name": "main",
+      "enabled": true,
+      "region": {
+        "x": 0.0,
+        "y": 0.0,
+        "w": 1.0,
+        "h": 1.0
+      },
+      "crop": {
+        "l": 0.0,
+        "r": 0.0,
+        "t": 0.0,
+        "b": 0.0
+      },
+      "blend": {
+        "l": 0.0,
+        "r": 0.0,
+        "t": 0.0,
+        "b": 0.0
+      },
+      "blendGamma": 1.0,
+      "blendPower": 1.0,
+      "gamma": 1.0,
+      "brightness": 1.0,
+      "corners": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "testPattern": false
+    }
+  ]
+}

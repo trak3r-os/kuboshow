@@ -1,0 +1,149 @@
+{
+  "name": "Dos Proyectores",
+  "duration": 90.0,
+  "loop": true,
+  "base": {
+    "hue": 0.5,
+    "speed": 1.0,
+    "level": 0.7,
+    "blackout": false,
+    "text": "KuboShow",
+    "deckA": "texture",
+    "deckB": "grid",
+    "material": "weave",
+    "mix": 0.5,
+    "blend": "screen",
+    "rotX": 0.0,
+    "rotY": 0.0,
+    "rotZ": 0.0,
+    "scale": 1.0,
+    "posX": 0.0,
+    "posY": 0.0,
+    "titleX": 0.05,
+    "titleY": 0.05,
+    "titleScale": 1.0,
+    "left": 0.0,
+    "right": 0.0,
+    "top": 0.0,
+    "bottom": 0.0,
+    "gamma": 1.0,
+    "cropStart": 0.0,
+    "cropEnd": 1.0,
+    "keystone": 0.0
+  },
+  "tracks": [
+    {
+      "param": "hue",
+      "keys": [
+        {
+          "t": 0.0,
+          "value": 0.0,
+          "curve": "linear"
+        },
+        {
+          "t": 30.0,
+          "value": 0.5,
+          "curve": "linear"
+        },
+        {
+          "t": 60.0,
+          "value": 1.0,
+          "curve": "linear"
+        }
+      ]
+    }
+  ],
+  "bindings": [],
+  "outputs": [
+    {
+      "name": "proyector1",
+      "enabled": true,
+      "region": {
+        "x": 0.0,
+        "y": 0.0,
+        "w": 0.5,
+        "h": 1.0
+      },
+      "crop": {
+        "l": 0.0,
+        "r": 0.0,
+        "t": 0.0,
+        "b": 0.0
+      },
+      "blend": {
+        "l": 0.0,
+        "r": 0.0,
+        "t": 0.0,
+        "b": 0.0
+      },
+      "blendGamma": 1.0,
+      "blendPower": 1.0,
+      "gamma": 1.0,
+      "brightness": 1.0,
+      "corners": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "testPattern": false
+    },
+    {
+      "name": "proyector2",
+      "enabled": true,
+      "region": {
+        "x": 0.5,
+        "y": 0.0,
+        "w": 0.5,
+        "h": 1.0
+      },
+      "crop": {
+        "l": 0.0,
+        "r": 0.0,
+        "t": 0.0,
+        "b": 0.0
+      },
+      "blend": {
+        "l": 0.0,
+        "r": 0.0,
+        "t": 0.0,
+        "b": 0.0
+      },
+      "blendGamma": 1.0,
+      "blendPower": 1.0,
+      "gamma": 1.0,
+      "brightness": 1.0,
+      "corners": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "testPattern": false
+    }
+  ]
+}

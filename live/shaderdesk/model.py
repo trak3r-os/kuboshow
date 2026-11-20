@@ -1,0 +1,572 @@
+"""VJ show model: parameter specs, validation, and document canonicalization."""
+import re
+
+import math
+
+# ---------------------------------------------------------------------------
+# Parameter specifications
+# ---------------------------------------------------------------------------
+
+def _num(label, group, default, minv, maxv, step):
+    return {
+        "label": label,
+        "group": group,
+        "type": "number",
+        "default": default,
+        "min": minv,
+        "max": maxv,
+        "step": step,
+    }
+
+
+def _bool(label, group, default):
+    return {
+        "label": label,
+        "group": group,
+        "type": "bool",
+        "default": default,
+    }
+
+
+def _text(label, group, default, max_len=64):
+    return {
+        "label": label,
+        "group": group,
+        "type": "text",
+        "default": default,
+        "max_len": max_len,
+    }
+
+
+def _enum(label, group, default, options):
+    return {
+        "label": label,
+        "group": group,
+        "type": "enum",
+        "default": default,
+        "options": list(options),
+    }
+
+
+# Build PARAMS dict via readable helpers and loops.
+PARAMS = {}
+
+# --- Global / color ---
+PARAMS["hue"] = _num("Tono", "Global", 0.5, 0.0, 1.0, 0.01)
+PARAMS["speed"] = _num("Velocidad", "Global", 1.0, 0.0, 3.0, 0.01)
+PARAMS["level"] = _num("Nivel", "Global", 0.7, 0.0, 1.0, 0.01)
+PARAMS["blackout"] = _bool("Apagado", "Global", False)
+PARAMS["text"] = _text("Título", "Global", "KuboShow", 64)
+
+# --- Deck A / Deck B (enum decks) ---
+_DECK_OPTIONS = ["neon", "texture", "object", "grid", "live"]
+for _deck in ("A", "B"):
+    PARAMS["deck" + _deck] = _enum(
+        "Deck " + _deck, "Decks", "neon" if _deck == "A" else "object", _DECK_OPTIONS
+    )
+
+PARAMS["material"] = _enum(label="Material", group="Decks", default="weave", options=["weave", "cobre", "cian"])
+
+# --- Mixing / blending ---
+PARAMS["mix"] = _num("Mezcla", "Mezcla", 0.0, 0.0, 1.0, 0.01)
+PARAMS["blend"] = _enum(
+    "Mezclado", "Mezcla", "normal", ["normal", "add", "screen", "multiply"]
+)
+
+# --- Transform (rotation, scale, position) ---
+for _axis in ("X", "Y", "Z"):
+    PARAMS["rot" + _axis] = _num(
+        "Rotación " + _axis, "Transformación", 0.0, -180.0, 180.0, 1.0
+    )
+PARAMS["scale"] = _num("Escala", "Transformación", 1.0, 0.2, 3.0, 0.01)
+PARAMS["posX"] = _num("Posición X", "Transformación", 0.0, -1.0, 1.0, 0.01)
+PARAMS["posY"] = _num("Posición Y", "Transformación", 0.0, -1.0, 1.0, 0.01)
+
+# --- Title placement ---
+PARAMS["titleX"] = _num("Título X", "Título", 0.05, 0.0, 1.0, 0.01)
+PARAMS["titleY"] = _num("Título Y", "Título", 0.05, 0.0, 1.0, 0.01)
+PARAMS["titleScale"] = _num("Título escala", "Título", 1.0, 0.25, 3.0, 0.01)
+
+# --- Safe-area margins (left/right/top/bottom) ---
+for _edge in ("left", "right", "top", "bottom"):
+    PARAMS[_edge] = _num(
+        _edge.capitalize(), "Margen", 0.0, 0.0, 0.49, 0.005
+    )
+
+# --- Color / crop / keystone ---
+PARAMS["gamma"] = _num("Gamma", "Color", 1.0, 0.3, 4.0, 0.01)
+PARAMS["cropStart"] = _num("Recorte inicio", "Recorte", 0.0, 0.0, 0.99, 0.005)
+PARAMS["cropEnd"] = _num("Recorte fin", "Recorte", 1.0, 0.01, 1.0, 0.005)
+PARAMS["keystone"] = _num("Keystone", "Proyección", 0.0, -0.6, 0.6, 0.01)
+
+# ---------------------------------------------------------------------------
+# Value validation
+# ---------------------------------------------------------------------------
+
+# Parameters that may appear in tracks / bindings.
+_TRACKABLE = set(PARAMS.keys()) - {"blackout"}
+
+
+def _is_finite_number(v):
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return False
+    if abs(v) > 1e308:
+        return False
+    return math.isfinite(v)
+
+
+def checked(key, value):
+    """Return a validated, typed value for *key* or raise ValueError."""
+    if key not in PARAMS:
+        raise ValueError("unknown parameter: %r" % (key,))
+    spec = PARAMS[key]
+    ptype = spec["type"]
+
+    if ptype == "number":
+        if not _is_finite_number(value):
+            raise ValueError("parameter %r must be a finite number" % (key,))
+        v = float(value)
+        lo = spec["min"]
+        hi = spec["max"]
+        if v < lo or v > hi:
+            raise ValueError(
+                "parameter %r out of range [%s, %s]: %r" % (key, lo, hi, value)
+            )
+        return v
+
+    if ptype == "bool":
+        if not isinstance(value, bool):
+            raise ValueError("parameter %r must be a bool" % (key,))
+        return value
+
+    if ptype == "text":
+        if not isinstance(value, str):
+            raise ValueError("parameter %r must be a string" % (key,))
+        if len(value) > spec["max_len"]:
+            raise ValueError(
+                "parameter %r exceeds max length %d" % (key, spec["max_len"])
+            )
+        return value
+
+    if ptype == "enum":
+        if not isinstance(value, str):
+            raise ValueError("parameter %r must be a string" % (key,))
+        if value not in spec["options"]:
+            raise ValueError(
+                "parameter %r must be one of %s" % (key, spec["options"])
+            )
+        return value
+
+    raise ValueError("unknown parameter type: %r" % (ptype,))
+
+
+_AUDIO_SOURCES = ("rms", "level", "bass", "mid", "high", "beat", "bpm")
+_OSC_RE = re.compile(r"^osc\.[a-z0-9_]{1,24}(\.[a-z0-9_]{1,24}){0,2}$")
+
+
+def _int_part(p, lo, hi):
+    if not p.isdigit() or (len(p) > 1 and p[0] == "0"):
+        return False
+    return lo <= int(p) <= hi
+
+
+def source_ok(s):
+    """Fuentes de entrada válidas: midi.cc|note.CH.N, midi.pitch.CH, audio.X, osc.ruta, gpio.N."""
+    if not isinstance(s, str) or len(s) > 48:
+        return False
+    parts = s.split(".")
+    if parts[0] == "audio":
+        return len(parts) == 2 and parts[1] in _AUDIO_SOURCES
+    if parts[0] == "gpio":
+        return len(parts) == 2 and _int_part(parts[1], 0, 53)
+    if parts[0] == "midi":
+        if len(parts) == 4 and parts[1] in ("cc", "note"):
+            return _int_part(parts[2], 1, 16) and _int_part(parts[3], 0, 127)
+        if len(parts) == 3 and parts[1] == "pitch":
+            return _int_part(parts[2], 1, 16)
+        return False
+    if parts[0] == "osc":
+        return bool(_OSC_RE.match(s))
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Outputs (multi-projector) validation
+# ---------------------------------------------------------------------------
+
+_MAX_OUTPUTS = 4
+_OUTPUT_NAME_MAX = 24
+
+
+def _validate_output(o, index):
+    if not isinstance(o, dict):
+        raise ValueError("output %d must be a dict" % index)
+    allowed = {"name", "enabled", "region", "crop", "blend", "blendGamma",
+               "blendPower", "gamma", "brightness", "corners", "testPattern"}
+    extra = set(o.keys()) - allowed
+    if extra:
+        raise ValueError("output %d unknown keys: %s" % (index, sorted(extra)))
+
+    name = o.get("name", "out%d" % index)
+    if not isinstance(name, str):
+        raise ValueError("output %d name must be a string" % index)
+    if not name:
+        raise ValueError("output %d name must be non-empty" % index)
+    if len(name) > _OUTPUT_NAME_MAX:
+        raise ValueError("output %d name exceeds %d chars" % (index, _OUTPUT_NAME_MAX))
+
+    enabled = o.get("enabled", True)
+    if not isinstance(enabled, bool):
+        raise ValueError("output %d enabled must be a bool" % index)
+
+    region = o.get("region", {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0})
+    if not isinstance(region, dict):
+        raise ValueError("output %d region must be a dict" % index)
+    if set(region.keys()) != {"x", "y", "w", "h"}:
+        raise ValueError("output %d region must have keys x,y,w,h" % index)
+    for k in ("x", "y", "w", "h"):
+        v = region[k]
+        if not _is_finite_number(v):
+            raise ValueError("output %d region.%s must be finite number" % (index, k))
+        v = float(v)
+        if v < 0.0 or v > 1.0:
+            raise ValueError("output %d region.%s out of [0,1]" % (index, k))
+        region[k] = v
+    if region["w"] <= 0.0 or region["h"] <= 0.0:
+        raise ValueError("output %d region w/h must be > 0" % index)
+    if region["x"] + region["w"] > 1.0 + 1e-9:
+        raise ValueError("output %d region x+w exceeds 1" % index)
+    if region["y"] + region["h"] > 1.0 + 1e-9:
+        raise ValueError("output %d region y+h exceeds 1" % index)
+
+    crop = o.get("crop", {"l": 0.0, "r": 0.0, "t": 0.0, "b": 0.0})
+    if not isinstance(crop, dict):
+        raise ValueError("output %d crop must be a dict" % index)
+    if set(crop.keys()) != {"l", "r", "t", "b"}:
+        raise ValueError("output %d crop must have keys l,r,t,b" % index)
+    for k in ("l", "r", "t", "b"):
+        v = crop[k]
+        if not _is_finite_number(v):
+            raise ValueError("output %d crop.%s must be finite number" % (index, k))
+        v = float(v)
+        if v < 0.0 or v > 0.5:
+            raise ValueError("output %d crop.%s out of [0,0.5]" % (index, k))
+        crop[k] = v
+    if crop["l"] + crop["r"] >= 1.0:
+        raise ValueError("output %d crop l+r must be < 1" % index)
+    if crop["t"] + crop["b"] >= 1.0:
+        raise ValueError("output %d crop t+b must be < 1" % index)
+
+    blend = o.get("blend", {"l": 0.0, "r": 0.0, "t": 0.0, "b": 0.0})
+    if not isinstance(blend, dict):
+        raise ValueError("output %d blend must be a dict" % index)
+    if set(blend.keys()) != {"l", "r", "t", "b"}:
+        raise ValueError("output %d blend must have keys l,r,t,b" % index)
+    for k in ("l", "r", "t", "b"):
+        v = blend[k]
+        if not _is_finite_number(v):
+            raise ValueError("output %d blend.%s must be finite number" % (index, k))
+        v = float(v)
+        if v < 0.0 or v > 0.5:
+            raise ValueError("output %d blend.%s out of [0,0.5]" % (index, k))
+        blend[k] = v
+
+    blend_gamma = o.get("blendGamma", 1.0)
+    if not _is_finite_number(blend_gamma):
+        raise ValueError("output %d blendGamma must be finite number" % index)
+    blend_gamma = float(blend_gamma)
+    if blend_gamma < 1.0 or blend_gamma > 3.0:
+        raise ValueError("output %d blendGamma out of [1,3]" % index)
+
+    blend_power = o.get("blendPower", 1.0)
+    if not _is_finite_number(blend_power):
+        raise ValueError("output %d blendPower must be finite number" % index)
+    blend_power = float(blend_power)
+    if blend_power < 0.5 or blend_power > 4.0:
+        raise ValueError("output %d blendPower out of [0.5,4]" % index)
+
+    gamma = o.get("gamma", 1.0)
+    if not _is_finite_number(gamma):
+        raise ValueError("output %d gamma must be finite number" % index)
+    gamma = float(gamma)
+    if gamma < 0.5 or gamma > 2.5:
+        raise ValueError("output %d gamma out of [0.5,2.5]" % index)
+
+    brightness = o.get("brightness", 1.0)
+    if not _is_finite_number(brightness):
+        raise ValueError("output %d brightness must be finite number" % index)
+    brightness = float(brightness)
+    if brightness < 0.0 or brightness > 1.5:
+        raise ValueError("output %d brightness out of [0,1.5]" % index)
+
+    corners = o.get("corners", [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]])
+    if not isinstance(corners, list) or len(corners) != 4:
+        raise ValueError("output %d corners must be a list of 4 pairs" % index)
+    norm_corners = []
+    for i, c in enumerate(corners):
+        if not isinstance(c, (list, tuple)) or len(c) != 2:
+            raise ValueError("output %d corner %d must be [dx,dy]" % (index, i))
+        dx, dy = c
+        if not _is_finite_number(dx) or not _is_finite_number(dy):
+            raise ValueError("output %d corner %d must be finite numbers" % (index, i))
+        dx = float(dx)
+        dy = float(dy)
+        if dx < -0.3 or dx > 0.3:
+            raise ValueError("output %d corner %d dx out of [-0.3,0.3]" % (index, i))
+        if dy < -0.3 or dy > 0.3:
+            raise ValueError("output %d corner %d dy out of [-0.3,0.3]" % (index, i))
+        norm_corners.append([dx, dy])
+
+    test_pattern = o.get("testPattern", False)
+    if not isinstance(test_pattern, bool):
+        raise ValueError("output %d testPattern must be a bool" % index)
+
+    return {
+        "name": name,
+        "enabled": enabled,
+        "region": region,
+        "crop": crop,
+        "blend": blend,
+        "blendGamma": blend_gamma,
+        "blendPower": blend_power,
+        "gamma": gamma,
+        "brightness": brightness,
+        "corners": norm_corners,
+        "testPattern": test_pattern,
+    }
+
+
+def _default_output():
+    return {
+        "name": "main",
+        "enabled": True,
+        "region": {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0},
+        "crop": {"l": 0.0, "r": 0.0, "t": 0.0, "b": 0.0},
+        "blend": {"l": 0.0, "r": 0.0, "t": 0.0, "b": 0.0},
+        "blendGamma": 1.0,
+        "blendPower": 1.0,
+        "gamma": 1.0,
+        "brightness": 1.0,
+        "corners": [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]],
+        "testPattern": False,
+    }
+
+
+def _validate_outputs(raw):
+    if raw is None:
+        return [_default_output()]
+    if not isinstance(raw, list):
+        raise ValueError("outputs must be a list")
+    if len(raw) < 1:
+        raise ValueError("outputs must have at least 1 entry")
+    if len(raw) > _MAX_OUTPUTS:
+        raise ValueError("outputs exceeds %d entries" % _MAX_OUTPUTS)
+    return [_validate_output(o, i) for i, o in enumerate(raw)]
+
+
+# ---------------------------------------------------------------------------
+# Document validation / canonicalization
+# ---------------------------------------------------------------------------
+
+_MAX_KEYS_PER_TRACK = 256
+_MAX_BINDINGS = 256
+_MAX_DURATION = 86400.0
+_CURVES = ("linear", "hold")
+
+
+def _default_params():
+    out = {}
+    for k, spec in PARAMS.items():
+        out[k] = spec["default"]
+    return out
+
+
+def _validate_base(base):
+    if base is None:
+        base = {}
+    if not isinstance(base, dict):
+        raise ValueError("base must be a dict")
+    out = _default_params()
+    for k, v in base.items():
+        if k not in PARAMS:
+            raise ValueError("unknown base parameter: %r" % (k,))
+        out[k] = checked(k, v)
+    return out
+
+
+def _validate_track(track, index):
+    if not isinstance(track, dict):
+        raise ValueError("track %d must be a dict" % index)
+    allowed = {"param", "keys"}
+    extra = set(track.keys()) - allowed
+    if extra:
+        raise ValueError("track %d has unknown keys: %s" % (index, sorted(extra)))
+    if "param" not in track:
+        raise ValueError("track %d missing 'param'" % index)
+    param = track["param"]
+    if param not in PARAMS:
+        raise ValueError("track %d unknown param: %r" % (index, param))
+    if param == "blackout":
+        raise ValueError("track %d: 'blackout' is not trackable" % index)
+
+    keys = track.get("keys", [])
+    if not isinstance(keys, list):
+        raise ValueError("track %d 'keys' must be a list" % index)
+    if len(keys) > _MAX_KEYS_PER_TRACK:
+        raise ValueError(
+            "track %d exceeds %d keys" % (index, _MAX_KEYS_PER_TRACK)
+        )
+
+    seen_times = set()
+    norm_keys = []
+    for i, k in enumerate(keys):
+        if not isinstance(k, dict):
+            raise ValueError("track %d key %d must be a dict" % (index, i))
+        k_allowed = {"t", "value", "curve"}
+        k_extra = set(k.keys()) - k_allowed
+        if k_extra:
+            raise ValueError(
+                "track %d key %d unknown keys: %s" % (index, i, sorted(k_extra))
+            )
+        if "t" not in k:
+            raise ValueError("track %d key %d missing 't'" % (index, i))
+        if "value" not in k:
+            raise ValueError("track %d key %d missing 'value'" % (index, i))
+
+        t = k["t"]
+        if not _is_finite_number(t):
+            raise ValueError("track %d key %d 't' must be finite number" % (index, i))
+        t = float(t)
+        if t < 0:
+            raise ValueError("track %d key %d time before zero" % (index, i))
+        if t in seen_times:
+            raise ValueError("track %d duplicate time %r" % (index, t))
+        seen_times.add(t)
+
+        value = checked(param, k["value"])
+        curve = k.get("curve", "linear")
+        if curve not in _CURVES:
+            raise ValueError(
+                "track %d key %d invalid curve: %r" % (index, i, curve)
+            )
+        norm_keys.append({"t": t, "value": value, "curve": curve})
+
+    norm_keys.sort(key=lambda x: x["t"])
+    return {"param": param, "keys": norm_keys}
+
+
+def _validate_binding(b, index):
+    if not isinstance(b, dict):
+        raise ValueError("binding %d must be a dict" % index)
+    allowed = {"source", "param", "low", "high"}
+    extra = set(b.keys()) - allowed
+    if extra:
+        raise ValueError("binding %d unknown keys: %s" % (index, sorted(extra)))
+    for req in ("source", "param", "low", "high"):
+        if req not in b:
+            raise ValueError("binding %d missing %r" % (index, req))
+
+    if not isinstance(b["source"], str) or not source_ok(b["source"]):
+        raise ValueError("binding %d invalid source: %r" % (index, b["source"]))
+
+    param = b["param"]
+    if not isinstance(param, str) or param not in PARAMS:
+        raise ValueError("binding %d unknown param: %r" % (index, param))
+    if param == "blackout":
+        raise ValueError("binding %d: 'blackout' is not bindable" % index)
+
+    low = checked(param, b["low"])
+    high = checked(param, b["high"])
+
+    return {
+        "source": b["source"],
+        "param": param,
+        "low": low,
+        "high": high,
+    }
+
+
+def validate(doc):
+    """Validate and canonicalize a show document.
+
+    Returns a new dict with defaults filled in, keys sorted, and all
+    values type-checked. Raises ValueError on any violation.
+    """
+    if not isinstance(doc, dict):
+        raise ValueError("doc must be a dict")
+
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs"}
+    if not allowed.issuperset(doc.keys()):
+        raise ValueError("Invalid show fields")
+
+    # --- name ---
+    name = doc.get("name", "Sin título")
+    if not isinstance(name, str):
+        raise ValueError("name must be a string")
+    if len(name) > 96:
+        raise ValueError("name exceeds 96 characters")
+    if not name.strip():
+        raise ValueError("name must not be empty")
+
+    # --- duration ---
+    duration = doc.get("duration", 1.0)
+    if not _is_finite_number(duration):
+        raise ValueError("duration must be a finite number")
+    duration = float(duration)
+    if duration <= 0:
+        raise ValueError("duration must be > 0")
+    if duration > _MAX_DURATION:
+        raise ValueError("duration exceeds max %d" % _MAX_DURATION)
+
+    # --- loop ---
+    loop = doc.get("loop", False)
+    if not isinstance(loop, bool):
+        raise ValueError("loop must be a bool")
+
+    # --- base ---
+    base = _validate_base(doc.get("base"))
+
+    # --- tracks ---
+    raw_tracks = doc.get("tracks", [])
+    if not isinstance(raw_tracks, list):
+        raise ValueError("tracks must be a list")
+    if len(raw_tracks) > len(PARAMS):
+        raise ValueError("too many tracks (max %d)" % len(PARAMS))
+    tracks = []
+    seen_params = set()
+    for i, tr in enumerate(raw_tracks):
+        nt = _validate_track(tr, i)
+        if nt["param"] in seen_params:
+            raise ValueError("duplicate param track: %r" % nt["param"])
+        seen_params.add(nt["param"])
+        # Ensure all key times are within [0, duration].
+        for k in nt["keys"]:
+            if k["t"] > duration:
+                raise ValueError(
+                    "track %r key time %r after duration %r"
+                    % (nt["param"], k["t"], duration)
+                )
+        tracks.append(nt)
+
+    # --- bindings ---
+    raw_bindings = doc.get("bindings", [])
+    if not isinstance(raw_bindings, list):
+        raise ValueError("bindings must be a list")
+    if len(raw_bindings) > _MAX_BINDINGS:
+        raise ValueError("exceeds %d bindings" % _MAX_BINDINGS)
+    bindings = []
+    for i, b in enumerate(raw_bindings):
+        bindings.append(_validate_binding(b, i))
+
+    # --- outputs ---
+    outputs = _validate_outputs(doc.get("outputs"))
+
+    return {
+        "name": name,
+        "duration": duration,
+        "loop": loop,
+        "base": base,
+        "tracks": tracks,
+        "bindings": bindings,
+        "outputs": outputs,
+    }

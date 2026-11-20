@@ -1,0 +1,418 @@
+"""Gestión del proceso auxiliar hub.py para la mesa VJ (Raspberry Pi).
+
+Solo biblioteca estándar. Python 3.10+.
+"""
+
+from __future__ import annotations
+
+import collections
+import copy
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import threading
+from typing import Any, Callable, Iterable, Optional
+
+DEFAULT: dict[str, Any] = {
+    "simulate": False,
+    "midi": {"enabled": False, "port": ""},
+    "audio": {"enabled": False, "device": "default"},
+    "osc": {"enabled": False, "port": 9000},
+    "gpio": {"enabled": False, "pins": []},
+}
+
+_RE_MIDI_PORT = re.compile(r"^[A-Za-z0-9_ .:\-]{1,40}$")
+_RE_AUDIO_DEV = re.compile(r"^[A-Za-z0-9_:,=.\-]{1,40}$")
+
+
+def _deep_default() -> dict[str, Any]:
+    return copy.deepcopy(DEFAULT)
+
+
+def _bool_strict(value: Any, nombre: str) -> bool:
+    if not isinstance(value, bool):
+        raise ValueError(f"{nombre} debe ser un booleano (True/False).")
+    return value
+
+
+def validate(cfg: Any) -> dict[str, Any]:
+    """Devuelve una configuración normalizada completa. No muta la entrada."""
+    if not isinstance(cfg, dict):
+        raise ValueError("La configuración debe ser un diccionario.")
+
+    out = _deep_default()
+
+    # simulate
+    if "simulate" in cfg:
+        out["simulate"] = _bool_strict(cfg["simulate"], "simulate")
+
+    # midi
+    if "midi" in cfg:
+        midi = cfg["midi"]
+        if not isinstance(midi, dict):
+            raise ValueError("midi debe ser un diccionario.")
+        if "enabled" in midi:
+            out["midi"]["enabled"] = _bool_strict(midi["enabled"], "midi.enabled")
+        if "port" in midi:
+            port = midi["port"]
+            if not isinstance(port, str):
+                raise ValueError("midi.port debe ser una cadena.")
+            if port != "":
+                if port.startswith("-"):
+                    raise ValueError("midi.port no puede empezar por '-'.")
+                if not _RE_MIDI_PORT.match(port):
+                    raise ValueError(
+                        "midi.port debe cumplir ^[A-Za-z0-9_ .:\\-]{1,40}$."
+                    )
+            out["midi"]["port"] = port
+
+    # audio
+    if "audio" in cfg:
+        audio = cfg["audio"]
+        if not isinstance(audio, dict):
+            raise ValueError("audio debe ser un diccionario.")
+        if "enabled" in audio:
+            out["audio"]["enabled"] = _bool_strict(audio["enabled"], "audio.enabled")
+        if "device" in audio:
+            dev = audio["device"]
+            if not isinstance(dev, str):
+                raise ValueError("audio.device debe ser una cadena.")
+            if dev.startswith("-"):
+                raise ValueError("audio.device no puede empezar por '-'.")
+            if not _RE_AUDIO_DEV.match(dev):
+                raise ValueError(
+                    "audio.device debe cumplir ^[A-Za-z0-9_:,=.\-]{1,40}$."
+                )
+            out["audio"]["device"] = dev
+
+    # osc
+    if "osc" in cfg:
+        osc = cfg["osc"]
+        if not isinstance(osc, dict):
+            raise ValueError("osc debe ser un diccionario.")
+        if "enabled" in osc:
+            out["osc"]["enabled"] = _bool_strict(osc["enabled"], "osc.enabled")
+        if "port" in osc:
+            port = osc["port"]
+            if isinstance(port, bool) or not isinstance(port, int):
+                raise ValueError("osc.port debe ser un entero (no booleano).")
+            if port < 1024 or port > 65535:
+                raise ValueError("osc.port debe estar entre 1024 y 65535.")
+            out["osc"]["port"] = port
+
+    # gpio
+    if "gpio" in cfg:
+        gpio = cfg["gpio"]
+        if not isinstance(gpio, dict):
+            raise ValueError("gpio debe ser un diccionario.")
+        if "enabled" in gpio:
+            out["gpio"]["enabled"] = _bool_strict(gpio["enabled"], "gpio.enabled")
+        if "pins" in gpio:
+            pins = gpio["pins"]
+            if isinstance(pins, str):
+                try:
+                    pins = [int(p.strip()) for p in pins.split(",") if p.strip()]
+                except ValueError:
+                    raise ValueError("gpio.pins debe ser una lista de enteros o una cadena '17, 27'.")
+            if not isinstance(pins, list):
+                raise ValueError("gpio.pins debe ser una lista.")
+            norm: list[int] = []
+            for p in pins:
+                if isinstance(p, bool) or not isinstance(p, int):
+                    raise ValueError("gpio.pins debe contener enteros (no booleanos).")
+                if p < 2 or p > 27:
+                    raise ValueError("Cada pin GPIO debe estar entre 2 y 27.")
+                norm.append(p)
+            if len(norm) > 16:
+                raise ValueError("gpio.pins admite como máximo 16 pines.")
+            if len(set(norm)) != len(norm):
+                raise ValueError("gpio.pins no puede contener pines repetidos.")
+            out["gpio"]["pins"] = sorted(norm)
+
+    return out
+
+
+def build_cmd(
+    cfg: dict[str, Any],
+    hub_path: str,
+    url: str,
+    python: Optional[str] = None,
+) -> Optional[list[str]]:
+    """Construye la lista de argumentos para lanzar hub.py. None si no hay flags."""
+    py = python if python is not None else sys.executable
+    cmd: list[str] = [py, hub_path, "--url", url]
+    any_flag = False
+
+    midi = cfg.get("midi", {})
+    if midi.get("enabled"):
+        cmd.append("--midi")
+        port = midi.get("port", "")
+        if port:
+            cmd.append(port)
+        any_flag = True
+
+    audio = cfg.get("audio", {})
+    if audio.get("enabled"):
+        cmd.append("--audio")
+        cmd.append(audio.get("device", "default"))
+        any_flag = True
+
+    osc = cfg.get("osc", {})
+    if osc.get("enabled"):
+        cmd.append("--osc")
+        cmd.append(str(osc.get("port", 9000)))
+        any_flag = True
+
+    gpio = cfg.get("gpio", {})
+    if gpio.get("enabled") and gpio.get("pins"):
+        cmd.append("--gpio")
+        cmd.append(",".join(str(p) for p in gpio["pins"]))
+        any_flag = True
+
+    if cfg.get("simulate"):
+        cmd.append("--simulate")
+        any_flag = True
+
+    return cmd if any_flag else None
+
+
+def parse_aseqdump_list(text: str) -> list[dict[str, str]]:
+    """Parsea la salida de `aseqdump -l`."""
+    result: list[dict[str, str]] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("Port") or line.startswith("Client"):
+            continue
+        parts = re.split(r"\s{2,}", line)
+        if len(parts) < 3:
+            continue
+        port, client, port_name = parts[0], parts[1], parts[2]
+        if client == "System" or client == "Midi Through":
+            continue
+        result.append({"port": port, "name": f"{client} · {port_name}"})
+    return result
+
+
+def parse_arecord_list(text: str) -> list[dict[str, str]]:
+    """Parsea la salida de `arecord -l`."""
+    result: list[dict[str, str]] = []
+    for line in text.splitlines():
+        m = re.match(
+            r"card\s+(\d+):\s+([^\[]*)\[([^\]]+)\],\s+device\s+(\d+):\s+([^\[]*)\[([^\]]+)\]",
+            line.strip(),
+        )
+        if not m:
+            continue
+        card = int(m.group(1))
+        card_name = m.group(3).strip()
+        dev = int(m.group(4))
+        dev_name = m.group(6).strip()
+        name = card_name
+        if dev_name and dev_name != card_name:
+            name += " – " + dev_name
+        result.append({"device": f"plughw:{card},{dev}", "name": name})
+    return result
+
+
+def detect(run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
+    """Detecta dispositivos MIDI y audio disponibles."""
+    runner = run if run is not None else subprocess.run
+    missing: list[str] = []
+
+    midi_list: list[dict[str, str]] = []
+    try:
+        proc = runner(["aseqdump", "-l"], capture_output=True, text=True, timeout=5)
+        if proc.returncode == 0:
+            midi_list = parse_aseqdump_list(proc.stdout or "")
+    except FileNotFoundError:
+        missing.append("aseqdump")
+    except subprocess.TimeoutExpired:
+        pass
+    except Exception:
+        pass
+
+    audio_list: list[dict[str, str]] = [{"device": "default", "name": "Por defecto (ALSA)"}]
+    try:
+        proc = runner(["arecord", "-l"], capture_output=True, text=True, timeout=5)
+        if proc.returncode == 0:
+            audio_list.extend(parse_arecord_list(proc.stdout or ""))
+    except FileNotFoundError:
+        missing.append("arecord")
+    except subprocess.TimeoutExpired:
+        pass
+    except Exception:
+        pass
+
+    return {"midi": midi_list, "audio": audio_list, "missing": missing}
+
+
+class HubManager:
+    def __init__(
+        self,
+        data_dir: str,
+        url: str,
+        hub_path: str,
+        python: Optional[str] = None,
+        popen: Optional[Callable[..., Any]] = None,
+    ) -> None:
+        self.data_dir = data_dir
+        self.url = url
+        self.hub_path = hub_path
+        self.python = python
+        self._popen = popen if popen is not None else subprocess.Popen
+
+        os.makedirs(self.data_dir, exist_ok=True)
+        self._config_path = os.path.join(self.data_dir, "hub.json")
+
+        self._lock = threading.Lock()
+        self._proc: Any = None
+        self._pid: Optional[int] = None
+        self._log: collections.deque[str] = collections.deque(maxlen=20)
+        self._last_error: str = ""
+        self._reader_thread: Optional[threading.Thread] = None
+
+        self._config = self._load_config()
+
+    def _load_config(self) -> dict[str, Any]:
+        if not os.path.exists(self._config_path):
+            return _deep_default()
+        try:
+            with open(self._config_path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            return validate(raw)
+        except (OSError, ValueError, json.JSONDecodeError):
+            return _deep_default()
+
+    def _save_config(self, cfg: dict[str, Any]) -> None:
+        tmp = self._config_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, self._config_path)
+
+    @property
+    def config(self) -> dict[str, Any]:
+        with self._lock:
+            return copy.deepcopy(self._config)
+
+    def _is_running(self) -> bool:
+        if self._proc is None:
+            return False
+        try:
+            return self._proc.poll() is None
+        except Exception:
+            return False
+
+    def _read_stderr(self, proc: Any) -> None:
+        try:
+            stderr = proc.stderr
+            if stderr is None:
+                return
+            for line in stderr:
+                line = line.rstrip("\n")
+                with self._lock:
+                    self._log.append(line)
+        except Exception:
+            pass
+
+    def start(self) -> None:
+        with self._lock:
+            if self._is_running():
+                return
+            cmd = build_cmd(self._config, self.hub_path, self.url, self.python)
+            if cmd is None:
+                return
+            try:
+                proc = self._popen(
+                    cmd,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    start_new_session=True,
+                )
+            except OSError as exc:
+                self._last_error = str(exc)
+                self._proc = None
+                self._pid = None
+                return
+            self._proc = proc
+            self._pid = getattr(proc, "pid", None)
+            self._last_error = ""
+            t = threading.Thread(target=self._read_stderr, args=(proc,), daemon=True)
+            t.start()
+            self._reader_thread = t
+
+    def stop(self) -> None:
+        with self._lock:
+            proc = self._proc
+            if proc is None:
+                return
+            pid = getattr(proc, "pid", None)
+            if pid is not None:
+                try:
+                    pgid = os.getpgid(pid)
+                    os.killpg(pgid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                except Exception:
+                    pass
+            try:
+                proc.wait(timeout=5)
+            except Exception:
+                if pid is not None:
+                    try:
+                        pgid = os.getpgid(pid)
+                        os.killpg(pgid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    except Exception:
+                        pass
+                try:
+                    proc.wait(timeout=2)
+                except Exception:
+                    pass
+            self._proc = None
+            self._pid = None
+
+    def restart(self) -> None:
+        self.stop()
+        self.start()
+
+    def set_config(self, cfg: Any) -> dict[str, Any]:
+        normalized = validate(cfg)
+        with self._lock:
+            self._config = normalized
+            self._save_config(normalized)
+        self.stop()
+        self.start()
+        return self.status()
+
+    def status(self) -> dict[str, Any]:
+        with self._lock:
+            running = self._is_running()
+            pid = self._pid if running else None
+            enabled = build_cmd(self._config, self.hub_path, self.url, self.python) is not None
+            last_error = ""
+            if self._proc is not None and not running:
+                try:
+                    rc = self._proc.poll()
+                except Exception:
+                    rc = None
+                if rc is not None and rc != 0 and self._log:
+                    last_error = self._log[-1]
+            if not last_error and self._last_error:
+                last_error = self._last_error
+            return {
+                "config": copy.deepcopy(self._config),
+                "running": running,
+                "pid": pid,
+                "enabled": enabled,
+                "last_error": last_error,
+                "log": list(self._log),
+            }

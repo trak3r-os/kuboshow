@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""hub.py — entradas externas -> /api/input de shaderdesk (o de la mesa original).
+
+  python3 hub.py --url http://127.0.0.1:8080 --midi --audio default --osc 9000
+  python3 hub.py --url http://127.0.0.1:8080 --simulate     # sin hardware
+  python3 hub.py --selftest
+
+Fuentes que publica (todas normalizadas 0..1):
+  midi.cc.CH.N  midi.note.CH.N  midi.pitch.CH      (aseqdump, ALSA)
+  audio.rms|level|bass|mid|high|beat|bpm           (arecord, FFT por bandas)
+  osc.ruta.con.puntos                              (UDP, primer argumento numérico)
+  gpio.N                                           (--gpio N[,N..] vía pinctrl/raspi-gpio)
+"""
+import argparse, json, math, re, socket, struct, subprocess, sys, threading, time, urllib.request
+from collections import deque
+
+sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+from model import source_ok  # única fuente de verdad de nombres válidos
+
+try:
+    import numpy as np
+except Exception:  # la Pi puede no tenerlo: caemos a Goertzel
+    np = None
+
+
+def clamp01(x):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return 0.0
+    return max(0.0, min(1.0, v)) if math.isfinite(v) else 0.0
+
+
+class Sender:
+    """Cola + hilo HTTP: coalesce por fuente (solo manda el último valor) y descarta cambios <0.4 %."""
+    def __init__(self, url, eps=0.004):
+        self.url = url.rstrip("/") + "/api/input"
+        self.eps, self.sent, self.pending = eps, {}, {}
+        self.lock, self.stop, self.errors = threading.Lock(), False, 0
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def push(self, source, value):
+        if not source_ok(source):
+            return
+        v = clamp01(value)
+        with self.lock:
+            self.pending[source] = v
+
+    def _run(self):
+        while not self.stop:
+            with self.lock:
+                batch = [(k, v) for k, v in self.pending.items()
+                         if k not in self.sent or abs(self.sent[k] - v) > self.eps]
+                self.pending.clear()
+            for k, v in batch:
+                try:
+                    req = urllib.request.Request(self.url, json.dumps({"source": k, "value": v}).encode(),
+                                                 {"Content-Type": "application/json"})
+                    urllib.request.urlopen(req, timeout=0.5).read()
+                    self.sent[k] = v
+                except Exception:
+                    self.errors += 1
+            time.sleep(0.02)
+
+
+# ---------------- MIDI (aseqdump) ----------------
+# " 20:0   Control change          0, controller 7, value 100"
+_MIDI = re.compile(r"^\s*\S+\s+(Note on|Note off|Control change|Pitch bend)\s+(\d+),\s*(.*)$")
+
+
+def parse_midi_line(line):
+    m = _MIDI.match(line)
+    if not m:
+        return None
+    kind, ch, rest = m.group(1), int(m.group(2)) + 1, m.group(3)
+    nums = dict(re.findall(r"(note|velocity|controller|value)\s+(-?\d+)", rest))
+    try:
+        if kind == "Note on":
+            v = int(nums["velocity"]) / 127.0
+            return "midi.note.%d.%s" % (ch, nums["note"]), v
+        if kind == "Note off":
+            return "midi.note.%d.%s" % (ch, nums["note"]), 0.0
+        if kind == "Control change":
+            return "midi.cc.%d.%s" % (ch, nums["controller"]), int(nums["value"]) / 127.0
+        if kind == "Pitch bend":
+            return "midi.pitch.%d" % ch, (int(nums["value"]) + 8192) / 16383.0
+    except (KeyError, ValueError):
+        pass
+    return None
+
+
+def midi_thread(sender, port=None):
+    while True:
+        try:
+            p = subprocess.Popen(["aseqdump"] + (["-p", port] if port else []),
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            for line in p.stdout:
+                ev = parse_midi_line(line)
+                if ev:
+                    sender.push(*ev)
+            p.wait()
+        except Exception:
+            pass
+        time.sleep(1.0)
+
+
+# ---------------- OSC (UDP) ----------------
+def _pad(n):
+    return (n + 4) & ~3
+
+
+def parse_osc(data):
+    try:
+        return _parse_osc(data)
+    except (ValueError, struct.error):
+        return []
+
+
+def _parse_osc(data):
+    """Devuelve [(source, valor_float)] de un mensaje OSC o de un bundle."""
+    out = []
+    if data.startswith(b"#bundle"):
+        i = 16
+        while i + 4 <= len(data):
+            (n,) = struct.unpack(">i", data[i:i + 4]); i += 4
+            out += _parse_osc(data[i:i + n]); i += n
+        return out
+    if not data.startswith(b"/"):
+        return out
+    e = data.index(b"\0")
+    addr = data[:e].decode("ascii", "ignore")
+    i = _pad(e)
+    if i >= len(data) or data[i:i + 1] != b",":
+        return out
+    e = data.index(b"\0", i)
+    tags = data[i + 1:e].decode("ascii", "ignore")
+    i += _pad(e - i)
+    vals = []
+    for t in tags:
+        if t == "f" and i + 4 <= len(data):
+            vals.append(struct.unpack(">f", data[i:i + 4])[0]); i += 4
+        elif t == "i" and i + 4 <= len(data):
+            vals.append(float(struct.unpack(">i", data[i:i + 4])[0])); i += 4
+        elif t == "d" and i + 8 <= len(data):
+            vals.append(struct.unpack(">d", data[i:i + 8])[0]); i += 8
+        elif t == "T":
+            vals.append(1.0)
+        elif t == "F":
+            vals.append(0.0)
+        else:
+            break
+    if vals:
+        name = "osc." + re.sub(r"[^a-z0-9_.]", "_", addr.strip("/").lower().replace("/", "."))
+        out.append((name, vals[0]))
+    return out
+
+
+def osc_thread(sender, port):
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("0.0.0.0", port))
+    while True:
+        try:
+            data, _ = s.recvfrom(2048)
+            for src, v in parse_osc(data):
+                sender.push(src, v)  # OSC suele venir 0..1; fuera de rango se recorta
+        except Exception:
+            continue
+
+
+# ---------------- Audio (arecord) ----------------
+SR, BLOCK = 22050, 1024
+BANDS = {"bass": (30, 160), "mid": (160, 2000), "high": (2000, 9000)}
+
+
+def band_levels(x):
+    """x: lista/array de BLOCK muestras float (-1..1) -> dict banda -> energía 0..1 aprox."""
+    if np is not None:
+        a = np.asarray(x, dtype=np.float64) * np.hanning(len(x))
+        spec = np.abs(np.fft.rfft(a)) / (len(a) / 4.0)
+        freqs = np.fft.rfftfreq(len(a), 1.0 / SR)
+        return {k: float(spec[(freqs >= lo) & (freqs < hi)].max()) for k, (lo, hi) in BANDS.items()}
+    out = {}
+    for k, (lo, hi) in BANDS.items():  # Goertzel en pocas frecuencias (8 por banda)
+        best = 0.0
+        for j in range(8):
+            f = lo * (hi / lo) ** (j / 7.0)
+            c = 2 * math.cos(2 * math.pi * f / SR)
+            s1 = s2 = 0.0
+            for v in x:
+                s1, s2 = v + c * s1 - s2, s1
+            best = max(best, math.sqrt(max(0.0, s1 * s1 + s2 * s2 - c * s1 * s2)) / (len(x) / 4.0))
+        out[k] = best
+    return out
+
+
+class Beat:
+    def __init__(self):
+        self.avg, self.last, self.env, self.ints = 0.0, 0.0, 0.0, deque(maxlen=8)
+
+    def feed(self, bass, now):
+        self.avg = self.avg * 0.93 + bass * 0.07
+        if bass > self.avg * 1.5 + 0.02 and now - self.last > 0.25:
+            if self.last:
+                self.ints.append(now - self.last)
+            self.last, self.env = now, 1.0
+        self.env *= 0.88
+        bpm = 60.0 / (sum(self.ints) / len(self.ints)) if self.ints else 0.0
+        return self.env, clamp01((bpm - 60) / 120.0)
+
+
+def audio_thread(sender, dev):
+    cmd = ["arecord", "-q", "-f", "S16_LE", "-r", str(SR), "-c", "1", "-t", "raw"] + \
+          ([] if dev in ("default", "", None) else ["-D", dev])
+    peak, smooth, beat = 0.05, {}, Beat()
+    while True:
+        try:
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            while True:
+                raw = p.stdout.read(BLOCK * 2)
+                if not raw or len(raw) < BLOCK * 2:
+                    break
+                x = [v / 32768.0 for v in struct.unpack("<%dh" % BLOCK, raw)]
+                rms = math.sqrt(sum(v * v for v in x) / BLOCK)
+                lv = band_levels(x)
+                peak = max(peak * 0.999, rms, *lv.values(), 0.02)  # auto-ganancia con caída lenta
+                vals = {"rms": rms / peak, "level": rms / peak, **{k: v / peak for k, v in lv.items()}}
+                for k, v in vals.items():  # ataque rápido, caída suave
+                    smooth[k] = v if v > smooth.get(k, 0) else smooth.get(k, 0) * 0.8 + v * 0.2
+                    sender.push("audio." + k, smooth[k])
+                env, bpm = beat.feed(vals["bass"], time.time())
+                sender.push("audio.beat", env)
+                sender.push("audio.bpm", bpm)
+        except Exception:
+            pass
+        time.sleep(1.0)
+
+
+# ---------------- GPIO ----------------
+def gpio_thread(sender, pins):
+    while True:
+        for pin in pins:
+            try:
+                out = subprocess.run(["pinctrl", "get", str(pin)], capture_output=True, text=True, timeout=1).stdout
+                sender.push("gpio.%d" % pin, 1.0 if " hi " in out else 0.0)
+            except Exception:
+                pass
+        time.sleep(0.05)
+
+
+# ---------------- simulación ----------------
+def simulate_thread(sender):
+    t0 = time.time()
+    while True:
+        t = time.time() - t0
+        beat = max(0.0, 1.0 - ((t * 2.0) % 1.0) * 3.0)
+        for k, v in {"audio.bass": beat, "audio.mid": 0.5 + 0.4 * math.sin(t * 1.3),
+                     "audio.high": 0.5 + 0.5 * math.sin(t * 3.1), "audio.rms": 0.4 + 0.3 * math.sin(t * 0.7) + beat * 0.3,
+                     "audio.beat": beat, "midi.cc.1.1": 0.5 + 0.5 * math.sin(t * 0.5),
+                     "midi.cc.1.2": 0.5 + 0.5 * math.sin(t * 0.8 + 1), "osc.fader1": 0.5 + 0.5 * math.cos(t * 1.1)}.items():
+            sender.push(k, v)
+        time.sleep(0.04)
+
+
+def selftest():
+    ok = []
+    def check(name, cond):
+        ok.append(cond); print(("ok   " if cond else "FAIL ") + name)
+    r = parse_midi_line(" 20:0   Control change          0, controller 7, value 127")
+    check("midi cc", r == ("midi.cc.1.7", 1.0))
+    r = parse_midi_line(" 20:0   Note on                 9, note 36, velocity 64")
+    check("midi note (canal 1-based)", r and r[0] == "midi.note.10.36" and abs(r[1] - 64 / 127) < 1e-9)
+    check("midi note off", parse_midi_line(" 20:0   Note off                0, note 60, velocity 0") == ("midi.note.1.60", 0.0))
+    r = parse_midi_line(" 20:0   Pitch bend              2, value -8192")
+    check("midi pitch", r and r[0] == "midi.pitch.3" and r[1] == 0.0)
+    check("midi ruido", parse_midi_line("Waiting for data. Press Ctrl+C to end.") is None)
+    msg = b"/fader/1\0\0\0\0" + b",f\0\0" + struct.pack(">f", 0.25)
+    check("osc float", parse_osc(msg) == [("osc.fader.1", 0.25)])
+    msg = b"/Mix/Bass\0\0\0" + b",i\0\0" + struct.pack(">i", 1)
+    check("osc int + nombre normalizado", parse_osc(msg) == [("osc.mix.bass", 1.0)])
+    b = b"#bundle\0" + b"\0" * 8 + struct.pack(">i", len(msg)) + msg
+    check("osc bundle", parse_osc(b) == [("osc.mix.bass", 1.0)])
+    check("osc basura", parse_osc(b"hola") == [] and parse_osc(b"/x\0\0,") == [])
+    t = [math.sin(2 * math.pi * 100 * i / SR) * 0.5 for i in range(BLOCK)]
+    lv = band_levels(t); check("fft 100 Hz -> bass", lv["bass"] > 5 * max(lv["mid"], lv["high"]))
+    t = [math.sin(2 * math.pi * 4000 * i / SR) * 0.5 for i in range(BLOCK)]
+    lv = band_levels(t); check("fft 4 kHz -> high", lv["high"] > 5 * max(lv["bass"], lv["mid"]))
+    global np
+    saved, np = np, None
+    t = [math.sin(2 * math.pi * 100 * i / SR) * 0.5 for i in range(BLOCK)]
+    lv = band_levels(t); np = saved
+    check("goertzel (sin numpy) 100 Hz -> bass", lv["bass"] > 5 * max(lv["mid"], lv["high"]))
+    check("nombres válidos para el modelo", all(source_ok(s) for s in
+          ("midi.cc.1.7", "midi.pitch.3", "audio.beat", "audio.bpm", "osc.mix.bass", "gpio.17")))
+    return 0 if all(ok) else 1
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--url", default="http://127.0.0.1:8080")
+    ap.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="aseqdump (opcional: cliente:puerto)")
+    ap.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO")
+    ap.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP")
+    ap.add_argument("--gpio", default=None, metavar="N,N,...")
+    ap.add_argument("--simulate", action="store_true")
+    ap.add_argument("--selftest", action="store_true")
+    a = ap.parse_args()
+    if a.selftest:
+        sys.exit(selftest())
+    s = Sender(a.url)
+    jobs = []
+    if a.simulate: jobs.append((simulate_thread, (s,)))
+    if a.midi is not None: jobs.append((midi_thread, (s, a.midi or None)))
+    if a.audio is not None: jobs.append((audio_thread, (s, a.audio)))
+    if a.osc: jobs.append((osc_thread, (s, a.osc)))
+    if a.gpio: jobs.append((gpio_thread, (s, [int(p) for p in a.gpio.split(",")])))
+    if not jobs:
+        ap.error("elige alguna fuente: --midi --audio --osc --gpio --simulate")
+    for f, args in jobs:
+        threading.Thread(target=f, args=args, daemon=True).start()
+    print("hub -> %s  (%s)" % (s.url, ", ".join(f.__name__.replace("_thread", "") for f, _ in jobs)), flush=True)
+    try:
+        while True:
+            time.sleep(5)
+            if s.errors:
+                print("aviso: %d envíos fallidos (¿desk.py en marcha?)" % s.errors, file=sys.stderr, flush=True); s.errors = 0
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

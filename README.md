@@ -75,6 +75,25 @@ Todo se gestiona por web: perfiles, dispositivos MIDI y de audio, escaletas y pr
 
 El selector (`rig.py`) lanza uno de los dos perfiles. El Shader Desk (`desk.py`) aloja el hub de dispositivos y recibe de él las fuentes normalizadas por HTTP. La salida va por DRM/KMS directamente a HDMI, sin escritorio.
 
+## Estructura del repositorio
+
+```
+live/
+├── rig.py              selector de perfil (:8079)
+├── server.py           perfil Vídeo: escaleta, MP4, captura HDMI (:8080)
+├── stage.py, visuals.py, inputs/, web/   escenas y mesa web del perfil Vídeo
+├── shaderdesk/         perfil Shader Desk (:8090)
+│   ├── desk.py         servidor de la mesa y API
+│   ├── renderer.py     renderizador OpenGL ES (shaderbang + PyOpenGL)
+│   ├── model.py, show.py   parámetros, enlaces, timeline y proyectores
+│   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO, y su gestión desde la web
+│   ├── ui/             paneles de la interfaz
+│   ├── shaders/        nueve shaders de Shadertoy
+│   ├── demos/, assets/ demos, texturas y objetos OBJ de ejemplo
+│   └── tools/          glcheck.py y glrender.py (comprobación en Mesa)
+└── deploy/             instalador y plantilla del servicio systemd
+```
+
 ## Inicio rápido
 
 ### Ensayo en un PC, sin GPU ni hardware

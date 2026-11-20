@@ -1,0 +1,37 @@
+[Unit]
+# Servicio para la aplicación KuboShow en Raspberry Pi
+# Dependencias de red y audio para asegurar el orden de arranque
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Usuario bajo el que se ejecuta el servicio (definido en install.sh)
+User=@USER@
+# Directorio de trabajo donde reside rig.py
+WorkingDirectory=@RIG_DIR@
+
+# Variables de entorno para depuración y configuración de la app
+Environment=PYTHONUNBUFFERED=1
+
+# Comando de ejecución:
+# - VENV_PY: Ruta al intérprete Python del venv
+# - RIG_DIR/rig.py: Script principal
+# - --host 0.0.0.0: Escucha en todas las interfaces
+# - --data DATA_DIR: Directorio de datos persistente
+# - --shader-python VENV_PY: Indica al shader usar el mismo venv
+# - --start @START@: Modo de arranque (video o shader)
+ExecStart="@VENV_PY@" "@RIG_DIR@/rig.py" --host 0.0.0.0 --data "@DATA_DIR@" --shader-python "@VENV_PY@" --start @START@
+
+# Política de reinicio ante fallos
+Restart=on-failure
+RestartSec=3
+
+# Gestión de procesos hijos:
+# KillMode=control-group asegura que systemd mate a todos los procesos
+# en el cgroup (incluyendo hijos lanzados con start_new_session)
+KillMode=control-group
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

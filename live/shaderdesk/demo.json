@@ -1,0 +1,84 @@
+{
+  "name": "Órbita de cobre",
+  "duration": 24,
+  "loop": true,
+  "base": {
+    "deckA": "neon",
+    "deckB": "object",
+    "text": "ÓRBITA",
+    "speed": 0.8
+  },
+  "tracks": [
+    {
+      "param": "mix",
+      "keys": [
+        {"t": 0, "value": 0, "curve": "linear"},
+        {"t": 2, "value": 0.5, "curve": "linear"},
+        {"t": 4, "value": 1, "curve": "linear"},
+        {"t": 6, "value": 0.5, "curve": "linear"},
+        {"t": 8, "value": 0, "curve": "linear"},
+        {"t": 10, "value": 0.5, "curve": "linear"},
+        {"t": 12, "value": 1, "curve": "linear"},
+        {"t": 14, "value": 0.5, "curve": "linear"},
+        {"t": 16, "value": 0, "curve": "linear"},
+        {"t": 18, "value": 0.5, "curve": "linear"},
+        {"t": 20, "value": 1, "curve": "linear"},
+        {"t": 22, "value": 0.5, "curve": "linear"},
+        {"t": 24, "value": 0, "curve": "linear"}
+      ]
+    },
+    {
+      "param": "deckA",
+      "keys": [
+        {"t": 0, "value": "neon", "curve": "hold"},
+        {"t": 6, "value": "texture", "curve": "hold"},
+        {"t": 12, "value": "grid", "curve": "hold"},
+        {"t": 18, "value": "neon", "curve": "hold"}
+      ]
+    },
+    {
+      "param": "text",
+      "keys": [
+        {"t": 0, "value": "ÓRBITA", "curve": "hold"},
+        {"t": 8, "value": "DE", "curve": "hold"},
+        {"t": 16, "value": "COBRE", "curve": "hold"}
+      ]
+    },
+    {
+      "param": "rotY",
+      "keys": [
+        {"t": 0, "value": 0, "curve": "linear"},
+        {"t": 6, "value": 90, "curve": "linear"},
+        {"t": 12, "value": 180, "curve": "linear"},
+        {"t": 18, "value": -90, "curve": "linear"},
+        {"t": 24, "value": 0, "curve": "linear"}
+      ]
+    },
+    {
+      "param": "rotZ",
+      "keys": [
+        {"t": 0, "value": 0, "curve": "linear"},
+        {"t": 4, "value": -45, "curve": "linear"},
+        {"t": 8, "value": 0, "curve": "linear"},
+        {"t": 12, "value": 45, "curve": "linear"},
+        {"t": 16, "value": 0, "curve": "linear"},
+        {"t": 20, "value": -45, "curve": "linear"},
+        {"t": 24, "value": 0, "curve": "linear"}
+      ]
+    },
+    {
+      "param": "hue",
+      "keys": [
+        {"t": 0, "value": 0, "curve": "linear"},
+        {"t": 6, "value": 0.2, "curve": "linear"},
+        {"t": 12, "value": 0.4, "curve": "linear"},
+        {"t": 18, "value": 0.6, "curve": "linear"},
+        {"t": 24, "value": 0, "curve": "linear"}
+      ]
+    }
+  ],
+  "bindings": [
+    {"source": "audio.rms", "param": "level", "low": 0.2, "high": 1},
+    {"source": "midi.cc.1.7", "param": "mix", "low": 0, "high": 1}
+  ]
+}
