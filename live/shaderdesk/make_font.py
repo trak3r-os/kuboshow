@@ -122,7 +122,7 @@ def generar(ttf, salida):
         if sum(len(k) for k in g["contornos"]) > LIMITE_PUNTOS:      # demasiados puntos: curvas mas toscas
             g = glifo(gs, cmap[ord(c)], alt / 20.0)
             reducidos.append(c)
-        if g["contornos"] or c in ESPACIOS:
+        if (g["contornos"] or c in ESPACIOS) and g["avance"] > 0:       # sin avance (p. ej. el guion blando) no sirve
             glifos[c] = g
     for c in ("A", "O", "ñ", "é", "€", " "):
         if c not in glifos:

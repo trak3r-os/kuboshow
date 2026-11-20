@@ -44,7 +44,9 @@ class ContentTest(unittest.TestCase):
             self.assertTrue(doc["author"])
 
     def test_fuentes_de_texto_y_nuevas_opciones(self):
-        self.assertEqual(model.PARAMS["font"]["options"], ["sans", "serif"])
+        self.assertEqual(model.PARAMS["font"]["options"][:2], ["sans", "serif"])
+        self.assertIn("pixel", model.PARAMS["font"]["options"])
+        self.assertEqual(sorted(model.PARAMS["font"]["options"]), sorted(decks_text._FONT_FILES))
         sans, serif = decks_text.cargar_fuente(), decks_text.cargar_fuente("serif")
         self.assertIsNot(sans, serif)
         self.assertIs(serif, decks_text.cargar_fuente("serif"))

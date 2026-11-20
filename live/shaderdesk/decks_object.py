@@ -214,6 +214,14 @@ def hsv_a_rgb(h, s=1.0, v=1.0):
 # ---------------------------------------------------------------------------
 
 
+_CONSTANTES_EXTRA = {"GL_LINES": 1, "GL_POLYGON_OFFSET_FILL": 0x8037}
+
+
+def _cte(gl, nombre):
+    """Constante GL; algunos shims de desarrollo no traen las de alambre, se usan los valores del estandar."""
+    return getattr(gl, nombre, _CONSTANTES_EXTRA[nombre])
+
+
 class DatosMalla:
     """Malla en CPU: vertices con posicion, normal y uv, y triangulos de 3 indices.
 
@@ -554,6 +562,24 @@ MATERIALES = {
     "cromo": dict(familia="cromo", rim_fuerza=1.0),
     "esmalte": dict(familia="esmalte", rim_fuerza=0.6),
     "obsidiana": dict(familia="obsidiana", rim_fuerza=0.85),
+    # alambre: solo las aristas, en neon; "alambre" oculta las traseras (linea oculta), "rayosx" las deja ver
+    "alambre": dict(familia="alambre", rim_fuerza=1.0, transparente=False),
+    "rayosx": dict(familia="alambre", rim_fuerza=1.0, transparente=True),
+    # fotos CC0 de Poly Haven (ver assets/TEXTURAS-CC0.txt), recortadas a 256x256
+    "metal_azul": dict(familia="tex", textura="metal_azul.ppm", uv=1.5, filtro="mip",
+                       especular=0.9, brillo=48.0, metal=0.8, rim=(0.45, 0.7, 1.0), rim_fuerza=0.6),
+    "metal_oxidado": dict(familia="tex", textura="metal_oxidado.ppm", uv=1.5, filtro="mip",
+                          especular=0.35, brillo=14.0, metal=0.4, rim=(1.0, 0.6, 0.3), rim_fuerza=0.4),
+    "terrazo": dict(familia="tex", textura="terrazo.ppm", uv=2.0, filtro="mip",
+                    especular=0.5, brillo=26.0, metal=0.0, rim=(1.0, 0.95, 0.9), rim_fuerza=0.35),
+    "terciopelo": dict(familia="tex", textura="terciopelo.ppm", uv=2.0, filtro="mip",
+                       especular=0.08, brillo=6.0, metal=0.0, rim=(1.0, 0.55, 0.75), rim_fuerza=1.0),
+    "placa": dict(familia="tex", textura="placa.ppm", uv=1.5, filtro="mip",
+                  especular=0.85, brillo=40.0, metal=0.9, rim=(0.8, 0.9, 1.0), rim_fuerza=0.5),
+    "cuadros": dict(familia="tex", textura="cuadros.ppm", uv=2.0, filtro="mip",
+                    especular=0.4, brillo=22.0, metal=0.0, rim=(1.0, 1.0, 1.0), rim_fuerza=0.4),
+    "losa": dict(familia="tex", textura="losa.ppm", uv=2.0, filtro="mip",
+                 especular=0.3, brillo=16.0, metal=0.0, rim=(0.9, 0.95, 1.0), rim_fuerza=0.4),
 }
 MATERIAL_POR_DEFECTO = "weave"
 
@@ -718,7 +744,21 @@ void main() {
 }
 """
 
-FS_FAMILIAS = {"esmalte": FS_ESMALTE, "obsidiana": FS_OBSIDIANA, "tex": FS_TEX, "holo": FS_HOLO, "cromo": FS_CROMO}
+# Alambre: lineas de neon (cian por defecto, multiplicado por el tinte) con un barrido que sube, mas
+# brillo en el contorno y desvanecido con la distancia. El relleno no se dibuja: solo las aristas.
+FS_ALAMBRE = _FS_CABECERA + """
+void main() {
+    vec3 N = normalize(vNor);
+    vec3 V = normalize(uCam - vPos);
+    float borde = 1.0 - abs(dot(N, V));
+    float barrido = 0.70 + 0.30 * sin(vPos.y * 7.0 - uTiempo * 2.2);
+    float lejos = clamp(1.55 - length(uCam - vPos) * 0.20, 0.35, 1.0);
+    vec3 col = vec3(0.30, 1.00, 0.90) * uTinte * (0.80 + 0.55 * borde * uRimFuerza) * barrido * lejos;
+    fragColor = vec4(col, 1.0);
+}
+"""
+
+FS_FAMILIAS = {"alambre": FS_ALAMBRE, "esmalte": FS_ESMALTE, "obsidiana": FS_OBSIDIANA, "tex": FS_TEX, "holo": FS_HOLO, "cromo": FS_CROMO}
 
 
 # ---------------------------------------------------------------------------
@@ -780,6 +820,9 @@ class MallaGL:
         self.n_indices = len(datos.indices)
         self.tipo_indice = datos.tipo_indice()
         self.vao = self.vbo = self.ibo = 0
+        self.vao_lineas = self.ibo_lineas = 0
+        self.n_lineas = 0
+        self._datos_cpu = datos                         # para construir las aristas la primera vez que se pidan
         try:
             self._subir(datos)
         except Exception:
@@ -822,12 +865,67 @@ class MallaGL:
         gl.glDrawElements(gl.GL_TRIANGLES, self.n_indices, getattr(gl, _TIPOS_INDICE[self.tipo_indice]),
                           ctypes.c_void_p(0))
 
+    def _aristas(self):
+        """Aristas unicas del mallado como pares de indices. Los vertices duplicados por costuras o por
+        caras planas (misma posicion) cuentan como uno solo, asi no hay lineas dobles."""
+        d = self._datos_cpu
+        pos = d.posiciones
+        canon, primero = {}, []
+        for i in range(d.n_vertices):
+            clave = (round(pos[3 * i], 4), round(pos[3 * i + 1], 4), round(pos[3 * i + 2], 4))
+            primero.append(canon.setdefault(clave, i))
+        vistas, salida = set(), []
+        ind = d.indices
+        for t in range(0, len(ind), 3):
+            a, b, c = primero[ind[t]], primero[ind[t + 1]], primero[ind[t + 2]]
+            for u, v in ((a, b), (b, c), (c, a)):
+                if u != v:
+                    par = (u, v) if u < v else (v, u)
+                    if par not in vistas:
+                        vistas.add(par)
+                        salida.extend(par)
+        return salida
+
+    def _subir_lineas(self):
+        gl = self.gl
+        aristas = self._aristas()
+        self.n_lineas = len(aristas)
+        tipo = self.tipo_indice
+        try:
+            previo = _entero(gl.glGetIntegerv(gl.GL_VERTEX_ARRAY_BINDING))
+        except Exception:
+            previo = 0
+        self.vao_lineas = gl.glGenVertexArrays(1)
+        gl.glBindVertexArray(self.vao_lineas)
+        gl.glBindBuffer(gl.GL_ARRAY_BUFFER, self.vbo)
+        for loc, comp, desplazamiento in ((0, 3, 0), (1, 3, 12), (2, 2, 24)):
+            gl.glEnableVertexAttribArray(loc)
+            gl.glVertexAttribPointer(loc, comp, gl.GL_FLOAT, gl.GL_FALSE, 32, ctypes.c_void_p(desplazamiento))
+        self.ibo_lineas = gl.glGenBuffers(1)
+        gl.glBindBuffer(gl.GL_ELEMENT_ARRAY_BUFFER, self.ibo_lineas)
+        self._datos(gl.GL_ELEMENT_ARRAY_BUFFER, array.array(tipo, aristas),
+                    ctypes.c_ushort if tipo == "H" else ctypes.c_uint)
+        gl.glBindVertexArray(previo)
+        gl.glBindBuffer(gl.GL_ARRAY_BUFFER, 0)
+
+    def dibujar_lineas(self):
+        """Dibuja las aristas del mallado (GL_LINES) en una llamada; las construye la primera vez."""
+        gl = self.gl
+        if not self.vao_lineas:
+            self._subir_lineas()
+        gl.glBindVertexArray(self.vao_lineas)
+        gl.glDrawElements(_cte(gl, "GL_LINES"), self.n_lineas, getattr(gl, _TIPOS_INDICE[self.tipo_indice]),
+                          ctypes.c_void_p(0))
+
     def liberar(self):
         gl = self.gl
         _borrar(gl, "VertexArrays", self.vao)
+        _borrar(gl, "VertexArrays", self.vao_lineas)
         _borrar(gl, "Buffers", self.vbo)
         _borrar(gl, "Buffers", self.ibo)
-        self.vao = self.vbo = self.ibo = 0
+        _borrar(gl, "Buffers", self.ibo_lineas)
+        self.vao = self.vbo = self.ibo = self.vao_lineas = self.ibo_lineas = 0
+        self._datos_cpu = None
 
 
 def _muestras_por_defecto():
@@ -1100,7 +1198,20 @@ class Escena3D:
             self._f(programa, "uBrillo", mat["brillo"])
             self._f(programa, "uMetal", mat["metal"])
             self._v3(programa, "uRim", mat["rim"])
-        malla.dibujar()
+        if mat["familia"] == "alambre":
+            if not mat.get("transparente"):
+                # linea oculta: el relleno solo escribe profundidad (un poco hacia atras) y tapa lo de detras
+                gl.glColorMask(gl.GL_FALSE, gl.GL_FALSE, gl.GL_FALSE, gl.GL_FALSE)
+                gl.glEnable(_cte(gl, "GL_POLYGON_OFFSET_FILL"))
+                gl.glPolygonOffset(1.0, 1.0)
+                try:
+                    malla.dibujar()
+                finally:
+                    gl.glDisable(_cte(gl, "GL_POLYGON_OFFSET_FILL"))
+                    gl.glColorMask(gl.GL_TRUE, gl.GL_TRUE, gl.GL_TRUE, gl.GL_TRUE)
+            malla.dibujar_lineas()
+        else:
+            malla.dibujar()
         self._dibujos += 1
 
     def terminar(self):

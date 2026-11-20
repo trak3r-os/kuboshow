@@ -1,0 +1,24 @@
+Texturas fotograficas (assets/*.jpg y los .ppm derivados metal_azul, metal_oxidado, terrazo, terciopelo, placa, cuadros, losa)
+
+Origen: Poly Haven (https://polyhaven.com), licencia CC0 1.0 (dominio publico, sin obligacion de atribucion).
+Se anotan los autores como cortesia. Los .ppm son recortes cuadrados de 256x256 de las versiones jpg.
+
+fichero                    autoria (Poly Haven)               licencia
+blue_metal_plate.jpg       Rob Tuytel (All)                   CC0
+metal_plate.jpg            Rob Tuytel (All)                   CC0
+metal_plate_02.jpg         Rob Tuytel (All)                   CC0
+rusty_metal_grid.jpg       Amal Kumar (All)                   CC0
+corrugated_iron_02.jpg     Jenelle van Heerden (Processing), Sergej Majboroda (Photography) CC0
+green_metal_rust.jpg       Rob Tuytel (All)                   CC0
+marble_mosaic_tiles.jpg    Amal Kumar (All)                   CC0
+terrazzo_tiles.jpg         Amal Kumar (All)                   CC0
+checkered_pavement_tiles.jpg Amal Kumar (All)                   CC0
+floor_tiles_06.jpg         Rob Tuytel (All)                   CC0
+rubber_tiles.jpg           Amal Kumar (All)                   CC0
+velour_velvet.jpg          colormass (Photography), Rico Cilliers (Processing) CC0
+factory_wall.jpg           Rob Tuytel (All)                   CC0
+patterned_slate_tiles.jpg  Dimitrios Savva (All)              CC0
+rusty_metal_04.jpg         Amal Kumar (All)                   CC0
+slab_tiles.jpg             Dario Barresi (Processing), Dimitrios Savva (Photography) CC0
+
+Equivalencias de los PPM: metal_azul <- blue_metal_plate, metal_oxidado <- rusty_metal_04, terrazo <- terrazzo_tiles, terciopelo <- velour_velvet, placa <- metal_plate_02, cuadros <- checkered_pavement_tiles, losa <- slab_tiles

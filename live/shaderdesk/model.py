@@ -73,22 +73,33 @@ for _deck in ("A", "B"):
 
 PARAMS["material"] = _enum(
     label="Material", group="Decks", default="weave",
-    options=["weave", "cobre", "cian", "holograma", "cromo", "esmalte", "obsidiana"],
+    options=["weave", "cobre", "cian", "holograma", "cromo", "esmalte", "obsidiana", "alambre", "rayosx",
+             "metal_azul", "metal_oxidado", "terrazo", "terciopelo", "placa", "cuadros", "losa"],
 )
 
 # --- Capa de objetos 3D (decks_object.py): modelo OBJ de assets/models, giro, pulso y luz ---
 # Las opciones de "model" deben coincidir con assets/models (lo comprueba test_decks_object).
 PARAMS["model"] = _enum(
     "Modelo", "Objeto 3D", "torus",
-    ["beveled_cube", "bipiramide", "doble_anillo", "icosphere", "prism", "supershape", "terrain", "torus", "trefoil_knot"],
+    [
+        "adn", "beveled_cube", "bipiramide", "cilindro_tapas", "doble_anillo", "dodecaedro", "esfera_uv",
+        "estrella_cristal", "icosphere", "mobius", "octaedro", "prism", "supershape", "terrain", "tetraedro",
+        "torre_reticular", "torus", "torus_knot_2_5", "trefoil_knot"
+    ],
 )
 PARAMS["spin"] = _num("Giro automático", "Objeto 3D", 0.3, -2.0, 2.0, 0.01)
 PARAMS["pulse"] = _num("Pulso", "Objeto 3D", 0.0, 0.0, 1.0, 0.01)
 PARAMS["luz"] = _num("Luz (acimut)", "Objeto 3D", 35.0, -180.0, 180.0, 1.0)
 # Texto 3D (decks_text.py): el texto es el parametro global "text"; depth = grosor de la extrusion
 PARAMS["depth"] = _num("Profundidad del texto", "Texto 3D", 0.25, 0.02, 1.0, 0.01)
-PARAMS["font"] = _enum("Tipografía", "Texto 3D", "sans", ["sans", "serif"])
-PARAMS["font"]["option_labels"] = {"sans": "DejaVu Sans Bold", "serif": "DejaVu Serif Bold"}
+PARAMS["font"] = _enum("Tipografía", "Texto 3D", "sans", ["sans", "serif", "pixel", "pixelify", "silk", "terminal",
+                                                           "militar", "orbitron", "audio", "bungee", "techmono",
+                                                           "michroma"])
+PARAMS["font"]["option_labels"] = {
+    "sans": "DejaVu Sans Bold", "serif": "DejaVu Serif Bold",
+    "pixel": "Press Start 2P (8 bits)", "pixelify": "Pixelify Sans", "silk": "Silkscreen Bold",
+    "terminal": "VT323 (terminal)", "militar": "Black Ops One", "orbitron": "Orbitron (sci-fi)",
+    "audio": "Audiowide", "bungee": "Bungee", "techmono": "Share Tech Mono", "michroma": "Michroma"}
 
 # --- Imagen, video y canales iChannel0..3 (decks_texture.py) ---
 # Las opciones salen de los ficheros REALES de assets/ al arrancar (catalog.listar_assets): un

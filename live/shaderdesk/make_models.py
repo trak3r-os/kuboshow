@@ -453,6 +453,470 @@ def bipiramide():
     return m
 
 
+# ---------------------------------------------------------------------------
+# Modelos de la tanda de contenido 2 (poliedros, mallas parametricas y estructuras de vigas)
+# ---------------------------------------------------------------------------
+
+def _viga(m, a, b, radio, lados=4):
+    """Anade una viga de seccion regular (lados) entre los puntos a y b.
+    Devanado antihorario con caras hacia fuera; normales planas por cara."""
+    d = _sub(b, a)
+    L = math.sqrt(_punto(d, d))
+    if L < 1e-9:
+        return
+    d = (d[0] / L, d[1] / L, d[2] / L)
+    # eje perpendicular estable
+    if abs(d[2]) < 0.9:
+        up = (0.0, 0.0, 1.0)
+    else:
+        up = (1.0, 0.0, 0.0)
+    e1 = _norm(_cruz(d, up))
+    e2 = _cruz(d, e1)
+    # anillo de vertices en a y en b
+    base = len(m.p)
+    for k in range(lados):
+        ang = 2 * math.pi * k / lados
+        c = math.cos(ang)
+        s = math.sin(ang)
+        off = (e1[0] * c + e2[0] * s, e1[1] * c + e2[1] * s, e1[2] * c + e2[2] * s)
+        pa = (a[0] + off[0] * radio, a[1] + off[1] * radio, a[2] + off[2] * radio)
+        pb = (b[0] + off[0] * radio, b[1] + off[1] * radio, b[2] + off[2] * radio)
+        na = _norm(off)
+        m.vertice(pa, na, (k / lados, 0.0))
+        m.vertice(pb, na, (k / lados, 1.0))
+    # caras laterales: quad entre anillos
+    for k in range(lados):
+        k2 = (k + 1) % lados
+        a0 = base + 2 * k
+        b0 = base + 2 * k + 1
+        a1 = base + 2 * k2
+        b1 = base + 2 * k2 + 1
+        m.quad(a0, a1, b1, b0)
+    # tapas (fan desde centro)
+    ca = m.vertice(a, (-d[0], -d[1], -d[2]), (0.5, 0.5))
+    cb = m.vertice(b, d, (0.5, 0.5))
+    for k in range(lados):
+        k2 = (k + 1) % lados
+        a0 = base + 2 * k
+        a1 = base + 2 * k2
+        b0 = base + 2 * k + 1
+        b1 = base + 2 * k2 + 1
+        m.triangulo(ca, a1, a0)
+        m.triangulo(cb, b0, b1)
+
+
+def _y_arriba(m):
+    """Gira la malla 90 grados sobre X para que lo que se construyo a lo largo de Z quede de pie (Y arriba)."""
+    m.p = [(x, z, -y) for x, y, z in m.p]
+    m.n = [(x, z, -y) for x, y, z in m.n]
+    return m
+
+
+def _tubo(m, puntos, radio, lados=8):
+    """Anade un tubo siguiendo una polilinea de puntos con marco de transporte paralelo."""
+    n = len(puntos)
+    if n < 2:
+        return
+    # tangentes
+    tans = []
+    for i in range(n):
+        if i == 0:
+            t = _sub(puntos[1], puntos[0])
+        elif i == n - 1:
+            t = _sub(puntos[n - 1], puntos[n - 2])
+        else:
+            t = _sub(puntos[i + 1], puntos[i - 1])
+        L = math.sqrt(_punto(t, t))
+        if L < 1e-9:
+            tans.append((0.0, 0.0, 1.0))
+        else:
+            tans.append((t[0] / L, t[1] / L, t[2] / L))
+    # marco inicial
+    t0 = tans[0]
+    if abs(t0[2]) < 0.9:
+        up = (0.0, 0.0, 1.0)
+    else:
+        up = (1.0, 0.0, 0.0)
+    e1 = _norm(_cruz(t0, up))
+    e2 = _cruz(t0, e1)
+    marcos = [(e1, e2)]
+    for i in range(1, n):
+        t = tans[i]
+        # transporte paralelo: proyectar el marco anterior sobre el plano perpendicular a t
+        e1p = _sub(e1, (t[0] * _punto(e1, t), t[1] * _punto(e1, t), t[2] * _punto(e1, t)))
+        e1p = _norm(e1p)
+        e2p = _cruz(t, e1p)
+        e1, e2 = e1p, e2p
+        marcos.append((e1, e2))
+    base = len(m.p)
+    for i in range(n):
+        p = puntos[i]
+        e1i, e2i = marcos[i]
+        for k in range(lados):
+            ang = 2 * math.pi * k / lados
+            c = math.cos(ang)
+            s = math.sin(ang)
+            off = (e1i[0] * c + e2i[0] * s, e1i[1] * c + e2i[1] * s, e1i[2] * c + e2i[2] * s)
+            pos = (p[0] + off[0] * radio, p[1] + off[1] * radio, p[2] + off[2] * radio)
+            m.vertice(pos, _norm(off), (k / lados, i / (n - 1)))
+    for i in range(n - 1):
+        for k in range(lados):
+            k2 = (k + 1) % lados
+            a0 = base + i * lados + k
+            a1 = base + i * lados + k2
+            b0 = base + (i + 1) * lados + k
+            b1 = base + (i + 1) * lados + k2
+            m.quad(a0, a1, b1, b0)
+
+
+def _tubo(m, puntos, radio, lados=8):
+    """Anade un tubo siguiendo una polilinea de puntos con marco de transporte paralelo."""
+    n = len(puntos)
+    if n < 2:
+        return
+    # tangentes
+    tans = []
+    for i in range(n):
+        if i == 0:
+            t = _sub(puntos[1], puntos[0])
+        elif i == n - 1:
+            t = _sub(puntos[n - 1], puntos[n - 2])
+        else:
+            t = _sub(puntos[i + 1], puntos[i - 1])
+        L = math.sqrt(_punto(t, t))
+        if L < 1e-9:
+            tans.append((0.0, 0.0, 1.0))
+        else:
+            tans.append((t[0] / L, t[1] / L, t[2] / L))
+    # marco inicial
+    t0 = tans[0]
+    if abs(t0[2]) < 0.9:
+        up = (0.0, 0.0, 1.0)
+    else:
+        up = (1.0, 0.0, 0.0)
+    e1 = _norm(_cruz(t0, up))
+    e2 = _cruz(t0, e1)
+    marcos = [(e1, e2)]
+    for i in range(1, n):
+        t = tans[i]
+        # transporte paralelo: proyectar el marco anterior sobre el plano perpendicular a t
+        e1p = _sub(e1, (t[0] * _punto(e1, t), t[1] * _punto(e1, t), t[2] * _punto(e1, t)))
+        e1p = _norm(e1p)
+        e2p = _cruz(t, e1p)
+        e1, e2 = e1p, e2p
+        marcos.append((e1, e2))
+    base = len(m.p)
+    for i in range(n):
+        p = puntos[i]
+        e1i, e2i = marcos[i]
+        for k in range(lados):
+            ang = 2 * math.pi * k / lados
+            c = math.cos(ang)
+            s = math.sin(ang)
+            off = (e1i[0] * c + e2i[0] * s, e1i[1] * c + e2i[1] * s, e1i[2] * c + e2i[2] * s)
+            pos = (p[0] + off[0] * radio, p[1] + off[1] * radio, p[2] + off[2] * radio)
+            m.vertice(pos, _norm(off), (k / lados, i / (n - 1)))
+    for i in range(n - 1):
+        for k in range(lados):
+            k2 = (k + 1) % lados
+            a0 = base + i * lados + k
+            a1 = base + i * lados + k2
+            b0 = base + (i + 1) * lados + k
+            b1 = base + (i + 1) * lados + k2
+            m.quad(a0, a1, b1, b0)
+
+
+def _poliedro(vertices, caras):
+    """Solido de caras planas: cada cara con sus propios vertices y su normal (sombreado facetado).
+    Las caras con mas de 3 lados se abren en abanico desde su centro."""
+    m = Malla()
+    for cara in caras:
+        pts = [vertices[i] for i in cara]
+        c = tuple(sum(p[k] for p in pts) / len(pts) for k in range(3))
+        nor = _norm(c)
+        if _punto(_cruz(_sub(pts[1], pts[0]), _sub(pts[2], pts[0])), nor) < 0:
+            pts.reverse()                                # devanado antihorario visto desde fuera
+        ids = [m.vertice(p, nor, (0.5 + 0.5 * p[0], 0.5 + 0.5 * p[1])) for p in pts]
+        if len(ids) == 3:
+            m.triangulo(*ids)
+        else:
+            ic = m.vertice(c, nor, (0.5, 0.5))
+            for k in range(len(ids)):
+                m.triangulo(ic, ids[k], ids[(k + 1) % len(ids)])
+    m.normalizar()
+    m.orientar()
+    return m
+
+
+def tetraedro():
+    """Tetraedro regular."""
+    v = [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)]
+    return _poliedro(v, [(0, 2, 1), (0, 3, 2), (0, 1, 3), (1, 2, 3)])
+
+
+def octaedro():
+    """Octaedro regular: ocho caras triangulares."""
+    v = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
+    return _poliedro(v, [(4, 2, 0), (4, 0, 3), (4, 3, 1), (4, 1, 2),
+                         (5, 0, 2), (5, 3, 0), (5, 1, 3), (5, 2, 1)])
+
+
+def dodecaedro():
+    """Dodecaedro regular: doce pentagonos (las caras se obtienen como vecinos de cada vertice del icosaedro dual)."""
+    phi = (1 + math.sqrt(5)) / 2
+    ico = [(0, 1, phi), (0, -1, phi), (0, 1, -phi), (0, -1, -phi), (1, phi, 0), (-1, phi, 0),
+           (1, -phi, 0), (-1, -phi, 0), (phi, 0, 1), (-phi, 0, 1), (phi, 0, -1), (-phi, 0, -1)]
+    ico = [_norm(p) for p in ico]
+    # cada cara del dodecaedro es un pentagono cuyo centro es un vertice del icosaedro
+    aristas = min(math.sqrt(_punto(_sub(a, b), _sub(a, b))) for i, a in enumerate(ico) for b in ico[i + 1:])
+    triangulos = [(i, j, k) for i in range(12) for j in range(i + 1, 12) for k in range(j + 1, 12)
+                  if all(abs(math.sqrt(_punto(_sub(ico[a], ico[b]), _sub(ico[a], ico[b]))) - aristas) < 1e-6
+                         for a, b in ((i, j), (j, k), (i, k)))]
+    centros = [_norm((sum(ico[t][0] for t in tri), sum(ico[t][1] for t in tri), sum(ico[t][2] for t in tri)))
+               for tri in triangulos]
+    vertices = [tuple(c * 1.0 for c in p) for p in centros]
+    caras = []
+    for ci in ico:
+        vecinos = [n for n, tri in enumerate(triangulos) if any(ico[t] is ci for t in tri)]
+        # ordenar alrededor de ci
+        e1 = _norm(_cruz(ci, (0.3, 0.5, 0.8)))
+        e2 = _cruz(ci, e1)
+        vecinos.sort(key=lambda n: math.atan2(_punto(vertices[n], e2), _punto(vertices[n], e1)))
+        caras.append(tuple(vecinos))
+    return _poliedro(vertices, caras)
+
+
+def estrella_cristal():
+    """Stella octangula: dos tetraedros duales que se cruzan (ocho puntas)."""
+    v = [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1),
+         (-1, -1, -1), (-1, 1, 1), (1, -1, 1), (1, 1, -1)]
+    return _poliedro(v, [(0, 2, 1), (0, 3, 2), (0, 1, 3), (1, 2, 3),
+                         (4, 6, 5), (4, 7, 6), (4, 5, 7), (5, 6, 7)])
+
+
+def esfera_uv():
+    """Esfera de 32 meridianos x 16 paralelos, con polos tratados sin division por cero."""
+    nu, nv = 32, 16
+
+    def f(u, v):
+        a = 2 * math.pi * u
+        b = math.pi * v
+        return (math.sin(b) * math.cos(a), math.cos(b), math.sin(b) * math.sin(a))
+
+    m = Malla()
+    # vertices por rejilla; en los polos se duplica para evitar degenerados
+    idx = {}
+    for j in range(nv + 1):
+        v = j / nv
+        for i in range(nu + 1):
+            u = i / nu
+            p = f(u, v)
+            # normal = posicion (esfera unidad)
+            nor = _norm(p)
+            idx[(i, j)] = m.vertice(p, nor, (u * 4.0, v * 2.0))
+    for j in range(nv):
+        for i in range(nu):
+            a = idx[(i, j)]
+            b = idx[(i + 1, j)]
+            c = idx[(i, j + 1)]
+            d = idx[(i + 1, j + 1)]
+            m.quad(a, b, d, c)
+    m.normalizar()
+    m.orientar()
+    return m
+
+
+def cilindro_tapas():
+    """Cilindro de 40 lados con tapas planas (fan desde centro)."""
+    lados = 40
+    R = 1.0
+    H = 1.6
+    m = Malla()
+    # lateral
+    base = len(m.p)
+    for k in range(lados):
+        ang = 2 * math.pi * k / lados
+        c = math.cos(ang)
+        s = math.sin(ang)
+        off = (c, s, 0.0)
+        p0 = (R * c, R * s, -H / 2)
+        p1 = (R * c, R * s, H / 2)
+        m.vertice(p0, off, (k / lados, 0.0))
+        m.vertice(p1, off, (k / lados, 1.0))
+    for k in range(lados):
+        k2 = (k + 1) % lados
+        a0 = base + 2 * k
+        a1 = base + 2 * k2
+        b0 = base + 2 * k + 1
+        b1 = base + 2 * k2 + 1
+        m.quad(a0, a1, b1, b0)
+    # tapas
+    c_bot = m.vertice((0, 0, -H / 2), (0, 0, -1), (0.5, 0.5))
+    c_top = m.vertice((0, 0, H / 2), (0, 0, 1), (0.5, 0.5))
+    for k in range(lados):
+        k2 = (k + 1) % lados
+        a0 = base + 2 * k
+        a1 = base + 2 * k2
+        b0 = base + 2 * k + 1
+        b1 = base + 2 * k2 + 1
+        m.triangulo(c_bot, a1, a0)
+        m.triangulo(c_top, b0, b1)
+    m.normalizar()
+    _y_arriba(m)
+    m.orientar()
+    return m
+
+
+def adn():
+    """Doble helice: dos tubos que giran 3 vueltas con 12 puentes cortos entre ellos."""
+    vueltas = 3
+    pasos = 120
+    R = 0.55
+    radio_tubo = 0.09
+    radio_puente = 0.05
+    altura = 2.4
+
+    def helix(offset):
+        pts = []
+        for i in range(pasos + 1):
+            t = i / pasos
+            ang = 2 * math.pi * vueltas * t + offset
+            x = R * math.cos(ang)
+            y = R * math.sin(ang)
+            z = -altura / 2 + altura * t
+            pts.append((x, y, z))
+        return pts
+
+    m = Malla()
+    _tubo(m, helix(0.0), radio_tubo, 8)
+    _tubo(m, helix(math.pi), radio_tubo, 8)
+
+    # puentes entre las dos helices
+    for i in range(12):
+        t = (i + 0.5) / 12
+        ang = 2 * math.pi * vueltas * t
+        z = -altura / 2 + altura * t
+        p1 = (R * math.cos(ang), R * math.sin(ang), z)
+        p2 = (R * math.cos(ang + math.pi), R * math.sin(ang + math.pi), z)
+        _viga(m, p1, p2, radio_puente, 4)
+    m.normalizar()
+    m.orientar()
+    _y_arriba(m)
+    return m
+
+
+def mobius():
+    """Banda de Mobius: superficie abierta no orientable; normales por derivadas."""
+    nu, nv = 56, 4
+    R = 1.0
+    w = 0.35
+
+    def f(u, v):
+        a = 2 * math.pi * u
+        # v en [0,1] -> desplazamiento transversal [-w, w]
+        s = (v - 0.5) * 2 * w
+        x = (R + s * math.cos(a / 2)) * math.cos(a)
+        y = (R + s * math.cos(a / 2)) * math.sin(a)
+        z = s * math.sin(a / 2)
+        return (x, y, z)
+
+    m = Malla()
+    eps = 1e-3
+    for j in range(nv + 1):
+        v = j / nv
+        for i in range(nu + 1):
+            u = i / nu
+            ve = min(max(v, eps), 1.0 - eps)
+            du = _sub(f(u + eps, ve), f(u - eps, ve))
+            dv = _sub(f(u, ve + eps), f(u, ve - eps))
+            nor = _norm(_cruz(du, dv))
+            m.vertice(f(u, v), nor, (u * 4.0, v * 1.0))
+    for j in range(nv):
+        for i in range(nu):
+            a = j * (nu + 1) + i
+            b = a + 1
+            c = a + nu + 1
+            d = c + 1
+            m.triangulo(a, b, d)
+            m.triangulo(a, d, c)
+    m.normalizar()
+    _y_arriba(m)
+    m.orientar()
+    return m
+
+
+def torus_knot_2_5():
+    """Tubo siguiendo el nudo toroidal (2,5) con marco de transporte paralelo."""
+    p, q = 2, 5
+    pasos = 200
+    R = 1.0
+    r_tubo = 0.09
+
+    pts = []
+    for i in range(pasos + 1):
+        t = i / pasos
+        ang = 2 * math.pi * t
+        x = (R + 0.35 * math.cos(q * ang)) * math.cos(p * ang)
+        y = (R + 0.35 * math.cos(q * ang)) * math.sin(p * ang)
+        z = 0.35 * math.sin(q * ang)
+        pts.append((x, y, z))
+
+    m = Malla()
+    _tubo(m, pts, r_tubo, 8)
+    m.normalizar()
+    m.orientar()
+    return m
+
+
+def torre_reticular():
+    """Torre tipo antena de celosia: 4 patas inclinadas que se estrechan hacia arriba,
+    con travesanos horizontales y diagonales, todo como vigas de seccion cuadrada."""
+    m = Malla()
+    altura = 2.6
+    base_r = 0.55
+    top_r = 0.18
+    niveles = 5
+    radio_viga = 0.045
+
+    # patas
+    patas = []
+    for k in range(4):
+        ang = 2 * math.pi * k / 4 + math.pi / 4
+        p_bot = (base_r * math.cos(ang), base_r * math.sin(ang), -altura / 2)
+        p_top = (top_r * math.cos(ang), top_r * math.sin(ang), altura / 2)
+        patas.append((p_bot, p_top))
+        _viga(m, p_bot, p_top, radio_viga, 4)
+
+    # travesanos horizontales y diagonales por nivel
+    for n in range(niveles + 1):
+        t = n / niveles
+        z = -altura / 2 + altura * t
+        r = base_r + (top_r - base_r) * t
+        pts = []
+        for k in range(4):
+            ang = 2 * math.pi * k / 4 + math.pi / 4
+            pts.append((r * math.cos(ang), r * math.sin(ang), z))
+        # horizontales
+        for k in range(4):
+            _viga(m, pts[k], pts[(k + 1) % 4], radio_viga, 4)
+        # diagonales (solo entre niveles, no en el ultimo)
+        if n < niveles:
+            t2 = (n + 1) / niveles
+            z2 = -altura / 2 + altura * t2
+            r2 = base_r + (top_r - base_r) * t2
+            pts2 = []
+            for k in range(4):
+                ang = 2 * math.pi * k / 4 + math.pi / 4
+                pts2.append((r2 * math.cos(ang), r2 * math.sin(ang), z2))
+            for k in range(4):
+                _viga(m, pts[k], pts2[(k + 1) % 4], radio_viga, 4)
+    m.normalizar()
+    m.orientar()
+    _y_arriba(m)
+    return m
+
+
+
 MODELOS = {
     "bipiramide": bipiramide,
     "doble_anillo": doble_anillo,
@@ -463,6 +927,16 @@ MODELOS = {
     "terrain": terrain,
     "torus": torus,
     "trefoil_knot": trefoil_knot,
+    "tetraedro": tetraedro,
+    "octaedro": octaedro,
+    "dodecaedro": dodecaedro,
+    "estrella_cristal": estrella_cristal,
+    "esfera_uv": esfera_uv,
+    "cilindro_tapas": cilindro_tapas,
+    "adn": adn,
+    "mobius": mobius,
+    "torus_knot_2_5": torus_knot_2_5,
+    "torre_reticular": torre_reticular,
 }
 
 

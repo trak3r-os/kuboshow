@@ -87,6 +87,8 @@ class ShimObj(glshim.Shim):
         g.glBlitFramebuffer.argtypes = [C.c_int] * 8 + [C.c_uint, C.c_uint]
         g.glIsEnabled.restype = C.c_ubyte
         g.glDepthMask.argtypes = [C.c_ubyte]
+        g.glColorMask.argtypes = [C.c_ubyte] * 4
+        g.glPolygonOffset.argtypes = [C.c_float, C.c_float]
         self.borrados = {"buffers": 0, "vaos": 0}
 
     def _generar(self, nombre):
@@ -158,6 +160,12 @@ class ShimObj(glshim.Shim):
 
     def glDepthMask(self, v):
         self.g.glDepthMask(1 if v else 0)
+
+    def glColorMask(self, r, g, b, a):
+        self.g.glColorMask(1 if r else 0, 1 if g else 0, 1 if b else 0, 1 if a else 0)
+
+    def glPolygonOffset(self, factor, unidades):
+        self.g.glPolygonOffset(C.c_float(factor), C.c_float(unidades))
 
     def glDepthFunc(self, f):
         self.g.glDepthFunc(f)
@@ -323,7 +331,8 @@ class Banco:
 
 
 MODELOS = ["beveled_cube", "icosphere", "prism", "supershape", "terrain", "torus",
-           "bipiramide", "doble_anillo", "trefoil_knot"]
+           "bipiramide", "doble_anillo", "trefoil_knot", "tetraedro", "octaedro", "dodecaedro", "estrella_cristal",
+           "esfera_uv", "cilindro_tapas", "adn", "mobius", "torus_knot_2_5", "torre_reticular"]
 
 
 # ---------------------------------------------------------------------------------------
@@ -358,7 +367,7 @@ def prueba_a(gl):
     est = b.fuente.estado()
     b.pintar(0.0, model="no_existe")
     est2 = b.fuente.estado()
-    informar("error" in est2 and est2["modelo"] == "trefoil_knot",
+    informar("error" in est2 and est2["modelo"] == MODELOS[-1],
              "modelo desconocido: sigue con el anterior y avisa (%s)" % est2.get("error"))
     b.pintar(0.0, model="../../etc/passwd")
     informar("error" in b.fuente.estado(), "modelo con ruta traversal rechazado")
@@ -823,6 +832,28 @@ def prueba_h(gl):
 
 
 # ---------------------------------------------------------------------------------------
+# j) alambre y rayos X
+# ---------------------------------------------------------------------------------------
+def prueba_j(gl):
+    print("\n[j] materiales de alambre")
+    res = {}
+    for mat in ("cian", "alambre", "rayosx"):
+        b = Banco(gl)
+        img = b.pintar(0.0, model="torus", material=mat)
+        res[mat] = img
+        informar(b.restaurado, "%s: estado GL restaurado" % mat)
+        informar(gl.glGetError() == 0, "%s: glGetError == 0" % mat)
+        guardar("j_%s.png" % mat, img[..., :3], np.repeat(img[..., 3:4], 3, axis=2))
+        b.liberar()
+    cob = {k: cobertura(v) for k, v in res.items()}
+    print("  cobertura: " + ", ".join("%s %.1f%%" % (k, 100 * v) for k, v in cob.items()))
+    informar(0.01 < cob["alambre"] < 0.8 * cob["cian"], "alambre: solo lineas (cobertura bastante menor que la solida)")
+    informar(cob["rayosx"] > cob["alambre"] * 1.2, "rayosx: se ven tambien las aristas de atras (mas lineas que alambre)")
+    verde = res["alambre"][..., 1].astype(int)[res["alambre"][..., 3] > 0]
+    informar(len(verde) > 0 and verde.mean() > 80, "alambre: color cian-verdoso visible")
+
+
+# ---------------------------------------------------------------------------------------
 # i) rendimiento informativo
 # ---------------------------------------------------------------------------------------
 def prueba_i(gl):
@@ -857,7 +888,7 @@ def prueba_i(gl):
 
 
 PRUEBAS = dict(a=prueba_a, b=prueba_b, c=prueba_c, d=prueba_d, e=prueba_e, f=prueba_f, g=prueba_g, h=prueba_h,
-               i=prueba_i)
+               i=prueba_i, j=prueba_j)
 
 
 def main():

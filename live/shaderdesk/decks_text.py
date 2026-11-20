@@ -33,9 +33,13 @@ PROFUNDIDAD_RANGO = (0.02, 1.0)
 
 _FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 _FONT_FILES = {"sans": "glyphs.json", "serif": "glyphs_serif.json"}
+# Tipografias de estilo demoscene / retro / tecno (licencia OFL, ver assets/fonts/README.txt)
+for _n in ("pixel", "pixelify", "silk", "terminal", "militar", "orbitron", "audio", "bungee", "techmono",
+           "michroma"):
+    _FONT_FILES[_n] = "glyphs_%s.json" % _n
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def cargar_fuente(font="sans"):
     """Carga los contornos de DejaVu una vez por tipografía."""
     return texto3d.Fuente.cargar(_FONT_DIR / _FONT_FILES[font])

@@ -82,8 +82,8 @@ Los siete efectos de posproceso sobre una misma escena congelada (el de *Estela*
 
 - **Shaders de Shadertoy** en formato `mainImage`, compilados para OpenGL ES 3.0 y elegibles desde la Biblioteca. Con directivas `//!` un shader declara pasadas con buffers (incluida la realimentación) y canales `iChannel0..3` de textura, vídeo o buffer.
 - **Decks A y B** con mezcla (`mix`) y modo de mezclado (normal, add, screen, multiply). Cada deck es una fuente: shader (`neon`), imagen (`texture`), objeto 3D (`object`) o texto 3D (`text`).
-- **Capa de objetos 3D.** Siete modelos OBJ (toro, nudo de trébol, supershape, terreno…) con cinco materiales, giro automático, pulso y luz.
-- **Texto 3D extruido** a partir del título (hasta 24 caracteres) con profundidad regulable, que se autoajusta a la pantalla.
+- **Capa de objetos 3D.** 19 modelos OBJ (toro, nudos, supershape, terreno, sólidos platónicos, ADN, cinta de Möbius, torre reticular…) con 16 materiales: texturas fotográficas CC0, cromo, holograma, obsidiana, **alambre** (aristas con líneas ocultas) y **rayos X** (estructura completa). Giro automático, pulso y luz.
+- **Texto 3D extruido** a partir del título (hasta 24 caracteres) con profundidad regulable, que se autoajusta a la pantalla. Doce tipografías, entre ellas varias de estilo demoscene y arcade (OFL).
 - **Disparadores por evento.** Reglas que, ante una condición sobre cualquier fuente (flanco, umbral o cada N pulsos), cambian un parámetro, el shader, la imagen, el objeto o el texto.
 - **Enlaces y aprendizaje.** Cualquier fuente se enlaza a cualquier parámetro numérico, con rango bajo-alto editable.
 - **Timeline.** Pistas con claves lineales o de escalón.
@@ -127,7 +127,7 @@ live/
 │   ├── catalog.py, triggers.py    catálogo de activos y directivas //!, disparadores
 │   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO, y su gestión desde la web
 │   ├── ui/             paneles de la interfaz
-│   ├── shaders/        208 shaders (nueve de Shadertoy citados, 190 importados con licencia CC BY-NC-SA y nueve propios)
+│   ├── shaders/        219 shaders (nueve de Shadertoy citados, 190 importados con licencia CC BY-NC-SA y veinte propios)
 │   ├── demos/, assets/ demos, texturas, vídeo, objetos OBJ y fuente del texto 3D
 │   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext y glproyeccion (comprobación en Mesa)
 └── deploy/             instalador y plantilla del servicio systemd
@@ -179,9 +179,9 @@ El repositorio incluye nueve shaders de Shadertoy, cada uno con su autoría en l
 
 Además se importaron **190 shaders** más, procedentes del dataset público `seanmemery/shader_dataset` (Hugging Face; Shadertoy). Son de autoría original de la comunidad de Shadertoy y se publican por defecto con **CC BY-NC-SA 3.0**: el repositorio los incluye **solo para investigación privada y uso no comercial**, y cada cabecera `.glsl` conserva origen y licencia. Se eligieron los que compilan y cuestan menos de 8 ms por fotograma a 640×360 en una Raspberry Pi 4 (V3D), y todos exponen cuatro mandos (`mando1..4`) enlazables a LFO, MIDI, audio, GPIO u OSC. Si se quiere redistribuir el proyecto, hay que retirar `live/shaderdesk/shaders/` de ese lote o pedir permiso a cada autor.
 
-Hay nueve shaders propios con licencia MIT. `eco_cromatico` usa buffers con realimentación y `refraccion_circuitos` muestra texturas como canal. Los siete fondos originales nuevos se usan en cuatro demos con tempo y cues.
+Hay veinte shaders propios con licencia MIT. `eco_cromatico` usa buffers con realimentación y `refraccion_circuitos` muestra texturas como canal. Los siete fondos originales nuevos se usan en cuatro demos con tempo y cues.
 
-El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT. El texto 3D permite elegir DejaVu Sans Bold o DejaVu Serif Bold (licencia libre de Bitstream Vera y DejaVu; ver `live/shaderdesk/assets/fonts/`).
+El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT. El texto 3D ofrece doce tipografías; cada una conserva su texto de licencia (DejaVu, SIL OFL…) en `live/shaderdesk/assets/fonts/`. Los diecinueve modelos 3D son generados por el proyecto (`make_models.py`, MIT). Las texturas de material proceden de [Poly Haven](https://polyhaven.com) (CC0); su atribución está en `live/shaderdesk/assets/TEXTURAS-CC0.txt`.
 
 Para el código propio de KuboShow Live todavía no hay una licencia declarada.
 

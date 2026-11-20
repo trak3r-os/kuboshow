@@ -174,7 +174,7 @@ def probar_controles(page):
     page.wait_for_function("App.state.values.depth > .25")
     assert estado(page)["values"]["depth"] > .25
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
-        page.get_by_role("button", name="DejaVu Serif Bold", exact=True).click()
+        page.get_by_label("Tipografía", exact=True).select_option("serif")
     assert estado(page)["values"]["font"] == "serif"
     page.get_by_role("button", name="Disparadores", exact=True).click()
     page.get_by_role("button", name="+ Nueva regla").click()

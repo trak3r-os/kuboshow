@@ -151,6 +151,28 @@ class AnalizadorObj(unittest.TestCase):
                 do.cargar_obj(ruta)
 
 
+class Alambre(unittest.TestCase):
+    def _aristas(self, nombre):
+        malla = object.__new__(do.MallaGL)
+        malla._datos_cpu = do.cargar_obj(do.ruta_modelo(nombre))
+        return malla._aristas()
+
+    def test_cubo_con_caras_planas_no_duplica_aristas(self):
+        # octaedro: 24 vertices (3 por cara, sin compartir) pero solo 12 aristas geometricas
+        aristas = self._aristas("octaedro")
+        self.assertEqual(len(aristas) // 2, 12)
+        self.assertEqual(len(aristas) % 2, 0)
+
+    def test_tetraedro_tiene_seis_aristas(self):
+        self.assertEqual(len(self._aristas("tetraedro")) // 2, 6)
+
+    def test_materiales_de_alambre(self):
+        self.assertFalse(do.MATERIALES["alambre"]["transparente"])
+        self.assertTrue(do.MATERIALES["rayosx"]["transparente"])
+        for n in ("alambre", "rayosx"):
+            self.assertIn(do.MATERIALES[n]["familia"], do.FS_FAMILIAS)
+
+
 class ModelosIncluidos(unittest.TestCase):
     def test_hay_modelos_y_son_validos(self):
         nombres = do.modelos_disponibles()
