@@ -41,9 +41,10 @@ _AUSENTE = object()
 
 
 class Store:
-    def __init__(self, data=None, clock=time.monotonic):
+    def __init__(self, data=None, clock=time.monotonic, media=None):
         self._lock = RLock()
         self._data = data
+        self.media = media
         self._memory = {}
         if data is not None:
             os.makedirs(data, exist_ok=True)
@@ -228,8 +229,27 @@ class Store:
                 snap["sceneRevision"] = self._scenes.revision
             transition = self._scenes.transition()
             if transition is not None:
+                self._resolve_clip(transition["from"])
                 snap["sceneTransition"] = transition
+            self._resolve_clip(snap)
             return snap
+
+    def _resolve_clip(self, values):
+        clip = values.get("clip")
+        if clip and self.media is not None and "live" in (values.get("deckA"), values.get("deckB")):
+            path = self.media.resolve(clip)
+            if path is not None:
+                values["_clip_path"] = str(path)
+
+    def import_video_project(self, ident):
+        if self.media is None:
+            raise ValueError("Biblioteca de vídeo no configurada")
+        doc, skipped = self.media.show_from_project(ident)
+        with self._lock:
+            doc["outputs"] = self._doc["outputs"]
+            self.configure(doc)
+            self._scene_command({"action": "launch", "index": 0})
+            return dict(self._state(), skippedCapture=skipped)
 
     def state(self):
         with self._lock:

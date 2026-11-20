@@ -2,6 +2,7 @@
 """Prueba de interacción de la Mesa en Chromium headless (Playwright)."""
 import argparse
 import io
+import json
 import os
 import socket
 import subprocess
@@ -20,15 +21,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @contextmanager
-def servidor(token=None, extra=()):
+def servidor(token=None, seed=None):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
     with TemporaryDirectory() as temp:
+        if seed:
+            seed(Path(temp))
         with open(Path(temp, "desk.log"), "w+") as log:
             env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1")
-            options = list(extra)
+            options = []
             if token:
                 token_file = Path(temp, "token")
                 token_file.write_text(token, encoding="ascii")
@@ -86,13 +89,14 @@ def main():
             capturar(browser, url, args.capturas)
         browser.close()
     token = "prueba-" + "x" * 32
-    with servidor(token) as url, sync_playwright() as playwright:
+    with servidor(token, seed=preparar_video) as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page()
         page.set_default_timeout(5000)
         probar_acceso(page, url, token)
+        probar_video(page, url)
         browser.close()
-    print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores, Directo, cues y acceso de operador")
+    print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores, Directo, cues, acceso y mezcla de clips")
 
 
 def capturar(browser, url, folder):
@@ -292,6 +296,35 @@ def probar_historial_y_biblioteca(page):
     assert estado(page)["shader"] == "cintas_de_luz"
     search.fill("sin coincidencias exactas")
     expect(page.get_by_text("Sin resultados.", exact=True)).to_be_visible()
+
+
+def preparar_video(folder):
+    project = {
+        "id": "escaleta", "name": "Escaleta de prueba", "output": {"zoom": 1, "x": 0, "y": 0},
+        "cues": [
+            {"name": "Retícula", "kind": "scene", "source": "grid", "hue": 180, "speed": 1},
+            {"name": "Órbita", "kind": "video", "source": "Toma.v1.mp4", "hue": 180, "speed": 1},
+        ],
+    }
+    (folder / "escaleta.json").write_text(json.dumps(project), encoding="utf-8")
+
+
+def probar_video(page, url):
+    page.get_by_role("button", name="Biblioteca", exact=True).click()
+    file = page.get_by_label("Archivo local")
+    file.set_input_files({"name": "Toma.v1.mp4", "mimeType": "video/mp4",
+                          "buffer": (ROOT / "assets/orbita.mp4").read_bytes()})
+    with page.expect_response(lambda response: response.url.endswith("/api/clips/Toma.v1.mp4")) as result:
+        page.get_by_role("button", name="Subir MP4", exact=True).click()
+    assert result.value.status == 201
+    page.get_by_label("Escaleta de vídeo").select_option("escaleta")
+    page.get_by_role("button", name="Importar escaleta").click()
+    page.wait_for_function("App.state.scene.current === 'Retícula'")
+    page.get_by_label("Clip MP4", exact=True).select_option("Toma.v1.mp4")
+    with page.expect_response(lambda response: response.url.endswith("/api/update")):
+        page.get_by_role("button", name="Mezclar clip con shader").click()
+    values = page.request.get(url + "/api/state").json()["values"]
+    assert (values["deckA"], values["deckB"], values["mix"]) == ("neon", "live", .5)
 
 
 def probar_acceso(page, url, token):

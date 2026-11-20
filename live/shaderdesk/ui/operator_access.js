@@ -127,6 +127,7 @@ const OperatorAccess = (() => {
 
   return {
     init,
+    get guest() { return enabled && !operator; },
     guard() {
       if (!enabled || operator) return true;
       open();

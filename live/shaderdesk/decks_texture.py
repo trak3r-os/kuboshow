@@ -654,10 +654,12 @@ class VideoCanal:
     Reloj: arranca con la primera llamada a actualizar() y avanza con `ahora`; si el
     decodificador se queda sin fotogramas el reloj espera (ver docstring del modulo)."""
 
-    def __init__(self, gl, nombre=None, lado=LADO_VIDEO, backend=None, filtro="lineal", borde="sujeto"):
+    def __init__(self, gl, nombre=None, lado=LADO_VIDEO, backend=None, filtro="lineal", borde="sujeto", ruta=None):
         self.gl = gl
         self.nombre = nombre
-        if nombre:
+        if ruta is not None:
+            nombre = nombre or os.path.basename(ruta)
+        elif nombre:
             ruta = catalog.ruta_asset("videos", os.path.splitext(nombre)[0] if os.path.splitext(nombre)[1].lower()
                                       in catalog.EXT_VIDEO else nombre)
         else:
@@ -864,17 +866,16 @@ class LiveDeck(_DeckPantalla):
             self._video = None
         super().release()
 
-    def _abrir(self, nombre, ahora):
-        if self._video is not None and self._pedido == nombre:
-            return
-        if self._video is None and self._pedido == nombre and ahora < self._reintento:
+    def _abrir(self, nombre, ahora, ruta=None):
+        pedido = (nombre, ruta)
+        if self._pedido == pedido and (self._video is not None or ahora < self._reintento):
             return
         if self._video is not None:
             self._video.cerrar()
             self._video = None
-        self._pedido = nombre
+        self._pedido = pedido
         try:
-            self._video = VideoCanal(self.gl, nombre or None)
+            self._video = VideoCanal(self.gl, nombre or None, ruta=ruta)
             self._aviso = self._error = self._aviso_log = None
         except SinDecodificador as e:
             self._aviso = str(e)
@@ -886,12 +887,22 @@ class LiveDeck(_DeckPantalla):
 
     def render(self, ctx):
         params = ctx.params
-        self._abrir(str(params.get("video") or ""), ctx.ahora)
+        clip = params.get("clip")
+        ruta = params.get("_clip_path")
+        if clip and not ruta:
+            if self._video is not None:
+                self._video.cerrar()
+                self._video = None
+            self._pedido = None
+            self._falla("No se encuentra el clip " + clip)
+            self._dibujar_marcador(ctx)
+            return None
+        self._abrir(clip or str(params.get("video") or ""), ctx.ahora, ruta)
         v = self._video
         if v is None:
             self._dibujar_marcador(ctx)
             return None
-        v.actualizar(ctx.ahora)
+        v.actualizar(ctx.tiempo if clip else ctx.ahora)
         if v.dec.error:
             self._falla("video: " + v.dec.error)
         self._dibujar(ctx, v.tex, v.ancho, v.alto, self._ajuste(params))

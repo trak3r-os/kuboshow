@@ -96,6 +96,7 @@ PARAMS["image"] = _enum(
     "Imagen", "Imagen y video", "circuitos" if "circuitos" in _IMAGENES else _IMAGENES[0], _IMAGENES
 )
 PARAMS["video"] = _enum("Video", "Imagen y video", _VIDEOS[0], _VIDEOS)
+PARAMS["clip"] = _text("Clip MP4 de la biblioteca", "Imagen y video", "", 128)
 PARAMS["fit"] = _enum("Encaje", "Imagen y video", "cover", ["cover", "contain"])
 for _i in range(4):
     PARAMS["ch%d" % _i] = _enum("iChannel%d" % _i, "Canales", "auto", _catalog.opciones_canal())

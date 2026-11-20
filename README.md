@@ -29,12 +29,9 @@
 
 ## Qué es
 
-KuboShow Live es una mesa de VJ que se controla desde el navegador del móvil o del portátil y proyecta desde una Raspberry Pi 4 de 1 GB. Nació del vídeo-mapping de KuboShow y reúne dos perfiles que comparten un mismo selector web:
+KuboShow Live es una mesa de VJ controlada desde el móvil. La **Mesa unificada** mezcla shaders GLSL, clips MP4 y texto en la misma salida OpenGL ES. Importa escaletas existentes desde la Biblioteca y organiza sus escenas en cues. La escaleta clásica sigue disponible en el selector para la captura HDMI y las instalaciones que usan mpv.
 
-- **Escaleta de vídeo.** Reproduce vídeos y entradas de captura HDMI con `mpv` sobre DRM, con una escaleta que se prepara y se lanza desde la web.
-- **Shader Desk.** Mesa de VJ con decks A/B, monitor de salida, modo Directo, shaders GLSL en OpenGL ES 3.0, control MIDI y hasta cuatro proyectores con solape de bordes.
-
-Todo se gestiona por web: perfiles, dispositivos MIDI y de audio, escaletas y proyectores. La terminal solo hace falta para instalar.
+El acceso de operador en la LAN protege la edición y el control de la proyección.
 
 La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
 

@@ -164,7 +164,7 @@
       ioBar.append(dlBtn, fileInput);
       ioSec.append(ioH, ioBar);
 
-      wrap.append(shadersSec, demosSec, projSec, ioSec);
+      wrap.append(shadersSec, demosSec, App.videoLibrary(), projSec, ioSec);
       root.append(wrap);
 
       /* ---------- estado local del panel ---------- */

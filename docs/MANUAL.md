@@ -54,6 +54,12 @@ En un ensayo de desarrollo a 1280 × 720 con Linux x86-64, Xvfb y mpv 0.37, una 
 
 Desde `live/`, `python3 -m unittest -v` comprueba la subida por bloques, el transporte de la escaleta y el rango de la corrección trapezoidal.
 
+## Clips y escaletas en la Mesa unificada
+
+En **Biblioteca de vídeo** puedes subir un MP4, elegir **Mezclar clip con shader** o importar una escaleta existente. El clip queda en el deck B y responde a la mezcla, el título y los cues de la Mesa. La importación conserva el orden, los nombres, el tono y la velocidad. Traduce Túnel a Neón, Olas a Marea de Mercurio y Calibración a Rejilla. Las entradas de captura HDMI se omiten y quedan disponibles en el perfil clásico. La Mesa usa la calibración del proyecto abierto.
+
+El selector comparte el directorio \`media/\` entre ambas interfaces. Para abrir la Mesa por separado con esa misma biblioteca, añade \`--video-data DIRECTORIO\` a \`desk.py\`.
+
 ## Acceso de operador en la LAN
 
 Al escuchar en la LAN, la aplicación crea \`.operator-token\` con permisos 0600 en el directorio de datos. Con el selector, las dos interfaces comparten el mismo token. **Acceso** abre una sesión de operador de 12 horas. Los invitados pueden consultar el estado. Las solicitudes de escritura piden sesión o cabecera \`Authorization: Bearer <token>\`. Los intentos de acceso y las acciones de operador se registran sin el contenido de las peticiones.
@@ -156,7 +162,7 @@ Con las dependencias de los dos perfiles instaladas, ejecuta desde `live/`:
 python3 rig.py --host 0.0.0.0 --data "$HOME/kuboshow-data" --shader-python "$HOME/kuboshow-shader/bin/python"
 ```
 
-Abre `http://IP-DE-LA-PI:8079`. El selector arranca en vídeo. Al cambiar de perfil detiene el proceso anterior, inicia el siguiente y ofrece el enlace a su mesa. El cambio interrumpe la imagen, de modo que conviene hacerlo entre pases. La escaleta guardada permanece en disco. Con `--headless` puedes ensayar la conmutación y los mandos desde un ordenador sin ocupar su pantalla.
+Abre `http://IP-DE-LA-PI:8079`. El selector arranca en la Mesa unificada. Al cambiar de perfil detiene el proceso anterior, inicia el siguiente y ofrece el enlace a su mesa. El cambio interrumpe la imagen, de modo que conviene hacerlo entre pases. La escaleta guardada permanece en disco. Con `--headless` puedes ensayar la conmutación y los mandos desde un ordenador sin ocupar su pantalla.
 
 La verificación de desarrollo incluyó ida y vuelta entre perfiles, operación de la mesa en Chromium, compilación del renderizador de Shaderbang, render de un fragmento con OpenGL ES, cambios de texto, blackout y control HTTP con MIDI, PCM y GPIO simulados. Quedan por medir en la Pi la memoria total, los fotogramas perdidos y la latencia con los tres dispositivos USB del evento.
 

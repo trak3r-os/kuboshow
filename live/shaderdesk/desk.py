@@ -12,11 +12,14 @@ import threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, Dict, Optional
+from urllib.parse import unquote
 
 import catalog
 import hubctl
 from operator_access import OperatorMixin, load_access
 from show import Store
+from video_library import ClipLibrary
+from video_project import MAX_UPLOAD
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
 THUMBS_DIR = Path(__file__).resolve().parent / "assets" / "thumbs"
@@ -37,6 +40,9 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._serve_preview()
         elif self.path == "/api/state":
             self._serve_state()
+        elif self.path == "/api/escaletas":
+            media = self.server.store.media
+            self._send_json(200, media.catalog() if media else {"projects": [], "clips": []})
         elif self.path == "/api/shaders":
             self._serve_shaders()
         elif self.path == "/api/hub":
@@ -73,6 +79,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._handle_hub()
         elif self.path == "/api/triggers":
             self._handle_triggers()
+        elif self.path == "/api/escaletas":
+            self._handle_video_project()
         elif self.path == "/api/history":
             self._handle_history()
         elif self.path == "/api/quality":
@@ -85,6 +93,43 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._handle_preview()
         else:
             self.send_error(404, "Not Found")
+
+    def do_PUT(self) -> None:
+        path = self.path.partition("?")[0]
+        if not self._permit_write(path):
+            return
+        media = self.server.store.media
+        if media is None or not path.startswith("/api/clips/"):
+            self._send_json(404, {"error": "Ruta no disponible"})
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if size > MAX_UPLOAD:
+                self._send_json(413, {"error": "El límite es de 512 MiB por clip"})
+                return
+            name = unquote(path.removeprefix("/api/clips/"))
+            media.upload(name, self.rfile, size)
+        except FileExistsError:
+            self._send_json(409, {"error": "Ya hay un clip con ese nombre"})
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+        except RuntimeError as error:
+            self._send_json(429, {"error": str(error)})
+        except OSError:
+            self._send_json(500, {"error": "No se pudo guardar el clip"})
+        else:
+            self._send_json(201, media.catalog())
+
+    def _handle_video_project(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        try:
+            state = self.server.store.import_video_project(payload.get("id"))
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+        else:
+            self._send_json(200, state)
 
     def _read_json(self) -> Optional[Dict[str, Any]]:
         try:
@@ -474,6 +519,7 @@ def main() -> None:
     parser.add_argument("--frames", type=int)
     parser.add_argument("--shader", type=Path, default=None)
     parser.add_argument("--data", type=Path, default=None)
+    parser.add_argument("--video-data", type=Path, help="directorio compartido de escaletas y MP4")
     parser.add_argument("--token-file", type=Path, help="fichero 0600 con el token de operador")
     parser.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub (aseqdump); se guarda en <data>/hub/hub.json")
     parser.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO", help="activa audio ALSA en el hub")
@@ -490,7 +536,8 @@ def main() -> None:
         raise SystemExit(run(args))
 
     data_dir = args.data if args.data is not None else Path.home() / "kuboshow-desk"
-    store = Store(data=str(data_dir))
+    media = ClipLibrary(args.video_data or data_dir)
+    store = Store(data=str(data_dir), media=media)
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.store = store
     httpd.access = load_access(args.host, data_dir, args.token_file)

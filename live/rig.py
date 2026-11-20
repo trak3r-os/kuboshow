@@ -57,12 +57,12 @@ def html(host, port, active):
 <p>Activo: <b>{a}</b></p>
 <h2>Escaleta de vídeo</h2>
 {btn("video","Iniciar video", a=="video")}
-<h2>Estudio VJ</h2>
-{btn("shader","Iniciar shader desk", a=="shader")}
+<h2>Mesa unificada</h2>
+{btn("shader","Iniciar Mesa", a=="shader")}
 <h2>Estado</h2>
 <p><a href="{base}/status">Ver estado</a></p>
 {('<p><a href="http://'+host+':8080/">Abrir video UI</a></p>' if a=='video' else '')}
-{('<p><a href="http://'+host+':8090/">Abrir shader UI</a></p>' if a=='shader' else '')}
+{('<p><a href="http://'+host+':8090/">Abrir Mesa</a></p>' if a=='shader' else '')}
 <script src="/operator_access.js"></script>
 <script>OperatorAccess.init();
 for(const form of document.forms) form.addEventListener('submit', e => {{
@@ -78,7 +78,7 @@ def main():
     ap.add_argument("--data", default="data")
     ap.add_argument("--token-file", type=Path, help="fichero 0600 compartido por el selector y las mesas")
     ap.add_argument("--headless", action="store_true")
-    ap.add_argument("--start", choices=["video", "shader"], default="video")
+    ap.add_argument("--start", choices=["video", "shader"], default="shader")
     ap.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub del shader desk (se guarda y se cambia desde la web)")
     ap.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO", help="hub.py con entrada de audio ALSA")
     ap.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP", help="hub.py escuchando OSC por UDP")
@@ -106,7 +106,8 @@ def main():
                 if not port_free(host, 8090):
                     return "occupied"
                 here = os.path.dirname(os.path.abspath(__file__))
-                cmd = [args.shader_python, os.path.join(here, "shaderdesk", "desk.py"), "--host", host, "--port", "8090", "--mode", "1280x720", "--data", os.path.join(os.path.abspath(args.data),"shows")]
+                cmd = [args.shader_python, os.path.join(here, "shaderdesk", "desk.py"), "--host", host, "--port", "8090", "--mode", "1280x720", "--data", os.path.join(os.path.abspath(args.data), "shows"),
+                       "--video-data", os.path.abspath(args.data)]
                 if args.headless:
                     cmd.append("--headless")
                 # el hub (MIDI/audio/OSC/GPIO) lo gestiona desk.py y se configura desde la web (panel Dispositivos)
