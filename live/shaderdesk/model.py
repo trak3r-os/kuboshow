@@ -55,7 +55,7 @@ PARAMS = {}
 
 # --- Global / color ---
 PARAMS["hue"] = _num("Tono", "Global", 0.5, 0.0, 1.0, 0.01)
-PARAMS["speed"] = _num("Velocidad", "Global", 1.0, 0.0, 3.0, 0.01)
+PARAMS["speed"] = _num("Velocidad", "Global", 1.0, -3.0, 3.0, 0.01)
 PARAMS["level"] = _num("Nivel", "Global", 0.7, 0.0, 1.0, 0.01)
 # Mandos libres del shader activo: cada shader decide qué hacen (cabecera `// Mando: K = Etiqueta`)
 # y, al ser parámetros normales, se enlazan a LFO, MIDI, audio, OSC o reloj como cualquier otro.
