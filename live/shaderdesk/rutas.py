@@ -1,0 +1,154 @@
+"""
+Rutas HTTP POST del desk, separadas del handler para reutilizar la lógica de negocio.
+"""
+import os
+import re
+
+import catalog
+
+SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
+
+
+class HttpError(Exception):
+    def __init__(self, status, mensaje):
+        super().__init__(mensaje)
+        self.status = status
+        self.mensaje = mensaje
+
+
+RUTAS_POST = {}
+
+
+def ruta_post(ruta):
+    def decorador(funcion):
+        RUTAS_POST[ruta] = funcion
+        return funcion
+    return decorador
+
+
+def ejecutar(funcion, server, payload):
+    try:
+        resultado = funcion(server, payload)
+    except HttpError as e:
+        return e.status, {"error": e.mensaje}
+    except ValueError as e:
+        return 400, {"error": str(e)}
+    except Exception:
+        return 500, {"error": "internal error"}
+    return 200, resultado
+
+
+@ruta_post("/api/update")
+def update(server, payload):
+    server.store.update(payload)
+    return server.store.state()
+
+
+@ruta_post("/api/transport")
+def transport(server, payload):
+    server.store.transport(payload)
+    return server.store.state()
+
+
+@ruta_post("/api/configure")
+def configure(server, payload):
+    server.store.configure(payload)
+    return server.store.state()
+
+
+@ruta_post("/api/project")
+def project(server, payload):
+    server.store.project(payload)
+    return server.store.state()
+
+
+@ruta_post("/api/output")
+def output(server, payload):
+    server.store.output(payload)
+    return server.store.state()
+
+
+@ruta_post("/api/input")
+def input_(server, payload):
+    return server.store.input(payload)
+
+
+@ruta_post("/api/history")
+def history(server, payload):
+    return server.store.history(payload)
+
+
+@ruta_post("/api/quality")
+def quality(server, payload):
+    return server.store.quality(payload)
+
+
+@ruta_post("/api/tempo")
+def tempo(server, payload):
+    return server.store.tempo(payload)
+
+
+@ruta_post("/api/scene")
+def scene(server, payload):
+    return server.store.scene(payload)
+
+
+@ruta_post("/api/demo")
+def demo(server, payload):
+    return server.store.demo(payload.get("name"))
+
+
+@ruta_post("/api/escaletas")
+def escaletas(server, payload):
+    return server.store.import_video_project(payload.get("id"))
+
+
+@ruta_post("/api/triggers")
+def triggers(server, payload):
+    if "rules" not in payload:
+        raise HttpError(400, "missing rules")
+    return server.store.set_triggers(payload["rules"])
+
+
+@ruta_post("/api/preview")
+def preview(server, payload):
+    enabled = payload.get("enabled")
+    if type(enabled) is not bool:
+        raise HttpError(400, "enabled debe ser un booleano")
+    server.store.preview.set_enabled(enabled)
+    return server.store.state()
+
+
+@ruta_post("/api/hub")
+def hub(server, payload):
+    mgr = getattr(server, "hubctl", None)
+    if mgr is None:
+        raise HttpError(503, "gestión de dispositivos no disponible")
+    if "config" in payload:
+        return mgr.set_config(payload["config"])
+    action = payload.get("action")
+    if action == "start":
+        mgr.start()
+    elif action == "stop":
+        mgr.stop()
+    elif action == "restart":
+        mgr.restart()
+    else:
+        raise HttpError(400, "acción desconocida (start|stop|restart) o falta config")
+    return mgr.status()
+
+
+@ruta_post("/api/shader")
+def shader(server, payload):
+    if "id" not in payload:
+        raise HttpError(400, "missing id")
+    shader_id = payload["id"]
+    if not isinstance(shader_id, str) or not re.fullmatch(r"[a-z0-9_]+", shader_id):
+        raise ValueError("id debe ser una cadena de letras minúsculas, cifras y guiones bajos")
+    entry = next((e for e in catalog.scan(SHADERS_DIR) if e["id"] == shader_id), None)
+    if entry is None:
+        raise HttpError(404, f"shader «{shader_id}» no está en el catálogo")
+    if not catalog.runnable(entry):
+        raise ValueError(f"shader «{shader_id}» no es ejecutable")
+    server.store.set_shader(shader_id)
+    return server.store.state()
