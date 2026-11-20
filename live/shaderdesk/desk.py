@@ -12,36 +12,53 @@ import threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, Dict, Optional
+from urllib.parse import unquote
 
 import catalog
 import hubctl
+from operator_access import OperatorMixin, load_access
 from show import Store
+from video_library import ClipLibrary
+from video_project import MAX_UPLOAD
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
+THUMBS_DIR = Path(__file__).resolve().parent / "assets" / "thumbs"
 DEFAULT_SHADER = "neon"
 MAX_BODY = 256 * 1024
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(OperatorMixin, BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
     def do_GET(self) -> None:
-        if self.path == "/":
+        if self.path == "/api/access":
+            self._operator_state()
+        elif self.path == "/":
             self._serve_html()
         elif self.path.partition("?")[0] == "/preview.jpg":
             self._serve_preview()
         elif self.path == "/api/state":
             self._serve_state()
+        elif self.path == "/api/escaletas":
+            media = self.server.store.media
+            self._send_json(200, media.catalog() if media else {"projects": [], "clips": []})
         elif self.path == "/api/shaders":
             self._serve_shaders()
         elif self.path == "/api/hub":
             self._serve_hub(detect=False)
         elif self.path == "/api/hub/detect":
             self._serve_hub(detect=True)
+        elif self.path.startswith("/assets/thumbs/"):
+            self._serve_thumbnail(self.path.removeprefix("/assets/thumbs/"))
         elif self.path.startswith("/ui/"):
             self._serve_static(self.path[4:])
         else:
             self.send_error(404, "Not Found")
 
     def do_POST(self) -> None:
+        if self._operator_session(self.path) or not self._permit_write(self.path):
+            return
         if self.path == "/api/update":
             self._handle_update()
         elif self.path == "/api/transport":
@@ -62,10 +79,57 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_hub()
         elif self.path == "/api/triggers":
             self._handle_triggers()
+        elif self.path == "/api/escaletas":
+            self._handle_video_project()
+        elif self.path == "/api/history":
+            self._handle_history()
+        elif self.path == "/api/quality":
+            self._handle_quality()
+        elif self.path == "/api/tempo":
+            self._handle_tempo()
+        elif self.path == "/api/scene":
+            self._handle_scene()
         elif self.path == "/api/preview":
             self._handle_preview()
         else:
             self.send_error(404, "Not Found")
+
+    def do_PUT(self) -> None:
+        path = self.path.partition("?")[0]
+        if not self._permit_write(path):
+            return
+        media = self.server.store.media
+        if media is None or not path.startswith("/api/clips/"):
+            self._send_json(404, {"error": "Ruta no disponible"})
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if size > MAX_UPLOAD:
+                self._send_json(413, {"error": "El límite es de 512 MiB por clip"})
+                return
+            name = unquote(path.removeprefix("/api/clips/"))
+            media.upload(name, self.rfile, size)
+        except FileExistsError:
+            self._send_json(409, {"error": "Ya hay un clip con ese nombre"})
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+        except RuntimeError as error:
+            self._send_json(429, {"error": str(error)})
+        except OSError:
+            self._send_json(500, {"error": "No se pudo guardar el clip"})
+        else:
+            self._send_json(201, media.catalog())
+
+    def _handle_video_project(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        try:
+            state = self.server.store.import_video_project(payload.get("id"))
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+        else:
+            self._send_json(200, state)
 
     def _read_json(self) -> Optional[Dict[str, Any]]:
         try:
@@ -76,12 +140,6 @@ class Handler(BaseHTTPRequestHandler):
         if content_length <= 0 or content_length > MAX_BODY:
             self._send_json(413, {"error": "payload too large"})
             return None
-        origin = self.headers.get("Origin")
-        if origin:
-            expected_origin = f"http://{self.headers['Host']}"
-            if origin != expected_origin:
-                self._send_json(403, {"error": "forbidden"})
-                return None
         try:
             raw = self.rfile.read(content_length)
             payload = json.loads(raw)
@@ -298,6 +356,61 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(image)
 
+    def _handle_history(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        try:
+            self._send_json(200, self.server.store.history(payload))
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+
+    def _serve_thumbnail(self, name: str) -> None:
+        if not re.fullmatch(r"[a-z0-9_-]{1,64}\.jpg", name):
+            self.send_error(404)
+            return
+        try:
+            path = THUMBS_DIR / name
+            if path.is_symlink():
+                raise FileNotFoundError
+            image = path.read_bytes()
+        except OSError:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(image)))
+        self.send_header("Cache-Control", "public, max-age=3600")
+        self.end_headers()
+        self.wfile.write(image)
+
+    def _handle_quality(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        try:
+            self._send_json(200, self.server.store.quality(payload))
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+
+    def _handle_tempo(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        try:
+            self._send_json(200, self.server.store.tempo(payload))
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+
+    def _handle_scene(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        try:
+            self._send_json(200, self.server.store.scene(payload))
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+
     def _handle_preview(self) -> None:
         payload = self._read_json()
         if payload is None:
@@ -326,6 +439,9 @@ class Handler(BaseHTTPRequestHandler):
                 "id": e["id"],
                 "title": e["title"],
                 "author": e["author"],
+                "license_note": e["license_note"],
+                "thumbnail": "/assets/thumbs/" + e["id"] + ".jpg"
+                if (THUMBS_DIR / (e["id"] + ".jpg")).is_file() else None,
                 "url": e["url"],
                 "cost": e["cost"],
                 "uses_channels": e["uses_channels"],
@@ -391,6 +507,8 @@ def main() -> None:
     display = parser.add_mutually_exclusive_group()
     display.add_argument("--headless", action="store_true")
     display.add_argument("--mesa", action="store_true", help="render EGL sin pantalla ni DRM")
+    display.add_argument("--bench", nargs="?", const=60, type=int, metavar="N",
+                         help="mide N fotogramas por caso sin pantalla ni servidor")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--device", type=Path)
@@ -401,6 +519,8 @@ def main() -> None:
     parser.add_argument("--frames", type=int)
     parser.add_argument("--shader", type=Path, default=None)
     parser.add_argument("--data", type=Path, default=None)
+    parser.add_argument("--video-data", type=Path, help="directorio compartido de escaletas y MP4")
+    parser.add_argument("--token-file", type=Path, help="fichero 0600 con el token de operador")
     parser.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub (aseqdump); se guarda en <data>/hub/hub.json")
     parser.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO", help="activa audio ALSA en el hub")
     parser.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP", help="activa OSC por UDP en el hub")
@@ -411,16 +531,23 @@ def main() -> None:
     if args.shader is None:
         args.shader = os.path.join(os.path.dirname(__file__), "neon.glsl")
 
+    if args.bench is not None:
+        from benchmark import run
+        raise SystemExit(run(args))
+
     data_dir = args.data if args.data is not None else Path.home() / "kuboshow-desk"
-    store = Store(data=str(data_dir))
+    media = ClipLibrary(args.video_data or data_dir)
+    store = Store(data=str(data_dir), media=media)
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.store = store
+    httpd.access = load_access(args.host, data_dir, args.token_file)
 
     # Hub de entradas (MIDI/audio/OSC/GPIO): su config vive en <data>/hub/hub.json y se gestiona desde la web.
     # Los flags explícitos mandan sobre lo guardado y se persisten.
     here = os.path.dirname(os.path.abspath(__file__))
     host = "127.0.0.1" if args.host in ("0.0.0.0", "") else args.host
-    mgr = hubctl.HubManager(str(data_dir / "hub"), f"http://{host}:{args.port}", os.path.join(here, "hub.py"), sys.executable)
+    mgr = hubctl.HubManager(str(data_dir / "hub"), f"http://{host}:{httpd.server_port}", os.path.join(here, "hub.py"), sys.executable,
+                            operator_token=httpd.access.token)
     httpd.hubctl = mgr
     _seed_hub(mgr, args)
 

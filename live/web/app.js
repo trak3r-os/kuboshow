@@ -112,6 +112,7 @@ function humanError(err) {
 
 async function apiFetch(url, options = {}) {
   const opts = Object.assign({}, options);
+  if ((opts.method || 'GET') !== 'GET' && !OperatorAccess.guard()) throw new Error('Modo invitado');
   opts.headers = Object.assign({}, opts.headers || {});
   if (opts.body && !(opts.body instanceof FormData) && !opts.headers["Content-Type"]) {
     opts.headers["Content-Type"] = "application/json";
@@ -764,7 +765,7 @@ async function deleteProject() {
 }
 
 async function uploadMedia(file) {
-  if (!file) return;
+  if (!file || !OperatorAccess.guard()) return;
   if (!/\.mp4$/i.test(file.name)) {
     setError("El archivo debe ser un .mp4.");
     return;
@@ -942,6 +943,7 @@ function bindButtons() {
 }
 
 async function initialLoad() {
+  await OperatorAccess.init();
   await loadState();
   let preferred = null;
   if (state.projects.some((p) => p.id === "demo")) {

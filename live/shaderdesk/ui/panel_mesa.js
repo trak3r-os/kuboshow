@@ -27,6 +27,12 @@
     }
     .p-${ID} .mesa-preview-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     .p-${ID} .mesa-preview-status { position: absolute; top: 50%; width: 100%; text-align: center; }
+    .p-${ID} .mesa-tools, .p-${ID} .preview-controls {
+      display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .8rem;
+    }
+    .p-${ID} .mesa-tools .transport, .p-${ID} .mesa-tools .cue-bar, .p-${ID} .mesa-tools .tempo-toolbar { margin: 0; }
+    .p-${ID} .preview-controls { justify-content: space-between; margin-bottom: 0; }
+    @media (max-width: 760px) { .p-${ID} .mesa-tools .transport { flex: 1 1 100%; } }
     .p-${ID} .transport { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; }
     .p-${ID} .show-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .p-${ID} .mesa-clock { display: none; font: .72rem var(--mono); color: var(--dim); margin-left: auto; }
@@ -42,7 +48,7 @@
 
   let root, fields, controls = {}, shaders = [], lastSignature = '';
 
-  let preview;
+  let preview, cues, tapTempo, quality, performance, history;
 
   function initPreview(root) {
     const toggle = App.el('button', {
@@ -66,7 +72,8 @@
     image.addEventListener('error', () => {
       if (!stage.hidden) status.textContent = 'Error al cargar la salida';
     });
-    root.append(App.el('div', { class: 'mesa-preview' }, toggle, stage));
+    root.append(App.el('div', { class: 'mesa-preview' },
+      App.el('div', { class: 'preview-controls' }, toggle, history.root), stage));
   }
 
   function renderPreview(state) {
@@ -111,13 +118,19 @@
       App.el('span', { class: 'show-name' }, App.state.show.name),
       App.el('span', { class: 'mesa-clock', 'aria-label': 'Tiempo transcurrido' })
     );
-    root.append(transport);
+    cues = App.cueControls();
+    tapTempo = App.tempoTap();
+    quality = App.qualityControls();
+    history = App.historyControls();
+    root.append(App.el('div', { class: 'mesa-tools' }, transport, cues.root, tapTempo.root));
     initPreview(root);
 
     // Shader selector
     const shaderSelect = App.el('select', { class: 'shader-select edit-only', 'aria-label': 'Shader', onchange: (e) => App.shader(e.target.value) });
     root.append(shaderSelect);
-    root.append(App.el('div', { class: 'render-status' }));
+    performance = App.el('span', { id: 'performance' });
+    root.append(App.el('div', { class: 'render-status row' },
+      App.el('span', { class: 'deck-status' }), performance), quality.root);
 
     fields = App.el('div', { class: 'mesa-controls' });
     root.append(fields);
@@ -125,6 +138,13 @@
 
   const render = (state) => {
     renderPreview(state);
+    cues.render(state);
+    tapTempo.render(state);
+    quality.render(state);
+    history.render(state);
+    const perf = state.performance;
+    const rate = perf?.fps ? `${perf.fps.toFixed(1)} fps · ${perf.ms.toFixed(1)} ms` : '';
+    if (performance.textContent !== rate) performance.textContent = rate;
     const clock = root.querySelector('.mesa-clock');
     const position = App.fmtTime(state.position);
     if (clock.textContent !== position) clock.textContent = position;
@@ -155,7 +175,7 @@
     }
 
     // Estado real del render (decks A/B y error de compilacion del shader)
-    const rs = root.querySelector('.render-status');
+    const rs = root.querySelector('.deck-status');
     if (rs) {
       const r = state.render;
       const d = r && r.decks;

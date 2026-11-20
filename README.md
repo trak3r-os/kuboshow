@@ -29,12 +29,9 @@
 
 ## Qué es
 
-KuboShow Live es una mesa de VJ que se controla desde el navegador del móvil o del portátil y proyecta desde una Raspberry Pi 4 de 1 GB. Nació del vídeo-mapping de KuboShow y reúne dos perfiles que comparten un mismo selector web:
+KuboShow Live es una mesa de VJ controlada desde el móvil. La **Mesa unificada** mezcla shaders GLSL, clips MP4 y texto en la misma salida OpenGL ES. Importa escaletas existentes desde la Biblioteca y organiza sus escenas en cues. La escaleta clásica sigue disponible en el selector para la captura HDMI y las instalaciones que usan mpv.
 
-- **Escaleta de vídeo.** Reproduce vídeos y entradas de captura HDMI con `mpv` sobre DRM, con una escaleta que se prepara y se lanza desde la web.
-- **Shader Desk.** Mesa de VJ con decks A/B, monitor de salida, modo Directo, shaders GLSL en OpenGL ES 3.0, control MIDI y hasta cuatro proyectores con solape de bordes.
-
-Todo se gestiona por web: perfiles, dispositivos MIDI y de audio, escaletas y proyectores. La terminal solo hace falta para instalar.
+El acceso de operador en la LAN protege la edición y el control de la proyección.
 
 La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
 
@@ -49,7 +46,7 @@ La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
   </tr>
   <tr>
     <td width="50%"><img src="docs/img/dispositivos.png" alt="Panel Dispositivos: MIDI, audio, OSC y GPIO"><br><b>Dispositivos.</b> MIDI, audio, OSC y GPIO se activan y configuran desde la web, sin tocar la terminal.</td>
-    <td width="50%"><img src="docs/img/biblioteca.png" alt="Panel Biblioteca: shaders y demos"><br><b>Biblioteca.</b> Once shaders y cuatro demos listos para lanzar.</td>
+    <td width="50%"><img src="docs/img/biblioteca.png" alt="Panel Biblioteca: shaders y demos"><br><b>Biblioteca.</b> Dieciocho shaders con miniatura real y licencia visible. Ocho demos listas para lanzar.</td>
   </tr>
 </table>
 
@@ -90,16 +87,17 @@ live/
 ├── stage.py, visuals.py, inputs/, web/   escenas y mesa web del perfil Vídeo
 ├── shaderdesk/         perfil Shader Desk (:8090)
 │   ├── desk.py         servidor de la mesa y API
-│   ├── renderer.py     renderizador OpenGL ES (shaderbang + PyOpenGL)
+│   ├── renderer.py, output_gl.py, post_gl.py   renderizador OpenGL ES (shaderbang + PyOpenGL), pasada de salida y posproceso
+│   ├── proyeccion.py   homografía de cuatro esquinas, keystone y malla de deformación
 │   ├── model.py, show.py   parámetros, enlaces, timeline y proyectores
 │   ├── decks.py, decks_texture.py, decks_object.py, decks_text.py   decks A/B, imagen y vídeo, objetos y texto 3D
 │   ├── texto3d.py, make_font.py   triangulación y fuente del texto 3D
 │   ├── catalog.py, triggers.py    catálogo de activos y directivas //!, disparadores
 │   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO, y su gestión desde la web
 │   ├── ui/             paneles de la interfaz
-│   ├── shaders/        once shaders (nueve de Shadertoy y dos propios)
+│   ├── shaders/        dieciocho shaders (nueve de Shadertoy y nueve propios)
 │   ├── demos/, assets/ demos, texturas, vídeo, objetos OBJ y fuente del texto 3D
-│   └── tools/          glcheck, glrender, gldecks, globject, glchannels y gltext (comprobación en Mesa)
+│   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext y glproyeccion (comprobación en Mesa)
 └── deploy/             instalador y plantilla del servicio systemd
 ```
 
@@ -147,9 +145,9 @@ journalctl -u kuboshow -f                               # registros
 
 El repositorio incluye nueve shaders de Shadertoy, cada uno con su autoría en la cabecera: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia **CC BY-NC-SA 3.0**, así que **su uso es no comercial** y las obras derivadas deben conservar la licencia.
 
-Además hay dos shaders propios (`eco_cromatico`, buffers con realimentación, y `refraccion_circuitos`, texturas como canal), con licencia MIT declarada en su cabecera.
+Hay nueve shaders propios con licencia MIT. `eco_cromatico` usa buffers con realimentación y `refraccion_circuitos` muestra texturas como canal. Los siete fondos originales nuevos se usan en cuatro demos con tempo y cues.
 
-El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT. El texto 3D usa un contorno derivado de DejaVu Sans Bold (licencia libre de Bitstream Vera y DejaVu; ver `live/shaderdesk/assets/fonts/`).
+El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT. El texto 3D permite elegir DejaVu Sans Bold o DejaVu Serif Bold (licencia libre de Bitstream Vera y DejaVu; ver `live/shaderdesk/assets/fonts/`).
 
 Para el código propio de KuboShow Live todavía no hay una licencia declarada.
 
@@ -165,7 +163,7 @@ Misma rejilla de prueba renderizada con Mesa en seis configuraciones. La fila in
 
 Proyecto en desarrollo. Lo que está comprobado y lo que no:
 
-**Comprobado en desarrollo (PC con Mesa):** las pruebas automáticas, la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los once shaders, el render de recorte, solape, homografía de cuatro esquinas, keystone y malla de deformación (pruebas de píxeles contra una pared a 30° y un cilindro), de los decks A/B, de las texturas y buffers como canal, del objeto 3D y del texto 3D sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
+**Comprobado en desarrollo (PC con Mesa):** las pruebas automáticas, la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los dieciocho shaders, el render de recorte, solape, homografía de cuatro esquinas, keystone y malla de deformación (pruebas de píxeles contra una pared a 30° y un cilindro), de los decks A/B, de las texturas y buffers como canal, del objeto 3D y del texto 3D sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
 
 **Pendiente o limitado:**
 

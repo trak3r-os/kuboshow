@@ -10,16 +10,20 @@
     .${P}-sec h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
     .${P}-sec h2 .cnt { color: var(--accent); font-family: var(--mono); font-size: 12px; margin-left: 8px; }
     .${P}-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-    .${P}-bar input[type=text] { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; min-width: 160px; }
-    .${P}-bar input[type=text]:focus { outline: none; border-color: var(--accent); }
+    .${P}-bar input[type=search] { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; min-width: 160px; }
+    .${P}-bar input[type=search]:focus-visible { outline: 2px solid var(--accent); }
     .${P}-bar select { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
-    .${P}-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-    .${P}-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: border-color .15s, transform .15s; }
+    .${P}-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .${P}-card { position: relative; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: border-color .15s, transform .15s; }
     .${P}-card:hover { border-color: var(--accent); transform: translateY(-1px); }
     .${P}-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
     .${P}-card.dead { opacity: .45; cursor: not-allowed; }
     .${P}-card.dead:hover { border-color: var(--line); transform: none; }
-    .${P}-banner { height: 78px; background: var(--banner, linear-gradient(135deg,#123,#234)); }
+    .${P}-banner { aspect-ratio: 16/9; background: var(--bg); overflow: hidden; }
+    .${P}-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .${P}-open { position: absolute; inset: 0; z-index: 1; background: transparent; border: 0; cursor: pointer; }
+    .${P}-open:focus-visible { outline-offset: -3px; }
+    .${P}-author a { position: relative; z-index: 2; }
     .${P}-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
     .${P}-title { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.25; }
     .${P}-author { font-size: 11px; color: var(--dim); }
@@ -39,21 +43,9 @@
     .${P}-empty { color: var(--dim); font-size: 12px; padding: 6px 0; }
     @media (max-width: 760px) {
       .${P}-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
-      .${P}-banner { height: 60px; }
       .${P}-proj input[type=text] { flex: 1 1 100%; }
     }
   `);
-
-  /* hash determinista → degradado del banner */
-  function bannerStyle(id) {
-    let h = 0;
-    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-    const a = h % 360, b = (h * 7 + 120) % 360;
-    const c1 = `hsl(${a}, 55%, 22%)`;
-    const c2 = `hsl(${b}, 65%, 34%)`;
-    const c3 = `hsl(${(a + 180) % 360}, 50%, 18%)`;
-    return `linear-gradient(135deg, ${c1} 0%, ${c2} 55%, ${c3} 100%)`;
-  }
 
   function fmtDemo(n) {
     const s = String(n).replace(/_/g, ' ');
@@ -84,7 +76,8 @@
       const shadersH = App.el('h2', {}, 'Shaders', App.el('span', { class: `${P}-cnt` }, ''));
       const shadersBar = App.el('div', { class: `${P}-bar` });
       const searchInput = App.el('input', {
-        type: 'text',
+        type: 'search',
+        'aria-label': 'Buscar shaders',
         placeholder: 'Buscar título o autor…',
         oninput: () => { state.search = searchInput.value; renderShaders(); }
       });
@@ -98,7 +91,7 @@
       shadersBar.append(searchInput, costSel);
       const shadersGrid = App.el('div', { class: `${P}-grid` });
       const shadersNote = App.el('div', { class: `${P}-note` },
-        'Shaders de Shadertoy bajo CC BY-NC-SA 3.0 (uso no comercial, atribución a sus autores); shaderbang bajo MIT.'
+        'Los shaders de Shadertoy con CC BY-NC-SA 3.0 son de uso no comercial.'
       );
       shadersSec.append(shadersH, shadersBar, shadersGrid, shadersNote);
 
@@ -171,10 +164,11 @@
       ioBar.append(dlBtn, fileInput);
       ioSec.append(ioH, ioBar);
 
-      wrap.append(shadersSec, demosSec, projSec, ioSec);
+      wrap.append(shadersSec, demosSec, App.videoLibrary(), projSec, ioSec);
       root.append(wrap);
 
       /* ---------- estado local del panel ---------- */
+      const shaderCards = new Map();
       const state = {
         search: '',
         cost: '',
@@ -186,9 +180,8 @@
         sigProjects: ''
       };
 
-      /* fetch de shaders (una vez, con reintento al mostrar si falló) */
       async function loadShaders() {
-        if (state.fetched && !state.shadersErr) return;
+        if (state.fetched) return;
         state.fetched = true;
         try {
           const r = await fetch('/api/shaders');
@@ -214,13 +207,25 @@
           const a = String(s.author || '').toLowerCase();
           return t.includes(q) || a.includes(q);
         });
-        const sig = JSON.stringify(filtered.map(s => [s.id, s.title, s.author, s.url, s.cost, !!s.uses_channels, !!s.runnable]));
-        if (sig === state.sigShaders) return;
+        const sig = JSON.stringify([state.shadersErr, state.shaders == null, filtered]);
+        if (sig === state.sigShaders) {
+          for (const [id, card] of shaderCards) setActive(card, id === App.state.shader);
+          return;
+        }
         state.sigShaders = sig;
 
         shadersGrid.textContent = '';
+        shaderCards.clear();
         if (state.shadersErr) {
-          shadersGrid.append(App.el('div', { class: `${P}-empty` }, 'No se pudo cargar la biblioteca de shaders.'));
+          shadersGrid.append(App.el('div', { class: `${P}-empty` }, 'No se pudo cargar la biblioteca. ',
+            App.el('button', { type: 'button', class: 'btn', onclick: () => {
+              state.fetched = false;
+              loadShaders();
+            } }, 'Reintentar')));
+          return;
+        }
+        if (state.shaders == null) {
+          shadersGrid.append(App.el('div', { class: `${P}-empty` }, 'Cargando shaders…'));
           return;
         }
         if (!filtered.length) {
@@ -230,12 +235,13 @@
         const active = App.state && App.state.shader;
         for (const s of filtered) {
           const runnable = !!s.runnable;
-          const card = App.el('div', {
+          const card = App.el('article', {
             class: `${P}-card${runnable ? '' : ' dead'}${s.id === active ? ' on' : ''}`,
             title: s.title || s.id
           });
           const banner = App.el('div', { class: `${P}-banner` });
-          banner.style.background = bannerStyle(String(s.id || ''));
+          if (s.thumbnail) banner.append(App.el('img', { src: s.thumbnail, alt: '', loading: 'lazy',
+            width: 320, height: 180, onerror: event => event.target.remove() }));
           const body = App.el('div', { class: `${P}-body` });
           body.append(App.el('div', { class: `${P}-title` }, String(s.title || s.id || '')));
 
@@ -258,18 +264,26 @@
           chips.append(App.el('span', { class: `chip ${c[0]}` }, c[1]));
           if (s.uses_channels) chips.append(App.el('span', { class: 'chip acc' }, 'canales'));
           if (!runnable) chips.append(App.el('span', { class: 'chip bad' }, 'NO ejecutable'));
-          if (s.id === active) chips.append(App.el('span', { class: 'chip ok' }, 'en pantalla'));
+          if (s.license_note) chips.append(App.el('span', { class: 'chip' }, s.license_note));
           body.append(chips);
 
           card.append(banner, body);
 
-          if (runnable) {
-            card.addEventListener('click', () => {
-              App.shader(s.id);
-              App.toast('Shader: ' + (s.title || s.id), 'ok');
-            });
-          }
+          if (runnable) card.append(App.el('button', {
+            type: 'button', class: `${P}-open`, 'aria-label': s.title || s.id,
+            onclick: () => App.shader(s.id)
+          }));
+          shaderCards.set(s.id, card);
+          setActive(card, s.id === active);
           shadersGrid.append(card);
+        }
+      }
+
+      function setActive(card, active) {
+        card.classList.toggle('on', active);
+        const button = card.querySelector(`.${P}-open`);
+        if (button && button.getAttribute('aria-pressed') !== String(active)) {
+          button.setAttribute('aria-pressed', String(active));
         }
       }
 
@@ -339,7 +353,6 @@
 
       /* exponer para el render del panel */
       root._libRender = render;
-      root._libLoadShaders = loadShaders;
 
       /* carga inicial de shaders */
       loadShaders();
@@ -348,8 +361,6 @@
     render(state) {
       const root = this.root;
       if (!root || !root._libRender) return;
-      /* reintento de shaders si falló */
-      if (root._libLoadShaders) root._libLoadShaders();
       root._libRender(state);
     }
   });

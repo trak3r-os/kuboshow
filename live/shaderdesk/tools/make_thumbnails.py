@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Genera los JPEG del catálogo con el renderizador sobre Mesa EGL."""
+import argparse
+import ctypes
+import io
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from PIL import Image
+
+from glreal import glReadPixels
+from mesa import pbuffer
+from renderer import Renderer
+from show import Store
+import catalog
+
+ROOT = Path(__file__).resolve().parents[1]
+W, H = 320, 180
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / "assets" / "thumbs")
+    parser.add_argument("ids", nargs="*")
+    args = parser.parse_args()
+    available = sorted(e["id"] for e in catalog.scan(ROOT / "shaders") if catalog.runnable(e))
+    if set(args.ids) - set(available):
+        parser.error("Hay shaders solicitados fuera del catálogo ejecutable")
+    args.output.mkdir(parents=True, exist_ok=True)
+    renderizar(args.ids or available, args.output)
+
+
+def renderizar(ids, folder):
+    store = Store()
+    store.update({"text": "", "deckA": "neon", "hue": .55, "level": .7, "mix": 0})
+    rgba = ctypes.create_string_buffer(W * H * 4)
+    with pbuffer(W, H):
+        renderer = Renderer("miniaturas", store, ROOT / "neon.glsl")
+        renderer.init(W, H)
+        gl = renderer._gl
+        try:
+            for index, ident in enumerate(ids):
+                renderer._decks.liberar()
+                renderer._time = 0
+                store.set_shader(ident)
+                origin = 3. * index
+                renderer._last_seconds = origin
+                for frame in range(16):
+                    renderer.render(frame, origin + frame / 25)
+                renderer.render(62, origin + 2.5)
+                error = store.state()["render"]["error"]
+                if error:
+                    raise RuntimeError(f"{ident}: {error}")
+                glReadPixels(0, 0, W, H, gl.GL_RGBA, gl.GL_UNSIGNED_BYTE, rgba)
+                if gl.glGetError():
+                    raise RuntimeError(f"{ident}: fallo de lectura de píxeles")
+                image = Image.frombytes("RGBA", (W, H), rgba.raw)
+                image = image.transpose(Image.Transpose.FLIP_TOP_BOTTOM).convert("RGB")
+                guardar(image, folder / f"{ident}.jpg")
+                print(ident)
+        finally:
+            renderer._decks.liberar()
+
+
+def guardar(image, target):
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=86, optimize=True)
+    raw = buffer.getvalue()
+    if target.exists() and target.read_bytes() == raw:
+        return
+    with NamedTemporaryFile(dir=target.parent, prefix=f".{target.stem}-", delete=False) as f:
+        temp = Path(f.name)
+        try:
+            f.write(raw)
+            f.close()
+            temp.replace(target)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    main()

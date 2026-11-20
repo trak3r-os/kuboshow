@@ -11,10 +11,10 @@ Fuentes que publica (todas normalizadas 0..1):
   osc.ruta.con.puntos                              (UDP, primer argumento numérico)
   gpio.N                                           (--gpio N[,N..] vía pinctrl/raspi-gpio)
 """
-import argparse, json, math, re, socket, struct, subprocess, sys, threading, time, urllib.request
+import argparse, json, math, os, re, socket, struct, subprocess, sys, threading, time, urllib.request
 from collections import deque
 
-sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import source_ok  # única fuente de verdad de nombres válidos
 
 try:
@@ -35,6 +35,10 @@ class Sender:
     """Cola + hilo HTTP: coalesce por fuente (solo manda el último valor) y descarta cambios <0.4 %."""
     def __init__(self, url, eps=0.004):
         self.url = url.rstrip("/") + "/api/input"
+        self.headers = {"Content-Type": "application/json"}
+        token = os.environ.pop("KUBOSHOW_OPERATOR_TOKEN", "")
+        if token:
+            self.headers["Authorization"] = "Bearer " + token
         self.eps, self.sent, self.pending = eps, {}, {}
         self.lock, self.stop, self.errors = threading.Lock(), False, 0
         threading.Thread(target=self._run, daemon=True).start()
@@ -55,7 +59,7 @@ class Sender:
             for k, v in batch:
                 try:
                     req = urllib.request.Request(self.url, json.dumps({"source": k, "value": v}).encode(),
-                                                 {"Content-Type": "application/json"})
+                                                 self.headers)
                     urllib.request.urlopen(req, timeout=0.5).read()
                     self.sent[k] = v
                 except Exception:

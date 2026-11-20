@@ -333,6 +333,27 @@ def main():
     err = np.abs(img[np.ix_(ys, xs)][..., 0] - esperado)[dentro].max()
     ok(float(err) < 0.03, "rampa de solape sobre la imagen deformada: error max %.4f" % err)
 
+    print("8b. malla + posproceso (variantes de salida con efectos)")
+    parche = dict(corners=esq30, warp=cil)
+    base = uv.pintar(parche)
+    uv.st.update({"vignette": 0.8})
+    img = uv.pintar(parche)
+    visible = base.sum(axis=2) > 0.15
+    razon = img.sum(axis=2)[visible] / base.sum(axis=2)[visible]
+    ok(float(razon.max()) <= 1.01 and float(razon.min()) >= 0.15, "la viñeta solo oscurece (razon %.2f..%.2f) y deja la geometria"
+       % (razon.min(), razon.max()))
+    ok(float(razon.min()) < 0.8 and float(np.abs(img - base).max()) > 0.05, "la viñeta se nota sobre la imagen deformada")
+    ok(bool((img[~(base.sum(axis=2) > 0.02)].sum(axis=1) < 0.02).all()), "fuera del cuadrilatero sigue negro")
+    uv.st.update({"vignette": 0.0, "feedback": 0.6})
+    for _ in range(3):                                   # la estela usa la textura de historia de la variante con malla
+        img = uv.pintar(parche)
+    ok(bool(np.isfinite(img).all()) and float(img.max()) > 0.3, "estela + malla: fotogramas validos")
+    uv.st.update({"feedback": 0.0})
+    vuelta = uv.pintar(parche)
+    ok(float(np.abs(vuelta - base).max()) <= 1.0 / 255 + 1e-9, "sin efectos vuelve a ser identica a la variante de malla")
+    ok(float(np.abs(uv.pintar(dict(corners=esq30)) - uv.pintar(dict(corners=esq30, warp=None))).max()) == 0.0,
+       "alternar con y sin malla no deja estado en los uniforms")
+
     print("9. errores GL")
     ok(gl.glGetError() == 0, "glGetError == 0")
     if dir_png:

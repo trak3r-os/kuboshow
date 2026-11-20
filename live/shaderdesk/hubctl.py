@@ -259,11 +259,13 @@ class HubManager:
         hub_path: str,
         python: Optional[str] = None,
         popen: Optional[Callable[..., Any]] = None,
+        operator_token: Optional[str] = None,
     ) -> None:
         self.data_dir = data_dir
         self.url = url
         self.hub_path = hub_path
         self.python = python
+        self._operator_token = operator_token
         self._popen = popen if popen is not None else subprocess.Popen
 
         os.makedirs(self.data_dir, exist_ok=True)
@@ -310,16 +312,19 @@ class HubManager:
             return False
 
     def _read_stderr(self, proc: Any) -> None:
+        stderr = proc.stderr
+        if stderr is None:
+            return
         try:
-            stderr = proc.stderr
-            if stderr is None:
-                return
             for line in stderr:
-                line = line.rstrip("\n")
                 with self._lock:
-                    self._log.append(line)
-        except Exception:
+                    self._log.append(line.rstrip("\n"))
+        except (OSError, ValueError):
             pass
+        finally:
+            close = getattr(stderr, "close", None)
+            if close is not None:
+                close()
 
     def start(self) -> None:
         with self._lock:
@@ -329,12 +334,16 @@ class HubManager:
             if cmd is None:
                 return
             try:
+                options = {}
+                if self._operator_token:
+                    options["env"] = dict(os.environ, KUBOSHOW_OPERATOR_TOKEN=self._operator_token)
                 proc = self._popen(
                     cmd,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.PIPE,
                     text=True,
                     start_new_session=True,
+                    **options,
                 )
             except OSError as exc:
                 self._last_error = str(exc)
@@ -379,6 +388,9 @@ class HubManager:
                     pass
             self._proc = None
             self._pid = None
+            reader, self._reader_thread = self._reader_thread, None
+        if reader is not None:
+            reader.join(timeout=1)
 
     def restart(self) -> None:
         self.stop()

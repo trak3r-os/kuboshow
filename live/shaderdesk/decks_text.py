@@ -7,9 +7,10 @@ texto3d (glifos de assets/fonts/glyphs.json -> malla extruida estanca). Se regis
 Parametros del Store que lee (todos enlazables a MIDI/audio/OSC):
   text      el texto (maximo 24 caracteres; si no es una cadena, "KuboShow"). Acepta mayusculas, minusculas,
             acentos, n con tilde, signos y el euro; un caracter que la fuente no tiene cuenta como espacio.
+  font      DejaVu Sans Bold o DejaVu Serif Bold.
   depth     0.02..1 grosor de la extrusion (la altura de una mayuscula mide 1 unidad de mundo).
   material, rotX/rotY/rotZ, scale, posX/posY, spin, pulse, luz, hue, level: como el deck "object".
-La malla se reconstruye solo cuando cambian el texto o la profundidad (redondeada a 3 decimales): una
+La malla se reconstruye solo cuando cambian el texto, la tipografía o la profundidad (redondeada a 3 decimales): una
 subida de VBO y la triangulacion de los glifos nuevos; el resto de fotogramas es un unico dibujo.
 Autoajuste: un texto ancho se reduce para caber en pantalla (ancho maximo 4.4 unidades de las ~5.2 que
 ve la camara): escala efectiva = scale * min(1, 4.4 / ancho_de_la_malla).
@@ -17,6 +18,8 @@ Sin geometria (texto vacio o solo espacios) la fuente no devuelve textura. Un fa
 rota) se anota en estado()["error"], no lanza y no se reintenta hasta que cambie el texto o la profundidad.
 """
 import math
+from functools import lru_cache
+from pathlib import Path
 
 import decks_object as do
 import texto3d
@@ -28,15 +31,14 @@ TEXTO_POR_DEFECTO = "KuboShow"
 PROFUNDIDAD_POR_DEFECTO = 0.25
 PROFUNDIDAD_RANGO = (0.02, 1.0)
 
-_fuente = None
+_FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
+_FONT_FILES = {"sans": "glyphs.json", "serif": "glyphs_serif.json"}
 
 
-def cargar_fuente():
-    """Fuente de glifos (assets/fonts/glyphs.json), cargada una vez por proceso."""
-    global _fuente
-    if _fuente is None:
-        _fuente = texto3d.Fuente.cargar()
-    return _fuente
+@lru_cache(maxsize=2)
+def cargar_fuente(font="sans"):
+    """Carga los contornos de DejaVu una vez por tipografía."""
+    return texto3d.Fuente.cargar(_FONT_DIR / _FONT_FILES[font])
 
 
 def leer_parametros(params):
@@ -48,6 +50,8 @@ def leer_parametros(params):
     d = params.get("depth", PROFUNDIDAD_POR_DEFECTO)
     if isinstance(d, bool) or not isinstance(d, (int, float)) or not math.isfinite(d):
         d = PROFUNDIDAD_POR_DEFECTO
+    font = params.get("font")
+    p["font"] = font if isinstance(font, str) and font in _FONT_FILES else "sans"
     p["depth"] = min(PROFUNDIDAD_RANGO[1], max(PROFUNDIDAD_RANGO[0], float(d)))
     return p
 
@@ -80,13 +84,14 @@ class Texto3D(do.Objeto3D):
                 _log("text: error al liberar la malla: %s" % e)
 
     # --- geometria ---
-    def _reconstruir(self, texto, profundidad):
+    def _reconstruir(self, texto, profundidad, font):
         """Sube la malla de (texto, profundidad); libera la anterior. Anota el error sin lanzar."""
         self._soltar_malla()
         self._error = None
         self._escala_ajuste = 1.0
         try:
-            datos = texto3d.malla_texto(texto, cargar_fuente(), profundidad=profundidad)
+            fuente = cargar_fuente() if font == "sans" else cargar_fuente(font)
+            datos = texto3d.malla_texto(texto, fuente, profundidad=profundidad)
             if datos is None:
                 return
             xs = datos.posiciones[0::3]
@@ -114,11 +119,11 @@ class Texto3D(do.Objeto3D):
             return None
         p = leer_parametros(ctx.params)
         self._avanzar(ctx, p)
-        clave = (p["text"], round(p["depth"], 3))
+        clave = (p["text"], round(p["depth"], 3), p["font"])
         if clave != self._clave:
             self._clave = clave
             self._texto = p["text"]
-            self._reconstruir(p["text"], clave[1])
+            self._reconstruir(*clave)
         if self._malla is None:
             return None
         try:
@@ -142,7 +147,8 @@ class Texto3D(do.Objeto3D):
             return getattr(esc, "tex", None) or None
 
     def estado(self):
-        info = {"texto": self._texto, "triangulos": self._triangulos}
+        info = {"texto": self._texto, "triangulos": self._triangulos,
+                "font": self._clave[2] if self._clave else "sans"}
         errores = [e for e in (self._error, self._error_render) if e]
         errores += list(getattr(self.escena, "errores", {}).values())
         if errores:

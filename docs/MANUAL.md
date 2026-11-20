@@ -54,9 +54,75 @@ En un ensayo de desarrollo a 1280 × 720 con Linux x86-64, Xvfb y mpv 0.37, una 
 
 Desde `live/`, `python3 -m unittest -v` comprueba la subida por bloques, el transporte de la escaleta y el rango de la corrección trapezoidal.
 
+## Clips y escaletas en la Mesa unificada
+
+En **Biblioteca de vídeo** puedes subir un MP4, elegir **Mezclar clip con shader** o importar una escaleta existente. El clip queda en el deck B y responde a la mezcla, el título y los cues de la Mesa. La importación conserva el orden, los nombres, el tono y la velocidad. Traduce Túnel a Neón, Olas a Marea de Mercurio y Calibración a Rejilla. Las entradas de captura HDMI se omiten y quedan disponibles en el perfil clásico. La Mesa usa la calibración del proyecto abierto.
+
+El selector comparte el directorio \`media/\` entre ambas interfaces. Para abrir la Mesa por separado con esa misma biblioteca, añade \`--video-data DIRECTORIO\` a \`desk.py\`.
+
+## Acceso de operador en la LAN
+
+Al escuchar en la LAN, la aplicación crea \`.operator-token\` con permisos 0600 en el directorio de datos. Con el selector, las dos interfaces comparten el mismo token. **Acceso** abre una sesión de operador de 12 horas. Los invitados pueden consultar el estado. Las solicitudes de escritura piden sesión o cabecera \`Authorization: Bearer <token>\`. Los intentos de acceso y las acciones de operador se registran sin el contenido de las peticiones.
+
+\`--token-file\` permite indicar un fichero de credenciales. Para mostrar un QR desde un terminal de confianza, usa la herramienta opcional \`tools/pairing_qr.py\` con la URL accesible desde el móvil y el fichero del token. Esta herramienta usa el paquete \`qrcode\`.
+
 ## Modo Directo y teclado
 
-**Directo** bloquea los paneles de edición en esa pestaña y conserva los controles de decks, mezcla, color y transporte. El apagado general sigue visible encima de los paneles y también apaga la carta de ajuste. Pulsa **B** para apagar o recuperar la imagen, **Espacio** para reproducir o pausar y **Alt + 1–9** para cambiar de panel.
+**Directo** bloquea los paneles de edición en esa pestaña y conserva los controles de decks, mezcla, color y transporte. El apagado general sigue visible encima de los paneles y también apaga la carta de ajuste. Pulsa **B** para apagar o recuperar la imagen, **Espacio** para reproducir o pausar y **Alt + 1–9** para cambiar de panel. **Ctrl + Z** deshace una edición y **Ctrl + Mayús + Z** la rehace. El historial conserva 30 pasos, agrupa los movimientos de un fader y mantiene el apagado general al deshacer.
+
+## Escenas y cues
+
+Guarda la configuración visible desde **Escenas**. Cada escena conserva el shader, los decks y sus parámetros, incluidos el texto y las capas de objeto e imagen. El **Fundido** indica los segundos hasta la escena nueva. El valor cero corta de inmediato. El blackout tiene prioridad sobre cualquier fundido.
+
+Lanza las escenas con sus pads o con **Anterior** y **Siguiente**, disponibles también en la Mesa y en Directo. Usa **Añadir cue** para repetir una escena y las flechas para cambiar el orden. Guarda el proyecto en la Biblioteca para conservar las escenas y su lista. Para disparar un cue desde MIDI o audio, selecciona la acción **Lanzar escena** en Disparadores.
+
+## Tempo y osciladores
+
+En **Tempo** activa el reloj interno, elige BPM **Manual** o **Audio** y pulsa **Aplicar tempo**. Mantén el ritmo con **Tap tempo** en la Mesa para ajustar el BPM sin salir de Directo. Con la fuente de audio, el reloj recupera el BPM manual tras dos segundos sin datos.
+
+`clock.beat` emite un pulso en cada tiempo y `clock.bar` cada cuatro. Configura hasta cuatro osciladores (`lfo.1` a `lfo.4`) con seno, triángulo, rampa o aleatorio mantenido y su duración en pulsos. Puedes elegirlos como cualquier fuente en Entradas y Disparadores. **Al siguiente pulso** retrasa una acción hasta el próximo pulso del reloj interno.
+
+## Rendimiento y benchmark
+
+La Mesa muestra fps y el intervalo medio entre fotogramas. **Rendimiento** permite fijar resolución interna, MSAA y profundidad del texto, o activar el ajuste automático. A 25 fps objetivo, el modo automático baja un nivel tras dos ventanas de 25 intervalos por debajo de 23 fps. Sube tras cuatro ventanas con al menos 24,5 fps. La salida conserva su resolución. Cambiar de escala o de MSAA recrea los decks. La profundidad del texto cambia la extrusión.
+
+```bash
+python live/shaderdesk/desk.py --bench 60 --mode 640x360
+```
+
+`--bench` crea un pbuffer EGL, calienta cada caso y mide los fotogramas solicitados, incluidos los tiempos de espera de la GPU. Imprime media, P95 y fps sin abrir servidor ni hub. Incluye el vídeo de muestra si hay un decodificador disponible. En llvmpipe con dos hilos y 20 fotogramas por caso, Neón promedió 72,6 fps, Neón + Objeto 35,6 fps, Objeto + Texto 29,7 fps y `truchet_trip` 11,3 fps.
+
+## Miniaturas de la Biblioteca
+
+La Biblioteca muestra una captura de Mesa y la licencia de cada shader. Para volver a generar los JPEG de 320 × 180 con el entorno virtual activo:
+
+```bash
+LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/tools/make_thumbnails.py
+```
+
+## Demos originales
+
+En la Biblioteca, **Espectro de apertura**, **Marea y cristal**, **Trama de cobre** y **Cenit nocturno** arrancan con el primer cue y cambian entre tres escenas al ritmo del reloj interno. Incluyen una capa de objeto, texto 3D e imagen. El pad MIDI de nota 36, canal 1, lleva al cue de texto en el pulso siguiente.
+
+Los siete fondos nuevos midieron entre 8,81 y 13,69 ms de mediana en llvmpipe con dos hilos, a 640 × 360 y con 18 fotogramas por shader. Los modelos nuevos son **Doble anillo** (1152 triángulos) y **Bipirámide** (12). **Esmalte** y **Obsidiana** se calculan en el shader del objeto. El contenido con cabecera MIT se acompaña de [su licencia](../live/shaderdesk/shaders/LICENSE-MIT-CONTENIDO.txt).
+
+## Posproceso
+
+**Posproceso** contiene resplandor, aberración cromática, caleidoscopio, pixelado, estela, viñeta y grano. Los siete mandos se pueden enlazar y se guardan en escenas. A cero se usa la pasada de salida original. La estela conserva una textura del fotograma anterior y el apagado general la borra.
+
+Medianas de 32 fotogramas con un shader de prueba a 640 × 360 en llvmpipe con dos hilos y espera de GPU:
+
+| Ajuste | ms por fotograma |
+|---|---:|
+| Apagados | 5,38 |
+| Resplandor | 9,73 |
+| Aberración cromática | 8,44 |
+| Caleidoscopio | 9,07 |
+| Pixelado | 5,91 |
+| Estela | 6,74 |
+| Viñeta | 5,94 |
+| Grano | 5,86 |
+| Todos | 14,43 |
 
 ## Monitor de salida en el PC
 
@@ -96,7 +162,7 @@ Con las dependencias de los dos perfiles instaladas, ejecuta desde `live/`:
 python3 rig.py --host 0.0.0.0 --data "$HOME/kuboshow-data" --shader-python "$HOME/kuboshow-shader/bin/python"
 ```
 
-Abre `http://IP-DE-LA-PI:8079`. El selector arranca en vídeo. Al cambiar de perfil detiene el proceso anterior, inicia el siguiente y ofrece el enlace a su mesa. El cambio interrumpe la imagen, de modo que conviene hacerlo entre pases. La escaleta guardada permanece en disco. Con `--headless` puedes ensayar la conmutación y los mandos desde un ordenador sin ocupar su pantalla.
+Abre `http://IP-DE-LA-PI:8079`. El selector arranca en la Mesa unificada. Al cambiar de perfil detiene el proceso anterior, inicia el siguiente y ofrece el enlace a su mesa. El cambio interrumpe la imagen, de modo que conviene hacerlo entre pases. La escaleta guardada permanece en disco. Con `--headless` puedes ensayar la conmutación y los mandos desde un ordenador sin ocupar su pantalla.
 
 La verificación de desarrollo incluyó ida y vuelta entre perfiles, operación de la mesa en Chromium, compilación del renderizador de Shaderbang, render de un fragmento con OpenGL ES, cambios de texto, blackout y control HTTP con MIDI, PCM y GPIO simulados. Quedan por medir en la Pi la memoria total, los fotogramas perdidos y la latencia con los tres dispositivos USB del evento.
 
@@ -139,7 +205,7 @@ Cada salida corrige la geometría de su proyector en tres niveles, de grueso a f
 
 ### Shaders incluidos
 
-`shaders/` contiene once shaders en formato `mainImage` que compilan en OpenGL ES 3.0 y se eligen desde la Biblioteca. Nueve son de Shadertoy y no usan canales; los otros dos son propios (`eco_cromatico` y `refraccion_circuitos`, licencia MIT) y muestran buffers con realimentación y texturas como canal. Cada archivo conserva su autoría: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia CC BY-NC-SA 3.0, de modo que **su uso es no comercial** y las obras derivadas deben mantener la licencia. El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT (`shaders/LICENSE.shaderbang`).
+`shaders/` contiene dieciocho shaders en formato `mainImage` que compilan en OpenGL ES 3.0 y se eligen desde la Biblioteca. Nueve son de Shadertoy y nueve son propios con licencia MIT. `eco_cromatico` muestra buffers con realimentación y `refraccion_circuitos` muestra texturas como canal. Cada archivo conserva su autoría: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia CC BY-NC-SA 3.0, de modo que **su uso es no comercial** y las obras derivadas deben mantener la licencia. El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT (`shaders/LICENSE.shaderbang`).
 
 ### Decks A/B, texturas, objetos y texto 3D
 
@@ -176,7 +242,9 @@ cd live/shaderdesk && LIBGL_ALWAYS_SOFTWARE=1 python3 tools/glproyeccion.py     
 cd live/shaderdesk && python3 -m unittest discover -q                         # todas las pruebas sin GPU
 ```
 
-Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los once shaders y el render de recorte, solape, homografía, keystone, malla de deformación, decks, texturas, buffers, objeto 3D y texto 3D sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
+El [workflow de GitHub Actions](../.github/workflows/mesa.yml) ejecuta las pruebas Python, la batería de Mesa y las interacciones Chromium. NumPy, PyAV y Playwright se instalan para las pruebas. La batería compara los decodificadores FFmpeg y PyAV. Se puede repetir con `bash live/shaderdesk/tools/test_gpu.sh python` desde el entorno virtual. El workflow instala Chromium y sus dependencias mediante la [CLI de Playwright](https://playwright.dev/python/docs/ci).
+
+Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los dieciocho shaders y el render de recorte, solape, homografía, keystone, malla de deformación, decks, texturas, buffers, objeto 3D y texto 3D sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
 
 Para repetir la prueba con la revisión de Shaderbang indicada arriba y PyOpenGL real en un PC con Mesa, ejecuta estos comandos desde la raíz del repositorio con el entorno virtual activo:
 
@@ -194,12 +262,11 @@ En este PC, la rueda x86_64 de Shaderbang 0.1.0 falló al importar por el símbo
 - Queda pendiente probar la salida DRM/KMS y medir el rendimiento en la Pi 4. Los shaders pesados pueden quedar por debajo de 25 fps a 640 × 360.
 - Decks, texturas, buffers, vídeo, objetos 3D y texto 3D funcionan en el renderizador y se comprobaron en Mesa con pruebas de píxeles, pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA del objeto 3D, un vídeo decodificado por CPU o un texto largo pueden bajar de 25 fps. El vídeo en vivo (HDMI o V4L2) como canal solo está documentado.
 - En Chromium móvil se comprobó el cambio de decks, modelo y canal, la edición del título, la profundidad por teclado, la creación de un disparador y el modo Directo.
-- El texto 3D usa un contorno de DejaVu Sans Bold generado con `make_font.py`; admite ASCII, Latin-1 y `€`. Cualquier otro carácter se muestra como espacio.
+- El texto 3D admite DejaVu Sans Bold y Serif Bold mediante el selector **Tipografía**. Ambas fuentes admiten ASCII, Latin-1 y `€`. Cualquier otro carácter se muestra como espacio.
 - No se corrige la rejilla de píxeles de proyectores distintos.
 - No se ha medido en la Pi 4 el coste de la variante de shader con malla de deformación (una iteración de punto fijo por píxel, dos pasadas del interpolador). Sin malla se usa la variante ligera.
 - Los parámetros globales de márgenes (`left/right/top/bottom`) y `cropStart/cropEnd` siguen sin efecto; usa esquinas, keystone y malla.
 - MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
 - `peer.py` (sincronía entre Pis) no está conectado a `desk.py`.
 - El servicio systemd y el panel *Dispositivos* se probaron aquí (API, validación, apagado sin procesos huérfanos y capturas en Chromium), pero el instalador no se ha ejecutado, y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar en la Pi.
-- No hay autenticación: quien llegue al puerto de la mesa en la red puede controlarla. Úsala en una red de evento aislada.
 - Los parámetros de salida (región, recorte, solape…) no se pueden enlazar a MIDI/audio. Es una mejora prevista.

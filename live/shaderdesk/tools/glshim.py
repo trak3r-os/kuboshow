@@ -29,7 +29,7 @@ _CONSTANTES = dict(
     GL_TEXTURE0=0x84C0, GL_TEXTURE1=0x84C1, GL_TEXTURE2=0x84C2, GL_TEXTURE3=0x84C3,
     GL_TRIANGLES=4,
     GL_FRAMEBUFFER=0x8D40, GL_READ_FRAMEBUFFER=0x8CA8, GL_DRAW_FRAMEBUFFER=0x8CA9,
-    GL_COLOR_ATTACHMENT0=0x8CE0, GL_FRAMEBUFFER_COMPLETE=0x8CD5, GL_FRAMEBUFFER_BINDING=0x8CA6,
+    GL_COLOR_ATTACHMENT0=0x8CE0, GL_FRAMEBUFFER_COMPLETE=0x8CD5, GL_FRAMEBUFFER_BINDING=0x8CA6, GL_READ_FRAMEBUFFER_BINDING=0x8CAA, GL_TEXTURE_BINDING_2D=0x8069,
     GL_VIEWPORT=0xBA2, GL_BLEND=0xBE2, GL_SRC_ALPHA=0x302, GL_ONE_MINUS_SRC_ALPHA=0x303,
     GL_COLOR_BUFFER_BIT=0x4000, GL_PACK_ALIGNMENT=0xD05, GL_UNPACK_ALIGNMENT=0xCF5,
     GL_NO_ERROR=0,
@@ -259,7 +259,11 @@ def abrir(ancho, alto):
     mj, mn = C.c_int(), C.c_int()
     assert egl.eglInitialize(dpy, C.byref(mj), C.byref(mn)), "eglInitialize"
     egl.eglBindAPI(0x30A0)
-    cfgattr = (C.c_int * 5)(0x3033, 1, 0x3040, 0x40, 0x3038)       # pbuffer + ES3
+    cfgattr = (C.c_int * 13)(
+        0x3033, 1, 0x3040, 0x40,                       # pbuffer + ES3
+        0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3021, 8,   # RGBA8 para medir píxeles
+        0x3038,
+    )
     cfg, n = C.c_void_p(), C.c_int()
     egl.eglChooseConfig(dpy, cfgattr, C.byref(cfg), 1, C.byref(n))
     assert n.value, "sin config EGL"

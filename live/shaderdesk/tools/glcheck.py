@@ -6,7 +6,7 @@ Uso (desde live/shaderdesk):
     python3 tools/glcheck.py SHADER.glsl      # ademas (o solo) un shader Shadertoy concreto
 
 Comprueba, con el MISMO codigo que usa el show (decks.compilar_programa):
-  - el fragment shader de salida + composicion A/B (renderer.FRAGMENTO_SALIDA),
+  - el fragment shader de salida + composicion A/B (output_gl.FRAGMENTO_SALIDA),
   - las fuentes propias: rejilla (grid), marcador y la pasada de fundido de neon,
   - neon.glsl y shaders/*.glsl envueltos en el preambulo Shadertoy de decks.py; los que usan
     iChannel* o directivas `//!` (texturas, video, buffers) se compilan pasada a pasada con el
@@ -30,6 +30,7 @@ def main():
     print("GL:", gl.descripcion)
     glshim.instalar_shaderbang()
     import decks
+    import output_gl
     import renderer
 
     fallos = 0
@@ -45,8 +46,8 @@ def main():
 
     print("infraestructura")
     vs = decks.VERTICE_PANTALLA
-    compilar("salida + composicion (renderer.FRAGMENTO_SALIDA)", vs, renderer.FRAGMENTO_SALIDA)
-    compilar("salida + composicion + malla de deformacion (FRAGMENTO_SALIDA_WARP)", vs, renderer.FRAGMENTO_SALIDA_WARP)
+    compilar("salida + composicion (output_gl.FRAGMENTO_SALIDA)", vs, output_gl.FRAGMENTO_SALIDA)
+    compilar("salida + composicion + malla de deformacion (FRAGMENTO_SALIDA_WARP)", vs, output_gl.FRAGMENTO_SALIDA_WARP)
     compilar("fuente grid", vs, decks._GRID_FS)
     compilar("marcador (texture/object/live)", vs, decks._MARCADOR_FS)
     compilar("fundido de neon (blit)", vs, decks._BLIT_FS)

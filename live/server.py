@@ -12,14 +12,11 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from shaderdesk.operator_access import OperatorMixin, load_access
+from shaderdesk.video_library import ClipLibrary
+from shaderdesk.video_project import ID_RE, MAX_UPLOAD, NAME_RE, _demo_project, _mp4_ok, _validate_project
 from stage import Stage
 
-ID_RE = re.compile(r"[a-z0-9-]{1,48}")
-NAME_RE = re.compile(r"[A-Za-z0-9._-]{1,128}")
-SCENE_SOURCES = ("tunnel", "waves", "grid")
-MAX_CUES = 64
-MAX_UPLOAD = 512 * 1024 * 1024
-UPLOAD_SLOTS = 2
 STATIC = {
     "/": "index.html",
     "/index.html": "index.html",
@@ -29,129 +26,11 @@ STATIC = {
 MIME = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
 
 
-def _is_num(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
-
-
-def _finite(v):
-    return _is_num(v) and v == v and v not in (float("inf"), float("-inf"))
-
-
-
-
-def _demo_project():
-    return {
-        "id": "demo",
-        "name": "Demo",
-        "cues": [
-            {"name": "Túnel", "kind": "scene", "source": "tunnel", "speed": 1.0, "hue": 200},
-            {"name": "Olas", "kind": "scene", "source": "waves", "speed": 0.75, "hue": 160},
-            {"name": "Calibración", "kind": "scene", "source": "grid", "speed": 1.0, "hue": 0},
-        ],
-        "output": {"zoom": 1.0, "x": 0.0, "y": 0.0},
-    }
-
-
-def _validate_project(p):
-    if not isinstance(p, dict):
-        raise ValueError("El proyecto debe ser un objeto JSON")
-    for k in ("id", "name", "cues", "output"):
-        if k not in p:
-            raise ValueError("Falta el campo '%s'" % k)
-    pid = p["id"]
-    if not isinstance(pid, str) or not ID_RE.fullmatch(pid):
-        raise ValueError("id inválido (slug [a-z0-9-], 1-48)")
-    name = p["name"]
-    if not isinstance(name, str) or not (1 <= len(name) <= 128):
-        raise ValueError("name inválido")
-    cues = p["cues"]
-    if not isinstance(cues, list) or not (1 <= len(cues) <= MAX_CUES):
-        raise ValueError("cues debe tener entre 1 y %d entradas" % MAX_CUES)
-    for c in cues:
-        if not isinstance(c, dict):
-            raise ValueError("cada cue debe ser un objeto")
-        for k in ("name", "kind", "source", "speed", "hue"):
-            if k not in c:
-                raise ValueError("cue sin campo '%s'" % k)
-        if not isinstance(c["name"], str) or not (1 <= len(c["name"]) <= 128):
-            raise ValueError("cue.name inválido")
-        kind = c["kind"]
-        if kind not in ("scene", "video", "capture"):
-            raise ValueError("cue.kind debe ser 'scene', 'video' o 'capture'")
-        src = c["source"]
-        if kind == "scene":
-            if src not in SCENE_SOURCES:
-                raise ValueError("scene.source debe ser tunnel, waves o grid")
-        elif kind == "capture":
-            if not isinstance(src, str) or not re.fullmatch(r"/dev/video[0-9]{1,3}", src):
-                raise ValueError("capture.source debe ser /dev/videoN (0-999)")
-        else:
-            if not isinstance(src, str) or not NAME_RE.fullmatch(src):
-                raise ValueError("video.source debe ser el nombre de un .mp4")
-        sp = c["speed"]
-        if not _finite(sp) or not (0.25 <= sp <= 3.0):
-            raise ValueError("cue.speed debe estar entre 0.25 y 3")
-        hu = c["hue"]
-        if not _finite(hu) or not (0 <= hu <= 360):
-            raise ValueError("cue.hue debe estar entre 0 y 360")
-    out = p["output"]
-    if not isinstance(out, dict):
-        raise ValueError("output debe ser un objeto")
-    for k in ("zoom", "x", "y"):
-        if k not in out:
-            raise ValueError("output sin campo '%s'" % k)
-    z = out["zoom"]
-    if not _finite(z) or not (1.0 <= z <= 2.0):
-        raise ValueError("output.zoom debe estar entre 1 y 2")
-    for k in ("x", "y"):
-        v = out[k]
-        if not _finite(v) or not (-1.0 <= v <= 1.0):
-            raise ValueError("output.%s debe estar entre -1 y 1" % k)
-    keystone = out.get("keystone")
-    if keystone is not None:
-        if not _finite(keystone) or not (-0.6 <= keystone <= 0.6):
-            raise ValueError("output.keystone debe estar entre -0.6 y 0.6")
-    result = {
-        "id": pid,
-        "name": name,
-        "cues": [
-            {"name": c["name"], "kind": c["kind"], "source": c["source"],
-             "speed": float(c["speed"]), "hue": float(c["hue"])} for c in cues
-        ],
-        "output": {"zoom": float(out["zoom"]), "x": float(out["x"]), "y": float(out["y"])}
-    }
-    if keystone is not None:
-        result["output"]["keystone"] = float(keystone)
-    return result
-
-def _mp4_ok(path):
-    path = Path(path)
-    try:
-        total = path.stat().st_size
-    except OSError:
-        return False
-    if total < 12:
-        return False
-    try:
-        with open(path, "rb") as f:
-            head = f.read(16)
-    except OSError:
-        return False
-    if len(head) < 12:
-        return False
-    try:
-        size = int.from_bytes(head[0:4], "big")
-    except Exception:
-        return False
-    if size < 8 or size > total:
-        return False
-    return head[4:8] == b"ftyp"
-
-
 class App:
     def __init__(self, data_dir, mode, connector):
         self.data_dir = Path(data_dir)
-        self.media_dir = self.data_dir / "media"
+        self.clips = ClipLibrary(self.data_dir)
+        self.media_dir = self.clips.media
         self.web_dir = Path(__file__).resolve().parent / "web"
         self.mode = mode
         self.connector = connector
@@ -160,10 +39,6 @@ class App:
         self.stage_error = None
         self.live = {"project": None, "index": None, "blackout": False, "cue": None}
         self._snapshot = None
-        self._media_lock = threading.Lock()
-        self._media_sem = threading.Semaphore(UPLOAD_SLOTS)
-        self.data_dir.mkdir(parents=True, exist_ok=True)
-        self.media_dir.mkdir(parents=True, exist_ok=True)
         self.web_dir.mkdir(parents=True, exist_ok=True)
         self._ensure_demo()
         self._init_stage()
@@ -208,11 +83,7 @@ class App:
             return None
 
     def _media_list(self):
-        out = []
-        for p in self.media_dir.iterdir():
-            if p.is_file() and p.suffix.lower() == ".mp4":
-                out.append(p.name)
-        return sorted(out)
+        return self.clips.names()
 
     def _stage_status(self):
         if self.stage is not None:
@@ -277,37 +148,8 @@ class App:
                 self.live["blackout"] = value
 
     def _upload(self, filename, stream, size):
-        if size <= 0:
-            raise ValueError("archivo vacío")
-        if not filename[0].isalnum():
-            raise ValueError("nombre de archivo inválido")
-        if not self._media_sem.acquire(blocking=False):
-            raise RuntimeError("subida ocupada, inténtalo de nuevo")
-        tmp = None
-        try:
-            with self._media_lock:
-                target = self.media_dir / filename
-                if target.exists():
-                    raise FileExistsError(filename)
-            fd, tmp = tempfile.mkstemp(dir=str(self.media_dir), suffix=".tmp")
-            with os.fdopen(fd, "wb") as f:
-                remaining = size
-                while remaining > 0:
-                    chunk = stream.read(min(65536, remaining))
-                    if not chunk:
-                        raise ValueError("corte prematuro")
-                    f.write(chunk)
-                    remaining -= len(chunk)
-            if not _mp4_ok(tmp):
-                raise ValueError("no parece un MP4 válido")
-            with self._media_lock:
-                if target.exists():
-                    raise FileExistsError(filename)
-                os.link(tmp, str(target))
-        finally:
-            if tmp is not None:
-                Path(tmp).unlink(missing_ok=True)
-            self._media_sem.release()
+        return self.clips.upload(filename, stream, size)
+
     def _play_snapshot(self, proj, index):
         cue = proj["cues"][index]
         if self.stage is None:
@@ -332,7 +174,7 @@ class App:
 
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(OperatorMixin, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
     server_version = "KuboShow/1.0"
 
@@ -353,16 +195,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def _err(self, code, msg):
         self._send(code, {"error": msg})
-
-    def _check_origin(self, host):
-        origin = self.headers.get("Origin")
-        if origin:
-            if origin != "http://" + host:
-                return False
-        sfs = self.headers.get("Sec-Fetch-Site")
-        if sfs and sfs == "cross-site":
-            return False
-        return True
 
     def _read_json(self):
         cl = self.headers.get("Content-Length")
@@ -387,6 +219,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?", 1)[0]
+        if path == "/api/access":
+            self._operator_state()
+            return
+        if path == "/operator_access.js":
+            script = Path(__file__).resolve().parent / "shaderdesk/ui/operator_access.js"
+            self._send(200, script.read_bytes(), MIME[".js"])
+            return
         if path == "/api/state":
             self._send(200, self.server.app._state())
             return
@@ -411,9 +250,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         path = self.path.split("?", 1)[0]
-        host = self.headers.get("Host", "")
-        if not self._check_origin(host):
-            self._err(403, "origen no permitido")
+        if not self._permit_write(path):
             return
         m = re.fullmatch(r"/api/projects/([a-z0-9-]{1,48})", path)
         if m:
@@ -479,9 +316,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         path = self.path.split("?", 1)[0]
-        host = self.headers.get("Host", "")
-        if not self._check_origin(host):
-            self._err(403, "origen no permitido")
+        if not self._permit_write(path):
             return
         m = re.fullmatch(r"/api/projects/([a-z0-9-]{1,48})", path)
         if m:
@@ -501,9 +336,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
-        host = self.headers.get("Host", "")
-        if not self._check_origin(host):
-            self._err(403, "origen no permitido")
+        if self._operator_session(path) or not self._permit_write(path):
             return
         if path != "/api/live":
             self._err(404, "ruta no encontrada")
@@ -560,6 +393,7 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--data", default="data")
+    ap.add_argument("--token-file", type=Path, help="fichero 0600 con el token de operador")
     ap.add_argument("--mode", choices=("drm", "window", "headless"), default="drm")
     ap.add_argument("--connector", default=None)
     args = ap.parse_args()
@@ -576,6 +410,7 @@ def main():
     try:
         httpd = ThreadingHTTPServer((args.host, args.port), Handler)
         httpd.app = app
+        httpd.access = load_access(args.host, args.data, args.token_file)
         httpd.serve_forever()
     except SystemExit:
         pass

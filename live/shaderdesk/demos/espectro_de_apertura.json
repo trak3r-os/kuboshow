@@ -1,0 +1,374 @@
+{
+  "author": "Equipo de KuboShow Live",
+  "license": "MIT",
+  "name": "Espectro de Apertura",
+  "duration": 180.0,
+  "loop": true,
+  "base": {
+    "hue": 0.5,
+    "speed": 1.0,
+    "level": 0.8,
+    "blackout": false,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "object",
+    "material": "esmalte",
+    "model": "doble_anillo",
+    "spin": 0.24,
+    "pulse": 0.0,
+    "luz": 35.0,
+    "depth": 0.55,
+    "font": "sans",
+    "image": "circuitos",
+    "video": "orbita",
+    "fit": "cover",
+    "ch0": "auto",
+    "ch1": "auto",
+    "ch2": "auto",
+    "ch3": "auto",
+    "mix": 0.43,
+    "blend": "normal",
+    "rotX": 0.0,
+    "rotY": 0.0,
+    "rotZ": 0.0,
+    "scale": 1.05,
+    "posX": 0.0,
+    "posY": 0.0,
+    "titleX": 0.05,
+    "titleY": 0.05,
+    "titleScale": 1.0,
+    "left": 0.0,
+    "right": 0.0,
+    "top": 0.0,
+    "bottom": 0.0,
+    "gamma": 1.0,
+    "cropStart": 0.0,
+    "cropEnd": 1.0,
+    "keystone": 0.0,
+    "bloom": 0.0,
+    "aberration": 0.0,
+    "kaleidoscope": 0.0,
+    "pixelate": 0.0,
+    "feedback": 0.0,
+    "vignette": 0.0,
+    "grain": 0.0
+  },
+  "tracks": [],
+  "bindings": [
+    {
+      "source": "lfo.1",
+      "param": "rotY",
+      "low": -38.0,
+      "high": 38.0
+    },
+    {
+      "source": "lfo.2",
+      "param": "hue",
+      "low": 0.3,
+      "high": 0.8
+    }
+  ],
+  "outputs": [
+    {
+      "name": "main",
+      "enabled": true,
+      "region": {
+        "x": 0.0,
+        "y": 0.0,
+        "w": 1.0,
+        "h": 1.0
+      },
+      "crop": {
+        "l": 0.0,
+        "r": 0.0,
+        "t": 0.0,
+        "b": 0.0
+      },
+      "blend": {
+        "l": 0.0,
+        "r": 0.0,
+        "t": 0.0,
+        "b": 0.0
+      },
+      "blendGamma": 1.0,
+      "blendPower": 1.0,
+      "gamma": 1.0,
+      "brightness": 1.0,
+      "corners": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "testPattern": false
+    }
+  ],
+  "triggers": [
+    {
+      "id": "cue-1",
+      "name": "Apertura",
+      "enabled": true,
+      "source": "clock.bar",
+      "cond": {
+        "type": "every",
+        "n": 5
+      },
+      "action": {
+        "type": "scene",
+        "name": "Apertura"
+      },
+      "cooldown": 0.0,
+      "duration": 0.0
+    },
+    {
+      "id": "cue-2",
+      "name": "Refracción",
+      "enabled": true,
+      "source": "clock.bar",
+      "cond": {
+        "type": "every",
+        "n": 2
+      },
+      "action": {
+        "type": "scene",
+        "name": "Refracción"
+      },
+      "cooldown": 0.0,
+      "duration": 0.0
+    },
+    {
+      "id": "cue-3",
+      "name": "Cierre",
+      "enabled": true,
+      "source": "clock.bar",
+      "cond": {
+        "type": "every",
+        "n": 3
+      },
+      "action": {
+        "type": "scene",
+        "name": "Cierre"
+      },
+      "cooldown": 0.0,
+      "duration": 0.0
+    },
+    {
+      "id": "pad-texto",
+      "name": "Pad de texto",
+      "enabled": true,
+      "source": "midi.note.1.36",
+      "cond": {
+        "type": "rise",
+        "level": 0.5
+      },
+      "action": {
+        "type": "scene",
+        "name": "Refracción"
+      },
+      "cooldown": 0.0,
+      "duration": 0.0,
+      "quantize": "beat"
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Apertura",
+      "shader": "cintas_de_luz",
+      "base": {
+        "hue": 0.5,
+        "speed": 1.0,
+        "level": 0.8,
+        "text": "",
+        "deckA": "neon",
+        "deckB": "object",
+        "material": "esmalte",
+        "model": "doble_anillo",
+        "spin": 0.24,
+        "pulse": 0.0,
+        "luz": 35.0,
+        "depth": 0.55,
+        "font": "sans",
+        "image": "circuitos",
+        "video": "orbita",
+        "fit": "cover",
+        "ch0": "auto",
+        "ch1": "auto",
+        "ch2": "auto",
+        "ch3": "auto",
+        "mix": 0.43,
+        "blend": "normal",
+        "rotX": 0.0,
+        "rotY": 0.0,
+        "rotZ": 0.0,
+        "scale": 1.05,
+        "posX": 0.0,
+        "posY": 0.0,
+        "titleX": 0.05,
+        "titleY": 0.05,
+        "titleScale": 1.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0,
+        "bottom": 0.0,
+        "gamma": 1.0,
+        "cropStart": 0.0,
+        "cropEnd": 1.0,
+        "keystone": 0.0,
+        "bloom": 0.0,
+        "aberration": 0.0,
+        "kaleidoscope": 0.0,
+        "pixelate": 0.0,
+        "feedback": 0.0,
+        "vignette": 0.0,
+        "grain": 0.0
+      },
+      "fade": 0.0
+    },
+    {
+      "name": "Refracción",
+      "shader": "marea_de_mercurio",
+      "base": {
+        "hue": 0.5,
+        "speed": 1.0,
+        "level": 0.8,
+        "text": "APERTURA",
+        "deckA": "neon",
+        "deckB": "text",
+        "material": "esmalte",
+        "model": "doble_anillo",
+        "spin": 0.24,
+        "pulse": 0.0,
+        "luz": 35.0,
+        "depth": 0.55,
+        "font": "sans",
+        "image": "circuitos",
+        "video": "orbita",
+        "fit": "cover",
+        "ch0": "auto",
+        "ch1": "auto",
+        "ch2": "auto",
+        "ch3": "auto",
+        "mix": 0.52,
+        "blend": "normal",
+        "rotX": 0.0,
+        "rotY": 0.0,
+        "rotZ": 0.0,
+        "scale": 1.05,
+        "posX": 0.0,
+        "posY": 0.0,
+        "titleX": 0.05,
+        "titleY": 0.05,
+        "titleScale": 1.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0,
+        "bottom": 0.0,
+        "gamma": 1.0,
+        "cropStart": 0.0,
+        "cropEnd": 1.0,
+        "keystone": 0.0,
+        "bloom": 0.0,
+        "aberration": 0.0,
+        "kaleidoscope": 0.0,
+        "pixelate": 0.0,
+        "feedback": 0.0,
+        "vignette": 0.0,
+        "grain": 0.0
+      },
+      "fade": 0.85
+    },
+    {
+      "name": "Cierre",
+      "shader": "aurora_de_tinta",
+      "base": {
+        "hue": 0.5,
+        "speed": 1.0,
+        "level": 0.8,
+        "text": "",
+        "deckA": "neon",
+        "deckB": "texture",
+        "material": "esmalte",
+        "model": "doble_anillo",
+        "spin": 0.24,
+        "pulse": 0.0,
+        "luz": 35.0,
+        "depth": 0.55,
+        "font": "sans",
+        "image": "circuitos",
+        "video": "orbita",
+        "fit": "cover",
+        "ch0": "auto",
+        "ch1": "auto",
+        "ch2": "auto",
+        "ch3": "auto",
+        "mix": 0.29,
+        "blend": "normal",
+        "rotX": 0.0,
+        "rotY": 0.0,
+        "rotZ": 0.0,
+        "scale": 1.05,
+        "posX": 0.0,
+        "posY": 0.0,
+        "titleX": 0.05,
+        "titleY": 0.05,
+        "titleScale": 1.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0,
+        "bottom": 0.0,
+        "gamma": 1.0,
+        "cropStart": 0.0,
+        "cropEnd": 1.0,
+        "keystone": 0.0,
+        "bloom": 0.0,
+        "aberration": 0.0,
+        "kaleidoscope": 0.0,
+        "pixelate": 0.0,
+        "feedback": 0.0,
+        "vignette": 0.0,
+        "grain": 0.0
+      },
+      "fade": 1.25
+    }
+  ],
+  "cues": [
+    "Apertura",
+    "Refracción",
+    "Cierre"
+  ],
+  "tempo": {
+    "enabled": true,
+    "mode": "manual",
+    "bpm": 96.0,
+    "lfos": [
+      {
+        "id": 1,
+        "wave": "sine",
+        "beats": 8
+      },
+      {
+        "id": 2,
+        "wave": "triangle",
+        "beats": 4
+      }
+    ]
+  },
+  "quality": {
+    "mode": "manual",
+    "scale": 1.0,
+    "msaa": null,
+    "textDepth": 1.0
+  }
+}

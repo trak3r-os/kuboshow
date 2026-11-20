@@ -2,6 +2,7 @@
 """Prueba de interacción de la Mesa en Chromium headless (Playwright)."""
 import argparse
 import io
+import json
 import os
 import socket
 import subprocess
@@ -20,17 +21,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @contextmanager
-def servidor():
+def servidor(token=None, seed=None):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
     with TemporaryDirectory() as temp:
+        if seed:
+            seed(Path(temp))
         with open(Path(temp, "desk.log"), "w+") as log:
             env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1")
+            options = []
+            if token:
+                token_file = Path(temp, "token")
+                token_file.write_text(token, encoding="ascii")
+                token_file.chmod(0o600)
+                options.extend(("--token-file", str(token_file), "--simulate"))
             with subprocess.Popen(
                 [sys.executable, str(ROOT / "desk.py"), "--mesa", "--mode", "640x360",
-                 "--port", str(port), "--data", temp],
+                 "--port", str(port), "--data", temp, *options],
                 env=env, stdout=log, stderr=log,
             ) as process:
                 try:
@@ -70,11 +79,24 @@ def main():
         probar_monitor(page)
         probar_controles(page)
         probar_directo(page)
+        probar_escenas(page)
+        probar_tempo(page)
+        probar_calidad(page)
+        probar_efectos(page)
+        probar_historial_y_biblioteca(page)
         assert not errores, errores
         if args.capturas:
             capturar(browser, url, args.capturas)
         browser.close()
-    print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores y Directo")
+    token = "prueba-" + "x" * 32
+    with servidor(token, seed=preparar_video) as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.set_default_timeout(5000)
+        probar_acceso(page, url, token)
+        probar_video(page, url)
+        browser.close()
+    print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores, Directo, cues, acceso y mezcla de clips")
 
 
 def capturar(browser, url, folder):
@@ -90,6 +112,10 @@ def capturar(browser, url, folder):
             toggle.click()
         expect(page.get_by_role("img", name="Salida de proyección")).to_be_visible()
         page.screenshot(path=folder / f"mesa{suffix}.png", animations="disabled")
+        if not suffix:
+            page.get_by_role("button", name="Biblioteca", exact=True).click()
+            page.wait_for_function("document.querySelector('.lib-banner img')?.naturalWidth === 320")
+            page.screenshot(path=folder / "biblioteca.png", animations="disabled")
         page.close()
 
 
@@ -139,12 +165,15 @@ def probar_controles(page):
         page.get_by_label("Título", exact=True).fill("Prueba en directo")
     page.wait_for_function("App.state.values.text === 'Prueba en directo'")
     assert estado(page)["values"]["text"] == "Prueba en directo"
-    fader = page.get_by_label("Profundidad del texto")
+    fader = page.get_by_label("Profundidad del texto", exact=True)
     fader.focus()
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
         fader.press("ArrowRight")
     page.wait_for_function("App.state.values.depth > .25")
     assert estado(page)["values"]["depth"] > .25
+    with page.expect_response(lambda r: r.url.endswith("/api/update")):
+        page.get_by_role("button", name="DejaVu Serif Bold", exact=True).click()
+    assert estado(page)["values"]["font"] == "serif"
     page.get_by_role("button", name="Disparadores", exact=True).click()
     page.get_by_role("button", name="+ Nueva regla").click()
     page.wait_for_function("App.state.show.triggers.length === 1")
@@ -179,6 +208,143 @@ def probar_directo(page):
         box = page.locator(selector).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 320
         assert box["height"] >= 44
+
+
+def probar_escenas(page):
+    page.get_by_role("button", name="Escenas", exact=True).click()
+    label = page.get_by_label("Nombre de escena")
+    label.fill("Entrada")
+    page.get_by_role("button", name="Guardar escena").click()
+    expect(page.get_by_role("button", name="Lanzar Entrada")).to_be_visible()
+    label.fill("Final")
+    page.get_by_role("button", name="Guardar escena").click()
+    expect(page.get_by_role("button", name="Lanzar Final")).to_be_visible()
+    page.get_by_role("button", name="Lanzar Entrada").click()
+    page.wait_for_function("App.state.scene.current === 'Entrada'")
+    page.get_by_role("button", name="Cue siguiente").click()
+    page.wait_for_function("App.state.scene.current === 'Final'")
+    page.get_by_role("button", name="Modo Directo").click()
+    expect(label).to_be_hidden()
+    page.get_by_role("button", name="Cue anterior").click()
+    page.wait_for_function("App.state.scene.current === 'Entrada'")
+    page.get_by_role("button", name="Modo Directo").click()
+
+    page.get_by_role("button", name="Disparadores", exact=True).click()
+    page.get_by_label("Tipo de acción").select_option("scene")
+    with page.expect_response(lambda r: r.url.endswith("/api/triggers")):
+        page.get_by_label("Escena a lanzar").select_option("Final")
+    base = page.url.split("#")[0].rstrip("/")
+    page.request.post(base + "/api/input", data={"source": "audio.beat", "value": 1})
+    page.wait_for_function("App.state.scene.current === 'Final'")
+
+
+def probar_tempo(page):
+    page.get_by_role("button", name="Tempo", exact=True).click()
+    enabled = page.get_by_label("Reloj interno")
+    enabled.check()
+    bpm = page.get_by_label("BPM manual")
+    bpm.fill("108")
+    page.get_by_label("Forma LFO 1").select_option("triangle")
+    page.get_by_role("button", name="Aplicar tempo").click()
+    page.wait_for_function("App.state.show.tempo.lfos[0]?.wave === 'triangle'")
+    assert estado(page)["show"]["tempo"]["bpm"] == 108
+    page.wait_for_function("'lfo.1' in App.state.inputs")
+    page.get_by_role("button", name="Mesa", exact=True).click()
+    expect(page.get_by_role("button", name="Tap tempo")).to_be_visible()
+
+
+def probar_calidad(page):
+    expect(page.locator("#performance")).to_contain_text("fps")
+    page.get_by_text("Rendimiento", exact=True).click()
+    page.get_by_label("Resolución interna").select_option("0.67")
+    page.get_by_label("MSAA").select_option("0")
+    page.get_by_role("button", name="Aplicar calidad").click()
+    page.wait_for_function("App.state.performance?.width === 429")
+    assert estado(page)["show"]["quality"]["msaa"] == 0
+
+
+def probar_efectos(page):
+    control = page.get_by_role("slider", name="Viñeta")
+    with page.expect_response(lambda r: r.url.endswith("/api/update")):
+        control.press("End")
+    assert estado(page)["values"]["vignette"] == 1
+    with page.expect_response(lambda r: r.url.endswith("/api/update")):
+        control.press("Home")
+    assert estado(page)["values"]["vignette"] == 0
+
+
+def probar_historial_y_biblioteca(page):
+    value = estado(page)["values"]["vignette"]
+    control = page.get_by_role("slider", name="Viñeta")
+    with page.expect_response(lambda r: r.url.endswith("/api/update")):
+        control.press("End")
+    with page.expect_response(lambda r: r.url.endswith("/api/history")):
+        page.keyboard.press("Control+z")
+    assert estado(page)["values"]["vignette"] == value
+    with page.expect_response(lambda r: r.url.endswith("/api/history")):
+        page.keyboard.press("Control+Shift+z")
+    assert estado(page)["values"]["vignette"] == 1
+    page.get_by_role("button", name="Biblioteca", exact=True).click()
+    search = page.get_by_role("searchbox", name="Buscar shaders")
+    search.fill("Cintas De Luz")
+    card = page.get_by_role("button", name="Cintas De Luz", exact=True)
+    expect(card).to_be_visible()
+    expect(page.get_by_text("MIT", exact=True)).to_be_visible()
+    page.wait_for_function("document.querySelector('.lib-banner img')?.naturalWidth === 320")
+    with page.expect_response(lambda r: r.url.endswith("/api/shader")):
+        card.press("Enter")
+    assert estado(page)["shader"] == "cintas_de_luz"
+    search.fill("sin coincidencias exactas")
+    expect(page.get_by_text("Sin resultados.", exact=True)).to_be_visible()
+
+
+def preparar_video(folder):
+    project = {
+        "id": "escaleta", "name": "Escaleta de prueba", "output": {"zoom": 1, "x": 0, "y": 0},
+        "cues": [
+            {"name": "Retícula", "kind": "scene", "source": "grid", "hue": 180, "speed": 1},
+            {"name": "Órbita", "kind": "video", "source": "Toma.v1.mp4", "hue": 180, "speed": 1},
+        ],
+    }
+    (folder / "escaleta.json").write_text(json.dumps(project), encoding="utf-8")
+
+
+def probar_video(page, url):
+    page.get_by_role("button", name="Biblioteca", exact=True).click()
+    file = page.get_by_label("Archivo local")
+    file.set_input_files({"name": "Toma.v1.mp4", "mimeType": "video/mp4",
+                          "buffer": (ROOT / "assets/orbita.mp4").read_bytes()})
+    with page.expect_response(lambda response: response.url.endswith("/api/clips/Toma.v1.mp4")) as result:
+        page.get_by_role("button", name="Subir MP4", exact=True).click()
+    assert result.value.status == 201
+    page.get_by_label("Escaleta de vídeo").select_option("escaleta")
+    page.get_by_role("button", name="Importar escaleta").click()
+    page.wait_for_function("App.state.scene.current === 'Retícula'")
+    page.get_by_label("Clip MP4", exact=True).select_option("Toma.v1.mp4")
+    with page.expect_response(lambda response: response.url.endswith("/api/update")):
+        page.get_by_role("button", name="Mezclar clip con shader").click()
+    values = page.request.get(url + "/api/state").json()["values"]
+    assert (values["deckA"], values["deckB"], values["mix"]) == ("neon", "live", .5)
+
+
+def probar_acceso(page, url, token):
+    page.goto(url, wait_until="domcontentloaded")
+    expect(page.get_by_role("button", name="Acceso", exact=True)).to_be_visible()
+    assert page.request.post(url + "/api/update", data={"hue": .8}).status == 401
+    page.locator("#bo").click()
+    field = page.get_by_label("Token de operador")
+    expect(field).to_be_visible()
+    field.fill(token)
+    page.get_by_role("button", name="Entrar", exact=True).click()
+    expect(page.get_by_role("button", name="Operador", exact=True)).to_be_visible()
+    page.locator("#bo").click()
+    expect(page.locator("#bo")).to_contain_text("APAGADO")
+    page.wait_for_function("'midi.cc.1.1' in App.state.inputs")
+    page.get_by_role("button", name="Operador", exact=True).click()
+    expect(page.get_by_role("button", name="Acceso", exact=True)).to_be_visible()
+    page.goto(url + "/#operator=" + token, wait_until="domcontentloaded")
+    expect(page.get_by_role("button", name="Operador", exact=True)).to_be_visible()
+    assert token not in page.url
 
 
 def maximo_jpeg(page):

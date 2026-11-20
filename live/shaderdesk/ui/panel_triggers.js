@@ -76,7 +76,7 @@
     }
   `);
 
-  const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm)|osc\.[\w\/.-]+|gpio\.\d+)$/;
+  const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm)|clock\.(beat|bar)|lfo\.[1-4]|osc\.[\w\/.-]+|gpio\.\d+)$/;
   const COND = [
     { t: 'rise', l: 'sube de' },
     { t: 'fall', l: 'baja de' },
@@ -85,6 +85,7 @@
     { t: 'every', l: 'cada N pulsos' }
   ];
   const ACT = [
+    { t: 'scene', l: 'Lanzar escena' },
     { t: 'set', l: 'Ajustar parámetro' },
     { t: 'shader', l: 'Cambiar shader' },
     { t: 'layer', l: 'Mostrar / ocultar deck' },
@@ -158,7 +159,7 @@
     } else if (action.type === 'shader') action.id = String(a.id || '');
     else if (action.type === 'layer') { action.layer = a.layer === 'deckB' ? 'deckB' : 'deckA'; action.show = !!a.show; }
     else if (action.type === 'object') action.name = String(a.name || '');
-    else if (action.type === 'image') action.name = String(a.name || '');
+    else if (action.type === 'image' || action.type === 'scene') action.name = String(a.name || '');
     else if (action.type === 'text') action.value = String(a.value == null ? '' : a.value).slice(0, 64);
     return {
       id: String(r.id || nextId()).slice(0, 32),
@@ -166,6 +167,7 @@
       enabled: !!r.enabled,
       source: String(r.source || 'audio.beat'),
       cond, action,
+      quantize: r.quantize === 'beat' ? 'beat' : 'off',
       cooldown: clamp(num(r.cooldown, 0), 0, 60),
       duration: clamp(num(r.duration, 0), 0, 60)
     };
@@ -195,6 +197,7 @@
       case 'shader': return 'shader → ' + (a.id || '—');
       case 'layer': return (a.show ? 'mostrar' : 'ocultar') + ' deck ' + (a.layer === 'deckB' ? 'B' : 'A');
       case 'object': return 'objeto → ' + (a.name || '—');
+      case 'scene': return 'escena → ' + (a.name || '—');
       case 'image': return 'imagen → ' + (a.name || '—');
       case 'text': return 'texto → “' + (a.value || '') + '”';
       default: return a.type;
@@ -243,7 +246,7 @@
     // ---- bloque acción ----
     const actBlk = App.el('div', { class: P + '-blk' });
     actBlk.append(App.el('div', { class: P + '-lbl' }, 'Acción', App.el('span', { class: 'tag' }, 'qué hace')));
-    const actSel = App.el('select', { class: P + '-sel' });
+    const actSel = App.el('select', { class: P + '-sel', 'aria-label': 'Tipo de acción' });
     ACT.forEach(a => actSel.append(App.el('option', { value: a.t }, a.l)));
     const actBody = App.el('div', { class: P + '-act' });
     actBlk.append(actSel, actBody);
@@ -266,7 +269,12 @@
     duRow.append(duInp, App.el('span', { class: 'dim' }, 's'));
     duBlk.append(duRow, App.el('div', { class: P + '-hint' }, '0 = no revierte'));
 
-    timesGrid.append(cdBlk, duBlk);
+    const quantize = App.el('select', { class: P + '-sel', 'aria-label': 'Cuantizar al pulso' },
+      App.el('option', { value: 'off' }, 'Sin cuantizar'),
+      App.el('option', { value: 'beat' }, 'Al siguiente pulso'));
+    quantize.addEventListener('change', () => { r.quantize = quantize.value; markDirty(); });
+    timesGrid.append(cdBlk, duBlk, App.el('div', { class: P + '-blk' },
+      App.el('div', { class: P + '-lbl' }, 'Cuantización'), quantize));
 
     // ---- pie ----
     const foot = App.el('div', { class: P + '-foot' });
@@ -330,6 +338,7 @@
     function applyTimes() {
       cdInp.value = r.cooldown;
       duInp.value = r.duration;
+      quantize.value = r.quantize;
     }
     function onCd() { r.cooldown = clamp(num(cdInp.value, 0), 0, 60); markDirty(); }
     function onDu() { r.duration = clamp(num(duInp.value, 0), 0, 60); markDirty(); }
@@ -430,6 +439,14 @@
           t.addEventListener('input', () => { a.name = t.value; markDirty(); });
           actBody.append(t);
         }
+      } else if (a.type === 'scene') {
+        const scene = App.el('select', { class: P + '-sel', 'aria-label': 'Escena a lanzar' });
+        const names = App.state.show.scenes.map(s => s.name);
+        if (!names.includes(a.name)) scene.append(App.el('option', { value: a.name }, a.name + ' (eliminada)'));
+        names.forEach(name => scene.append(App.el('option', { value: name }, name)));
+        scene.value = a.name;
+        scene.addEventListener('change', () => { a.name = scene.value; markDirty(); });
+        actBody.append(scene);
       } else if (a.type === 'text') {
         const t = App.el('input', { class: P + '-inp', type: 'text', maxlength: 64, value: a.value, placeholder: 'texto a mostrar' });
         t.addEventListener('input', () => { a.value = t.value.slice(0, 64); markDirty(); });
@@ -444,6 +461,15 @@
       else if (t === 'layer') { na.layer = old.layer || 'deckA'; na.show = old.show !== undefined ? old.show : true; }
       else if (t === 'object') na.name = old.name || '';
       else if (t === 'image') na.name = old.name || '';
+      else if (t === 'scene') {
+        const scenes = App.state.show.scenes;
+        if (!scenes.length) {
+          actSel.value = old.type;
+          App.toast('Guarda primero una escena', 'bad');
+          return;
+        }
+        na.name = scenes[0].name;
+      }
       else if (t === 'text') na.value = old.value || '';
       r.action = na; buildActBody(); markDirty();
     }

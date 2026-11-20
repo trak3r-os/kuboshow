@@ -8,8 +8,12 @@ import time
 import unicodedata
 from threading import RLock
 
+from history import EditHistory, document_edit
 from preview import Preview
-from model import PARAMS, checked, validate, source_ok, _validate_output, _default_output, _MAX_OUTPUTS
+from quality import DEFAULT_QUALITY, validate_quality
+from scenes import SceneBank
+from tempo import Tempo, validate_tempo
+from model import PARAMS, checked, validate, source_ok, _validate_output, _default_output, _MAX_OUTPUTS, _validate_base
 from triggers import Triggers
 
 
@@ -37,30 +41,38 @@ _AUSENTE = object()
 
 
 class Store:
-    def __init__(self, data=None, clock=time.monotonic):
+    def __init__(self, data=None, clock=time.monotonic, media=None):
         self._lock = RLock()
         self._data = data
+        self.media = media
         self._memory = {}
         if data is not None:
             os.makedirs(data, exist_ok=True)
         self._clock = clock
+        self._history = EditHistory(clock)
         self._doc = validate({})
         self._position = 0.0
         self._playing = False
         self._anchor = 0.0
         self._overrides = {}
         self._last_source = None
+        self._performance = None
         self._render = None        # estado real de los decks, lo publica renderer.py (no se guarda)
         self._seen = {}
         self._blackout = False
         self._shader = "neon"
         self.preview = Preview()
+        self._scenes = SceneBank(clock, _validate_base)
+        self._tempo = Tempo(clock)
+        self._tempo_sources = {}
+        self._tempo_overrides = {}
         self._triggers = Triggers(apply=self._run_action, clock=clock)
         self._revert = {}
         self._trigger_error = None
         self._triggers.configure(self._doc["triggers"])
 
     def _sync_triggers(self):
+        self._tempo.configure(self._doc["tempo"])
         self._triggers.configure(self._doc["triggers"])
         self._revert = {}
         self._trigger_error = None
@@ -72,6 +84,8 @@ class Store:
             if v is not None:
                 vals[track["param"]] = v
         vals.update(self._overrides)
+        if self._tempo_overrides:
+            vals.update(self._tempo_overrides)
         vals["blackout"] = self._blackout
         return vals
 
@@ -88,6 +102,29 @@ class Store:
             self._playing = False
             return dur
         return p
+
+    def _edit_snapshot(self):
+        return copy.deepcopy(self._doc), self._shader
+
+    def _edit_changed(self, before):
+        return before != (self._doc, self._shader)
+
+    def history(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("Indica un comando de historial")
+            revision = self._history.step(cmd.get("action"), self._edit_snapshot())
+            if revision is not None:
+                position = self._current_position()
+                self._doc, self._shader = revision
+                self._position = min(position, self._doc["duration"])
+                if self._playing:
+                    self._anchor = self._clock() - self._position
+                self._overrides = {}
+                self._scenes.reset()
+                self._sync_triggers()
+                self._tick_tempo()
+            return self._state()
 
     def _safe_name(self, name):
         if not isinstance(name, str) or not name:
@@ -134,7 +171,11 @@ class Store:
             "inputs": self._recent_inputs(),
             "demos": self._demo_names(),
             "render": copy.deepcopy(self._render),
+            "performance": dict(self._performance) if self._performance else None,
             "preview": self.preview.status(),
+            "scene": self._scenes.state(),
+            "tempo": self._tempo.status(),
+            "history": self._history.state(),
             "triggerState": self._trigger_state(),
             "triggerError": self._trigger_error,
         }
@@ -160,6 +201,16 @@ class Store:
         except OSError:
             return []
 
+    @document_edit()
+    def quality(self, settings):
+        with self._lock:
+            self._doc["quality"] = validate_quality(settings)
+            return self._state()
+
+    def set_performance(self, status):
+        with self._lock:
+            self._performance = dict(status)
+
     def set_render_status(self, info):
         """Estado real de los decks (fuente activa de A/B, errores de compilacion) para /api/state."""
         with self._lock:
@@ -168,15 +219,48 @@ class Store:
     def snapshot(self):
         with self._lock:
             self._triggers.tick()
+            self._tick_tempo()
             snap = self._effective(self._current_position())
             snap["shader"] = self._shader
+            if self._doc["quality"] != DEFAULT_QUALITY:
+                snap["quality"] = dict(self._doc["quality"])
             snap["outputs"] = copy.deepcopy(self._doc["outputs"])
+            if self._scenes.revision:
+                snap["sceneRevision"] = self._scenes.revision
+            transition = self._scenes.transition()
+            if transition is not None:
+                self._resolve_clip(transition["from"])
+                snap["sceneTransition"] = transition
+            self._resolve_clip(snap)
             return snap
+
+    def _resolve_clip(self, values):
+        clip = values.get("clip")
+        if clip and self.media is not None and "live" in (values.get("deckA"), values.get("deckB")):
+            path = self.media.resolve(clip)
+            if path is not None:
+                values["_clip_path"] = str(path)
+
+    def import_video_project(self, ident):
+        if self.media is None:
+            raise ValueError("Biblioteca de vídeo no configurada")
+        doc, skipped = self.media.show_from_project(ident)
+        with self._lock:
+            doc["outputs"] = self._doc["outputs"]
+            self.configure(doc)
+            self._scene_command({"action": "launch", "index": 0})
+            return dict(self._state(), skippedCapture=skipped)
 
     def state(self):
         with self._lock:
+            self._triggers.tick()
+            self._tick_tempo()
             return self._state()
 
+    @document_edit(
+        group=lambda _, patch: tuple(sorted(patch.keys() - {"blackout"})),
+        skip=lambda _, patch: isinstance(patch, dict) and not (patch.keys() - {"blackout"}),
+    )
     def update(self, patch):
         with self._lock:
             if not isinstance(patch, dict):
@@ -205,6 +289,9 @@ class Store:
                 raise ValueError("value must be normalized between 0 and 1")
             if not (value == value and value != float('inf') and value != float('-inf')):
                 raise ValueError("value must be finite")
+            self._tick_tempo()
+            if source == "audio.bpm":
+                self._tempo.audio(float(value))
             self._last_source = source
             self._seen[source] = (float(value), self._clock())
             if len(self._seen) > 256:
@@ -213,18 +300,64 @@ class Store:
                 if b["source"] != source:
                     continue
                 param = b["param"]
-                low, high = b["low"], b["high"]
-                spec = PARAMS[param]
-                if spec["type"] == "number":
-                    normalized = value
-                    self._overrides[param] = low + (high - low) * normalized
-                else:
-                    if value < 0.5:
-                        self._overrides[param] = low
-                    else:
-                        self._overrides[param] = high
+                self._overrides[param] = self._bound_value(b, value)
             self._triggers.feed(source, float(value))
             return {"ok": True}
+
+    @staticmethod
+    def _bound_value(binding, value):
+        low, high = binding["low"], binding["high"]
+        if PARAMS[binding["param"]]["type"] == "number":
+            return low + (high - low) * value
+        return low if value < .5 else high
+
+    def _tick_tempo(self):
+        if not self._tempo.enabled and not self._tempo_sources:
+            return
+        beats, bars, sources = self._tempo.advance()
+        self._tempo_overrides = {
+            b["param"]: self._bound_value(b, sources[b["source"]])
+            for b in self._doc["bindings"] if b["source"] in sources
+        }
+        now = self._clock()
+        self._seen.update((source, (value, now)) for source, value in sources.items())
+        for removed in self._tempo_sources.keys() - sources.keys():
+            self._seen.pop(removed, None)
+            self._triggers.feed(removed, 0.)
+        previous, self._tempo_sources = self._tempo_sources, sources
+        beat = self._tempo.status()["beat"] if bars else 0
+        for offset in range(max(0, beats - 64), beats):
+            self._triggers.on_beat()
+            self._triggers.feed("clock.beat", 0.)
+            self._triggers.feed("clock.beat", 1.)
+            if bars and (beat - beats + offset + 1) % 4 == 0:
+                self._triggers.feed("clock.bar", 0.)
+                self._triggers.feed("clock.bar", 1.)
+        for source, value in sources.items():
+            last = previous.get(source)
+            if (source == "clock.beat" and beats) or (source == "clock.bar" and bars):
+                last = 1.
+            if last != value:
+                self._triggers.feed(source, value)
+
+    @document_edit()
+    def tempo(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("Indica un comando de tempo")
+            action = cmd.get("action")
+            if action == "tap":
+                self._doc["tempo"] = self._tempo.tap()
+            elif action == "configure":
+                config = validate_tempo(cmd.get("tempo"))
+                self._tempo.configure(config)
+                self._doc["tempo"] = config
+                if not config["enabled"]:
+                    self._triggers.clear_quantized()
+            else:
+                raise ValueError("Comando de tempo desconocido")
+            self._tick_tempo()
+            return self._state()
 
     def transport(self, cmd):
         with self._lock:
@@ -266,9 +399,12 @@ class Store:
                 raise ValueError("unknown transport action: %r" % action)
             return self._state()
 
+    @document_edit()
     def configure(self, doc):
         with self._lock:
             new_doc = validate(doc)
+            if any(new_doc[k] != self._doc[k] for k in ("scenes", "cues")):
+                self._scenes.reset()
             pos = self._current_position()
             playing = self._playing
             blackout = self._blackout
@@ -282,6 +418,23 @@ class Store:
             self._sync_triggers()
             return self._state()
 
+    def _scene_command(self, cmd):
+        current = self._effective(self._current_position())
+        scene = self._scenes.command(cmd, self._doc, self._shader, current)
+        if scene is not None:
+            self._shader = scene["shader"]
+            self._doc["base"].update(scene["base"])
+            self._overrides = dict(scene["base"])
+            self._revert.clear()
+
+    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict)
+                   and cmd.get("action") in ("launch", "next", "previous"))
+    def scene(self, cmd):
+        with self._lock:
+            self._scene_command(cmd)
+            return self._state()
+
+    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get("action") != "load")
     def project(self, cmd):
         with self._lock:
             if not isinstance(cmd, dict):
@@ -332,6 +485,7 @@ class Store:
                     with open(path, "r", encoding="utf-8") as f:
                         raw = json.load(f)
                     self._doc = validate(raw)
+                self._scenes.reset()
                 self._position = 0.0
                 self._playing = False
                 self._overrides = {}
@@ -341,6 +495,7 @@ class Store:
                 raise ValueError("unknown project action: %r" % action)
             return self._state()
 
+    @document_edit()
     def set_shader(self, shader_id):
         with self._lock:
             if not isinstance(shader_id, str):
@@ -350,6 +505,7 @@ class Store:
             self._shader = shader_id
             return self._state()
 
+    @document_edit()
     def set_triggers(self, rules):
         with self._lock:
             probe = Triggers()
@@ -358,6 +514,7 @@ class Store:
             self._sync_triggers()
             return self._state()
 
+    @document_edit()
     def output(self, cmd):
         with self._lock:
             if not isinstance(cmd, dict):
@@ -401,6 +558,7 @@ class Store:
                 raise ValueError("unknown output action: %r" % action)
             return self._state()
 
+    @document_edit()
     def demo(self, name=None):
         with self._lock:
             base = os.path.dirname(os.path.abspath(__file__))
@@ -413,10 +571,14 @@ class Store:
             with open(path, "r", encoding="utf-8") as f:
                 raw = json.load(f)
             self._doc = validate(raw)
+            self._scenes.reset()
             self._position = 0.0
             self._playing = False
             self._overrides = {}
+
             self._sync_triggers()
+            if self._doc["cues"]:
+                self._scene_command({"action": "launch", "index": 0})
             return self._state()
 
     def _rule_duration(self, rule_id):
@@ -466,6 +628,8 @@ class Store:
                 elif t == "text":
                     value = action["value"]
                     self._override_with_revert(rule, {"text": checked("text", value)})
+                elif t == "scene":
+                    self._scene_command({"action": "launch", "name": action["name"]})
                 elif t == "revert":
                     saved = self._revert.pop(rule, None)
                     if saved is not None:

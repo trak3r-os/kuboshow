@@ -69,20 +69,22 @@ for _deck in ("A", "B"):
 
 PARAMS["material"] = _enum(
     label="Material", group="Decks", default="weave",
-    options=["weave", "cobre", "cian", "holograma", "cromo"],
+    options=["weave", "cobre", "cian", "holograma", "cromo", "esmalte", "obsidiana"],
 )
 
 # --- Capa de objetos 3D (decks_object.py): modelo OBJ de assets/models, giro, pulso y luz ---
 # Las opciones de "model" deben coincidir con assets/models (lo comprueba test_decks_object).
 PARAMS["model"] = _enum(
     "Modelo", "Objeto 3D", "torus",
-    ["beveled_cube", "icosphere", "prism", "supershape", "terrain", "torus", "trefoil_knot"],
+    ["beveled_cube", "bipiramide", "doble_anillo", "icosphere", "prism", "supershape", "terrain", "torus", "trefoil_knot"],
 )
 PARAMS["spin"] = _num("Giro automático", "Objeto 3D", 0.3, -2.0, 2.0, 0.01)
 PARAMS["pulse"] = _num("Pulso", "Objeto 3D", 0.0, 0.0, 1.0, 0.01)
 PARAMS["luz"] = _num("Luz (acimut)", "Objeto 3D", 35.0, -180.0, 180.0, 1.0)
 # Texto 3D (decks_text.py): el texto es el parametro global "text"; depth = grosor de la extrusion
 PARAMS["depth"] = _num("Profundidad del texto", "Texto 3D", 0.25, 0.02, 1.0, 0.01)
+PARAMS["font"] = _enum("Tipografía", "Texto 3D", "sans", ["sans", "serif"])
+PARAMS["font"]["option_labels"] = {"sans": "DejaVu Sans Bold", "serif": "DejaVu Serif Bold"}
 
 # --- Imagen, video y canales iChannel0..3 (decks_texture.py) ---
 # Las opciones salen de los ficheros REALES de assets/ al arrancar (catalog.listar_assets): un
@@ -96,6 +98,7 @@ PARAMS["image"] = _enum(
     "Imagen", "Imagen y video", "circuitos" if "circuitos" in _IMAGENES else _IMAGENES[0], _IMAGENES
 )
 PARAMS["video"] = _enum("Video", "Imagen y video", _VIDEOS[0], _VIDEOS)
+PARAMS["clip"] = _text("Clip MP4 de la biblioteca", "Imagen y video", "", 128)
 PARAMS["fit"] = _enum("Encaje", "Imagen y video", "cover", ["cover", "contain"])
 for _i in range(4):
     PARAMS["ch%d" % _i] = _enum("iChannel%d" % _i, "Canales", "auto", _catalog.opciones_canal())
@@ -131,6 +134,11 @@ PARAMS["gamma"] = _num("Gamma", "Color", 1.0, 0.3, 4.0, 0.01)
 PARAMS["cropStart"] = _num("Recorte inicio", "Recorte", 0.0, 0.0, 0.99, 0.005)
 PARAMS["cropEnd"] = _num("Recorte fin", "Recorte", 1.0, 0.01, 1.0, 0.005)
 PARAMS["keystone"] = _num("Keystone", "Proyección", 0.0, -0.6, 0.6, 0.01)
+
+from effects import EFFECTS
+
+for _effect, _label in EFFECTS:
+    PARAMS[_effect] = _num(_label, "Posproceso", 0.0, 0.0, 1.0, 0.01)
 
 # Mandos disponibles cuando la interfaz bloquea la edición durante el directo.
 for _live in ("hue", "speed", "level", "deckA", "deckB", "mix", "blend"):
@@ -218,6 +226,10 @@ def source_ok(s):
     if not isinstance(s, str) or len(s) > 48:
         return False
     parts = s.split(".")
+    if parts[0] == "clock":
+        return s in ("clock.beat", "clock.bar")
+    if parts[0] == "lfo":
+        return len(parts) == 2 and parts[1] in ("1", "2", "3", "4")
     if parts[0] == "audio":
         return len(parts) == 2 and parts[1] in _AUDIO_SOURCES
     if parts[0] == "gpio":
@@ -545,7 +557,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -617,7 +629,21 @@ def validate(doc):
     _tg.configure(doc.get("triggers", []))
     triggers = _tg.rules()
 
+    from quality import validate_quality
+    from scenes import validate_scenes
+    from tempo import validate_tempo
+    scenes, cues = validate_scenes(doc.get("scenes", []), doc.get("cues", []), _validate_base)
+
+    credits = {}
+    for key in ("author", "license"):
+        if key in doc:
+            value = doc[key]
+            if not isinstance(value, str) or not 0 < len(value.strip()) <= 96:
+                raise ValueError("Crédito de contenido no válido")
+            credits[key] = value.strip()
+
     return {
+        **credits,
         "name": name,
         "duration": duration,
         "loop": loop,
@@ -626,4 +652,8 @@ def validate(doc):
         "bindings": bindings,
         "outputs": outputs,
         "triggers": triggers,
+        "scenes": scenes,
+        "cues": cues,
+        "tempo": validate_tempo(doc.get("tempo", {})),
+        "quality": validate_quality(doc.get("quality", {})),
     }

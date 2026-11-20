@@ -4,10 +4,10 @@
 <body><div id="app">
  <header id="top"><div id="brand"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/ui/icons.svg#brand"/></svg><div>Shaderdesk<small>mesa VJ · proyección</small></div></div><span class="sp"></span>
   <span id="conn" aria-label="Conexión"><b></b></span><span id="clock">00:00.0 / 00:00.0</span>
-  <button id="direct" class="btn" type="button" aria-pressed="false" aria-label="Modo Directo">Directo</button>
+  <div id="access-actions"></div><button id="direct" class="btn" type="button" aria-pressed="false" aria-label="Modo Directo">Directo</button>
   <button id="bo" class="btn on" title="Apagado general (blackout)">● EN VIVO</button></header>
  <nav id="rail" aria-label="Paneles"></nav><main id="main"></main></div><div id="toasts"></div>
-<script src="/ui/core.js"></script><script src="/ui/directo.js"></script>
-<script src="/ui/panel_mesa.js"></script><script src="/ui/panel_proj.js"></script><script src="/ui/panel_inputs.js"></script>
-<script src="/ui/panel_timeline.js"></script><script src="/ui/panel_lib.js"></script><script src="/ui/panel_devices.js"></script><script src="/ui/panel_triggers.js"></script>
+<script src="/ui/operator_access.js"></script><script src="/ui/core.js"></script><script src="/ui/directo.js"></script><script src="/ui/history.js"></script>
+<script src="/ui/panel_scenes.js"></script><script src="/ui/panel_tempo.js"></script><script src="/ui/quality.js"></script><script src="/ui/panel_mesa.js"></script><script src="/ui/panel_proj.js"></script><script src="/ui/panel_inputs.js"></script>
+<script src="/ui/panel_timeline.js"></script><script src="/ui/video_library.js"></script><script src="/ui/panel_lib.js"></script><script src="/ui/panel_devices.js"></script><script src="/ui/panel_triggers.js"></script>
 <script>App.boot()</script></body></html>

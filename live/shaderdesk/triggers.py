@@ -2,6 +2,7 @@ import copy
 import time
 import threading
 from model import checked, source_ok
+from scenes import scene_name
 
 
 class Triggers:
@@ -18,6 +19,7 @@ class Triggers:
         self._count = {}
         self._edges = {}
         self._revert_pending = {}
+        self._quantized = {}
 
     # ---------- validation helpers ----------
     @staticmethod
@@ -77,6 +79,8 @@ class Triggers:
             if not isinstance(name, str) or not name or len(name) > 64:
                 raise ValueError("invalid image name")
             return {"type": "image", "name": name}
+        if t == "scene":
+            return {"type": "scene", "name": scene_name(action.get("name"))}
         if t == "text":
             value = action.get("value")
             if not isinstance(value, str) or len(value) > 64:
@@ -107,7 +111,10 @@ class Triggers:
         duration = r.get("duration", 0.0)
         if not self._is_number(duration) or duration < 0.0 or duration > 60.0:
             raise ValueError("invalid duration")
-        return {
+        quantize = r.get("quantize", "off")
+        if quantize not in ("off", "beat"):
+            raise ValueError("Cuantización no válida")
+        result = {
             "id": rid,
             "name": name,
             "enabled": enabled,
@@ -117,6 +124,9 @@ class Triggers:
             "cooldown": float(cooldown),
             "duration": float(duration),
         }
+        if quantize == "beat":
+            result["quantize"] = quantize
+        return result
 
     # ---------- public API ----------
     def configure(self, rules):
@@ -139,6 +149,7 @@ class Triggers:
             self._count = {nr["id"]: 0 for nr in normalized}
             self._edges = {nr["id"]: 0 for nr in normalized}
             self._revert_pending = {}
+            self._quantized.clear()
 
     def rules(self):
         with self._lock:
@@ -182,16 +193,38 @@ class Triggers:
                 last = self._last_fire.get(r["id"])
                 if last is not None and (now - last) < r["cooldown"]:
                     continue
-                self._last_fire[r["id"]] = now
-                self._count[r["id"]] += 1
-                act = dict(r["action"])
-                act["rule"] = r["id"]
-                out.append(act)
-                if r["duration"] > 0.0:
-                    self._revert_pending[r["id"]] = now + r["duration"]
+                if r.get("quantize") == "beat":
+                    self._quantized.setdefault(r["id"], r)
+                else:
+                    out.append(self._fire(r, now))
         for a in out:
             self._apply(a)
         return out
+
+    def _fire(self, rule, now):
+        rid = rule["id"]
+        self._last_fire[rid] = now
+        self._count[rid] += 1
+        if rule["duration"] > 0:
+            self._revert_pending[rid] = now + rule["duration"]
+        return dict(rule["action"], rule=rid)
+
+    def on_beat(self):
+        out = []
+        with self._lock:
+            now = self._clock()
+            for rid, rule in self._quantized.items():
+                last = self._last_fire.get(rid)
+                if last is None or now - last >= rule["cooldown"]:
+                    out.append(self._fire(rule, now))
+            self._quantized.clear()
+        for action in out:
+            self._apply(action)
+        return out
+
+    def clear_quantized(self):
+        with self._lock:
+            self._quantized.clear()
 
     def tick(self):
         out = []
