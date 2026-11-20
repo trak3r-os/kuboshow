@@ -80,6 +80,24 @@ python live/shaderdesk/desk.py --bench 60 --mode 640x360
 
 `--bench` crea un pbuffer EGL, calienta cada caso y mide los fotogramas solicitados, incluidos los tiempos de espera de la GPU. Imprime media, P95 y fps sin abrir servidor ni hub. Incluye el vídeo de muestra si hay un decodificador disponible. En llvmpipe con dos hilos y 20 fotogramas por caso, Neón promedió 72,6 fps, Neón + Objeto 35,6 fps, Objeto + Texto 29,7 fps y `truchet_trip` 11,3 fps.
 
+## Posproceso
+
+**Posproceso** contiene resplandor, aberración cromática, caleidoscopio, pixelado, estela, viñeta y grano. Los siete mandos se pueden enlazar y se guardan en escenas. A cero se usa la pasada de salida original. La estela conserva una textura del fotograma anterior y el apagado general la borra.
+
+Medianas de 32 fotogramas con un shader de prueba a 640 × 360 en llvmpipe con dos hilos y espera de GPU:
+
+| Ajuste | ms por fotograma |
+|---|---:|
+| Apagados | 5,38 |
+| Resplandor | 9,73 |
+| Aberración cromática | 8,44 |
+| Caleidoscopio | 9,07 |
+| Pixelado | 5,91 |
+| Estela | 6,74 |
+| Viñeta | 5,94 |
+| Grano | 5,86 |
+| Todos | 14,43 |
+
 ## Monitor de salida en el PC
 
 Con el entorno virtual de Shaderbang activo y desde la raíz del repositorio:

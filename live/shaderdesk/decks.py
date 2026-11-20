@@ -82,6 +82,7 @@ import sys
 import traceback
 
 import catalog
+from effects import KEYS as POST_KEYS
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
 RAIZ_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -301,7 +302,8 @@ void main() {
 }
 """
 
-_NO_UNIFORMES = ("shader", "text", "blackout", "hue", "speed", "level", "_sceneCutShader", "sceneRevision")
+_NO_UNIFORMES = frozenset(("shader", "text", "blackout", "hue", "speed", "level",
+                           "_sceneCutShader", "sceneRevision", *POST_KEYS))
 
 # Gancho de decks_texture (tarea 2.2: iChannel0..3 y buffers multipaso): fabrica(neon, ident,
 # fuente) -> None (el shader no usa canales: camino de siempre) | (plan, programa de la pasada

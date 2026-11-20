@@ -130,6 +130,11 @@ PARAMS["cropStart"] = _num("Recorte inicio", "Recorte", 0.0, 0.0, 0.99, 0.005)
 PARAMS["cropEnd"] = _num("Recorte fin", "Recorte", 1.0, 0.01, 1.0, 0.005)
 PARAMS["keystone"] = _num("Keystone", "Proyección", 0.0, -0.6, 0.6, 0.01)
 
+from effects import EFFECTS
+
+for _effect, _label in EFFECTS:
+    PARAMS[_effect] = _num(_label, "Posproceso", 0.0, 0.0, 1.0, 0.01)
+
 # Mandos disponibles cuando la interfaz bloquea la edición durante el directo.
 for _live in ("hue", "speed", "level", "deckA", "deckB", "mix", "blend"):
     PARAMS[_live]["live"] = True

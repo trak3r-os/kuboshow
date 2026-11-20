@@ -11,6 +11,7 @@ from shaderbang import lib as sb
 from shaderbang.input import Input
 
 import decks
+from effects import active as active_effects
 from quality import DEFAULT_QUALITY, Governor
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
@@ -155,6 +156,8 @@ class Renderer(Input):
         self._preview_capture = None
         self._scene_revision = self._scene_fade_id = 0
         self._scene_fade = None
+        self._base_pass = None
+        self._post = None
 
     def _ensure_gl(self):
         if self._gl is not None:
@@ -234,6 +237,7 @@ class Renderer(Input):
         GL = self._ensure_gl()
         self._program = self._build_program()
         self._uniform_cache = {}
+        self._base_pass = self._program, self._uniform_cache
         self._vao = GL.glGenVertexArrays(1)
         GL.glBindVertexArray(self._vao)
         self._text_tex_id = self._build_text_texture()
@@ -277,6 +281,11 @@ class Renderer(Input):
         else:
             self._draw(snapshot, time)
 
+        if self._post is not None:
+            if not snapshot.get("blackout") and snapshot.get("feedback", 0) > 0:
+                self._post.capture()
+            else:
+                self._post.reset()
         if self._preview is not None and self._preview.enabled:
             self._preview.capture(frame, self._read_preview)
 
@@ -322,6 +331,14 @@ class Renderer(Input):
         self._draw(snapshot, time)
         fade.overlay(1.0 - transition["progress"])
 
+    def _output_pass(self, enabled):
+        if not enabled:
+            return self._base_pass
+        if self._post is None:
+            from post_gl import PostProcess
+            self._post = PostProcess(self._gl, FRAGMENTO_SALIDA, self._width, self._height)
+        return self._post.program(enabled)
+
     def _draw(self, snapshot, time, publish=True):
         GL = self._gl
         text = str(snapshot.get("text", ""))[:64]
@@ -346,8 +363,12 @@ class Renderer(Input):
                 self._publicar_estado()
             modo = {"A": 0, "B": 1, "AB": 2}[resultado.modo]
 
+        enabled = () if blackout else active_effects(snapshot)
+        self._program, self._uniform_cache = self._output_pass(enabled)
         GL.glUseProgram(self._program)
         GL.glBindVertexArray(self._vao)
+        if enabled:
+            self._post.bind(enabled, snapshot, self._frame, self._loc)
 
         GL.glUniform3f(self._loc("iResolution"),
                        float(self._width), float(self._height), 1.0)

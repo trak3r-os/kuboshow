@@ -73,6 +73,7 @@ def main():
         probar_escenas(page)
         probar_tempo(page)
         probar_calidad(page)
+        probar_efectos(page)
         assert not errores, errores
         if args.capturas:
             capturar(browser, url, args.capturas)
@@ -235,6 +236,16 @@ def probar_calidad(page):
     page.get_by_role("button", name="Aplicar calidad").click()
     page.wait_for_function("App.state.performance?.width === 429")
     assert estado(page)["show"]["quality"]["msaa"] == 0
+
+
+def probar_efectos(page):
+    control = page.get_by_role("slider", name="Viñeta")
+    with page.expect_response(lambda r: r.url.endswith("/api/update")):
+        control.press("End")
+    assert estado(page)["values"]["vignette"] == 1
+    with page.expect_response(lambda r: r.url.endswith("/api/update")):
+        control.press("Home")
+    assert estado(page)["values"]["vignette"] == 0
 
 
 def maximo_jpeg(page):
