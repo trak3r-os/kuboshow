@@ -84,7 +84,7 @@ def validate(cfg: Any) -> dict[str, Any]:
                 raise ValueError("audio.device no puede empezar por '-'.")
             if not _RE_AUDIO_DEV.match(dev):
                 raise ValueError(
-                    "audio.device debe cumplir ^[A-Za-z0-9_:,=.\-]{1,40}$."
+                    r"audio.device debe cumplir ^[A-Za-z0-9_:,=.\-]{1,40}$."
                 )
             out["audio"]["device"] = dev
 
