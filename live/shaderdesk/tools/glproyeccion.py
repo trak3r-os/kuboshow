@@ -247,6 +247,22 @@ def main():
         malla = malla_senoidal(cols, rows, 0.03)
         img = uv.pintar(dict(warp=malla), nombre="3_malla_%dx%d" % (cols, rows))
         comparar(img, None, 0.0, malla, "malla %dx%d vs warp_inverso Python" % (cols, rows), tol=0.025)
+    # La malla va por LUT 64x36 (output_gl.MODO_WARP). Con amplitud 0.10 (el limite documentado de la LUT:
+    # error bilineal < 0,5 px, medido en tools/glwarplut.py) debe seguir coincidiendo con el Python y con la
+    # variante antigua de uniforms (mismo fotograma hasta cuantizacion de 8 bits + 0,5 px de la LUT).
+    import output_gl
+    ok(output_gl.MODO_WARP == "lut", "la malla se dibuja con la LUT (MODO_WARP = %r)" % (output_gl.MODO_WARP,))
+    for cols, rows in ((5, 4), (9, 9)):
+        malla = malla_senoidal(cols, rows, 0.10)
+        img = uv.pintar(dict(warp=malla), nombre="3_malla_%dx%d_amp10" % (cols, rows))
+        comparar(img, None, 0.0, malla, "malla %dx%d amplitud 0.10 (LUT) vs warp_inverso Python" % (cols, rows), tol=0.025)
+        modo, output_gl.MODO_WARP = output_gl.MODO_WARP, True
+        try:
+            antigua = uv.pintar(dict(warp=malla))
+        finally:
+            output_gl.MODO_WARP = modo
+        dif = float(np.abs(img - antigua).max())
+        ok(dif < 0.012, "malla %dx%d amplitud 0.10: LUT vs uniforms antiguos, dif. max %.4f (%.1f px)" % (cols, rows, dif, dif * W))
     # Un nodo central desplazado: el contenido del centro aterriza donde lo arrastramos.
     pts = [[0.0, 0.0] for _ in range(25)]
     pts[12] = [0.06, -0.04]

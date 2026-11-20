@@ -48,6 +48,7 @@ def main():
     vs = decks.VERTICE_PANTALLA
     compilar("salida + composicion (output_gl.FRAGMENTO_SALIDA)", vs, output_gl.FRAGMENTO_SALIDA)
     compilar("salida + composicion + malla de deformacion (FRAGMENTO_SALIDA_WARP)", vs, output_gl.FRAGMENTO_SALIDA_WARP)
+    compilar("salida + composicion + malla por LUT (FRAGMENTO_SALIDA_WARP_LUT)", vs, output_gl.FRAGMENTO_SALIDA_WARP_LUT)
     compilar("fuente grid", vs, decks._GRID_FS)
     compilar("marcador (texture/object/live)", vs, decks._MARCADOR_FS)
     compilar("fundido de neon (blit)", vs, decks._BLIT_FS)

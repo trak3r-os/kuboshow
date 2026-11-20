@@ -1,5 +1,6 @@
 """Pasada de salida, rótulo 2D y variantes de posproceso."""
 
+
 import decks
 import proyeccion
 from effects import active as active_effects
@@ -63,6 +64,17 @@ vec2 warpInverso(vec2 s) {
     vec2 u = s;
     for (int k = 0; k < WARP_ITER; k++) u = s - warpDesp(u);
     return u;
+}
+"""
+
+# Variante con la inversa de la malla ya horneada (warplut_*.py): una sola lectura bilineal por pixel.
+# El texel i de la LUT cae en x = i/(N-1); la LUT guarda el desplazamiento respecto a la identidad.
+_SALIDA_WARP_LUT = """
+uniform highp sampler2D outWarpLut;
+
+vec2 warpInverso(vec2 s) {
+    vec2 n = vec2(WARP_LUT_W, WARP_LUT_H);
+    return s + texture(outWarpLut, s * ((n - 1.0) / n) + 0.5 / n).rg;
 }
 """
 
@@ -193,11 +205,17 @@ void main() {
 """
 
 
-def fragmento_salida(warp: bool = False) -> str:
-    """Fuente GLSL de la pasada de salida. Con warp=True incluye la malla de deformacion; sin ella el
-    shader no paga nada por la malla (los proyectores sin malla activa usan la variante simple)."""
+def fragmento_salida(warp=False) -> str:
+    """Fuente GLSL de la pasada de salida. Sin malla (False) el shader no paga nada por ella (los
+    proyectores sin malla activa usan la variante simple). warp=True: malla evaluada por pixel con
+    uniforms; warp="lut": la inversa de la malla se lee de una textura horneada (WarpLut)."""
     if not warp:
         return _SALIDA_CABECERA + _SALIDA_CUERPO
+    if warp == "lut":
+        cab = _SALIDA_CABECERA.replace("precision highp float;\n",
+                                       "precision highp float;\n#define WARP\n#define WARP_LUT_W %d.0\n"
+                                       "#define WARP_LUT_H %d.0\n" % (proyeccion.WARP_LUT_W, proyeccion.WARP_LUT_H), 1)
+        return cab + _SALIDA_WARP_LUT + _SALIDA_CUERPO
     cab = _SALIDA_CABECERA.replace("precision highp float;\n",
                                    "precision highp float;\n#define WARP\n#define WARP_ITER %d\n"
                                    % proyeccion.WARP_ITERACIONES, 1)
@@ -206,6 +224,17 @@ def fragmento_salida(warp: bool = False) -> str:
 
 FRAGMENTO_SALIDA = fragmento_salida(False)
 FRAGMENTO_SALIDA_WARP = fragmento_salida(True)
+FRAGMENTO_SALIDA_WARP_LUT = fragmento_salida("lut")
+_FUENTES = {False: FRAGMENTO_SALIDA, True: FRAGMENTO_SALIDA_WARP, "lut": FRAGMENTO_SALIDA_WARP_LUT}
+
+# Como se dibuja la malla de deformacion: "lut" (LUT horneada, una lectura por pixel; es lo normal) o True
+# (inversa por punto fijo con uniforms: variante de referencia, 10 ms mas cara en la Pi; la usan las pruebas).
+MODO_WARP = "lut"
+
+
+def _nueva_lut(gl):
+    import warplut
+    return warplut.WarpLut(gl, proyeccion.WARP_LUT_W, proyeccion.WARP_LUT_H)
 
 
 def _recorte_efectivo(crop, snapshot):
@@ -244,6 +273,7 @@ class OutputPass:
         self._vao = vao
         self._post = None
         self._variantes = {}            # {warp: [programa, cache de uniforms, ultima malla subida]}
+        self._lut, self._lut_clave = None, None     # LUT horneada de la malla (modo "lut") y su malla
         self._program, self._uniform_cache = None, {}
         self._usar_variante(False)
         self._text_last = None
@@ -255,7 +285,7 @@ class OutputPass:
         """Programa de la pasada de salida. La variante con malla de deformacion se compila solo
         la primera vez que un proyector la necesita (el shader Shadertoy vive en `neon`, decks.py)."""
         return decks.compilar_programa(self._gl, decks.VERTICE_PANTALLA,
-                                       FRAGMENTO_SALIDA_WARP if warp else FRAGMENTO_SALIDA)
+                                       _FUENTES[warp])
 
     def _usar_variante(self, warp):
         """Variante simple o de malla sin efectos de posproceso (se compila al primer uso)."""
@@ -317,7 +347,7 @@ class OutputPass:
         if self._post is None:
             from post_gl import PostProcess
             self._post = PostProcess(self._gl, FRAGMENTO_SALIDA, self._width, self._height)
-        return self._post.program(enabled, FRAGMENTO_SALIDA_WARP if warp else FRAGMENTO_SALIDA, warp)
+        return self._post.program(enabled, _FUENTES[warp], warp)
 
     def _subir_geometria(self, estado, corners, keystone, warp, con_warp):
         """Homografia inversa (esquinas + keystone) y, si esta activa, la malla de deformacion.
@@ -326,7 +356,17 @@ class OutputPass:
         h = proyeccion.homografia_inversa(corners or [[0.0, 0.0]] * 4, keystone)
         for nombre, fila in zip(("outHx", "outHy", "outHw"), h):
             GL.glUniform3f(self._loc(nombre), float(fila[0]), float(fila[1]), float(fila[2]))
-        if con_warp:
+        if con_warp == "lut":
+            clave = (warp["cols"], warp["rows"], tuple(map(tuple, warp["points"])))
+            if self._lut is None:
+                self._lut = _nueva_lut(GL)
+            if self._lut_clave != clave:              # se hornea solo cuando cambia la malla
+                self._lut.bake(warp["cols"], warp["rows"], warp["points"])
+                self._lut_clave = clave
+            GL.glActiveTexture(GL.GL_TEXTURE4)
+            GL.glBindTexture(GL.GL_TEXTURE_2D, self._lut.texture)
+            GL.glUniform1i(self._loc("outWarpLut"), 4)
+        elif con_warp:
             plano = proyeccion.aplanar_warp(warp)
             clave = (warp["cols"], warp["rows"], tuple(plano))
             if estado[2] != clave:                    # los uniforms persisten: solo se suben si cambian
@@ -355,7 +395,7 @@ class OutputPass:
                 idx = 0
             out = outputs[idx]
         warp = out.get("warp") if out else None
-        con_warp = proyeccion.warp_activo(warp)
+        con_warp = MODO_WARP if proyeccion.warp_activo(warp) else False
 
         # Determinar si el output seleccionado esta calibrando
         calibrating = False
