@@ -25,7 +25,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 p = uv * 2.0 - 1.0;
     float t = iTime;
 
-    float lines = mix(8.0, 24.0, mando1);
+    float lines = mix(8.0, 20.0, mando1);
     float amp = mix(0.15, 0.5, mando2);
     float lw = mix(0.003, 0.012, mando3);
     float lvl = mix(0.2, 1.0, mando4) * level;
@@ -36,6 +36,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     for (int i = 0; i < 20; i++) {
         float fi = float(i);
         float yBase = -0.8 + fi * (1.6 / lines);
+        if (fi >= lines) break;
+        // la linea solo puede estar a menos de amp + 0.15 de su base: fuera, no cuesta nada
+        if (abs(p.y - yBase) > amp + 0.2) continue;
         // Picos: ruido + audio
         float n = noise1(p.x * 3.0 + fi * 1.7 + t * 0.4);
         float n2 = noise1(p.x * 7.0 - fi * 2.3 + t * 0.7);

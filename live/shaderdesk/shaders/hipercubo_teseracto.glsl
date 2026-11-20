@@ -12,6 +12,18 @@ float segDist(vec2 p, vec2 a, vec2 b) {
     return length(p - (a + ab * t));
 }
 
+vec2 proj4(int i, float ca, float sa, float cb, float sb) {
+    float x = (i & 1) == 1 ? 1.0 : -1.0;
+    float y = (i & 2) == 2 ? 1.0 : -1.0;
+    float z = (i & 4) == 4 ? 1.0 : -1.0;
+    float w = (i & 8) == 8 ? 1.0 : -1.0;
+    float nx = x * ca - w * sa;
+    float nw = x * sa + w * ca;
+    float ny = y * cb - z * sb;
+    float persp = 1.0 / (3.0 - nw);
+    return vec2(nx, ny) * persp;
+}
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = fragCoord / iResolution.xy;
     vec2 p = uv * 2.0 - 1.0;
@@ -24,47 +36,26 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     vec3 col = vec3(0.02, 0.02, 0.05);
 
-    // 16 vertices del teseracto
-    vec4 v[16];
-    for (int i = 0; i < 16; i++) {
-        float x = (i & 1) == 1 ? 1.0 : -1.0;
-        float y = (i & 2) == 2 ? 1.0 : -1.0;
-        float z = (i & 4) == 4 ? 1.0 : -1.0;
-        float w = (i & 8) == 8 ? 1.0 : -1.0;
-        v[i] = vec4(x, y, z, w);
-    }
-
     // Rotacion en plano XW y YZ
     float a = t * rotSpd;
     float ca = cos(a), sa = sin(a);
     float cb = cos(a * 0.6 + 1.0), sb = sin(a * 0.6 + 1.0);
 
-    vec2 proj[16];
-    for (int i = 0; i < 16; i++) {
-        vec4 q = v[i];
-        // rotar XW
-        float nx = q.x * ca - q.w * sa;
-        float nw = q.x * sa + q.w * ca;
-        // rotar YZ
-        float ny = q.y * cb - q.z * sb;
-        float nz = q.y * sb + q.z * cb;
-        vec4 r = vec4(nx, ny, nz, nw);
-        // Proyeccion 4D -> 2D con perspectiva
-        float persp = 1.0 / (3.0 - r.w);
-        proj[i] = vec2(r.x * persp, r.y * persp);
-    }
+    vec2 pr[16];
+    for (int i = 0; i < 16; i++) pr[i] = proj4(i, ca, sa, cb, sb);
 
-    // Aristas: pares que difieren en un bit
+    // 32 aristas: eje a (0..3) y los 8 vertices que tienen ese bit a 0
     float best = 1e6;
-    for (int i = 0; i < 16; i++) {
-        for (int j = i + 1; j < 16; j++) {
-            int diff = i ^ j;
-            // Solo aristas: diferencia es potencia de 2
-            if (diff == 1 || diff == 2 || diff == 4 || diff == 8) {
-                float d = segDist(p, proj[i], proj[j]);
-                best = min(best, d);
-            }
-        }
+    for (int k = 0; k < 32; k++) {
+        int ax = k >> 3;
+        int lo = k & 7;
+        int mask = (1 << ax) - 1;
+        int i0 = (lo & mask) | ((lo & ~mask) << 1);
+        int i1 = i0 | (1 << ax);
+        vec2 pa = pr[i0];
+        vec2 pb = pr[i1];
+        // una arista mas lejos que el ancho del halo no puede ser la mas cercana util
+        best = min(best, segDist(p, pa, pb));
     }
 
     vec3 c = mix(vec3(0.4, 0.9, 1.0), vec3(1.0, 0.4, 0.9), hueCol);
