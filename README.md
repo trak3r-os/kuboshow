@@ -86,7 +86,7 @@ Los siete efectos de posproceso sobre una misma escena congelada (el de *Estela*
 - **Texto 3D extruido** a partir del título (hasta 24 caracteres) con profundidad regulable, que se autoajusta a la pantalla. Doce tipografías, entre ellas varias de estilo demoscene y arcade (OFL).
 - **Disparadores por evento.** Reglas que, ante una condición sobre cualquier fuente (flanco, umbral o cada N pulsos), cambian un parámetro, el shader, la imagen, el objeto o el texto.
 - **Enlaces y aprendizaje.** Cualquier fuente se enlaza a cualquier parámetro numérico, con rango bajo-alto editable.
-- **Timeline.** Pistas con claves lineales o de escalón.
+- **Timeline.** Pistas con claves lineales o de escalón; grabación de movimientos de mandos a pistas con cuantización opcional al BPM.
 - **Escenas y cues.** Guarda la configuración visible como escena, con fundido, y organiza una lista de cues que se lanza con pads, botones, MIDI o audio. Las demos arrancan con el primer cue.
 - **Modo Directo.** Bloquea los paneles de edición durante el evento. El apagado general, el transporte y los controles de decks siguen a mano, con atajos de teclado y 30 pasos de deshacer y rehacer.
 - **Reloj musical.** BPM manual, por audio o con *Tap tempo*; pulsos `clock.beat` y `clock.bar`, cuatro osciladores (`lfo.1` a `lfo.4`) y acciones cuantizadas «al siguiente pulso».
@@ -125,7 +125,9 @@ live/
 │   ├── decks.py, decks_texture.py, decks_object.py, decks_text.py   decks A/B, imagen y vídeo, objetos y texto 3D
 │   ├── texto3d.py, make_font.py   triangulación y fuente del texto 3D
 │   ├── catalog.py, triggers.py    catálogo de activos y directivas //!, disparadores
-│   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO, y su gestión desde la web
+│   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO (y su retorno MIDI/OSC), y su gestión desde la web
+│   ├── feedback.py         codificación MIDI/OSC y detección de cambios del retorno del hub
+│   ├── recorder.py         grabación de mandos: simplificación, cuantización y fusión en pistas
 │   ├── ui/             paneles de la interfaz
 │   ├── shaders/        226 shaders (nueve de Shadertoy citados, 190 importados con licencia CC BY-NC-SA y 27 propios)
 │   ├── demos/, assets/ demos, texturas, vídeo, objetos OBJ y fuente del texto 3D
@@ -201,12 +203,12 @@ Proyecto en desarrollo. Lo que está comprobado y lo que no:
 
 **Pendiente o limitado:**
 
-- El renderizador no se ha ejecutado de extremo a extremo en una Pi 4 y no hay medición de fotogramas por segundo. Los shaders pesados pueden no llegar a 25 fps a 640 × 360.
-- MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
+- Medido en una Pi 4 (EGL sin pantalla, sin DRM/KMS ni monitor): 15 de los 18 shaders superan 60 fps a 640×360; `truchet_trip` da ≈ 20 fps, `menger_sponge_tunnel` ≈ 26 y `stripey_torus_interior` ≈ 35. El modo automático baja a 544×306 con MSAA 2 y mantiene ≈ 24,9 fps en `truchet_trip`, con retroceso exponencial para no oscilar. En 30 min con cambios de shader y de deck: ≈ 24,9 fps, memoria disponible estable (≈ 650 MB) y RSS del servidor ≈ 125 MB sin crecer. A 1280×720 solo los shaders ligeros mantienen 25 fps (`truchet_trip` ≈ 6 fps y ≈ 14 fps en el perfil más bajo del modo automático); los siete efectos a la vez bajan a ≈ 18 fps. Sigue sin probarse sobre DRM/KMS.
+- MIDI (`aseqdump`, `amidi`) y audio (`arecord`) no se han probado con hardware real; la retroalimentación MIDI (`hub.py --midi-out`) se ha probado solo con salidas simuladas y la OSC (`--osc-out`) por UDP en local.
 - El instalador systemd no se ha ejecutado y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar.
 - Decks, texturas, buffers, objetos 3D y texto 3D se han probado en Mesa en un PC (imagen y pruebas de píxeles), pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA o un texto largo pueden bajar de 25 fps. La entrada de vídeo en vivo (HDMI o V4L2) como canal solo está documentada, no implementada.
 - Los paneles de decks, objeto, disparadores y canales solo se han revisado con capturas de Chromium: no se ha probado su uso interactivo completo.
-- La malla de deformación y la homografía se han comprobado en Mesa (píxeles y pruebas unitarias) y en Chromium (arrastre, teclado, copia entre salidas), pero **no se ha medido el coste de la variante con malla en la Pi 4**: el shader de salida resuelve la malla con una iteración de punto fijo por píxel. Sin malla se usa la variante ligera, idéntica en coste a la anterior.
+- La malla de deformación y la homografía se han comprobado en Mesa (píxeles y pruebas unitarias) y en Chromium (arrastre, teclado, copia entre salidas). En la Pi 4 (EGL sin pantalla, 640×360) la malla se hornea en una LUT de 64×36 y cuesta ≈ +0,5–0,9 ms sobre el shader de salida (neon con malla 9×9: 8,2 ms frente a los 18,0 ms de la inversa por punto fijo; `truchet_trip`: 50,5 frente a 60,7 ms); hornear la LUT al mover la malla cuesta ≈ 1,1 ms. Con desplazamientos de nodo de hasta ≈ 0,10 el error de la LUT es menor de 0,5 px. Sin malla se usa la variante ligera, idéntica en coste a la anterior.
 - La compensación de nivel de negro y las rampas RGB se han comprobado con píxeles en Mesa. Queda medir la continuidad óptica con dos proyectores y el rendimiento en la Pi 4.
 - La sincronía entre varias Pi está escrita pero sin conectar a la mesa.
 - No hay autenticación: quien alcance el puerto de la mesa puede controlarla. Úsala en una red de evento aislada.

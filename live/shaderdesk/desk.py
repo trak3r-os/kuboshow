@@ -16,6 +16,7 @@ from urllib.parse import unquote
 
 import catalog
 import hubctl
+import rutas
 from operator_access import OperatorMixin, load_access
 from show import Store
 from video_library import ClipLibrary
@@ -59,40 +60,14 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if self._operator_session(self.path) or not self._permit_write(self.path):
             return
-        if self.path == "/api/update":
-            self._handle_update()
-        elif self.path == "/api/transport":
-            self._handle_transport()
-        elif self.path == "/api/input":
-            self._handle_input()
-        elif self.path == "/api/configure":
-            self._handle_configure()
-        elif self.path == "/api/project":
-            self._handle_project()
-        elif self.path == "/api/shader":
-            self._handle_shader()
-        elif self.path == "/api/output":
-            self._handle_output()
-        elif self.path == "/api/demo":
-            self._handle_demo()
-        elif self.path == "/api/hub":
-            self._handle_hub()
-        elif self.path == "/api/triggers":
-            self._handle_triggers()
-        elif self.path == "/api/escaletas":
-            self._handle_video_project()
-        elif self.path == "/api/history":
-            self._handle_history()
-        elif self.path == "/api/quality":
-            self._handle_quality()
-        elif self.path == "/api/tempo":
-            self._handle_tempo()
-        elif self.path == "/api/scene":
-            self._handle_scene()
-        elif self.path == "/api/preview":
-            self._handle_preview()
-        else:
+        ruta = rutas.RUTAS_POST.get(self.path)
+        if ruta is None:
             self.send_error(404, "Not Found")
+            return
+        payload = self._read_json()
+        if payload is None:
+            return
+        self._send_json(*rutas.ejecutar(ruta, self.server, payload))
 
     def do_PUT(self) -> None:
         path = self.path.partition("?")[0]
@@ -120,17 +95,6 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         else:
             self._send_json(201, media.catalog())
 
-    def _handle_video_project(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            state = self.server.store.import_video_project(payload.get("id"))
-        except ValueError as error:
-            self._send_json(400, {"error": str(error)})
-        else:
-            self._send_json(200, state)
-
     def _read_json(self) -> Optional[Dict[str, Any]]:
         try:
             content_length = int(self.headers.get("Content-Length", 0))
@@ -154,66 +118,6 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             return None
         return payload
 
-    def _handle_update(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self.server.store.update(payload)
-            self._send_json(200, self.server.store.state())
-        except ValueError as e:
-            self._send_json(400, {"error": str(e)})
-        except Exception:
-            self._send_json(500, {"error": "internal error"})
-
-    def _handle_transport(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self.server.store.transport(payload)
-            self._send_json(200, self.server.store.state())
-        except ValueError as e:
-            self._send_json(400, {"error": str(e)})
-        except Exception:
-            self._send_json(500, {"error": "internal error"})
-
-    def _handle_input(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self._send_json(200, self.server.store.input(payload))
-        except ValueError as e:
-            self._send_json(400, {"error": str(e)})
-        except Exception:
-            self._send_json(500, {"error": "internal error"})
-
-    def _handle_demo(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self._send_json(200, self.server.store.demo(payload.get("name")))
-        except ValueError as e:
-            self._send_json(400, {"error": str(e)})
-        except Exception:
-            self._send_json(500, {"error": "internal error"})
-
-    def _handle_triggers(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        if "rules" not in payload:
-            self._send_json(400, {"error": "missing rules"})
-            return
-        try:
-            self._send_json(200, self.server.store.set_triggers(payload["rules"]))
-        except ValueError as e:
-            self._send_json(400, {"error": str(e)})
-        except Exception:
-            self._send_json(500, {"error": "internal error"})
-
     def _serve_hub(self, detect: bool) -> None:
         mgr = getattr(self.server, "hubctl", None)
         if mgr is None:
@@ -221,93 +125,6 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             return
         try:
             self._send_json(200, hubctl.detect() if detect else mgr.status())
-        except Exception:
-            self._send_json(500, {"error": "internal error"})
-
-    def _handle_hub(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        mgr = getattr(self.server, "hubctl", None)
-        if mgr is None:
-            self._send_json(503, {"error": "gestión de dispositivos no disponible"})
-            return
-        try:
-            if "config" in payload:
-                self._send_json(200, mgr.set_config(payload["config"]))
-                return
-            action = payload.get("action")
-            if action == "start":
-                mgr.start()
-            elif action == "stop":
-                mgr.stop()
-            elif action == "restart":
-                mgr.restart()
-            else:
-                self._send_json(400, {"error": "acción desconocida (start|stop|restart) o falta config"})
-                return
-            self._send_json(200, mgr.status())
-        except ValueError as e:
-            self._send_json(400, {"error": str(e)})
-        except Exception:
-            self._send_json(500, {"error": "internal error"})
-
-    def _handle_configure(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self.server.store.configure(payload)
-            self._send_json(200, self.server.store.state())
-        except ValueError as e:
-            self._send_json(400, {"error": str(e)})
-        except Exception:
-            self._send_json(500, {"error": "internal error"})
-
-    def _handle_project(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self.server.store.project(payload)
-            self._send_json(200, self.server.store.state())
-        except ValueError as e:
-            self._send_json(400, {"error": str(e)})
-        except Exception:
-            self._send_json(500, {"error": "internal error"})
-
-    def _handle_shader(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        if "id" not in payload:
-            self._send_json(400, {"error": "missing id"})
-            return
-        shader_id = payload["id"]
-        try:
-            if not isinstance(shader_id, str) or not shader_id:
-                raise ValueError("id must be a non-empty string")
-            catalog.load_source(SHADERS_DIR, shader_id)
-            entries = catalog.scan(SHADERS_DIR)
-            entry = next((e for e in entries if e["id"] == shader_id), None)
-            if entry is None or not catalog.runnable(entry):
-                raise ValueError(f"shader {shader_id} not runnable")
-            self.server.store.set_shader(shader_id)
-            self._send_json(200, self.server.store.state())
-        except ValueError as e:
-            self._send_json(400, {"error": str(e)})
-        except Exception:
-            self._send_json(500, {"error": "internal error"})
-
-    def _handle_output(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self.server.store.output(payload)
-            self._send_json(200, self.server.store.state())
-        except ValueError as e:
-            self._send_json(400, {"error": str(e)})
         except Exception:
             self._send_json(500, {"error": "internal error"})
 
@@ -356,15 +173,6 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(image)
 
-    def _handle_history(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self._send_json(200, self.server.store.history(payload))
-        except ValueError as error:
-            self._send_json(400, {"error": str(error)})
-
     def _serve_thumbnail(self, name: str) -> None:
         if not re.fullmatch(r"[a-z0-9_-]{1,64}\.jpg", name):
             self.send_error(404)
@@ -383,44 +191,6 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "public, max-age=3600")
         self.end_headers()
         self.wfile.write(image)
-
-    def _handle_quality(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self._send_json(200, self.server.store.quality(payload))
-        except ValueError as error:
-            self._send_json(400, {"error": str(error)})
-
-    def _handle_tempo(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self._send_json(200, self.server.store.tempo(payload))
-        except ValueError as error:
-            self._send_json(400, {"error": str(error)})
-
-    def _handle_scene(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        try:
-            self._send_json(200, self.server.store.scene(payload))
-        except ValueError as error:
-            self._send_json(400, {"error": str(error)})
-
-    def _handle_preview(self) -> None:
-        payload = self._read_json()
-        if payload is None:
-            return
-        enabled = payload.get("enabled")
-        if type(enabled) is not bool:
-            self._send_json(400, {"error": "enabled debe ser un booleano"})
-            return
-        self.server.store.preview.set_enabled(enabled)
-        self._send_json(200, self.server.store.state())
 
     def _serve_state(self) -> None:
         self._send_json(200, self.server.store.state())

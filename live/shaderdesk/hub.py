@@ -10,12 +10,17 @@ Fuentes que publica (todas normalizadas 0..1):
   audio.rms|level|bass|mid|high|beat|bpm           (arecord, FFT por bandas)
   osc.ruta.con.puntos                              (UDP, primer argumento numérico)
   gpio.N                                           (--gpio N[,N..] vía pinctrl/raspi-gpio)
+
+Retroalimentación (opcional): con --midi-out PUERTO_AMIDI el valor de cada parámetro enlazado a
+midi.cc|note|pitch vuelve al controlador (LED o fader motorizado); con --osc-out HOST:PUERTO se
+emite /kuboshow/<parametro> (0..1) por UDP para luces u otro software.
 """
 import argparse, json, math, os, re, socket, struct, subprocess, sys, threading, time, urllib.request
 from collections import deque
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import source_ok  # única fuente de verdad de nombres válidos
+import feedback
 
 try:
     import numpy as np
@@ -294,6 +299,31 @@ def simulate_thread(sender):
         time.sleep(0.04)
 
 
+# ---------------- Retroalimentación (estado -> MIDI/OSC) ----------------
+def feedback_step(tracker, state, sent, midi_out=None, osc_out=None):
+    """Un paso: lo que cambió en el estado vuelve al controlador. `sent` es Sender.sent (lo último recibido)."""
+    changes = tracker.changes(state, recent=dict(sent))
+    midi, osc = feedback.messages(changes, midi=midi_out is not None, osc=osc_out is not None)
+    if midi:
+        midi_out.send(b"".join(midi))
+    for m in osc:
+        osc_out.send(m)
+    for _, source, n in changes:
+        sent[source] = n  # el controlador ya está ahí: no se le devuelve lo que él mismo emita
+    return changes
+
+
+def feedback_thread(sender, midi_out, osc_out, period=0.1):
+    tracker, base = feedback.Tracker(), sender.url.rsplit("/api/input", 1)[0]
+    while True:
+        try:
+            with urllib.request.urlopen(base + "/api/state", timeout=1) as r:
+                feedback_step(tracker, json.loads(r.read()), sender.sent, midi_out, osc_out)
+        except Exception:
+            tracker.reset()  # servidor caído o reiniciado: al volver se reenvía todo
+        time.sleep(period)
+
+
 def selftest():
     ok = []
     def check(name, cond):
@@ -340,6 +370,8 @@ def main():
     ap.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO")
     ap.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP")
     ap.add_argument("--gpio", default=None, metavar="N,N,...")
+    ap.add_argument("--midi-out", default=None, metavar="PUERTO_AMIDI", help="devuelve parámetros enlazados al controlador (amidi -l)")
+    ap.add_argument("--osc-out", default=None, metavar="HOST:PUERTO", help="emite /kuboshow/<parametro> por UDP")
     ap.add_argument("--simulate", action="store_true")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
@@ -352,6 +384,15 @@ def main():
     if a.audio is not None: jobs.append((audio_thread, (s, a.audio)))
     if a.osc: jobs.append((osc_thread, (s, a.osc)))
     if a.gpio: jobs.append((gpio_thread, (s, [int(p) for p in a.gpio.split(",")])))
+    midi_out = feedback.MidiOut(a.midi_out) if a.midi_out else None
+    osc_out = None
+    if a.osc_out:
+        host, _, port = a.osc_out.rpartition(":")
+        if not host or not port.isdigit():
+            ap.error("--osc-out espera HOST:PUERTO")
+        osc_out = feedback.OscOut(host, int(port))
+    if midi_out or osc_out:
+        jobs.append((feedback_thread, (s, midi_out, osc_out)))
     if not jobs:
         ap.error("elige alguna fuente: --midi --audio --osc --gpio --simulate")
     for f, args in jobs:

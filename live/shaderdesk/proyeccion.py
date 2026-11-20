@@ -6,6 +6,8 @@ IDENTIDAD = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 WARP_MIN = 3
 WARP_MAX = 9
 WARP_ITERACIONES = 2
+WARP_LUT_W = 64       # resolucion de la LUT con la inversa de la malla (warplut_*.py)
+WARP_LUT_H = 36
 
 
 def cuadrilatero(corners, keystone=0.0):

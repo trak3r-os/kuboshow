@@ -81,6 +81,7 @@ def main():
         probar_directo(page)
         probar_escenas(page)
         probar_tempo(page)
+        probar_grabacion(page)
         probar_calidad(page)
         probar_efectos(page)
         probar_historial_y_biblioteca(page)
@@ -201,6 +202,18 @@ def probar_directo(page):
     expect(page.locator("#bo")).to_contain_text("APAGADO")
     page.keyboard.press("b")
     expect(page.locator("#bo")).to_contain_text("EN VIVO")
+    page.evaluate("document.activeElement.blur()")
+    playing = page.evaluate("App.state.playing")
+    with page.expect_response(lambda r: r.url.endswith("/api/transport")):
+        page.keyboard.press(" ")
+    page.wait_for_function("p => App.state.playing !== p", arg=playing)
+    with page.expect_response(lambda r: r.url.endswith("/api/transport")):
+        page.keyboard.press(" ")
+    page.wait_for_function("p => App.state.playing === p", arg=playing)
+    page.keyboard.press("Alt+2")
+    assert page.evaluate("App.current") == "scenes"  # en Directo solo hay Mesa y Escenas
+    page.keyboard.press("Alt+1")
+    assert page.evaluate("App.current") == "mesa"
     direct.click()
     expect(direct).to_have_attribute("aria-pressed", "false")
     expect(page.get_by_role("button", name="Disparadores", exact=True)).to_be_enabled()
@@ -253,6 +266,23 @@ def probar_tempo(page):
     page.wait_for_function("'lfo.1' in App.state.inputs")
     page.get_by_role("button", name="Mesa", exact=True).click()
     expect(page.get_by_role("button", name="Tap tempo")).to_be_visible()
+
+
+def probar_grabacion(page):
+    page.get_by_role("button", name="Timeline", exact=True).click()
+    boton = page.get_by_role("button", name="Grabar", exact=False)
+    page.evaluate("App.transport('play')")
+    page.wait_for_function("App.state.playing === true")
+    boton.click()
+    page.wait_for_function("App.state.recording && App.state.recording.active")
+    for i in range(6):
+        page.evaluate("v => App.post('/api/update', { hue: v })", i / 5)
+        page.wait_for_timeout(120)
+    page.get_by_role("button", name="Parar grabación").click()
+    page.wait_for_function("App.state.recording && !App.state.recording.active")
+    assert any(t["param"] == "hue" for t in estado(page)["show"]["tracks"])
+    page.evaluate("App.transport('stop')")
+    page.get_by_role("button", name="Mesa", exact=True).click()
 
 
 def probar_calidad(page):
