@@ -72,6 +72,7 @@ def comprobar(desktop):
             assert max(rgba.raw[0::4]) > 20, (a, b, shader)
             print(f"  OK {a} + {b} ({shader})")
         assert len(set(muestras)) == len(muestras), "las composiciones deben producir imágenes distintas"
+        store.output({"action": "set", "index": 0, "patch": {"testPattern": True}})
         store.update({"blackout": True})
         assert _update(2 * len(muestras), float(len(muestras))) == 0
         glReadPixels(0, 0, W, H, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, rgba)

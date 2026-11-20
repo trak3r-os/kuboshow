@@ -130,6 +130,16 @@ PARAMS["cropStart"] = _num("Recorte inicio", "Recorte", 0.0, 0.0, 0.99, 0.005)
 PARAMS["cropEnd"] = _num("Recorte fin", "Recorte", 1.0, 0.01, 1.0, 0.005)
 PARAMS["keystone"] = _num("Keystone", "Proyección", 0.0, -0.6, 0.6, 0.01)
 
+# Mandos disponibles cuando la interfaz bloquea la edición durante el directo.
+for _live in ("hue", "speed", "level", "deckA", "deckB", "mix", "blend"):
+    PARAMS[_live]["live"] = True
+
+_deck_labels = dict(neon="Shader", texture="Imagen", object="Objeto 3D",
+                    text="Texto 3D", grid="Rejilla", live="Vídeo")
+for _deck in ("deckA", "deckB"):
+    PARAMS[_deck]["option_labels"] = _deck_labels
+PARAMS["blend"]["option_labels"] = dict(normal="Normal", add="Suma", screen="Trama", multiply="Multiplicar")
+
 # ---------------------------------------------------------------------------
 # Value validation
 # ---------------------------------------------------------------------------

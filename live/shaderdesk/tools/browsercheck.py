@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Prueba de interacción de la Mesa en Chromium headless (Playwright)."""
+import argparse
 import io
 import os
 import socket
@@ -55,6 +56,9 @@ def servidor():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--capturas", type=Path, help="directorio para las capturas de escritorio y móvil")
+    args = parser.parse_args()
     with servidor() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
@@ -64,9 +68,29 @@ def main():
         page.on("console", lambda message: errores.append(message.text) if message.type == "error" else None)
         page.goto(url, wait_until="domcontentloaded")
         probar_monitor(page)
+        probar_controles(page)
+        probar_directo(page)
         assert not errores, errores
+        if args.capturas:
+            capturar(browser, url, args.capturas)
         browser.close()
-    print("OK Chromium móvil: monitor de salida, señal real y blackout")
+    print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores y Directo")
+
+
+def capturar(browser, url, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    for suffix, width, height in (("", 1440, 960), ("-movil", 390, 844)):
+        page = browser.new_page(viewport={"width": width, "height": height}, is_mobile=bool(suffix))
+        page.request.post(url + "/api/update", data={
+            "deckA": "neon", "deckB": "object", "mix": .32, "text": "Mesa VJ"
+        })
+        page.goto(url)
+        toggle = page.get_by_role("button", name="Monitor de salida")
+        if toggle.get_attribute("aria-pressed") == "false":
+            toggle.click()
+        expect(page.get_by_role("img", name="Salida de proyección")).to_be_visible()
+        page.screenshot(path=folder / f"mesa{suffix}.png", animations="disabled")
+        page.close()
 
 
 def probar_monitor(page):
@@ -96,6 +120,65 @@ def probar_monitor(page):
     toggle.click()
     expect(toggle).to_have_attribute("aria-pressed", "false")
     expect(image).to_be_hidden()
+
+
+def estado(page):
+    return page.request.get(page.url.split("#")[0].rstrip("/") + "/api/state").json()
+
+
+def probar_controles(page):
+    for key, value in (("deckA", "grid"), ("deckB", "text"), ("model", "icosphere"), ("ch0", "ninguno")):
+        control = page.locator(f'[data-key="{key}"] select')
+        with page.expect_response(lambda r: r.url.endswith("/api/update") and r.request.method == "POST"):
+            control.select_option(value)
+        page.wait_for_function(
+            "([key, value]) => App.state.values[key] === value", arg=[key, value],
+        )
+        assert estado(page)["values"][key] == value
+    with page.expect_response(lambda r: r.url.endswith("/api/update")):
+        page.get_by_label("Título", exact=True).fill("Prueba en directo")
+    page.wait_for_function("App.state.values.text === 'Prueba en directo'")
+    assert estado(page)["values"]["text"] == "Prueba en directo"
+    fader = page.get_by_label("Profundidad del texto")
+    fader.focus()
+    with page.expect_response(lambda r: r.url.endswith("/api/update")):
+        fader.press("ArrowRight")
+    page.wait_for_function("App.state.values.depth > .25")
+    assert estado(page)["values"]["depth"] > .25
+    page.get_by_role("button", name="Disparadores", exact=True).click()
+    page.get_by_role("button", name="+ Nueva regla").click()
+    page.wait_for_function("App.state.show.triggers.length === 1")
+    assert len(estado(page)["show"]["triggers"]) == 1
+
+
+def probar_directo(page):
+    direct = page.get_by_role("button", name="Modo Directo")
+    direct.click()
+    expect(direct).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("button", name="Disparadores", exact=True)).to_be_disabled()
+    expect(page.get_by_label("Título", exact=True)).to_be_hidden()
+    mix = page.get_by_label("Mezcla", exact=True)
+    expect(mix).to_be_visible()
+    mix.focus()
+    with page.expect_response(lambda r: r.url.endswith("/api/update")):
+        mix.press("ArrowRight")
+    page.wait_for_function("App.state.values.mix > 0")
+    assert estado(page)["values"]["mix"] > 0
+
+    direct.focus()
+    page.keyboard.press("b")
+    expect(page.locator("#bo")).to_contain_text("APAGADO")
+    page.keyboard.press("b")
+    expect(page.locator("#bo")).to_contain_text("EN VIVO")
+    direct.click()
+    expect(direct).to_have_attribute("aria-pressed", "false")
+    expect(page.get_by_role("button", name="Disparadores", exact=True)).to_be_enabled()
+    expect(page.get_by_label("Título", exact=True)).to_be_visible()
+    page.set_viewport_size({"width": 320, "height": 640})
+    for selector in ("#bo", "#direct"):
+        box = page.locator(selector).bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 320
+        assert box["height"] >= 44
 
 
 def maximo_jpeg(page):

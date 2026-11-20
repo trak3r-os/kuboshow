@@ -89,7 +89,14 @@ const App = (() => {
   /* ---- paneles ---- */
   A.panel = def => A.panels.push(def);       // {id,title,icon,order,init(root),render(state)}
   A.select = id => {
-    A.panels.forEach(p => { p.sec.classList.toggle('on', p.id === id); p.btn.classList.toggle('on', p.id === id); });
+    if (!A.live.allowed(id)) return;
+    A.panels.forEach(p => {
+      const selected = p.id === id;
+      p.sec.classList.toggle('on', selected);
+      p.btn.classList.toggle('on', selected);
+      if (selected) p.btn.setAttribute('aria-current', 'page');
+      else p.btn.removeAttribute('aria-current');
+    });
     A.current = id; try { history.replaceState(null, '', '#' + id); } catch (_) {}
     const p = A.panels.find(x => x.id === id); if (p && A.state && p.render) safe(p, 'render');
   };
@@ -103,7 +110,14 @@ const App = (() => {
     const rail = document.getElementById('rail'), main = document.getElementById('main');
     A.panels.sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(p => {
       p.sec = A.el('section', { class: 'panel', id: 'p-' + p.id }); p.root = A.el('div', { class: 'p-' + p.id }); p.sec.append(p.root); main.append(p.sec);
-      p.btn = A.el('button', { title: p.title, onclick: () => A.select(p.id) }, A.el('span', { class: 'ic' }, p.icon), p.title);
+      const ns = 'http://www.w3.org/2000/svg';
+      const icon = document.createElementNS(ns, 'svg');
+      const use = document.createElementNS(ns, 'use');
+      use.setAttribute('href', '/ui/icons.svg#' + p.id);
+      icon.setAttribute('aria-hidden', 'true');
+      icon.append(use);
+      p.btn = A.el('button', { 'aria-label': p.title, onclick: () => A.select(p.id) },
+        A.el('span', { class: 'ic' }, icon), p.title);
       rail.append(p.btn); safe(p, 'init');
     });
     A.on('state', s => {
@@ -112,6 +126,7 @@ const App = (() => {
       const bo = document.getElementById('bo'); bo.classList.toggle('bad', !!s.values.blackout); bo.classList.toggle('on', !s.values.blackout);
       bo.textContent = s.values.blackout ? '■ APAGADO' : '● EN VIVO';
     });
+    A.live.init();
     document.getElementById('bo').onclick = () => A.set({ blackout: !A.state.values.blackout });
     const hash = location.hash.slice(1);
     A.select(A.panels.some(p => p.id === hash) ? hash : A.panels[0].id);

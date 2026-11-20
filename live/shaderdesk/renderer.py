@@ -89,7 +89,7 @@ void main() {
     color.rgb *= mask;
 
     // Test pattern overlay.
-    if (outTestPattern) {
+    if (outTestPattern && !blackout) {
         vec2 tp = cuv;
         // Grid lines.
         float gx = abs(fract(tp.x * 8.0) - 0.5);

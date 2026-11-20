@@ -1,16 +1,24 @@
 (() => {
   const ID = 'mesa';
   const CSS = `
-    .p-${ID} .group { margin-bottom: 1.5rem; }
-    .p-${ID} .group-title { margin-bottom: 0.5rem; font-size: 1.1rem; color: var(--accent); }
-    .p-${ID} .control { display: flex; align-items: center; margin-bottom: 0.5rem; }
-    .p-${ID} .control-label { width: 100px; font-family: var(--mono); font-size: 0.9rem; }
-    .p-${ID} .control-input { flex: 1; margin-right: 0.5rem; }
-    .p-${ID} .control-value { width: 60px; text-align: right; font-family: var(--mono); font-size: 0.9rem; }
-    .p-${ID} .control-btn { margin-left: 0.5rem; }
-    .p-${ID} .learn-btn { background: none; border: 1px solid var(--line); border-radius: 3px; padding: 0.2rem 0.4rem; font-size: 0.8rem; }
-    .p-${ID} .learn-btn.active { background: var(--magenta); animation: pulse 1s infinite; }
-    .p-${ID} .binding-chip { margin-left: 0.5rem; }
+    .p-${ID} .group { min-width: 0; }
+    .p-${ID} .group-title { margin-bottom: .75rem; color: var(--amber); }
+    .p-${ID} .control {
+      display: grid; grid-template-columns: minmax(96px, .65fr) minmax(82px, 1.5fr) auto auto;
+      gap: .5rem; align-items: center; min-height: var(--touch);
+    }
+    .p-${ID} .control + .control { border-top: 1px solid var(--line-soft); }
+    .p-${ID} .control-label { color: var(--dim); font-size: .8rem; }
+    .p-${ID} .control-input { width: 100%; margin: 0; }
+    .p-${ID} .control-input.row { gap: .3rem; flex-wrap: wrap; }
+    .p-${ID} .control-value { text-align: right; min-width: 3ch; font: .75rem var(--mono); }
+    .p-${ID} input[type=range] { height: var(--touch); cursor: ew-resize; }
+    .p-${ID} .learn-btn {
+      min-width: 32px; min-height: 32px; background: var(--panel2); color: var(--text);
+      border: 1px solid var(--line); border-radius: var(--r-sm); cursor: pointer;
+    }
+    .p-${ID} .learn-btn.active { color: var(--amber); border-color: var(--amber); }
+    .p-${ID} .binding-chip, .p-${ID} .auto-chip, .p-${ID} .meter { grid-column: 2 / -1; }
     .p-${ID} .mesa-preview { margin-bottom: 1rem; }
     .p-${ID} .mesa-preview-stage {
       position: relative; width: 100%; max-width: 640px; aspect-ratio: 16/9;
@@ -19,23 +27,20 @@
     }
     .p-${ID} .mesa-preview-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     .p-${ID} .mesa-preview-status { position: absolute; top: 50%; width: 100%; text-align: center; }
-    .p-${ID} .auto-chip { margin-left: 0.5rem; }
-    .p-${ID} .transport { display: flex; align-items: center; margin-bottom: 1rem; }
-    .p-${ID} .transport-btn { margin-right: 0.5rem; }
-    .p-${ID} .show-name { font-weight: bold; margin-left: 1rem; }
-    .p-${ID} .shader-select { margin-bottom: 1rem; width: 100%; }
-    .p-${ID} .render-status { margin-bottom: 1rem; font-family: var(--mono); font-size: 0.8rem; color: var(--dim); }
+    .p-${ID} .transport { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+    .p-${ID} .show-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .p-${ID} .mesa-clock { display: none; font: .72rem var(--mono); color: var(--dim); margin-left: auto; }
+    @media (max-width: 430px) { .p-${ID} .mesa-clock { display: inline; } }
+    .p-${ID} .shader-select { margin-bottom: .75rem; max-width: 100%; min-height: var(--touch); }
+    .p-${ID} .render-status { margin-bottom: .75rem; font: .75rem var(--mono); color: var(--dim); }
     .p-${ID} .render-status.err { color: var(--bad); }
-    @keyframes pulse { 0% { opacity: 0.7; } 50% { opacity: 1; } 100% { opacity: 0.7; } }
-    @media (max-width: 760px) {
-      .p-${ID} .control { flex-wrap: wrap; }
-      .p-${ID} .control-label { width: 100%; margin-bottom: 0.3rem; }
-      .p-${ID} .control-input { width: 100%; margin-right: 0; }
-      .p-${ID} .control-value { width: auto; margin-left: auto; }
+    @media (max-width: 480px) {
+      .p-${ID} .control { grid-template-columns: minmax(76px, .6fr) minmax(55px, 1.3fr) auto auto; }
+      .p-${ID} .learn-btn { min-height: var(--touch); min-width: var(--touch); }
     }
   `;
 
-  let root, controls = {}, shaders = [], lastSignature = '';
+  let root, fields, controls = {}, shaders = [], lastSignature = '';
 
   let preview;
 
@@ -95,29 +100,34 @@
     }).catch(() => {});
 
     // Transport controls
-    const transport = App.el('div', { class: 'transport' },
-      App.el('button', { class: 'btn pri transport-btn', onclick: () => App.transport(App.state.playing ? 'pause' : 'play') }, App.state.playing ? '⏸' : '▶'),
-      App.el('button', { class: 'btn transport-btn', onclick: () => App.transport('stop') }, '■'),
-      App.el('button', { class: 'btn transport-btn', onclick: () => {
+    const transport = App.el('div', { class: 'transport', role: 'group', 'aria-label': 'Transporte' },
+      App.el('button', { class: 'btn pri transport-btn', 'aria-label': 'Reproducir o pausar', onclick: () => App.transport(App.state.playing ? 'pause' : 'play') }, App.state.playing ? '⏸' : '▶'),
+      App.el('button', { class: 'btn transport-btn', 'aria-label': 'Parar', onclick: () => App.transport('stop') }, '■'),
+      App.el('button', { class: 'btn transport-btn edit-only', 'aria-label': 'Bucle', onclick: () => {
         const doc = App.show();
         doc.loop = !doc.loop;
         App.configure(doc);
       }}, '↻'),
-      App.el('span', { class: 'show-name' }, App.state.show.name)
+      App.el('span', { class: 'show-name' }, App.state.show.name),
+      App.el('span', { class: 'mesa-clock', 'aria-label': 'Tiempo transcurrido' })
     );
     root.append(transport);
     initPreview(root);
 
     // Shader selector
-    const shaderSelect = App.el('select', { class: 'shader-select', onchange: (e) => App.shader(e.target.value) });
+    const shaderSelect = App.el('select', { class: 'shader-select edit-only', 'aria-label': 'Shader', onchange: (e) => App.shader(e.target.value) });
     root.append(shaderSelect);
     root.append(App.el('div', { class: 'render-status' }));
 
-    // Controls will be built in render()
+    fields = App.el('div', { class: 'mesa-controls' });
+    root.append(fields);
   };
 
   const render = (state) => {
     renderPreview(state);
+    const clock = root.querySelector('.mesa-clock');
+    const position = App.fmtTime(state.position);
+    if (clock.textContent !== position) clock.textContent = position;
     // Update transport
     const playBtn = root.querySelector('.transport-btn');
     if (playBtn) playBtn.textContent = state.playing ? '⏸' : '▶';
@@ -135,12 +145,13 @@
     if (shaderSelect) {
       const currentSignature = JSON.stringify(shaders.map(s => s.id));
       if (shaderSelect.dataset.signature !== currentSignature) {
-        shaderSelect.innerHTML = '';
+        shaderSelect.replaceChildren(App.el('option', { value: 'neon' }, 'Neón'));
         shaders.forEach(s => {
           shaderSelect.append(App.el('option', { value: s.id, selected: s.id === state.shader }, s.title));
         });
         shaderSelect.dataset.signature = currentSignature;
       }
+      shaderSelect.value = state.shader;
     }
 
     // Estado real del render (decks A/B y error de compilacion del shader)
@@ -166,20 +177,21 @@
       });
 
       // Clear existing controls
-      const existingGroups = root.querySelectorAll('.group');
+      const existingGroups = fields.querySelectorAll('.group');
       existingGroups.forEach(g => g.remove());
 
       // Create new groups
       Object.entries(groups).forEach(([group, params]) => {
-        const groupEl = App.el('div', { class: 'group' },
-          App.el('div', { class: 'group-title' }, group)
+        const live = params.some(p => p.live);
+        const groupEl = App.el('section', { class: 'group card' + (live ? '' : ' edit-only'), 'data-group': group },
+          App.el('h2', { class: 'group-title' }, group)
         );
         params.forEach(p => {
           const control = createControl(p, state);
           groupEl.append(control);
           controls[p.key] = control;
         });
-        root.append(groupEl);
+        fields.append(groupEl);
       });
     }
 
@@ -195,9 +207,9 @@
     const { key, type, label, min, max, step, options, default: def, max_len } = param;
     const value = state.values[key] ?? def;
 
-    const control = App.el('div', { class: 'control', 'data-key': key });
+    const control = App.el('div', { class: 'control' + (param.live ? '' : ' edit-only'), 'data-key': key });
 
-    const labelEl = App.el('label', { class: 'control-label', for: `ctrl-${key}` }, label);
+    const labelEl = App.el('label', { class: 'control-label', for: `ctrl-${key}`, id: `label-${key}` }, label);
     control.append(labelEl);
 
     let inputEl, valueEl;
@@ -213,11 +225,12 @@
           const v = App.clamp(parseFloat(e.target.value), min, max);
           e.target.value = v;
           valueEl.textContent = v.toFixed(step < 0.1 ? 2 : 1);
-          control.dataset.dragging = 'true';
           App.set({ [key]: v });
         },
         onpointerdown: () => control.dataset.dragging = 'true',
         onpointerup: () => control.dataset.dragging = 'false',
+        onpointercancel: () => control.dataset.dragging = 'false',
+        onblur: () => control.dataset.dragging = 'false',
         ondblclick: () => {
           App.set({ [key]: def });
           inputEl.value = def;
@@ -231,7 +244,7 @@
       inputEl = App.el('button', {
         class: `btn control-input ${value ? 'on' : ''}`,
         onclick: () => {
-          const newValue = !value;
+          const newValue = !App.state.values[key];
           App.set({ [key]: newValue });
           inputEl.classList.toggle('on', newValue);
         }
@@ -239,23 +252,23 @@
     }
     else if (type === 'enum') {
       if (options.length <= 5) {
-        inputEl = App.el('div', { class: 'row control-input' });
+        inputEl = App.el('div', { class: 'row control-input', role: 'group', 'aria-labelledby': `label-${key}` });
         options.forEach(opt => {
           inputEl.append(App.el('button', {
-            class: `btn sm ${value === opt ? 'on' : ''}`,
+            class: `btn sm ${value === opt ? 'on' : ''}`, 'data-option': opt,
             onclick: () => {
               App.set({ [key]: opt });
-              inputEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.textContent === opt));
+              inputEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.option === opt));
             }
-          }, opt));
+          }, param.option_labels?.[opt] || opt));
         });
       } else {
         inputEl = App.el('select', {
-          class: 'control-input',
+          class: 'control-input', id: `ctrl-${key}`,
           onchange: (e) => App.set({ [key]: e.target.value })
         });
         options.forEach(opt => {
-          inputEl.append(App.el('option', { value: opt, selected: value === opt }, opt));
+          inputEl.append(App.el('option', { value: opt, selected: value === opt }, param.option_labels?.[opt] || opt));
         });
       }
     }
@@ -279,7 +292,7 @@
 
     // Learn button
     const learnBtn = App.el('button', {
-      class: 'learn-btn',
+      class: 'learn-btn edit-only',
       title: 'Asignar MIDI',
       onclick: () => {
         if (App.learn.active) {
@@ -301,7 +314,7 @@
       const bindingChip = App.el('span', { class: 'chip binding-chip' },
         binding.source,
         App.el('button', {
-          class: 'btn sm',
+          class: 'btn sm edit-only',
           onclick: (e) => {
             e.stopPropagation();
             App.unbind(key);
@@ -348,7 +361,7 @@
     else if (param.type === 'enum') {
       if (param.options.length <= 5) {
         inputEl.querySelectorAll('button').forEach(b => {
-          b.classList.toggle('on', b.textContent === value);
+          b.classList.toggle('on', b.dataset.option === value);
         });
       } else {
         inputEl.value = value;

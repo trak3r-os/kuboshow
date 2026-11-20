@@ -54,6 +54,10 @@ En un ensayo de desarrollo a 1280 × 720 con Linux x86-64, Xvfb y mpv 0.37, una 
 
 Desde `live/`, `python3 -m unittest -v` comprueba la subida por bloques, el transporte de la escaleta y el rango de la corrección trapezoidal.
 
+## Modo Directo y teclado
+
+**Directo** bloquea los paneles de edición en esa pestaña y conserva los controles de decks, mezcla, color y transporte. El apagado general sigue visible encima de los paneles y también apaga la carta de ajuste. Pulsa **B** para apagar o recuperar la imagen, **Espacio** para reproducir o pausar y **Alt + 1–9** para cambiar de panel.
+
 ## Monitor de salida en el PC
 
 Con el entorno virtual de Shaderbang activo y desde la raíz del repositorio:
@@ -167,7 +171,7 @@ En este PC, la rueda x86_64 de Shaderbang 0.1.0 falló al importar por el símbo
 
 - Queda pendiente probar la salida DRM/KMS y medir el rendimiento en la Pi 4. Los shaders pesados pueden quedar por debajo de 25 fps a 640 × 360.
 - Decks, texturas, buffers, vídeo, objetos 3D y texto 3D funcionan en el renderizador y se comprobaron en Mesa con pruebas de píxeles, pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA del objeto 3D, un vídeo decodificado por CPU o un texto largo pueden bajar de 25 fps. El vídeo en vivo (HDMI o V4L2) como canal solo está documentado.
-- Los paneles de decks, objeto, texto, canales y disparadores solo se han revisado con capturas de Chromium: no se ha probado su uso interactivo completo.
+- En Chromium móvil se comprobó el cambio de decks, modelo y canal, la edición del título, la profundidad por teclado, la creación de un disparador y el modo Directo.
 - El texto 3D usa un contorno de DejaVu Sans Bold generado con `make_font.py`; admite ASCII, Latin-1 y `€`. Cualquier otro carácter se muestra como espacio.
 - Las esquinas aplican un desplazamiento bilineal de primer orden, no una homografía exacta. No se corrige la rejilla de píxeles de proyectores distintos.
 - MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
