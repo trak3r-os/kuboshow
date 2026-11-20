@@ -49,7 +49,7 @@ La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
   </tr>
   <tr>
     <td width="50%"><img src="docs/img/dispositivos.png" alt="Panel Dispositivos: MIDI, audio, OSC y GPIO"><br><b>Dispositivos.</b> MIDI, audio, OSC y GPIO se activan y configuran desde la web, sin tocar la terminal.</td>
-    <td width="50%"><img src="docs/img/biblioteca.png" alt="Panel Biblioteca: shaders y demos"><br><b>Biblioteca.</b> Dieciocho shaders y ocho demos listos para lanzar.</td>
+    <td width="50%"><img src="docs/img/biblioteca.png" alt="Panel Biblioteca: shaders y demos"><br><b>Biblioteca.</b> Dieciocho shaders con miniatura real y licencia visible. Ocho demos listas para lanzar.</td>
   </tr>
 </table>
 

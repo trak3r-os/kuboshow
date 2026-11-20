@@ -56,7 +56,7 @@ Desde `live/`, `python3 -m unittest -v` comprueba la subida por bloques, el tran
 
 ## Modo Directo y teclado
 
-**Directo** bloquea los paneles de edición en esa pestaña y conserva los controles de decks, mezcla, color y transporte. El apagado general sigue visible encima de los paneles y también apaga la carta de ajuste. Pulsa **B** para apagar o recuperar la imagen, **Espacio** para reproducir o pausar y **Alt + 1–9** para cambiar de panel.
+**Directo** bloquea los paneles de edición en esa pestaña y conserva los controles de decks, mezcla, color y transporte. El apagado general sigue visible encima de los paneles y también apaga la carta de ajuste. Pulsa **B** para apagar o recuperar la imagen, **Espacio** para reproducir o pausar y **Alt + 1–9** para cambiar de panel. **Ctrl + Z** deshace una edición y **Ctrl + Mayús + Z** la rehace. El historial conserva 30 pasos, agrupa los movimientos de un fader y mantiene el apagado general al deshacer.
 
 ## Escenas y cues
 
@@ -79,6 +79,14 @@ python live/shaderdesk/desk.py --bench 60 --mode 640x360
 ```
 
 `--bench` crea un pbuffer EGL, calienta cada caso y mide los fotogramas solicitados, incluidos los tiempos de espera de la GPU. Imprime media, P95 y fps sin abrir servidor ni hub. Incluye el vídeo de muestra si hay un decodificador disponible. En llvmpipe con dos hilos y 20 fotogramas por caso, Neón promedió 72,6 fps, Neón + Objeto 35,6 fps, Objeto + Texto 29,7 fps y `truchet_trip` 11,3 fps.
+
+## Miniaturas de la Biblioteca
+
+La Biblioteca muestra una captura de Mesa y la licencia de cada shader. Para volver a generar los JPEG de 320 × 180 con el entorno virtual activo:
+
+```bash
+LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/tools/make_thumbnails.py
+```
 
 ## Demos originales
 

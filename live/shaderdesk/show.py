@@ -8,6 +8,7 @@ import time
 import unicodedata
 from threading import RLock
 
+from history import EditHistory, document_edit
 from preview import Preview
 from quality import DEFAULT_QUALITY, validate_quality
 from scenes import SceneBank
@@ -47,6 +48,7 @@ class Store:
         if data is not None:
             os.makedirs(data, exist_ok=True)
         self._clock = clock
+        self._history = EditHistory(clock)
         self._doc = validate({})
         self._position = 0.0
         self._playing = False
@@ -100,6 +102,29 @@ class Store:
             return dur
         return p
 
+    def _edit_snapshot(self):
+        return copy.deepcopy(self._doc), self._shader
+
+    def _edit_changed(self, before):
+        return before != (self._doc, self._shader)
+
+    def history(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("Indica un comando de historial")
+            revision = self._history.step(cmd.get("action"), self._edit_snapshot())
+            if revision is not None:
+                position = self._current_position()
+                self._doc, self._shader = revision
+                self._position = min(position, self._doc["duration"])
+                if self._playing:
+                    self._anchor = self._clock() - self._position
+                self._overrides = {}
+                self._scenes.reset()
+                self._sync_triggers()
+                self._tick_tempo()
+            return self._state()
+
     def _safe_name(self, name):
         if not isinstance(name, str) or not name:
             raise ValueError("project name must be a non-empty string")
@@ -149,6 +174,7 @@ class Store:
             "preview": self.preview.status(),
             "scene": self._scenes.state(),
             "tempo": self._tempo.status(),
+            "history": self._history.state(),
             "triggerState": self._trigger_state(),
             "triggerError": self._trigger_error,
         }
@@ -174,6 +200,7 @@ class Store:
         except OSError:
             return []
 
+    @document_edit()
     def quality(self, settings):
         with self._lock:
             self._doc["quality"] = validate_quality(settings)
@@ -210,6 +237,10 @@ class Store:
             self._tick_tempo()
             return self._state()
 
+    @document_edit(
+        group=lambda _, patch: tuple(sorted(patch.keys() - {"blackout"})),
+        skip=lambda _, patch: isinstance(patch, dict) and not (patch.keys() - {"blackout"}),
+    )
     def update(self, patch):
         with self._lock:
             if not isinstance(patch, dict):
@@ -289,6 +320,7 @@ class Store:
             if last != value:
                 self._triggers.feed(source, value)
 
+    @document_edit()
     def tempo(self, cmd):
         with self._lock:
             if not isinstance(cmd, dict):
@@ -347,6 +379,7 @@ class Store:
                 raise ValueError("unknown transport action: %r" % action)
             return self._state()
 
+    @document_edit()
     def configure(self, doc):
         with self._lock:
             new_doc = validate(doc)
@@ -374,11 +407,14 @@ class Store:
             self._overrides = dict(scene["base"])
             self._revert.clear()
 
+    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict)
+                   and cmd.get("action") in ("launch", "next", "previous"))
     def scene(self, cmd):
         with self._lock:
             self._scene_command(cmd)
             return self._state()
 
+    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get("action") != "load")
     def project(self, cmd):
         with self._lock:
             if not isinstance(cmd, dict):
@@ -439,6 +475,7 @@ class Store:
                 raise ValueError("unknown project action: %r" % action)
             return self._state()
 
+    @document_edit()
     def set_shader(self, shader_id):
         with self._lock:
             if not isinstance(shader_id, str):
@@ -448,6 +485,7 @@ class Store:
             self._shader = shader_id
             return self._state()
 
+    @document_edit()
     def set_triggers(self, rules):
         with self._lock:
             probe = Triggers()
@@ -456,6 +494,7 @@ class Store:
             self._sync_triggers()
             return self._state()
 
+    @document_edit()
     def output(self, cmd):
         with self._lock:
             if not isinstance(cmd, dict):
@@ -499,6 +538,7 @@ class Store:
                 raise ValueError("unknown output action: %r" % action)
             return self._state()
 
+    @document_edit()
     def demo(self, name=None):
         with self._lock:
             base = os.path.dirname(os.path.abspath(__file__))

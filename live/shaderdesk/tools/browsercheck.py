@@ -74,6 +74,7 @@ def main():
         probar_tempo(page)
         probar_calidad(page)
         probar_efectos(page)
+        probar_historial_y_biblioteca(page)
         assert not errores, errores
         if args.capturas:
             capturar(browser, url, args.capturas)
@@ -94,6 +95,10 @@ def capturar(browser, url, folder):
             toggle.click()
         expect(page.get_by_role("img", name="Salida de proyección")).to_be_visible()
         page.screenshot(path=folder / f"mesa{suffix}.png", animations="disabled")
+        if not suffix:
+            page.get_by_role("button", name="Biblioteca", exact=True).click()
+            page.wait_for_function("document.querySelector('.lib-banner img')?.naturalWidth === 320")
+            page.screenshot(path=folder / "biblioteca.png", animations="disabled")
         page.close()
 
 
@@ -249,6 +254,31 @@ def probar_efectos(page):
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
         control.press("Home")
     assert estado(page)["values"]["vignette"] == 0
+
+
+def probar_historial_y_biblioteca(page):
+    value = estado(page)["values"]["vignette"]
+    control = page.get_by_role("slider", name="Viñeta")
+    with page.expect_response(lambda r: r.url.endswith("/api/update")):
+        control.press("End")
+    with page.expect_response(lambda r: r.url.endswith("/api/history")):
+        page.keyboard.press("Control+z")
+    assert estado(page)["values"]["vignette"] == value
+    with page.expect_response(lambda r: r.url.endswith("/api/history")):
+        page.keyboard.press("Control+Shift+z")
+    assert estado(page)["values"]["vignette"] == 1
+    page.get_by_role("button", name="Biblioteca", exact=True).click()
+    search = page.get_by_role("searchbox", name="Buscar shaders")
+    search.fill("Cintas De Luz")
+    card = page.get_by_role("button", name="Cintas De Luz", exact=True)
+    expect(card).to_be_visible()
+    expect(page.get_by_text("MIT", exact=True)).to_be_visible()
+    page.wait_for_function("document.querySelector('.lib-banner img')?.naturalWidth === 320")
+    with page.expect_response(lambda r: r.url.endswith("/api/shader")):
+        card.press("Enter")
+    assert estado(page)["shader"] == "cintas_de_luz"
+    search.fill("sin coincidencias exactas")
+    expect(page.get_by_text("Sin resultados.", exact=True)).to_be_visible()
 
 
 def maximo_jpeg(page):

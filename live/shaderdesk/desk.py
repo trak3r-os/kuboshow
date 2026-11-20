@@ -18,6 +18,7 @@ import hubctl
 from show import Store
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
+THUMBS_DIR = Path(__file__).resolve().parent / "assets" / "thumbs"
 DEFAULT_SHADER = "neon"
 MAX_BODY = 256 * 1024
 
@@ -36,6 +37,8 @@ class Handler(BaseHTTPRequestHandler):
             self._serve_hub(detect=False)
         elif self.path == "/api/hub/detect":
             self._serve_hub(detect=True)
+        elif self.path.startswith("/assets/thumbs/"):
+            self._serve_thumbnail(self.path.removeprefix("/assets/thumbs/"))
         elif self.path.startswith("/ui/"):
             self._serve_static(self.path[4:])
         else:
@@ -62,6 +65,8 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_hub()
         elif self.path == "/api/triggers":
             self._handle_triggers()
+        elif self.path == "/api/history":
+            self._handle_history()
         elif self.path == "/api/quality":
             self._handle_quality()
         elif self.path == "/api/tempo":
@@ -304,6 +309,34 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(image)
 
+    def _handle_history(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        try:
+            self._send_json(200, self.server.store.history(payload))
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+
+    def _serve_thumbnail(self, name: str) -> None:
+        if not re.fullmatch(r"[a-z0-9_-]{1,64}\.jpg", name):
+            self.send_error(404)
+            return
+        try:
+            path = THUMBS_DIR / name
+            if path.is_symlink():
+                raise FileNotFoundError
+            image = path.read_bytes()
+        except OSError:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(image)))
+        self.send_header("Cache-Control", "public, max-age=3600")
+        self.end_headers()
+        self.wfile.write(image)
+
     def _handle_quality(self) -> None:
         payload = self._read_json()
         if payload is None:
@@ -359,6 +392,9 @@ class Handler(BaseHTTPRequestHandler):
                 "id": e["id"],
                 "title": e["title"],
                 "author": e["author"],
+                "license_note": e["license_note"],
+                "thumbnail": "/assets/thumbs/" + e["id"] + ".jpg"
+                if (THUMBS_DIR / (e["id"] + ".jpg")).is_file() else None,
                 "url": e["url"],
                 "cost": e["cost"],
                 "uses_channels": e["uses_channels"],
