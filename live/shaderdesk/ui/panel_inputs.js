@@ -20,23 +20,50 @@
 
   function bindableParams() {
     const sc = App.state && App.state.schema;
+    const os = App.state && App.state.outputSchema;
     if (!sc) return [];
-    return Object.keys(sc).filter(k => { const t = sc[k].type; return t === 'number' || t === 'enum' || t === 'bool'; });
+    const out = [];
+    for (const k of Object.keys(sc)) { if (k === 'blackout') continue; const t = sc[k].type; if (t === 'number' || t === 'enum' || t === 'bool') out.push(k); }
+    if (os) for (const k of Object.keys(os)) { const t = os[k].type; if (t === 'number' || t === 'enum' || t === 'bool') out.push(k); }
+    return out;
   }
 
   function fillSelect(sel, params, current) {
     const prev = sel.value;
+    if (!params.length) {
+      if (sel.options.length !== 1 || sel.options[0].value !== '') { sel.textContent = ''; sel.append(App.el('option', { value: '' }, '—')); }
+      return;
+    }
+    // Evita relleno en cada poll: si valores Y etiquetas ya coinciden, no tocar el select.
+    if (sel.options.length === params.length) {
+      let same = true;
+      for (let i = 0; i < params.length; i++) {
+        const o = sel.options[i];
+        const sp = App.spec(params[i]);
+        if (o.value !== params[i] || o.textContent !== (sp ? sp.label : params[i])) { same = false; break; }
+      }
+      if (same) {
+        if (params.includes(current)) sel.value = current;
+        else if (params.includes(prev)) sel.value = prev;
+        return;
+      }
+    }
     sel.textContent = '';
-    if (!params.length) { sel.append(App.el('option', { value: '' }, '—')); return; }
-    params.forEach(p => sel.append(App.el('option', { value: p }, App.state.schema[p].label)));
+    params.forEach(p => { const sp = App.spec(p); if (!sp) return; sel.append(App.el('option', { value: p }, sp.label)); });
     if (params.includes(current)) sel.value = current;
     else if (params.includes(prev)) sel.value = prev;
   }
 
   function makeRangeEditor(b, param, onCommit) {
-    const sp = App.state.schema[param];
+    const sp = App.spec(param);
     const wrap = App.el('div', { class: P + '-range' });
     let lowEl, highEl;
+
+    if (!sp) {
+      // Estado obsoleto: el parámetro ya no tiene spec. Mostrar un marcador en vez de romper.
+      wrap.append(App.el('span', { class: P + '-dim mono' }, '—'));
+      return wrap;
+    }
 
     if (sp.type === 'number') {
       const mk = (val) => App.el('input', {
@@ -100,10 +127,12 @@
     };
     linkBtn.addEventListener('click', toggle);
     sel.addEventListener('change', () => { okBtn.disabled = !sel.value; });
-    okBtn.addEventListener('click', () => {
+    okBtn.addEventListener('click', async () => {
       const p = sel.value; if (!p) return;
-      App.bind(src, p);
-      App.toast('Enlazado: ' + src + ' → ' + (App.state.schema[p] ? App.state.schema[p].label : p), 'ok');
+      const res = await App.bind(src, p);
+      if (!res) return;
+      const sp = App.spec(p);
+      App.toast('Enlazado: ' + src + ' → ' + (sp ? sp.label : p), 'ok');
       sel.classList.remove('on'); okBtn.disabled = true; linkBtn.textContent = 'Enlazar';
     });
 
@@ -112,7 +141,7 @@
   }
 
   function makeBindingRow(b) {
-    const sp = App.state.schema[b.param];
+    const sp = App.spec(b.param);
     const label = sp ? sp.label : b.param;
     const row = App.el('div', { class: P + '-brow' });
 
@@ -187,7 +216,7 @@
     return { grid, cards, sig: JSON.stringify(keys) };
   }
 
-  function buildBindings() {
+  function buildBindings(sig) {
     const list = (App.state.show && App.state.show.bindings) || [];
     const wrap = App.el('div', { class: P + '-bwrap' });
     const rows = {};
@@ -196,7 +225,7 @@
     } else {
       list.forEach(b => { const r = makeBindingRow(b); rows[b.source + '\u0001' + b.param] = r; wrap.append(r.row); });
     }
-    return { wrap, rows, sig: JSON.stringify(list.map(b => b.source + '\u0001' + b.param)) };
+    return { wrap, rows, sig };
   }
 
   App.addCSS(`
@@ -332,7 +361,12 @@
       };
       learnBtn.addEventListener('click', () => {
         const p = learnSel.value; if (!p) { App.toast('Elige un parámetro primero', 'bad'); return; }
-        App.learn.start(src => { App.bind(src, p); App.toast('Aprendido: ' + src + ' → ' + (App.state.schema[p] ? App.state.schema[p].label : p), 'ok'); });
+        App.learn.start(async src => {
+          const res = await App.bind(src, p);
+          if (!res) return;
+          const sp = App.spec(p);
+          App.toast('Aprendido: ' + src + ' → ' + (sp ? sp.label : p), 'ok');
+        });
       });
       cancelBtn.addEventListener('click', () => App.learn.cancel());
       App.on('learn', setLearnUI);
@@ -367,12 +401,15 @@
           for (const k of keys) { const c = S.mon.cards[k]; if (c) { c.bar.style.width = pct(inputs[k]); c.valEl.textContent = fmtVal(inputs[k]); } }
         }
 
-        // enlaces: reconstruir solo si cambia la estructura
+        // enlaces: firma compartida con label + low/high para reconstruir solo en cambios reales
         const blist = (state.show && state.show.bindings) || [];
-        const bsig = JSON.stringify(blist.map(b => b.source + '\u0001' + b.param));
+        const bsig = JSON.stringify(blist.map(b => {
+          const sp = App.spec(b.param);
+          return b.source + '\u0001' + b.param + '\u0001' + (sp ? sp.label : b.param) + '\u0001' + b.low + '\u0001' + b.high;
+        }));
         if (!S.bind || S.bind.sig !== bsig) {
           bindBody.textContent = '';
-          S.bind = buildBindings();
+          S.bind = buildBindings(bsig);
           bindBody.append(S.bind.wrap);
         } else {
           for (const b of blist) { const r = S.bind.rows[b.source + '\u0001' + b.param]; if (r) r.miniBar.style.width = pct(inputs[b.source]); }

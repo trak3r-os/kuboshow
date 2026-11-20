@@ -170,7 +170,10 @@ def checked(key, value):
     """Return a validated, typed value for *key* or raise ValueError."""
     if key not in PARAMS:
         raise ValueError("unknown parameter: %r" % (key,))
-    spec = PARAMS[key]
+    return _checked_value(key, value, PARAMS[key])
+
+
+def _checked_value(key, value, spec):
     ptype = spec["type"]
 
     if ptype == "number":
@@ -427,6 +430,55 @@ def _validate_outputs(raw):
 
 
 # ---------------------------------------------------------------------------
+# Output binding fields
+# ---------------------------------------------------------------------------
+
+# Suffix string -> (traversal tuple of str keys / int list indices, numeric spec dict).
+OUTPUT_BINDING_FIELDS = {
+    "gamma": (("gamma",), _num("Gamma", "Color", 1.0, 0.5, 2.5, 0.01)),
+    "brightness": (("brightness",), _num("Brillo", "Color", 1.0, 0.0, 1.5, 0.01)),
+    "blendGamma": (("blendGamma",), _num("Gamma de mezcla", "Mezcla", 1.0, 1.0, 3.0, 0.01)),
+    "blendPower": (("blendPower",), _num("Potencia de mezcla", "Mezcla", 1.0, 0.5, 4.0, 0.01)),
+    "region.x": (("region", "x"), _num("Región X", "Región", 0.0, 0.0, 1.0, 0.005)),
+    "region.y": (("region", "y"), _num("Región Y", "Región", 0.0, 0.0, 1.0, 0.005)),
+    "region.w": (("region", "w"), _num("Región ancho", "Región", 1.0, 0.005, 1.0, 0.005)),
+    "region.h": (("region", "h"), _num("Región alto", "Región", 1.0, 0.005, 1.0, 0.005)),
+    "crop.l": (("crop", "l"), _num("Recorte izquierda", "Recorte", 0.0, 0.0, 0.5, 0.005)),
+    "crop.r": (("crop", "r"), _num("Recorte derecha", "Recorte", 0.0, 0.0, 0.5, 0.005)),
+    "crop.t": (("crop", "t"), _num("Recorte arriba", "Recorte", 0.0, 0.0, 0.5, 0.005)),
+    "crop.b": (("crop", "b"), _num("Recorte abajo", "Recorte", 0.0, 0.0, 0.5, 0.005)),
+    "blend.l": (("blend", "l"), _num("Mezcla izquierda", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
+    "blend.r": (("blend", "r"), _num("Mezcla derecha", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
+    "blend.t": (("blend", "t"), _num("Mezcla arriba", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
+    "blend.b": (("blend", "b"), _num("Mezcla abajo", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
+}
+
+for _ci in range(4):
+    for _axis in (0, 1):
+        OUTPUT_BINDING_FIELDS["corners.%d.%d" % (_ci, _axis)] = (
+            ("corners", _ci, _axis),
+            _num(
+                "Esquina %d eje %s" % (_ci + 1, "X" if _axis == 0 else "Y"),
+                "Esquinas",
+                0.0,
+                -0.3,
+                0.3,
+                0.005,
+            ),
+        )
+
+
+def output_binding_schema(outputs):
+    """Number specs for the bindable fields of the current outputs."""
+    schema = {}
+    for index, out in enumerate(outputs):
+        for suffix, (_, spec) in OUTPUT_BINDING_FIELDS.items():
+            label = "%d (%s) · %s" % (index + 1, out["name"], spec["label"])
+            schema["outputs.%d.%s" % (index, suffix)] = dict(spec, label=label)
+    return schema
+
+
+# ---------------------------------------------------------------------------
 # Document validation / canonicalization
 # ---------------------------------------------------------------------------
 
@@ -517,7 +569,7 @@ def _validate_track(track, index):
     return {"param": param, "keys": norm_keys}
 
 
-def _validate_binding(b, index):
+def _validate_binding(b, index, output_specs):
     if not isinstance(b, dict):
         raise ValueError("binding %d must be a dict" % index)
     allowed = {"source", "param", "low", "high"}
@@ -532,13 +584,14 @@ def _validate_binding(b, index):
         raise ValueError("binding %d invalid source: %r" % (index, b["source"]))
 
     param = b["param"]
-    if not isinstance(param, str) or param not in PARAMS:
+    spec = (PARAMS.get(param) or output_specs.get(param)) if isinstance(param, str) else None
+    if spec is None:
         raise ValueError("binding %d unknown param: %r" % (index, param))
     if param == "blackout":
         raise ValueError("binding %d: 'blackout' is not bindable" % index)
 
-    low = checked(param, b["low"])
-    high = checked(param, b["high"])
+    low = _checked_value(param, b["low"], spec)
+    high = _checked_value(param, b["high"], spec)
 
     return {
         "source": b["source"],
@@ -610,6 +663,9 @@ def validate(doc):
                 )
         tracks.append(nt)
 
+    # --- outputs (parsed before bindings so binding routes can be checked) ---
+    outputs = _validate_outputs(doc.get("outputs"))
+
     # --- bindings ---
     raw_bindings = doc.get("bindings", [])
     if not isinstance(raw_bindings, list):
@@ -617,11 +673,9 @@ def validate(doc):
     if len(raw_bindings) > _MAX_BINDINGS:
         raise ValueError("exceeds %d bindings" % _MAX_BINDINGS)
     bindings = []
+    output_specs = output_binding_schema(outputs) if raw_bindings else {}
     for i, b in enumerate(raw_bindings):
-        bindings.append(_validate_binding(b, i))
-
-    # --- outputs ---
-    outputs = _validate_outputs(doc.get("outputs"))
+        bindings.append(_validate_binding(b, i, output_specs))
 
     # --- triggers (reglas "si pasa X en una fuente, haz Y"; import tardio: triggers.py importa model) ---
     from triggers import Triggers

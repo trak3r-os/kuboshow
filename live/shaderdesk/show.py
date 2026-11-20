@@ -6,6 +6,7 @@ import os
 import tempfile
 import time
 import unicodedata
+from itertools import chain
 from threading import RLock
 
 from history import EditHistory, document_edit
@@ -13,7 +14,8 @@ from preview import Preview
 from quality import DEFAULT_QUALITY, validate_quality
 from scenes import SceneBank
 from tempo import Tempo, validate_tempo
-from model import PARAMS, checked, validate, source_ok, _validate_output, _default_output, _MAX_OUTPUTS, _validate_base
+from model import (OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _default_output, _validate_base,
+                   _validate_output, checked, output_binding_schema, source_ok, validate)
 from triggers import Triggers
 
 
@@ -73,6 +75,7 @@ class Store:
 
     def _sync_triggers(self):
         self._tempo.configure(self._doc["tempo"])
+        self._tempo_overrides = {key: value for key, value in self._tempo_overrides.items() if key in PARAMS}
         self._triggers.configure(self._doc["triggers"])
         self._revert = {}
         self._trigger_error = None
@@ -83,11 +86,49 @@ class Store:
             v = _interpolate(track["keys"], position)
             if v is not None:
                 vals[track["param"]] = v
-        vals.update(self._overrides)
+        vals.update((key, value) for key, value in self._overrides.items() if key in PARAMS)
         if self._tempo_overrides:
-            vals.update(self._tempo_overrides)
+            vals.update((key, value) for key, value in self._tempo_overrides.items() if key in PARAMS)
         vals["blackout"] = self._blackout
         return vals
+
+    def _effective_outputs(self):
+        saved = self._doc["outputs"]
+        outputs = copy.deepcopy(saved)
+        touched = set()
+        for param, value in chain(self._overrides.items(), self._tempo_overrides.items()):
+            if not param.startswith("outputs."):
+                continue
+            _, index_text, suffix = param.split(".", 2)
+            index = int(index_text)
+            path, _ = OUTPUT_BINDING_FIELDS[suffix]
+            target = outputs[index]
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            touched.add(index)
+
+        # Apply all bindings before checking the independently constrained axes.
+        for index in touched:
+            out = outputs[index]
+            region, crop = out["region"], out["crop"]
+            for offset, size in (("x", "w"), ("y", "h")):
+                if region[offset] + region[size] > 1.0 + 1e-9:
+                    region[offset], region[size] = saved[index]["region"][offset], saved[index]["region"][size]
+            for near, far in (("l", "r"), ("t", "b")):
+                if crop[near] + crop[far] >= 1.0:
+                    crop[near], crop[far] = saved[index]["crop"][near], saved[index]["crop"][far]
+        return outputs
+
+    def _output_values(self):
+        values = {}
+        for index, output in enumerate(self._effective_outputs()):
+            for suffix, (path, _) in OUTPUT_BINDING_FIELDS.items():
+                value = output
+                for key in path:
+                    value = value[key]
+                values["outputs.%d.%s" % (index, suffix)] = value
+        return values
 
     def _current_position(self):
         if not self._playing:
@@ -161,6 +202,8 @@ class Store:
         pos = self._current_position()
         return {
             "schema": PARAMS,
+            "outputSchema": output_binding_schema(self._doc["outputs"]),
+            "outputValues": self._output_values(),
             "values": self._effective(pos),
             "show": copy.deepcopy(self._doc),
             "position": pos,
@@ -224,7 +267,7 @@ class Store:
             snap["shader"] = self._shader
             if self._doc["quality"] != DEFAULT_QUALITY:
                 snap["quality"] = dict(self._doc["quality"])
-            snap["outputs"] = copy.deepcopy(self._doc["outputs"])
+            snap["outputs"] = self._effective_outputs()
             if self._scenes.revision:
                 snap["sceneRevision"] = self._scenes.revision
             transition = self._scenes.transition()
@@ -307,7 +350,8 @@ class Store:
     @staticmethod
     def _bound_value(binding, value):
         low, high = binding["low"], binding["high"]
-        if PARAMS[binding["param"]]["type"] == "number":
+        spec = PARAMS.get(binding["param"])
+        if spec is None or spec["type"] == "number":
             return low + (high - low) * value
         return low if value < .5 else high
 
@@ -514,6 +558,29 @@ class Store:
             self._sync_triggers()
             return self._state()
 
+    def _reindex_output_bindings(self, removed=None):
+        def retarget(param):
+            if not param.startswith("outputs."):
+                return param
+            _, index_text, suffix = param.split(".", 2)
+            index = int(index_text)
+            if removed is None or index == removed:
+                return None
+            if index > removed:
+                return "outputs.%d.%s" % (index - 1, suffix)
+            return param
+
+        bindings = []
+        for binding in self._doc["bindings"]:
+            target = retarget(binding["param"])
+            if target is not None:
+                bindings.append(dict(binding, param=target))
+        self._doc["bindings"] = bindings
+        self._overrides = {target: value for key, value in self._overrides.items()
+                           if (target := retarget(key)) is not None}
+        self._tempo_overrides = {target: value for key, value in self._tempo_overrides.items()
+                                 if (target := retarget(key)) is not None}
+
     @document_edit()
     def output(self, cmd):
         with self._lock:
@@ -552,8 +619,10 @@ class Store:
                 if len(self._doc["outputs"]) <= 1:
                     raise ValueError("cannot remove last output")
                 del self._doc["outputs"][index]
+                self._reindex_output_bindings(index)
             elif action == "reset":
                 self._doc["outputs"] = [_default_output()]
+                self._reindex_output_bindings()
             else:
                 raise ValueError("unknown output action: %r" % action)
             return self._state()

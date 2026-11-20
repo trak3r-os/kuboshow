@@ -41,7 +41,7 @@ const App = (() => {
   };
   A._setState = s => {
     // valores locales con "pin": mientras el usuario arrastra un control, el servidor no lo pisa
-    A.state = s; A.schema = s.schema; A.emit('state', s);
+    A.state = s; A.schema = s.schema; A.outputSchema = s.outputSchema || {}; A.emit('state', s);
   };
   A.refresh = async () => {
     try { const r = await fetch('/api/state'); A._setState(await r.json()); document.getElementById('conn').classList.add('on'); }
@@ -64,6 +64,13 @@ const App = (() => {
   A.show = () => JSON.parse(JSON.stringify(A.state.show));   // copia editable del documento
   A.bindingFor = param => (A.state.show.bindings || []).find(b => b.param === param) || null;
 
+  /* spec de un parámetro: normal (schema) o de salida (outputSchema) */
+  A.spec = param => {
+    if (A.schema && A.schema[param]) return A.schema[param];
+    if (A.outputSchema && A.outputSchema[param]) return A.outputSchema[param];
+    return null;
+  };
+
   /* ---- aprender: el próximo source que cambie en state.inputs ---- */
   A.learn = {
     start(cb) { A._learn = cb; A._prevInputs = Object.assign({}, A.state ? A.state.inputs : {}); A.emit('learn', true); },
@@ -80,7 +87,8 @@ const App = (() => {
   });
   /* crea (o sustituye) el binding de un parámetro con el rango completo por defecto */
   A.bind = (source, param, low, high) => {
-    const sp = A.schema[param], doc = A.show();
+    const sp = A.spec(param), doc = A.show();
+    if (!sp) { A.toast('Parámetro desconocido: ' + param, 'bad'); return null; }
     doc.bindings = (doc.bindings || []).filter(b => b.param !== param && !(b.source === source && b.param === param));
     if (low === undefined) { low = sp.type === 'number' ? sp.min : (sp.options ? sp.options[0] : false); }
     if (high === undefined) { high = sp.type === 'number' ? sp.max : (sp.options ? sp.options[sp.options.length - 1] : true); }
