@@ -29,7 +29,7 @@
 
 ## Qué es
 
-KuboShow Live es una mesa de VJ controlada desde el móvil. La **Mesa unificada** mezcla shaders GLSL, clips MP4 y texto en la misma salida OpenGL ES. Importa escaletas existentes desde la Biblioteca y organiza sus escenas en cues. La escaleta clásica sigue disponible en el selector para la captura HDMI y las instalaciones que usan mpv.
+KuboShow Live es una mesa de VJ controlada desde el móvil. La **Mesa unificada** mezcla shaders GLSL, objetos 3D, texto 3D, clips MP4 y escenas en la misma salida OpenGL ES. Importa escaletas existentes desde la Biblioteca y organiza sus escenas en cues. La escaleta clásica sigue disponible en el selector para la captura HDMI y las instalaciones que usan mpv.
 
 El acceso de operador en la LAN protege la edición y el control de la proyección.
 
@@ -37,7 +37,7 @@ La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
 
 ## Capturas
 
-> La Mesa de escritorio y móvil se capturó con el render de Mesa EGL mediante `--mesa`. Las capturas de Entradas y Dispositivos usan fuentes simuladas.
+> Todas las capturas son reales: la salida se renderizó con Mesa EGL mediante `--mesa` y los paneles se fotografiaron con Chromium. Las de Entradas y Dispositivos usan fuentes simuladas.
 
 <table>
   <tr>
@@ -50,9 +50,30 @@ La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/escenas.png" alt="Panel Escenas: pads de escena y lista de cues"><br><b>Escenas y cues.</b> Guarda la configuración visible como escena, con fundido, y encadénalas en una lista de cues que también se lanza por MIDI o por audio.</td>
+    <td width="50%"><img src="docs/img/directo.png" alt="Modo Directo: paneles de edición bloqueados"><br><b>Modo Directo.</b> Bloquea la edición durante el evento y deja a mano decks, mezcla, color, transporte, <i>Tap tempo</i> y cues.</td>
+  </tr>
+</table>
+
 <p align="center">
   <img src="docs/img/mesa-movil.png" alt="La mesa en un móvil" width="300"><br>
   <sub>La misma mesa en el móvil, que es el mando habitual durante el evento.</sub>
+</p>
+
+### Lo que sale por el proyector
+
+Ocho demos originales, renderizadas tal cual por el Shader Desk (640 × 360, Mesa EGL):
+
+<p align="center">
+  <img src="docs/img/demos.png" alt="Ocho demos: Apertura, Audio reactivo, Cénit nocturno, Dos proyectores, Espectro de apertura, Marea y cristal, MIDI en directo y Trama de cobre" width="920">
+</p>
+
+Los siete efectos de posproceso sobre una misma escena congelada (el de *Estela* solo se aprecia con movimiento). Cada uno compila su variante GLSL bajo demanda y, a cero, se usa la pasada de salida original:
+
+<p align="center">
+  <img src="docs/img/efectos.png" alt="Sin efecto, resplandor, aberración cromática, caleidoscopio, pixelado, estela, viñeta y grano sobre la misma escena" width="920">
 </p>
 
 ## Características
@@ -64,6 +85,13 @@ La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
 - **Disparadores por evento.** Reglas que, ante una condición sobre cualquier fuente (flanco, umbral o cada N pulsos), cambian un parámetro, el shader, la imagen, el objeto o el texto.
 - **Enlaces y aprendizaje.** Cualquier fuente se enlaza a cualquier parámetro numérico, con rango bajo-alto editable.
 - **Timeline.** Pistas con claves lineales o de escalón.
+- **Escenas y cues.** Guarda la configuración visible como escena, con fundido, y organiza una lista de cues que se lanza con pads, botones, MIDI o audio. Las demos arrancan con el primer cue.
+- **Modo Directo.** Bloquea los paneles de edición durante el evento. El apagado general, el transporte y los controles de decks siguen a mano, con atajos de teclado y 30 pasos de deshacer y rehacer.
+- **Reloj musical.** BPM manual, por audio o con *Tap tempo*; pulsos `clock.beat` y `clock.bar`, cuatro osciladores (`lfo.1` a `lfo.4`) y acciones cuantizadas «al siguiente pulso».
+- **Posproceso.** Siete efectos (resplandor, aberración cromática, caleidoscopio, pixelado, estela, viñeta y grano) enlazables a cualquier fuente. Cada variante GLSL se compila bajo demanda con una caché LRU para cuidar la memoria de la Pi.
+- **Rendimiento adaptativo.** La Mesa mide los fps y, en modo automático, baja o sube la resolución interna y el MSAA con histéresis para mantener los 25 fps. Incluye un benchmark sin servidor (`--bench`).
+- **Clips MP4 y escaletas.** Sube un clip, mézclalo con un shader o importa una escaleta del perfil de vídeo sin perder su orden ni sus ajustes.
+- **Acceso de operador en la LAN.** Token, sesión de operador de 12 horas y registro de accesos. Los invitados solo consultan el estado.
 - **Multiproyector.** Hasta cuatro salidas con región, recorte, rampa de solape, gamma y brillo. La geometría de cada salida usa una **homografía exacta de cuatro esquinas**, un **keystone** global y una **malla de deformación** de 3×3 a 9×9 puntos (spline Catmull-Rom) para superficies curvas. Se edita arrastrando o con las flechas del teclado (1 px, Mayús = 10 px) y se puede copiar a otras salidas. El solape de dos proyectores suma la unidad con una región uniforme.
 - **Dispositivos desde la web.** MIDI, audio ALSA, OSC por UDP y pulsadores GPIO, con un modo *Ensayo* para probar sin hardware.
 - **Selector de perfil** en el puerto 8079 para cambiar entre escaleta de vídeo y Shader Desk sin terminal.
@@ -88,6 +116,7 @@ live/
 ├── shaderdesk/         perfil Shader Desk (:8090)
 │   ├── desk.py         servidor de la mesa y API
 │   ├── renderer.py, output_gl.py, post_gl.py   renderizador OpenGL ES (shaderbang + PyOpenGL), pasada de salida y posproceso
+│   ├── decks_gl.py, scene_gl.py, effects.py, quality.py   decks y escena en GPU, efectos y calidad adaptativa
 │   ├── proyeccion.py   homografía de cuatro esquinas, keystone y malla de deformación
 │   ├── model.py, show.py   parámetros, enlaces, timeline y proyectores
 │   ├── decks.py, decks_texture.py, decks_object.py, decks_text.py   decks A/B, imagen y vídeo, objetos y texto 3D
@@ -163,7 +192,7 @@ Misma rejilla de prueba renderizada con Mesa en seis configuraciones. La fila in
 
 Proyecto en desarrollo. Lo que está comprobado y lo que no:
 
-**Comprobado en desarrollo (PC con Mesa):** las pruebas automáticas, la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los dieciocho shaders, el render de recorte, solape, homografía de cuatro esquinas, keystone y malla de deformación (pruebas de píxeles contra una pared a 30° y un cilindro), de los decks A/B, de las texturas y buffers como canal, del objeto 3D y del texto 3D sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
+**Comprobado en desarrollo (PC con Mesa):** 400 pruebas unitarias sin GPU, la batería `tools/test_gpu.sh` (compilación, recorte, solape, decks, canales, objeto, texto, escenas, posproceso, calidad, clips y proyección), la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los dieciocho shaders, el render de recorte, solape, homografía de cuatro esquinas, keystone y malla de deformación (pruebas de píxeles contra una pared a 30° y un cilindro), de los decks A/B, de las texturas y buffers como canal, del objeto 3D y del texto 3D sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
 
 **Pendiente o limitado:**
 
