@@ -16,6 +16,7 @@
   let nameIn, enChk, tpBtn, cornerIn = [];
   let mode = 'corners', selH = null, ks = 0;       // modo de edición, asa seleccionada (teclado) y keystone global
   let colsIn, rowsIn, meshBtn, modeBtns = {}, copyBox, copyLbl, meshInfo;
+  let calibSel, calibFinish;
 
   const cur = () => outs[Math.min(sel, outs.length - 1)];
 
@@ -35,12 +36,14 @@
     draw();
   }
   const sub = (key, k, v) => edit({ [key]: { ...cur()[key], [k]: v } });
+  const calib = () => cur().calibrationPattern || 'off';
 
   // ---- UI helpers ----
   function slider(label, get, set, min, max, step, def, fmt) {
     const rg = App.el('input', { type: 'range', min, max, step, value: def });
     const ro = App.el('span', { class: 'pj-ro mono' });
     const lb = App.el('label', { class: 'pj-lb', title: 'Doble clic: valor por defecto' }, label);
+    rg.setAttribute('aria-label', label);
     const apply = v => { ro.textContent = fmt(v); };
     rg.addEventListener('input', () => { const v = +rg.value; apply(v); set(v); });
     lb.addEventListener('dblclick', () => { rg.value = def; apply(def); set(def); });
@@ -352,6 +355,8 @@
   function syncAll() {
     const o = cur(); if (!o) return;
     ctl.forEach(c => c.sync(o));
+    calibSel.value = calib();
+    calibFinish.hidden = calib() === 'off';
     if (document.activeElement !== nameIn) nameIn.value = o.name;
     enChk.checked = o.enabled; tpBtn.classList.toggle('on', o.testPattern);
     Object.entries(modeBtns).forEach(([m, b]) => b.classList.toggle('on', mode === m));
@@ -424,7 +429,24 @@
         const a = mk(0), b = mk(1); cornerIn.push([a, b]);
         return App.el('div', { class: 'pj-cn' }, App.el('span', {}, n), a, b);
       });
+      calibSel = App.el('select', { 'aria-label': 'Carta de calibración', onchange: () => {
+        edit({ calibrationPattern: calibSel.value }); flush(); syncAll(); draw();
+      } }, App.el('option', { value: 'off' }, 'Sin carta'), App.el('option', { value: 'black' }, 'Negro'), App.el('option', { value: 'gray' }, 'Grises'), App.el('option', { value: 'rgb' }, 'RGB'));
+      calibFinish = App.el('button', { class: 'btn sm', onclick: () => { edit({ calibrationPattern: 'off' }); flush(); syncAll(); draw(); } }, 'Finalizar calibración');
+      const calibBtn = App.el('button', { class: 'btn sm', onclick: () => {
+        edit({ calibrationPattern: 'black' }); flush(); syncAll(); draw();
+      } }, 'Calibrar color');
+      const calibGroup = group('Calibración de color',
+        App.el('div', { class: 'pj-row', style: { marginTop: 0 } }, calibBtn, calibSel, calibFinish),
+        App.el('div', { class: 'pj-note' }, 'Iguala el nivel de negro dentro y fuera del solape. Usa Grises para igualar brillo y medios tonos, y RGB para comprobar cada canal.'),
+        slider('Negro R', o => o.blackLevel.r, v => sub('blackLevel', 'r', v), 0, 0.25, 0.005, 0, dec),
+        slider('Negro G', o => o.blackLevel.g, v => sub('blackLevel', 'g', v), 0, 0.25, 0.005, 0, dec),
+        slider('Negro B', o => o.blackLevel.b, v => sub('blackLevel', 'b', v), 0, 0.25, 0.005, 0, dec),
+        slider('Gamma R', o => o.gammaRGB.r, v => sub('gammaRGB', 'r', v), 0.5, 2.5, 0.05, 1, dec),
+        slider('Gamma G', o => o.gammaRGB.g, v => sub('gammaRGB', 'g', v), 0.5, 2.5, 0.05, 1, dec),
+        slider('Gamma B', o => o.gammaRGB.b, v => sub('gammaRGB', 'b', v), 0.5, 2.5, 0.05, 1, dec));
       const right = App.el('div', { class: 'card' }, top,
+        calibGroup,
         group('Región en el lienzo', rg('x', 'X'), rg('y', 'Y'), rg('w', 'Ancho'), rg('h', 'Alto')),
         group('Recorte (negro)', cr('l', 'Izq'), cr('r', 'Der'), cr('t', 'Arriba'), cr('b', 'Abajo')),
         group('Solape (edge-blend)', bl('l', 'Izq'), bl('r', 'Der'), bl('t', 'Arriba'), bl('b', 'Abajo'),

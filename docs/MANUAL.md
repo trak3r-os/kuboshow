@@ -182,9 +182,17 @@ La interfaz (`http://IP:8090`) tiene siete paneles. **Mesa**: parámetros, trans
 - **Multiproyector.** Cada salida tiene `region` (la parte del lienzo que cubre, y hacia abajo), `crop` (margen negro de pantalla), `blend` (rampa de solape por borde), `blendGamma`, `blendPower`, `gamma`, `brightness`, `corners` (desplazamiento de TL, TR, BR, BL), `warp` (malla de deformación opcional) y carta de ajuste. El keystone es un parámetro global (`keystone`, de −0,6 a 0,6). *Repartir en fila* y *Auto-solape* calculan regiones y rampas; el solape de dos proyectores suma la unidad con una región uniforme. Cada Pi renderiza una sola salida: `desk.py --output N` elige la N-ésima de la lista (empieza en 0).
 - **Demos** en `demos/`: `apertura`, `audio_reactivo`, `midi_live` y `dos_proyectores`. `make_demos.py`, `make_textures.py` y `make_models.py` regeneran demos, texturas y objetos OBJ de `assets/`.
 
+### Enlaces por salida
+
+En **Entradas**, elige el parámetro con el nombre de su salida y pulsa **Aprender** antes de mover el fader MIDI o la fuente OSC. Para un LFO, actívalo en **Tempo** y pulsa **Enlazar** en su tarjeta de **Entradas**. Los extremos del rango pueden editarse o invertirse. Guarda el proyecto para conservar el enlace y el ajuste de partida de la salida.
+
+La API usa rutas como `outputs.1.brightness` para el brillo de la segunda salida, `outputs.0.blend.l` para el solape izquierdo de la primera y `outputs.0.corners.2.1` para el desplazamiento vertical de la esquina inferior derecha. También admite los componentes de `region`, `crop`, `blend` y las escalas `gamma`, `blendGamma` y `blendPower`. Si una combinación excede los límites de un eje de región o recorte, se usa el ajuste guardado de ese eje.
+
 ### Geometría de proyección
 
-Cada salida corrige la geometría de su proyector en tres niveles, de grueso a fino. El orden en el shader es: recorte → malla de deformación → homografía de cuatro esquinas (con el keystone sumado a las esquinas) → comprobación de límites → máscara de solape → región y decks → título → gamma y brillo → carta de ajuste.
+El shader calcula el recorte, la malla inversa, la homografía inversa (con el keystone sumado a las esquinas), los límites y la máscara de solape. A continuación muestrea la región y los decks, compone el título, ajusta gamma, nivel de negro y brillo, y aplica la estela o la carta de ajuste.
+
+Los márgenes globales `left/right/top/bottom` se miden dentro del recorte de cada salida. En el espacio restante, `cropStart` y `cropEnd` (0 a 1, de izquierda a derecha) acotan la ventana horizontal. El contenido se ajusta a esa ventana y los bordes quedan negros. Si el fin es igual o anterior al inicio, la salida queda negra.
 
 ![Seis configuraciones de geometría sobre la misma rejilla](img/proyeccion-geometria.png)
 
@@ -202,6 +210,16 @@ Cada salida corrige la geometría de su proyector en tres niveles, de grueso a f
 **Comprobación sin hardware.** `tools/glproyeccion.py [DIR_PNG]` (con `LIBGL_ALWAYS_SOFTWARE=1`) renderiza en Mesa la rejilla de prueba y comprueba por píxeles la identidad, la homografía, el keystone, la malla, la máscara de solape y los errores de GL; una pared a 30° y una pared a 30° con cilindro quedan con un error máximo de unos 2 px de contenido. Con `DIR_PNG` guarda las capturas y la hoja `proy_hoja.png` de la figura anterior. La lógica numérica (homografía, spline, inversión) está en `proyeccion.py` y se prueba sin GPU en `test_proyeccion.py` y `test_proyeccion_show.py`.
 
 ![Panel Proyección en modo malla](img/proyeccion-malla.png)
+
+### Calibración de color
+
+Configura primero la geometría y los bordes de solape. En **Proyección**, selecciona una salida y abre **Calibrar color**.
+
+1. En **Negro**, ajusta **Negro R/G/B** hasta igualar las zonas de un solo proyector con la zona donde se suman los negros de ambos. Los valores de `blackLevel` van de 0 a 0,25 y levantan el nivel digital fuera de las bandas de solape.
+2. En **Grises**, usa **Brillo** para igualar blancos y **Gamma R/G/B** para ajustar los tonos medios. Cada canal multiplica el exponente `gamma` de la salida por su factor de `gammaRGB` (de 0,5 a 2,5).
+3. En **RGB**, comprueba los tres canales con sus rampas. Pulsa **Finalizar calibración** para volver al show y guarda el proyecto.
+
+Las rampas comparten coordenadas del lienzo para poder comparar los extremos y el solape. La carta sigue el recorte y la geometría, y respeta el blackout.
 
 ### Shaders incluidos
 
@@ -242,7 +260,7 @@ cd live/shaderdesk && LIBGL_ALWAYS_SOFTWARE=1 python3 tools/glproyeccion.py     
 cd live/shaderdesk && python3 -m unittest discover -q                         # todas las pruebas sin GPU
 ```
 
-El [workflow de GitHub Actions](../.github/workflows/mesa.yml) ejecuta las pruebas Python, la batería de Mesa y las interacciones Chromium. NumPy, PyAV y Playwright se instalan para las pruebas. La batería compara los decodificadores FFmpeg y PyAV. Se puede repetir con `bash live/shaderdesk/tools/test_gpu.sh python` desde el entorno virtual. El workflow instala Chromium y sus dependencias mediante la [CLI de Playwright](https://playwright.dev/python/docs/ci).
+GitHub Actions ejecuta las pruebas Python y comprueba todos los `.js` del panel con `node --check` en un job sin GPU. Otro job ejecuta la batería de píxeles con Mesa y las interacciones en Chromium. Puedes repetir la batería con `bash live/shaderdesk/tools/test_gpu.sh python` desde el entorno virtual. [Workflow de GitHub Actions](../.github/workflows/mesa.yml)
 
 Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los dieciocho shaders y el render de recorte, solape, homografía, keystone, malla de deformación, decks, texturas, buffers, objeto 3D y texto 3D sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
 
@@ -265,8 +283,7 @@ En este PC, la rueda x86_64 de Shaderbang 0.1.0 falló al importar por el símbo
 - El texto 3D admite DejaVu Sans Bold y Serif Bold mediante el selector **Tipografía**. Ambas fuentes admiten ASCII, Latin-1 y `€`. Cualquier otro carácter se muestra como espacio.
 - No se corrige la rejilla de píxeles de proyectores distintos.
 - No se ha medido en la Pi 4 el coste de la variante de shader con malla de deformación (una iteración de punto fijo por píxel, dos pasadas del interpolador). Sin malla se usa la variante ligera.
-- Los parámetros globales de márgenes (`left/right/top/bottom`) y `cropStart/cropEnd` siguen sin efecto; usa esquinas, keystone y malla.
+- La continuidad del negro y del degradado con dos proyectores físicos queda pendiente de comprobar en sala.
 - MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
 - `peer.py` (sincronía entre Pis) no está conectado a `desk.py`.
 - El servicio systemd y el panel *Dispositivos* se probaron aquí (API, validación, apagado sin procesos huérfanos y capturas en Chromium), pero el instalador no se ha ejecutado, y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar en la Pi.
-- Los parámetros de salida (región, recorte, solape…) no se pueden enlazar a MIDI/audio. Es una mejora prevista.

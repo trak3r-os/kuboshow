@@ -93,6 +93,7 @@ Los siete efectos de posproceso sobre una misma escena congelada (el de *Estela*
 - **Clips MP4 y escaletas.** Sube un clip, mézclalo con un shader o importa una escaleta del perfil de vídeo sin perder su orden ni sus ajustes.
 - **Acceso de operador en la LAN.** Token, sesión de operador de 12 horas y registro de accesos. Los invitados solo consultan el estado.
 - **Multiproyector.** Hasta cuatro salidas con región, recorte, rampa de solape, gamma y brillo. La geometría de cada salida usa una **homografía exacta de cuatro esquinas**, un **keystone** global y una **malla de deformación** de 3×3 a 9×9 puntos (spline Catmull-Rom) para superficies curvas. Se edita arrastrando o con las flechas del teclado (1 px, Mayús = 10 px) y se puede copiar a otras salidas. El solape de dos proyectores suma la unidad con una región uniforme.
+- **Ajustes de salida en directo.** Enlaza región, recorte, solape, esquinas, gamma o brillo de una salida a un fader MIDI, una fuente OSC o un LFO. Los márgenes globales y el intervalo horizontal de recorte actúan sobre la ventana de cada proyector. El panel Proyección guía el ajuste de nivel de negro y gamma RGB con cartas de negro, grises y color.
 - **Dispositivos desde la web.** MIDI, audio ALSA, OSC por UDP y pulsadores GPIO, con un modo *Ensayo* para probar sin hardware.
 - **Selector de perfil** en el puerto 8079 para cambiar entre escaleta de vídeo y Shader Desk sin terminal.
 - **Arranque automático** con un servicio systemd.
@@ -202,8 +203,7 @@ Proyecto en desarrollo. Lo que está comprobado y lo que no:
 - Decks, texturas, buffers, objetos 3D y texto 3D se han probado en Mesa en un PC (imagen y pruebas de píxeles), pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA o un texto largo pueden bajar de 25 fps. La entrada de vídeo en vivo (HDMI o V4L2) como canal solo está documentada, no implementada.
 - Los paneles de decks, objeto, disparadores y canales solo se han revisado con capturas de Chromium: no se ha probado su uso interactivo completo.
 - La malla de deformación y la homografía se han comprobado en Mesa (píxeles y pruebas unitarias) y en Chromium (arrastre, teclado, copia entre salidas), pero **no se ha medido el coste de la variante con malla en la Pi 4**: el shader de salida resuelve la malla con una iteración de punto fijo por píxel. Sin malla se usa la variante ligera, idéntica en coste a la anterior.
-- Los parámetros globales de márgenes (`left/right/top/bottom`) y `cropStart/cropEnd` siguen sin tener efecto. La corrección de geometría se hace con las esquinas, el keystone y la malla.
-- Los parámetros de salida (región, recorte, solape) todavía no se pueden enlazar a MIDI ni a audio.
+- La compensación de nivel de negro y las rampas RGB se han comprobado con píxeles en Mesa. Queda medir la continuidad óptica con dos proyectores y el rendimiento en la Pi 4.
 - La sincronía entre varias Pi está escrita pero sin conectar a la mesa.
 - No hay autenticación: quien alcance el puerto de la mesa puede controlarla. Úsala en una red de evento aislada.
 

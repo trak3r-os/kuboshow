@@ -84,6 +84,8 @@ def main():
         probar_calidad(page)
         probar_efectos(page)
         probar_historial_y_biblioteca(page)
+        probar_enlaces_de_salida(page)
+        probar_calibracion_de_salida(page)
         assert not errores, errores
         if args.capturas:
             capturar(browser, url, args.capturas)
@@ -296,6 +298,93 @@ def probar_historial_y_biblioteca(page):
     assert estado(page)["shader"] == "cintas_de_luz"
     search.fill("sin coincidencias exactas")
     expect(page.get_by_text("Sin resultados.", exact=True)).to_be_visible()
+
+
+def probar_enlaces_de_salida(page):
+    root = page.url.split("#")[0].rstrip("/")
+    result = page.request.post(root + "/api/output", data={
+        "action": "add", "output": {"name": "Fondo", "brightness": .8},
+    })
+    assert result.ok
+    page.get_by_role("button", name="Entradas", exact=True).click()
+    target = "outputs.1.brightness"
+    select = page.locator(".pin-learnsel")
+    expect(select.locator(f'option[value="{target}"]')).to_contain_text("Fondo")
+    target_count = select.locator(f'option[value="{target}"]').count()
+    assert target_count == 1
+    select.select_option(target)
+    page.get_by_role("button", name="Aprender").click()
+    sim = page.locator(".pin-sim")
+    sim.locator('input[type="text"]').fill("midi.cc.1.12")
+    sim.get_by_role("button", name="Enviar").click()
+    row = page.locator(".pin-brow").filter(has_text="midi.cc.1.12")
+    expect(row).to_contain_text("Fondo")
+    expect(row.locator('input[type="number"]').nth(0)).to_have_value("0")
+    high = row.locator('input[type="number"]').nth(1)
+    expect(high).to_have_value("1.5")
+    high.focus()
+    page.evaluate("App.refresh()")
+    expect(high).to_be_focused()
+    page.request.post(root + "/api/input", data={"source": "midi.cc.1.12", "value": .5})
+    page.wait_for_function("App.state.outputValues['outputs.1.brightness'] === .75")
+    assert estado(page)["show"]["outputs"][1]["brightness"] == .8
+
+    page.request.post(root + "/api/output", data={
+        "action": "set", "index": 1, "patch": {"name": "Lateral"},
+    })
+    expect(row).to_contain_text("Lateral")
+    expect(select.locator(f'option[value="{target}"]')).to_contain_text("Lateral")
+
+    # Los LFO internos se enlazan desde el monitor, sin entrar en el modo Aprender.
+    page.request.post(root + "/api/tempo", data={
+        "action": "configure", "tempo": {"enabled": True, "lfos": [
+            {"id": 1, "wave": "ramp", "beats": 1},
+        ]},
+    })
+    lfo = page.locator(".pin-card").filter(has_text="lfo.1")
+    lfo.get_by_role("button", name="Enlazar").click()
+    lfo.locator(".pin-bindsel").select_option("outputs.0.gamma")
+    lfo.get_by_role("button", name="OK", exact=True).click()
+    expect(page.locator(".pin-brow").filter(has_text="lfo.1")).to_contain_text("Gamma")
+    assert estado(page)["show"]["bindings"][-1]["param"] == "outputs.0.gamma"
+
+def probar_calibracion_de_salida(page):
+    panel = page.locator("#p-proj")
+    page.get_by_role("button", name="Proyección", exact=True).click()
+    panel.get_by_role("button", name="Calibrar color").click()
+    step = panel.get_by_role("combobox", name="Carta de calibración")
+    expect(step).to_be_visible()
+    expect(step).to_have_value("black")
+    expect(panel.get_by_text("nivel de negro", exact=False).first).to_be_visible()
+    black = panel.get_by_label("Negro R", exact=True)
+    with page.expect_response(lambda r: r.url.endswith("/api/output")):
+        black.focus()
+        black.press("ArrowRight")
+    page.wait_for_function("App.state.show.outputs[0].blackLevel.r > 0")
+    step.select_option("gray")
+    page.wait_for_function("App.state.show.outputs[0].calibrationPattern === 'gray'")
+    gamma = panel.get_by_label("Gamma G", exact=True)
+    with page.expect_response(lambda r: r.url.endswith("/api/output")):
+        gamma.focus()
+        gamma.press("ArrowRight")
+    page.wait_for_function("App.state.show.outputs[0].gammaRGB.g > 1")
+    step.select_option("rgb")
+    page.wait_for_function("App.state.show.outputs[0].calibrationPattern === 'rgb'")
+    panel.get_by_role("button", name="Finalizar calibración").click()
+    page.wait_for_function("App.state.show.outputs[0].calibrationPattern === 'off'")
+    state = estado(page)["show"]["outputs"]
+    assert state[0]["blackLevel"]["r"] > 0 and state[0]["gammaRGB"]["g"] > 1
+    assert state[1]["blackLevel"] == dict.fromkeys("rgb", 0)
+    assert state[1]["gammaRGB"] == dict.fromkeys("rgb", 1)
+
+    panel.get_by_role("button", name="2 Lateral").click()
+    panel.get_by_role("button", name="Calibrar color").click()
+    page.wait_for_function("App.state.show.outputs[1].calibrationPattern === 'black'")
+    panel.get_by_role("button", name="1 main").click()
+    panel.get_by_role("button", name="2 Lateral").click()
+    expect(step).to_have_value("black")
+    panel.get_by_role("button", name="Finalizar calibración").click()
+    page.wait_for_function("App.state.show.outputs[1].calibrationPattern === 'off'")
 
 
 def preparar_video(folder):

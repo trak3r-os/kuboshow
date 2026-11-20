@@ -256,11 +256,29 @@ _MAX_OUTPUTS = 4
 _OUTPUT_NAME_MAX = 24
 
 
+def _validate_rgb_dict(d, index, field_name, min_val, max_val):
+    if not isinstance(d, dict):
+        raise ValueError("output %d %s must be a dict" % (index, field_name))
+    if set(d.keys()) != {"r", "g", "b"}:
+        raise ValueError("output %d %s must have keys r,g,b" % (index, field_name))
+    result = {}
+    for k in ("r", "g", "b"):
+        v = d[k]
+        if not _is_finite_number(v):
+            raise ValueError("output %d %s.%s must be finite number" % (index, field_name, k))
+        v = float(v)
+        if v < min_val or v > max_val:
+            raise ValueError("output %d %s.%s out of [%s,%s]" % (index, field_name, k, min_val, max_val))
+        result[k] = v
+    return result
+
+
 def _validate_output(o, index):
     if not isinstance(o, dict):
         raise ValueError("output %d must be a dict" % index)
     allowed = {"name", "enabled", "region", "crop", "blend", "blendGamma",
-               "blendPower", "gamma", "brightness", "corners", "testPattern", "warp"}
+               "blendPower", "gamma", "brightness", "corners", "testPattern", "warp",
+               "gammaRGB", "blackLevel", "calibrationPattern"}
     extra = set(o.keys()) - allowed
     if extra:
         raise ValueError("output %d unknown keys: %s" % (index, sorted(extra)))
@@ -350,6 +368,13 @@ def _validate_output(o, index):
     if gamma < 0.5 or gamma > 2.5:
         raise ValueError("output %d gamma out of [0.5,2.5]" % index)
 
+    gamma_rgb = _validate_rgb_dict(o.get("gammaRGB", {"r": 1.0, "g": 1.0, "b": 1.0}), index, "gammaRGB", 0.5, 2.5)
+    black_level = _validate_rgb_dict(o.get("blackLevel", {"r": 0.0, "g": 0.0, "b": 0.0}), index, "blackLevel", 0.0, 0.25)
+
+    calibration_pattern = o.get("calibrationPattern", "off")
+    if not isinstance(calibration_pattern, str) or calibration_pattern not in ("off", "black", "gray", "rgb"):
+        raise ValueError("output %d calibrationPattern must be one of off, black, gray, rgb" % index)
+
     brightness = o.get("brightness", 1.0)
     if not _is_finite_number(brightness):
         raise ValueError("output %d brightness must be finite number" % index)
@@ -392,6 +417,9 @@ def _validate_output(o, index):
         "blendGamma": blend_gamma,
         "blendPower": blend_power,
         "gamma": gamma,
+        "gammaRGB": gamma_rgb,
+        "blackLevel": black_level,
+        "calibrationPattern": calibration_pattern,
         "brightness": brightness,
         "corners": norm_corners,
         "testPattern": test_pattern,
@@ -411,6 +439,9 @@ def _default_output():
         "blendGamma": 1.0,
         "blendPower": 1.0,
         "gamma": 1.0,
+        "gammaRGB": {"r": 1.0, "g": 1.0, "b": 1.0},
+        "blackLevel": {"r": 0.0, "g": 0.0, "b": 0.0},
+        "calibrationPattern": "off",
         "brightness": 1.0,
         "corners": [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]],
         "testPattern": False,
