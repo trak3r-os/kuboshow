@@ -93,10 +93,39 @@ def parse_midi_line(line):
     return None
 
 
+_PUERTO_MIDI = re.compile(r"^\s*(\d+):(\d+)\s{2,}(.+?)\s{2,}(.+?)\s*$")
+_CLIENTES_IGNORADOS = ("System", "Midi Through")
+
+
+def puertos_midi(listado):
+    """Puertos 'cliente:puerto' de entrada reales en la salida de `aseqdump -l`.
+
+    Sin `-p`, aseqdump crea su propio puerto y no se suscribe a ningun
+    dispositivo, asi que el hub no oiria nada: hay que indicarle los puertos."""
+    out = []
+    for linea in listado.splitlines():
+        m = _PUERTO_MIDI.match(linea)
+        if m and int(m.group(1)) < 128 and m.group(3) not in _CLIENTES_IGNORADOS:
+            out.append("%s:%s" % (m.group(1), m.group(2)))
+    return out
+
+
+def _puertos_actuales():
+    try:
+        r = subprocess.run(["aseqdump", "-l"], capture_output=True, text=True, timeout=5)
+        return ",".join(puertos_midi(r.stdout))
+    except Exception:
+        return ""
+
+
 def midi_thread(sender, port=None):
     while True:
         try:
-            p = subprocess.Popen(["aseqdump"] + (["-p", port] if port else []),
+            puerto = port or _puertos_actuales()
+            if not puerto:
+                time.sleep(2.0)
+                continue
+            p = subprocess.Popen(["aseqdump", "-p", puerto],
                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
             for line in p.stdout:
                 ev = parse_midi_line(line)
@@ -269,6 +298,12 @@ def selftest():
     ok = []
     def check(name, cond):
         ok.append(cond); print(("ok   " if cond else "FAIL ") + name)
+    lst = (" Port    Client name                      Port name\n"
+           "  0:0    System                           Timer\n"
+           " 14:0    Midi Through                     Midi Through Port-0\n"
+           " 32:0    UA-25                            UA-25 MIDI 1\n"
+           "128:0    aseqdump                         aseqdump\n")
+    check("puertos midi reales", puertos_midi(lst) == ["32:0"])
     r = parse_midi_line(" 20:0   Control change          0, controller 7, value 127")
     check("midi cc", r == ("midi.cc.1.7", 1.0))
     r = parse_midi_line(" 20:0   Note on                 9, note 36, velocity 64")
