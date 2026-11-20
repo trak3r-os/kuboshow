@@ -312,16 +312,19 @@ class HubManager:
             return False
 
     def _read_stderr(self, proc: Any) -> None:
+        stderr = proc.stderr
+        if stderr is None:
+            return
         try:
-            stderr = proc.stderr
-            if stderr is None:
-                return
             for line in stderr:
-                line = line.rstrip("\n")
                 with self._lock:
-                    self._log.append(line)
-        except Exception:
+                    self._log.append(line.rstrip("\n"))
+        except (OSError, ValueError):
             pass
+        finally:
+            close = getattr(stderr, "close", None)
+            if close is not None:
+                close()
 
     def start(self) -> None:
         with self._lock:
@@ -385,6 +388,9 @@ class HubManager:
                     pass
             self._proc = None
             self._pid = None
+            reader, self._reader_thread = self._reader_thread, None
+        if reader is not None:
+            reader.join(timeout=1)
 
     def restart(self) -> None:
         self.stop()

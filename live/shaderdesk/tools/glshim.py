@@ -249,7 +249,11 @@ def abrir(ancho, alto):
     mj, mn = C.c_int(), C.c_int()
     assert egl.eglInitialize(dpy, C.byref(mj), C.byref(mn)), "eglInitialize"
     egl.eglBindAPI(0x30A0)
-    cfgattr = (C.c_int * 5)(0x3033, 1, 0x3040, 0x40, 0x3038)       # pbuffer + ES3
+    cfgattr = (C.c_int * 13)(
+        0x3033, 1, 0x3040, 0x40,                       # pbuffer + ES3
+        0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3021, 8,   # RGBA8 para medir píxeles
+        0x3038,
+    )
     cfg, n = C.c_void_p(), C.c_int()
     egl.eglChooseConfig(dpy, cfgattr, C.byref(cfg), 1, C.byref(n))
     assert n.value, "sin config EGL"

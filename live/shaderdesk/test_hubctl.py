@@ -156,6 +156,7 @@ class TestPersistence(unittest.TestCase):
     def test_roundtrip(self):
         with tempfile.TemporaryDirectory() as d:
             mgr = hubctl.HubManager(d, "http://x", "/opt/hub.py")
+            self.addCleanup(mgr.stop)
             cfg = {"osc": {"enabled": True, "port": 9001}}
             mgr.set_config(cfg)
             mgr2 = hubctl.HubManager(d, "http://x", "/opt/hub.py")

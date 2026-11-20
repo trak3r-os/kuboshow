@@ -322,7 +322,8 @@ class Banco:
         self._soltar()
 
 
-MODELOS = ["beveled_cube", "icosphere", "prism", "supershape", "terrain", "torus", "trefoil_knot"]
+MODELOS = ["beveled_cube", "icosphere", "prism", "supershape", "terrain", "torus",
+           "bipiramide", "doble_anillo", "trefoil_knot"]
 
 
 # ---------------------------------------------------------------------------------------
@@ -330,10 +331,10 @@ MODELOS = ["beveled_cube", "icosphere", "prism", "supershape", "terrain", "torus
 # ---------------------------------------------------------------------------------------
 def prueba_a(gl):
     import decks_object
-    print("\n[a] los 7 modelos")
+    print("\n[a] los %d modelos" % len(MODELOS))
     b = Banco(gl)
     informar(sorted(decks_object.modelos_disponibles()) == sorted(MODELOS),
-             "modelos_disponibles() == los 7 OBJ esperados: %s" % decks_object.modelos_disponibles())
+             "modelos_disponibles() == los OBJ esperados: %s" % decks_object.modelos_disponibles())
     imgs = []
     for nombre in MODELOS:
         img = b.pintar(0.0, model=nombre, material="cian")

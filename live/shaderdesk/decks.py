@@ -82,6 +82,12 @@ import sys
 import traceback
 
 import catalog
+from decks_gl import (
+    _borrar, _entero, _fijar_viewport, _texto, compilar_programa, compilar_shader, crear_fbo, crear_textura,
+)
+from decks_glsl import (
+    GLSL_COMPOSICION, VERTICE_PANTALLA, _BLIT_FS, _GRID_FS, _MARCADOR_FS, _PREAMBULO_SHADERTOY, _RESPALDO_MAIN,
+)
 from effects import KEYS as POST_KEYS
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
@@ -90,112 +96,6 @@ RAIZ_DIR = os.path.dirname(os.path.abspath(__file__))
 # ---------------------------------------------------------------------------
 # Utilidades GL (compartidas por las fuentes)
 # ---------------------------------------------------------------------------
-
-VERTICE_PANTALLA = """#version 300 es
-precision highp float;
-out vec2 vUv;
-void main() {
-    vec2 p = vec2(float(gl_VertexID == 0 ? -1 : (gl_VertexID == 1 ? 3 : -1)),
-                  float(gl_VertexID == 0 ? -1 : (gl_VertexID == 1 ? -1 : 3)));
-    vUv = p * 0.5 + 0.5;
-    gl_Position = vec4(p, 0.0, 1.0);
-}
-"""
-
-
-def _texto(log):
-    if isinstance(log, bytes):
-        return log.decode("utf-8", "replace")
-    return str(log)
-
-
-def compilar_shader(gl, fuente, tipo):
-    """Compila un shader; lanza RuntimeError con el log si falla."""
-    shader = gl.glCreateShader(tipo)
-    gl.glShaderSource(shader, fuente)
-    gl.glCompileShader(shader)
-    if not gl.glGetShaderiv(shader, gl.GL_COMPILE_STATUS):
-        log = _texto(gl.glGetShaderInfoLog(shader))
-        gl.glDeleteShader(shader)
-        raise RuntimeError("shader compile failed: " + log)
-    return shader
-
-
-def compilar_programa(gl, fuente_vertice, fuente_fragmento):
-    """Compila y enlaza un programa; lanza RuntimeError si algo falla (sin dejar basura GL)."""
-    vs = compilar_shader(gl, fuente_vertice, gl.GL_VERTEX_SHADER)
-    try:
-        fs = compilar_shader(gl, fuente_fragmento, gl.GL_FRAGMENT_SHADER)
-    except Exception:
-        gl.glDeleteShader(vs)
-        raise
-    programa = gl.glCreateProgram()
-    gl.glAttachShader(programa, vs)
-    gl.glAttachShader(programa, fs)
-    gl.glLinkProgram(programa)
-    ok = gl.glGetProgramiv(programa, gl.GL_LINK_STATUS)
-    log = "" if ok else _texto(gl.glGetProgramInfoLog(programa))
-    gl.glDeleteShader(vs)
-    gl.glDeleteShader(fs)
-    if not ok:
-        gl.glDeleteProgram(programa)
-        raise RuntimeError("program link failed: " + log)
-    return programa
-
-
-def _entero(valor):
-    """glGetIntegerv devuelve un escalar o un array de 1 elemento segun la version de PyOpenGL."""
-    try:
-        return int(valor[0])
-    except (TypeError, IndexError):
-        return int(valor)
-
-
-def _borrar(gl, nombre, ident):
-    """glDeleteTextures / glDeleteFramebuffers: PyOpenGL admite varias firmas; se prueban las dos."""
-    fn = getattr(gl, "glDelete" + nombre, None)
-    if fn is None or not ident:
-        return
-    try:
-        fn([ident])
-    except Exception:
-        try:
-            fn(1, [ident])
-        except Exception:
-            pass
-
-
-def crear_textura(gl, ancho, alto):
-    """Textura RGBA8 ancho x alto, filtro lineal, bordes sujetos (sin datos)."""
-    tex = gl.glGenTextures(1)
-    gl.glBindTexture(gl.GL_TEXTURE_2D, tex)
-    gl.glTexImage2D(gl.GL_TEXTURE_2D, 0, gl.GL_RGBA8, ancho, alto, 0,
-                    gl.GL_RGBA, gl.GL_UNSIGNED_BYTE, None)
-    gl.glTexParameteri(gl.GL_TEXTURE_2D, gl.GL_TEXTURE_MIN_FILTER, gl.GL_LINEAR)
-    gl.glTexParameteri(gl.GL_TEXTURE_2D, gl.GL_TEXTURE_MAG_FILTER, gl.GL_LINEAR)
-    gl.glTexParameteri(gl.GL_TEXTURE_2D, gl.GL_TEXTURE_WRAP_S, gl.GL_CLAMP_TO_EDGE)
-    gl.glTexParameteri(gl.GL_TEXTURE_2D, gl.GL_TEXTURE_WRAP_T, gl.GL_CLAMP_TO_EDGE)
-    gl.glBindTexture(gl.GL_TEXTURE_2D, 0)
-    return tex
-
-
-def crear_fbo(gl, ancho, alto):
-    """FBO con una textura RGBA8 como color. Devuelve (fbo, textura). Deja enlazado el FBO."""
-    tex = crear_textura(gl, ancho, alto)
-    fbo = gl.glGenFramebuffers(1)
-    gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, fbo)
-    gl.glFramebufferTexture2D(gl.GL_FRAMEBUFFER, gl.GL_COLOR_ATTACHMENT0, gl.GL_TEXTURE_2D, tex, 0)
-    estado = gl.glCheckFramebufferStatus(gl.GL_FRAMEBUFFER)
-    if estado != gl.GL_FRAMEBUFFER_COMPLETE:
-        _borrar(gl, "Framebuffers", fbo)
-        _borrar(gl, "Textures", tex)
-        raise RuntimeError("FBO incompleto (0x%x)" % int(estado))
-    return fbo, tex
-
-
-def _fijar_viewport(gl, vp):
-    gl.glViewport(int(vp[0]), int(vp[1]), int(vp[2]), int(vp[3]))
-
 
 # ---------------------------------------------------------------------------
 # Interfaz y registro
@@ -262,45 +162,6 @@ def _log(msg):
 # ---------------------------------------------------------------------------
 # Fuente "neon": el shader Shadertoy de snapshot["shader"]
 # ---------------------------------------------------------------------------
-
-_PREAMBULO_SHADERTOY = """#version 300 es
-precision highp float;
-uniform vec3 iResolution;
-uniform vec4 iMouse;
-uniform float iTime;
-uniform int iFrame;
-uniform float hue;
-uniform float level;
-uniform float speed;
-uniform bool blackout;
-
-out vec4 fragColor;
-
-void mainImage(out vec4 fragColor, in vec2 fragCoord);
-
-void main() {
-    mainImage(fragColor, gl_FragCoord.xy);
-}
-"""
-
-# Se usa solo si no hay ningun shader valido al arrancar: nunca deja el deck en negro.
-_RESPALDO_MAIN = """
-void mainImage(out vec4 fragColor, in vec2 fragCoord) {
-    vec2 uv = fragCoord / iResolution.xy;
-    vec3 c = 0.5 + 0.5 * cos(iTime * 0.5 + uv.xyx * 3.0 + vec3(0.0, 2.0, 4.0) + hue * 6.28318);
-    fragColor = vec4(c * 0.25, 1.0);
-}
-"""
-
-_BLIT_FS = """#version 300 es
-precision highp float;
-uniform highp sampler2D tex;
-uniform float alfa;
-out vec4 fragColor;
-void main() {
-    fragColor = vec4(texelFetch(tex, ivec2(gl_FragCoord.xy), 0).rgb, alfa);
-}
-"""
 
 _NO_UNIFORMES = frozenset(("shader", "text", "blackout", "hue", "speed", "level",
                            "_sceneCutShader", "sceneRevision", *POST_KEYS))
@@ -528,76 +389,6 @@ class Neon(DeckSource):
 # Fuente "grid": rejilla procedural propia (pasillo en perspectiva)
 # ---------------------------------------------------------------------------
 
-_GRID_FS = """#version 300 es
-precision highp float;
-uniform vec3 iResolution;
-uniform float iTime;
-uniform float hue;
-uniform float level;
-uniform float speed;
-out vec4 fragColor;
-
-float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-
-vec3 paleta(float h) {
-    return 0.5 + 0.5 * cos(6.28318 * (h + vec3(0.0, 0.33, 0.67)));
-}
-
-// Cobertura antialias de la linea mas cercana en cada eje (d = distancia a la linea en celdas).
-vec2 lineas(vec2 p, float ancho) {
-    vec2 d = 0.5 - abs(fract(p) - 0.5);
-    vec2 aa = fwidth(p) * 1.5 + 1e-4;
-    vec2 g = 1.0 - smoothstep(vec2(ancho), vec2(ancho) + aa, d);
-    return g * clamp(1.0 - aa * 0.6, 0.0, 1.0);   // lejos, donde la celda < pixel, se apaga (sin moire)
-}
-
-void main() {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
-    float t = iTime;
-    float nivel = clamp(level, 0.0, 1.0);
-
-    vec3 suelo = paleta(hue);
-    vec3 techo = paleta(hue + 0.3);
-    vec3 col = vec3(0.0);
-
-    // Pasillo: suelo y techo simetricos respecto al horizonte (y = 0), z = profundidad.
-    float h = abs(uv.y) + 0.012;
-    float z = 0.32 / h;
-    vec2 p = vec2(uv.x * z * 1.6, z + t * 1.5);
-    vec3 tinte = uv.y < 0.0 ? suelo : techo;
-
-    vec2 l = lineas(p, 0.025 + 0.03 * nivel);
-    float linea = max(l.x, l.y);
-    float bruma = exp(-z * 0.075);
-
-    // Celdas que destellan al azar, mas vivas con la velocidad.
-    vec2 celda = floor(p);
-    float r = hash(celda);
-    float destello = step(0.72, r) * (0.5 + 0.5 * sin(t * (1.0 + 2.0 * r) * 1.5 + r * 40.0));
-    vec3 relleno = tinte.zxy * destello * 0.45;
-
-    col += (tinte * linea * 1.4 + relleno) * bruma;
-
-    // Resplandor del horizonte y del punto de fuga.
-    float horizonte = exp(-abs(uv.y) * 16.0);
-    col += mix(suelo, techo, 0.5) * horizonte * (0.35 + 0.35 * nivel);
-    col += suelo * exp(-length(uv * vec2(1.0, 1.8)) * 6.0) * 0.5;
-
-    // Pulso suave con el tiempo (iTime ya va escalado por speed).
-    col *= 0.85 + 0.15 * sin(t * 2.0);
-
-    col *= 0.3 + 1.0 * nivel;
-    col = 1.0 - exp(-col * 1.4);                 // compresion suave de brillos
-    col *= 1.0 - 0.45 * dot(uv, uv);             // viñeta
-    fragColor = vec4(col, 1.0);
-}
-"""
-
-
 class _ProgramaSimple(DeckSource):
     """Base para fuentes de un solo fragment shader con los uniformes basicos."""
 
@@ -645,24 +436,6 @@ class Grid(_ProgramaSimple):
 # Marcadores: texture / object / live aun sin implementacion
 # ---------------------------------------------------------------------------
 
-_MARCADOR_FS = """#version 300 es
-precision highp float;
-uniform vec3 iResolution;
-uniform float iTime;
-uniform float hue;
-uniform float level;
-uniform float speed;
-out vec4 fragColor;
-void main() {
-    // Rayas diagonales ambar muy tenues sobre negro: avisa de que el deck no tiene fuente real
-    // sin molestar en pantalla.
-    float d = (gl_FragCoord.x + gl_FragCoord.y) / 36.0;
-    float raya = smoothstep(0.45, 0.55, abs(fract(d) - 0.5) * 2.0);
-    fragColor = vec4(vec3(1.0, 0.62, 0.08) * (1.0 - raya) * 0.07, 1.0);
-}
-"""
-
-
 class Marcador(_ProgramaSimple):
     """Sustituto discreto de una fuente que no existe (aun) o que fallo al iniciar."""
 
@@ -688,30 +461,6 @@ BLEND_INDICES = {"normal": 0, "add": 1, "screen": 2, "multiply": 3}
 
 # Fragmento GLSL que renderer.py incrusta en la pasada de salida. deckModo: 0 solo A, 1 solo B,
 # 2 mezcla de A y B, 3 nada (negro). Mismo calculo que componer_referencia().
-GLSL_COMPOSICION = """
-uniform highp sampler2D deckA;
-uniform highp sampler2D deckB;
-uniform float deckMix;
-uniform int deckBlend;
-uniform int deckModo;
-
-vec3 componer(vec2 uv) {
-    if (deckModo == 0) return texture(deckA, uv).rgb;
-    if (deckModo == 1) return texture(deckB, uv).rgb;
-    if (deckModo != 2) return vec3(0.0);
-    vec3 a = texture(deckA, uv).rgb;
-    vec3 b = texture(deckB, uv).rgb;
-    vec3 base = mix(a, b, deckMix);
-    vec3 op = base;
-    if (deckBlend == 1) op = a + b;
-    else if (deckBlend == 2) op = 1.0 - (1.0 - a) * (1.0 - b);
-    else if (deckBlend == 3) op = a * b;
-    float w = 1.0 - abs(2.0 * deckMix - 1.0);
-    return mix(base, op, w);
-}
-"""
-
-
 def componer_referencia(a, b, mix, blend="normal"):
     """Misma formula que GLSL_COMPOSICION; a y b pueden ser floats o arrays de numpy."""
     base = a + (b - a) * mix

@@ -3,6 +3,8 @@ __pycache__/
 .venv/
 *.key
 .env
+.operator-token
 # datos de ejecución (proyectos, vídeos subidos, configuración del hub)
+data/
 kuboshow-data/
 rigdata/

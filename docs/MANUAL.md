@@ -220,6 +220,8 @@ cd live/shaderdesk && python3 tools/globject.py && python3 tools/glchannels.py &
 cd live/shaderdesk && python3 -m unittest discover -q                         # todas las pruebas sin GPU
 ```
 
+El [workflow de GitHub Actions](../.github/workflows/mesa.yml) ejecuta las pruebas Python, la batería de Mesa y las interacciones Chromium. NumPy, PyAV y Playwright se instalan para las pruebas. La batería compara los decodificadores FFmpeg y PyAV. Se puede repetir con `bash live/shaderdesk/tools/test_gpu.sh python` desde el entorno virtual. El workflow instala Chromium y sus dependencias mediante la [CLI de Playwright](https://playwright.dev/python/docs/ci).
+
 Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los dieciocho shaders y el render de recorte, solape, esquinas, decks, texturas, buffers, objeto 3D y texto 3D sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
 
 Para repetir la prueba con la revisión de Shaderbang indicada arriba y PyOpenGL real en un PC con Mesa, ejecuta estos comandos desde la raíz del repositorio con el entorno virtual activo:

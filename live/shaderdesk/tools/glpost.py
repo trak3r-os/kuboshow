@@ -54,7 +54,7 @@ def main():
             return rgba.raw
 
         baseline = pixels()
-        assert r._post is None
+        assert r._output._post is None
         for key, _ in EFFECTS:
             if key == "feedback":
                 continue
