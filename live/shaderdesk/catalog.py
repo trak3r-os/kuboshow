@@ -1,8 +1,294 @@
+"""Catalogo de shaders Shadertoy del desk y declaracion de canales/buffers (puro Python, sin GL).
+
+Un shader de shaders/<id>.glsl puede ser:
+
+  * de una sola pasada sin canales (todos los de antes): se ejecuta como siempre;
+  * con iChannel0..3 sin declaracion (copia cruda de Shadertoy): los canales se eligen desde
+    el desk (parametros ch0..ch3, ver model.py);
+  * con DECLARACION en cabeceras `//!` (el formato de abajo): texturas, video y buffers
+    multipaso con realimentacion (Buffer A..D), igual que en Shadertoy.
+
+FORMATO DE LA DECLARACION (lineas que empiezan por `//!`; el resto es GLSL normal):
+
+    //! iChannel0 = textura:circuitos filtro=mipmap borde=repetir vflip=si
+    //! iChannel1 = video:orbita
+    //! comun                      <- codigo comun a todas las pasadas (la pestana "Common")
+    ...
+    //! pasada A                   <- empieza el codigo del Buffer A (A, B, C o D)
+    //! iChannel0 = buffer:A       <- canales de ESTA pasada (A se lee a si misma = fotograma previo)
+    //! iChannel1 = textura:ruido_fbm_cobalto
+    void mainImage(out vec4 fragColor, in vec2 fragCoord) { ... }
+    //! pasada imagen              <- la pasada final (por defecto, lo que hay antes de cualquier "pasada")
+    //! iChannel0 = buffer:A
+    void mainImage(out vec4 fragColor, in vec2 fragCoord) { ... }
+
+  * especificacion de canal: ninguno | textura:<asset> | cubo:<asset> | buffer:<A-D> | video[:<asset>]
+    (`none`, `texture`, `cube` tambien valen). <asset> es el nombre de assets/ sin extension.
+  * opciones: filtro=lineal|cercano|mipmap, borde=sujeto|repetir, vflip=si|no. Valores por
+    defecto como Shadertoy: textura mipmap+repetir+vflip, buffer lineal+sujeto, video lineal+sujeto.
+  * orden de ejecucion: A, B, C, D y por ultimo imagen. Un buffer que lee a otro anterior ve su
+    fotograma ACTUAL; uno que se lee a si mismo o a uno posterior ve el fotograma PREVIO.
+  * iFrame empieza en 0 al arrancar el shader (como en Shadertoy) y los buffers parten de 0.
+  * una pasada que no declara un canal lo deja sin enlazar (textura negra 1x1); en la pasada
+    final los parametros del desk ch0..ch3 pueden sustituir cada canal (por defecto "auto" =
+    lo declarado).
+
+CABECERA DE AUTORIA (obras originales; los copiados de Shadertoy llevan "Copied from"/"Created by"):
+
+    // Autor: nombre            <- aparece como `author` en el catalogo
+    // Licencia: MIT            <- aparece como `license_note` (por defecto, la licencia de Shadertoy)
+
+Este modulo valida la declaracion y comprueba que los assets existen; el que la ejecuta es
+decks_texture.py (via decks.FABRICA_CANALES)."""
+import importlib.util
 import os
 import re
-from typing import List, Dict, Optional
+from typing import Dict, List, Optional
 
-def scan(dir: str) -> List[Dict]:
+RAIZ_DIR = os.path.dirname(os.path.abspath(__file__))
+ASSETS_DIR = os.path.join(RAIZ_DIR, 'assets')
+
+EXT_IMAGEN = ('.png', '.ppm', '.jpg', '.jpeg')
+EXT_VIDEO = ('.mp4', '.webm', '.mov', '.mkv')
+BUFFERS = ('A', 'B', 'C', 'D')
+
+_NOMBRE_RE = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.\-]*')
+_COMENTARIOS_RE = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)
+_CANALES_RE = re.compile(r'\biChannel(?:[0-3]|Resolution|Time)\b')
+_MAINIMAGE_RE = re.compile(r'\bmainImage\s*\(')
+_DIRECTIVA_RE = re.compile(r'^\s*//!\s*(.*?)\s*$')
+_CANAL_RE = re.compile(r'^iChannel([0-3])\s*=\s*(\S.*)$')
+_CABECERA_RE = re.compile(r'^\s*//\s*(Autor|Licencia)\s*:\s*(\S.*?)\s*$', re.I)
+
+_TIPOS = {'ninguno': 'ninguno', 'none': 'ninguno', 'textura': 'textura', 'texture': 'textura',
+          'cubo': 'cubo', 'cube': 'cubo', 'buffer': 'buffer', 'video': 'video'}
+_FILTROS = {'lineal': 'lineal', 'linear': 'lineal', 'cercano': 'cercano', 'nearest': 'cercano',
+            'mipmap': 'mipmap'}
+_BORDES = {'sujeto': 'sujeto', 'clamp': 'sujeto', 'repetir': 'repetir', 'repeat': 'repetir'}
+_BOOLEANOS = {'si': True, 'yes': True, 'true': True, '1': True,
+              'no': False, 'false': False, '0': False}
+_DEFECTOS = {   # tipo -> (filtro, borde, vflip)
+    'ninguno': ('lineal', 'sujeto', False),
+    'textura': ('mipmap', 'repetir', True),
+    'cubo': ('mipmap', 'sujeto', False),
+    'buffer': ('lineal', 'sujeto', False),
+    'video': ('lineal', 'sujeto', True),
+}
+
+
+# ---------------------------------------------------------------------------
+# Assets (imagenes y videos de assets/)
+# ---------------------------------------------------------------------------
+
+def listar_assets(assets_dir: Optional[str] = None) -> Dict[str, Dict[str, str]]:
+    """{"imagenes": {nombre: ruta}, "videos": {nombre: ruta}} con el nombre sin extension.
+    Solo el primer nivel de assets/ (los modelos .obj y assets/models/ no cuentan). Si dos
+    ficheros comparten nombre gana el de la extension anterior en EXT_IMAGEN/EXT_VIDEO."""
+    assets_dir = assets_dir or ASSETS_DIR
+    res = {'imagenes': {}, 'videos': {}}
+    try:
+        ficheros = sorted(os.listdir(assets_dir))
+    except OSError:
+        return res
+    for clave, extensiones in (('imagenes', EXT_IMAGEN), ('videos', EXT_VIDEO)):
+        for ext in extensiones:
+            for f in ficheros:
+                base, e = os.path.splitext(f)
+                ruta = os.path.join(assets_dir, f)
+                if (e.lower() == ext and _NOMBRE_RE.fullmatch(base) and os.path.isfile(ruta)
+                        and base not in res[clave]):
+                    res[clave][base] = ruta
+        res[clave] = dict(sorted(res[clave].items()))
+    return res
+
+
+def ruta_asset(tipo: str, nombre: str, assets_dir: Optional[str] = None) -> Optional[str]:
+    """Ruta absoluta del asset ("imagenes" | "videos") o None si no existe o el nombre no es valido."""
+    if not isinstance(nombre, str) or not _NOMBRE_RE.fullmatch(nombre):
+        return None
+    return listar_assets(assets_dir).get(tipo, {}).get(nombre)
+
+
+def opciones_canal(assets_dir: Optional[str] = None) -> List[str]:
+    """Valores del parametro ch0..ch3 del desk: auto (lo declarado por el shader), ninguno,
+    los buffers y un `textura:<n>` / `video:<n>` por cada asset real."""
+    a = listar_assets(assets_dir)
+    return (['auto', 'ninguno'] + ['buffer:' + b for b in BUFFERS]
+            + ['textura:' + n for n in a['imagenes']] + ['video:' + n for n in a['videos']])
+
+
+def nombres_imagen(assets_dir: Optional[str] = None) -> List[str]:
+    return list(listar_assets(assets_dir)['imagenes'])
+
+
+def nombres_video(assets_dir: Optional[str] = None) -> List[str]:
+    return list(listar_assets(assets_dir)['videos'])
+
+
+# ---------------------------------------------------------------------------
+# Especificacion de un canal
+# ---------------------------------------------------------------------------
+
+def parsear_canal(texto: str) -> Dict:
+    """'textura:circuitos filtro=lineal vflip=no' -> {"tipo","nombre","filtro","borde","vflip"}.
+    Lanza ValueError si no es valido (no mira si el asset existe: eso es `validar`)."""
+    partes = str(texto).split()
+    if not partes:
+        raise ValueError('canal vacio')
+    cabeza, _, nombre = partes[0].partition(':')
+    tipo = _TIPOS.get(cabeza.lower())
+    if tipo is None:
+        raise ValueError('tipo de canal desconocido: %r' % cabeza)
+    if tipo == 'ninguno':
+        nombre = None
+    elif tipo == 'buffer':
+        nombre = nombre.upper()
+        if nombre not in BUFFERS:
+            raise ValueError('buffer desconocido: %r (A, B, C o D)' % nombre)
+    elif tipo == 'video':
+        nombre = nombre or None            # None = el primer video de assets/
+    elif not nombre:
+        raise ValueError('el canal %s necesita un asset (%s:<nombre>)' % (tipo, tipo))
+    if nombre is not None and tipo != 'buffer' and not _NOMBRE_RE.fullmatch(nombre):
+        raise ValueError('nombre de asset no valido: %r' % nombre)
+    filtro, borde, vflip = _DEFECTOS[tipo]
+    for opcion in partes[1:]:
+        k, sep, v = opcion.partition('=')
+        k, v = k.lower(), v.lower()
+        if not sep:
+            raise ValueError('opcion sin valor: %r' % opcion)
+        if k == 'filtro' and v in _FILTROS:
+            filtro = _FILTROS[v]
+        elif k == 'borde' and v in _BORDES:
+            borde = _BORDES[v]
+        elif k == 'vflip' and v in _BOOLEANOS:
+            vflip = _BOOLEANOS[v]
+        else:
+            raise ValueError('opcion de canal no valida: %r' % opcion)
+    return {'tipo': tipo, 'nombre': nombre, 'filtro': filtro, 'borde': borde, 'vflip': vflip}
+
+
+def texto_canal(spec: Optional[Dict]) -> str:
+    """Forma corta legible de una especificacion (para estado y paneles)."""
+    if not spec or spec['tipo'] == 'ninguno':
+        return 'ninguno'
+    return spec['tipo'] + (':' + spec['nombre'] if spec['nombre'] else '')
+
+
+# ---------------------------------------------------------------------------
+# Analisis de un fuente GLSL con directivas
+# ---------------------------------------------------------------------------
+
+def sin_comentarios(fuente: str) -> str:
+    return _COMENTARIOS_RE.sub(' ', fuente)
+
+
+def analizar_fuente(fuente: str) -> Dict:
+    """Divide el fuente en pasadas y lee las directivas `//!`. No toca el disco.
+
+    Devuelve {"dirigido": hay directivas, "usa_canales": el GLSL usa iChannel* (fuera de
+    comentarios), "errores": [...], "orden": [pasadas en orden de ejecucion],
+    "pasadas": {nombre: {"codigo": GLSL, "canales": {0..3: spec}, "tiene_codigo": bool}}}.
+    El `codigo` de cada pasada es el fuente completo con las lineas de las demas pasadas en
+    blanco (las de `comun` se conservan): asi los numeros de linea de un error de compilacion
+    siguen siendo los del fichero."""
+    lineas = fuente.split('\n')
+    duenos = []
+    canales = {'imagen': {}}
+    errores = []
+    actual = 'imagen'
+    dirigido = False
+    declaradas = ['imagen']
+    for n, linea in enumerate(lineas, 1):
+        m = _DIRECTIVA_RE.match(linea)
+        if not m:
+            duenos.append(actual)
+            continue
+        duenos.append(None)
+        dirigido = True
+        cuerpo = m.group(1)
+        palabras = cuerpo.split()
+        if not palabras:
+            errores.append('linea %d: directiva vacia' % n)
+        elif palabras[0].lower() in ('pasada', 'pass'):
+            nombre = palabras[1] if len(palabras) == 2 else ''
+            nombre = 'imagen' if nombre.lower() in ('imagen', 'image') else nombre.upper()
+            if nombre != 'imagen' and nombre not in BUFFERS:
+                errores.append('linea %d: pasada desconocida %r (A, B, C, D o imagen)' % (n, nombre))
+            else:
+                actual = nombre
+                canales.setdefault(nombre, {})
+                if nombre not in declaradas:
+                    declaradas.append(nombre)
+        elif palabras[0].lower() in ('comun', 'common') and len(palabras) == 1:
+            actual = 'comun'
+        elif _CANAL_RE.match(cuerpo):
+            if actual == 'comun':
+                errores.append('linea %d: la seccion comun no tiene canales' % n)
+                continue
+            i, resto = _CANAL_RE.match(cuerpo).groups()
+            try:
+                canales[actual][int(i)] = parsear_canal(resto)
+            except ValueError as e:
+                errores.append('linea %d: iChannel%s: %s' % (n, i, e))
+        else:
+            errores.append('linea %d: directiva desconocida %r' % (n, cuerpo))
+    pasadas = {}
+    for nombre in declaradas:
+        codigo = '\n'.join(l if d in (nombre, 'comun') else '' for l, d in zip(lineas, duenos))
+        propio = '\n'.join(l for l, d in zip(lineas, duenos) if d == nombre)
+        pasadas[nombre] = {'codigo': codigo, 'canales': canales.get(nombre, {}),
+                           'tiene_codigo': bool(_MAINIMAGE_RE.search(sin_comentarios(propio)))}
+    orden = [b for b in BUFFERS if b in pasadas] + ['imagen']
+    limpio = sin_comentarios(fuente)
+    return {'dirigido': dirigido, 'usa_canales': bool(_CANALES_RE.search(limpio)),
+            'errores': errores, 'orden': orden, 'pasadas': pasadas,
+            'comun_tiene_main': any(d == 'comun' for d in duenos) and bool(
+                _MAINIMAGE_RE.search(sin_comentarios('\n'.join(
+                    l for l, d in zip(lineas, duenos) if d == 'comun'))))}
+
+
+def validar(decl: Dict, assets_dir: Optional[str] = None) -> List[str]:
+    """Lista de problemas de una declaracion (vacia = valida): errores de sintaxis, pasadas
+    sin mainImage, buffers leidos que no existen y assets inexistentes."""
+    problemas = list(decl['errores'])
+    assets = listar_assets(assets_dir)
+    pasadas = decl['pasadas']
+    for nombre in decl['orden']:
+        p = pasadas[nombre]
+        etiqueta = 'la pasada final' if nombre == 'imagen' else 'el buffer %s' % nombre
+        if not p['tiene_codigo'] and not decl['comun_tiene_main']:
+            problemas.append('%s no define mainImage' % etiqueta)
+        for i, spec in sorted(p['canales'].items()):
+            if spec['tipo'] in ('textura', 'cubo') and spec['nombre'] not in assets['imagenes']:
+                problemas.append('iChannel%d de %s: la imagen %r no existe en assets/' % (i, etiqueta, spec['nombre']))
+            elif spec['tipo'] == 'video' and spec['nombre'] is not None and spec['nombre'] not in assets['videos']:
+                problemas.append('iChannel%d de %s: el video %r no existe en assets/' % (i, etiqueta, spec['nombre']))
+            elif spec['tipo'] == 'video' and spec['nombre'] is None and not assets['videos']:
+                problemas.append('iChannel%d de %s: no hay ningun video en assets/' % (i, etiqueta))
+            elif spec['tipo'] == 'buffer' and spec['nombre'] not in pasadas:
+                problemas.append('iChannel%d de %s lee el buffer %s, que no tiene pasada' % (i, etiqueta, spec['nombre']))
+    return problemas
+
+
+def soporte_canales(tipos=()) -> bool:
+    """Hay maquinaria para ejecutar canales: decks_texture.py importable y, si el shader usa
+    texturas o cubos, Pillow (buffers y video no lo necesitan)."""
+    try:
+        if importlib.util.find_spec('decks_texture') is None:
+            return False
+        if {'textura', 'cubo'} & set(tipos):
+            return importlib.util.find_spec('PIL') is not None
+        return True
+    except (ImportError, ValueError):
+        return False
+
+
+# ---------------------------------------------------------------------------
+# Catalogo
+# ---------------------------------------------------------------------------
+
+def scan(dir: str, assets_dir: Optional[str] = None) -> List[Dict]:
     entries = []
     for file in os.listdir(dir):
         if not file.endswith('.glsl'):
@@ -12,14 +298,31 @@ def scan(dir: str) -> List[Dict]:
             content = f.read()
         id = os.path.splitext(file)[0]
         title = id.replace('_', ' ').title()
-        author, url = None, None
+        author, url, licencia = None, None, None
         for line in content.split('\n'):
             m = re.search(r'https?://[^\s]+', line)
             if m and 'Copied from' in line:
                 url = m.group()
             elif m and 'Created by' in line:
                 author = m.group()
-        uses_channels = 'iChannel' in content
+            else:
+                # obras originales: cabecera `// Autor: ...` y `// Licencia: ...`
+                m = _CABECERA_RE.match(line)
+                if m:
+                    if m.group(1).lower() == 'autor':
+                        author = author or m.group(2)
+                    else:
+                        licencia = licencia or m.group(2)
+        decl = analizar_fuente(content)
+        uses_channels = decl['usa_canales'] or decl['dirigido']
+        problems = validar(decl, assets_dir) if uses_channels else []
+        buffers = [b for b in decl['orden'] if b != 'imagen']
+        declared = {}
+        tipos = set()
+        for nombre, p in decl['pasadas'].items():
+            for i, spec in p['canales'].items():
+                declared.setdefault(nombre, {})[i] = texto_canal(spec)
+                tipos.add(spec['tipo'])
         loops = len(re.findall(r'\b(?:for|while)\s*\(', content))
         lines = len(content.split('\n'))
         lims = [int(n) for n in re.findall(r'<=?\s*(\d+)\b', content)]
@@ -30,16 +333,27 @@ def scan(dir: str) -> List[Dict]:
             'title': title,
             'author': author,
             'url': url,
-            'license_note': 'Shadertoy license (CC-BY-NC-SA 3.0)',
+            'license_note': licencia or 'Shadertoy license (CC-BY-NC-SA 3.0)',
             'uses_channels': uses_channels,
+            'multipass': bool(buffers),
+            'buffers': buffers,
+            'channels': declared,
+            'channel_types': sorted(tipos),
+            'problems': problems,
             'loops': loops,
             'lines': lines,
             'cost': cost
         })
     return entries
 
+
 def runnable(entry: Dict) -> bool:
-    return not entry['uses_channels']
+    """Un shader se ejecuta salvo que su declaracion sea invalida (asset o buffer inexistente,
+    sin mainImage...) o use canales y no haya maquinaria (decks_texture.py/Pillow)."""
+    if entry.get('problems'):
+        return False
+    return not entry['uses_channels'] or soporte_canales(entry.get('channel_types', ()))
+
 
 def load_source(dir: str, id: str) -> str:
     if not re.fullmatch(r'[a-z0-9_]+', id):
@@ -56,7 +370,9 @@ if __name__ == '__main__':
         print('Usage: python3 catalog.py <shaders_dir>')
         sys.exit(1)
     entries = scan(sys.argv[1])
-    print(f"{'ID':<15} {'Title':<20} {'Author':<20} {'Cost':<8} {'Runnable':<8}")
-    print('-' * 70)
+    print(f"{'ID':<26} {'Author':<20} {'Cost':<8} {'Runnable':<8} Canales")
+    print('-' * 90)
     for e in entries:
-        print(f"{e['id']:<15} {e['title'][:18]:<20} {e['author'][:18] if e['author'] else '':<20} {e['cost']:<8} {runnable(e):<8}")
+        extra = ('multipaso ' + ''.join(e['buffers']) if e['multipass'] else 'canales' if e['uses_channels'] else '')
+        extra += ('  PROBLEMAS: ' + '; '.join(e['problems'])) if e['problems'] else ''
+        print(f"{e['id']:<26} {e['author'][:18] if e['author'] else '':<20} {e['cost']:<8} {runnable(e)!s:<8} {extra}")

@@ -9,6 +9,7 @@ import unicodedata
 from threading import RLock
 
 from model import PARAMS, checked, validate, source_ok, _validate_output, _default_output, _MAX_OUTPUTS
+from triggers import Triggers
 
 
 def _interpolate(keys, t):
@@ -31,6 +32,9 @@ def _interpolate(keys, t):
     return keys[-1]["value"]
 
 
+_AUSENTE = object()
+
+
 class Store:
     def __init__(self, data=None, clock=time.monotonic):
         self._lock = RLock()
@@ -45,9 +49,19 @@ class Store:
         self._anchor = 0.0
         self._overrides = {}
         self._last_source = None
+        self._render = None        # estado real de los decks, lo publica renderer.py (no se guarda)
         self._seen = {}
         self._blackout = False
         self._shader = "neon"
+        self._triggers = Triggers(apply=self._run_action, clock=clock)
+        self._revert = {}
+        self._trigger_error = None
+        self._triggers.configure(self._doc["triggers"])
+
+    def _sync_triggers(self):
+        self._triggers.configure(self._doc["triggers"])
+        self._revert = {}
+        self._trigger_error = None
 
     def _effective(self, position):
         vals = dict(self._doc["base"])
@@ -117,7 +131,16 @@ class Store:
             "shader": self._shader,
             "inputs": self._recent_inputs(),
             "demos": self._demo_names(),
+            "render": copy.deepcopy(self._render),
+            "triggerState": self._trigger_state(),
+            "triggerError": self._trigger_error,
         }
+
+    def _trigger_state(self):
+        """Estado de los disparadores con "ago": segundos desde el ultimo disparo (None si nunca)."""
+        now = self._clock()
+        return [dict(t, ago=None if t["last"] is None else max(0.0, now - t["last"]))
+                for t in self._triggers.state()]
 
     def _recent_inputs(self, window=10.0, cap=64):
         now = self._clock()
@@ -134,8 +157,14 @@ class Store:
         except OSError:
             return []
 
+    def set_render_status(self, info):
+        """Estado real de los decks (fuente activa de A/B, errores de compilacion) para /api/state."""
+        with self._lock:
+            self._render = copy.deepcopy(info)
+
     def snapshot(self):
         with self._lock:
+            self._triggers.tick()
             snap = self._effective(self._current_position())
             snap["shader"] = self._shader
             snap["outputs"] = copy.deepcopy(self._doc["outputs"])
@@ -191,6 +220,7 @@ class Store:
                         self._overrides[param] = low
                     else:
                         self._overrides[param] = high
+            self._triggers.feed(source, float(value))
             return {"ok": True}
 
     def transport(self, cmd):
@@ -246,6 +276,7 @@ class Store:
             self._position = min(pos, dur)
             if playing:
                 self._anchor = self._clock() - self._position
+            self._sync_triggers()
             return self._state()
 
     def project(self, cmd):
@@ -302,6 +333,7 @@ class Store:
                 self._playing = False
                 self._overrides = {}
                 self._last_source = None
+                self._sync_triggers()
             else:
                 raise ValueError("unknown project action: %r" % action)
             return self._state()
@@ -313,6 +345,14 @@ class Store:
             if not shader_id:
                 raise ValueError("id must be non-empty")
             self._shader = shader_id
+            return self._state()
+
+    def set_triggers(self, rules):
+        with self._lock:
+            probe = Triggers()
+            probe.configure(rules)      # ValueError si es invalido: no se toca nada
+            self._doc["triggers"] = probe.rules()
+            self._sync_triggers()
             return self._state()
 
     def output(self, cmd):
@@ -373,4 +413,66 @@ class Store:
             self._position = 0.0
             self._playing = False
             self._overrides = {}
+            self._sync_triggers()
             return self._state()
+
+    def _rule_duration(self, rule_id):
+        for r in self._doc["triggers"]:
+            if r["id"] == rule_id:
+                return r.get("duration", 0.0)
+        return 0.0
+
+    def _override_with_revert(self, rule, cambios):
+        if rule not in self._revert and self._rule_duration(rule) > 0:
+            saved = []
+            for k in cambios:
+                saved.append((k, self._overrides.get(k, _AUSENTE)))
+            self._revert[rule] = saved
+        for k, v in cambios.items():
+            self._overrides[k] = v
+
+    def _run_action(self, action):
+        with self._lock:
+            try:
+                rule = action.get("rule")
+                t = action.get("type")
+                if t == "set":
+                    param = action["param"]
+                    value = action["value"]
+                    self._override_with_revert(rule, {param: checked(param, value)})
+                elif t == "shader":
+                    sid = action["id"]
+                    if rule not in self._revert and self._rule_duration(rule) > 0:
+                        self._revert[rule] = [("shader", self._shader)]
+                    self._shader = sid
+                elif t == "layer":
+                    layer = action["layer"]
+                    show = action["show"]
+                    if layer == "deckA":
+                        mix = 0.0 if show else 1.0
+                    else:
+                        mix = 1.0 if show else 0.0
+                    self._override_with_revert(rule, {"mix": checked("mix", mix)})
+                elif t == "object":
+                    name = action["name"]
+                    self._override_with_revert(rule, {"model": checked("model", name)})
+                elif t == "image":
+                    name = action["name"]
+                    if "image" in PARAMS:
+                        self._override_with_revert(rule, {"image": checked("image", name)})
+                elif t == "text":
+                    value = action["value"]
+                    self._override_with_revert(rule, {"text": checked("text", value)})
+                elif t == "revert":
+                    saved = self._revert.pop(rule, None)
+                    if saved is not None:
+                        for k, v in saved:
+                            if k == "shader":
+                                self._shader = v
+                            elif v is _AUSENTE:
+                                self._overrides.pop(k, None)
+                            else:
+                                self._overrides[k] = v
+            except Exception as e:
+                rule = action.get("rule", "?")
+                self._trigger_error = "%s: %s" % (rule, e)

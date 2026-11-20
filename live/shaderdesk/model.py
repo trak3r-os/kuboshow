@@ -59,13 +59,44 @@ PARAMS["blackout"] = _bool("Apagado", "Global", False)
 PARAMS["text"] = _text("Título", "Global", "KuboShow", 64)
 
 # --- Deck A / Deck B (enum decks) ---
-_DECK_OPTIONS = ["neon", "texture", "object", "grid", "live"]
+_DECK_OPTIONS = ["neon", "texture", "object", "text", "grid", "live"]
 for _deck in ("A", "B"):
     PARAMS["deck" + _deck] = _enum(
         "Deck " + _deck, "Decks", "neon" if _deck == "A" else "object", _DECK_OPTIONS
     )
 
-PARAMS["material"] = _enum(label="Material", group="Decks", default="weave", options=["weave", "cobre", "cian"])
+PARAMS["material"] = _enum(
+    label="Material", group="Decks", default="weave",
+    options=["weave", "cobre", "cian", "holograma", "cromo"],
+)
+
+# --- Capa de objetos 3D (decks_object.py): modelo OBJ de assets/models, giro, pulso y luz ---
+# Las opciones de "model" deben coincidir con assets/models (lo comprueba test_decks_object).
+PARAMS["model"] = _enum(
+    "Modelo", "Objeto 3D", "torus",
+    ["beveled_cube", "icosphere", "prism", "supershape", "terrain", "torus", "trefoil_knot"],
+)
+PARAMS["spin"] = _num("Giro automático", "Objeto 3D", 0.3, -2.0, 2.0, 0.01)
+PARAMS["pulse"] = _num("Pulso", "Objeto 3D", 0.0, 0.0, 1.0, 0.01)
+PARAMS["luz"] = _num("Luz (acimut)", "Objeto 3D", 35.0, -180.0, 180.0, 1.0)
+# Texto 3D (decks_text.py): el texto es el parametro global "text"; depth = grosor de la extrusion
+PARAMS["depth"] = _num("Profundidad del texto", "Texto 3D", 0.25, 0.02, 1.0, 0.01)
+
+# --- Imagen, video y canales iChannel0..3 (decks_texture.py) ---
+# Las opciones salen de los ficheros REALES de assets/ al arrancar (catalog.listar_assets): un
+# asset nuevo aparece al reiniciar el desk. ch0..ch3 sustituyen los canales de la pasada final de
+# un shader Shadertoy ("auto" = lo que declara el shader).
+import catalog as _catalog  # noqa: E402  (stdlib; sin GL)
+
+_IMAGENES = _catalog.nombres_imagen() or ["auto"]
+_VIDEOS = _catalog.nombres_video() or ["auto"]
+PARAMS["image"] = _enum(
+    "Imagen", "Imagen y video", "circuitos" if "circuitos" in _IMAGENES else _IMAGENES[0], _IMAGENES
+)
+PARAMS["video"] = _enum("Video", "Imagen y video", _VIDEOS[0], _VIDEOS)
+PARAMS["fit"] = _enum("Encaje", "Imagen y video", "cover", ["cover", "contain"])
+for _i in range(4):
+    PARAMS["ch%d" % _i] = _enum("iChannel%d" % _i, "Canales", "auto", _catalog.opciones_canal())
 
 # --- Mixing / blending ---
 PARAMS["mix"] = _num("Mezcla", "Mezcla", 0.0, 0.0, 1.0, 0.01)
@@ -495,7 +526,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -561,6 +592,12 @@ def validate(doc):
     # --- outputs ---
     outputs = _validate_outputs(doc.get("outputs"))
 
+    # --- triggers (reglas "si pasa X en una fuente, haz Y"; import tardio: triggers.py importa model) ---
+    from triggers import Triggers
+    _tg = Triggers()
+    _tg.configure(doc.get("triggers", []))
+    triggers = _tg.rules()
+
     return {
         "name": name,
         "duration": duration,
@@ -569,4 +606,5 @@ def validate(doc):
         "tracks": tracks,
         "bindings": bindings,
         "outputs": outputs,
+        "triggers": triggers,
     }

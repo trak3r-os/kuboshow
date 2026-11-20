@@ -1,82 +1,145 @@
-# Uso: python3 tools/glrender.py SHADER.glsl  -> mide la suma del solape (con un shader uniforme debe dar ~1.0). Con un 2.o argumento (ruta .png) activa la carta de ajuste y guarda la imagen; en ese modo la suma no es valida.
-# Compila el fragment shader de renderer.py + un shader de shaders/*.glsl con GLES real via EGL (ctypes).
-import sys, types, ctypes as C, glob, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sb = types.ModuleType('shaderbang'); sbl = types.ModuleType('shaderbang.lib'); sbi = types.ModuleType('shaderbang.input')
-class Input:
-    def __init__(self, *a, **k): pass
-sbi.Input = Input; sb.lib = sbl; sb.input = sbi
-sys.modules.update({'shaderbang': sb, 'shaderbang.lib': sbl, 'shaderbang.input': sbi})
-import renderer
-srcs = []
-class FakeGL:
-    GL_VERTEX_SHADER = 1; GL_FRAGMENT_SHADER = 2; GL_COMPILE_STATUS = 3; GL_LINK_STATUS = 4
-    def glCreateShader(s, t): return t
-    def glShaderSource(s, sh, src): srcs.append((sh, src))
-    def glCompileShader(s, sh): pass
-    def glGetShaderiv(s, sh, p): return 1
-    def glCreateProgram(s): return 1
-    def glAttachShader(s, *a): pass
-    def glLinkProgram(s, *a): pass
-    def glGetProgramiv(s, *a): return 1
-    def glDeleteShader(s, *a): pass
-r = renderer.Renderer.__new__(renderer.Renderer); r._gl = FakeGL()
-shader_file = sys.argv[1] if len(sys.argv) > 1 else None
-main_src = open(shader_file).read() if shader_file else 'void mainImage(out vec4 c, in vec2 f){ c = vec4(f/iResolution.xy,0.,1.); }'
-r._build_program(main_src)
-egl = C.CDLL('libEGL.so.1'); gles = C.CDLL('libGLESv2.so.2')
-for f in ('eglGetDisplay','eglCreateContext','eglCreatePbufferSurface'): getattr(egl,f).restype = C.c_void_p
-egl.eglInitialize.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p]; egl.eglChooseConfig.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,C.c_int,C.c_void_p]
-egl.eglCreateContext.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,C.c_void_p]; egl.eglCreatePbufferSurface.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p]
-egl.eglMakeCurrent.argtypes=[C.c_void_p]*4
-dpy = egl.eglGetDisplay(None); mj, mn = C.c_int(), C.c_int(); assert egl.eglInitialize(dpy, C.byref(mj), C.byref(mn)), 'eglInitialize'
-egl.eglBindAPI(0x30A0)
-cfgattr = (C.c_int * 7)(0x3033, 1, 0x3040, 0x40, 0x3038, 0x3038, 0)  # PBUFFER, ES3
-cfgattr = (C.c_int * 9)(0x3033, 1, 0x3040, 0x40, 0x3038)  # pbuffer + ES3 bit, terminated
-cfg = C.c_void_p(); n = C.c_int()
-egl.eglChooseConfig(dpy, cfgattr, C.byref(cfg), 1, C.byref(n)); assert n.value, 'no config'
-ctx = egl.eglCreateContext(dpy, cfg, None, (C.c_int * 3)(0x3098, 3, 0x3038))
-surf = egl.eglCreatePbufferSurface(dpy, cfg, (C.c_int * 5)(0x3057, 64, 0x3056, 64) + (C.c_int * 0)() if False else (C.c_int * 6)(0x3057, 400, 0x3056, 225, 0x3038, 0))
-assert egl.eglMakeCurrent(dpy, surf, surf, ctx), 'makeCurrent'
-gles.glGetString.restype = C.c_char_p; print('GL:', gles.glGetString(0x1F02), gles.glGetString(0x1F01))
+#!/usr/bin/env python3
+"""Mide la suma del solape entre dos proyectores con el Renderer REAL (GLES Mesa/EGL).
 
-W,H=400,225
-def prog():
-    ids=[]
-    for st,src in srcs:
-        sh=gles.glCreateShader(0x8B31 if st==1 else 0x8B30); b=C.c_char_p(src.encode()); gles.glShaderSource(sh,1,C.byref(b),None); gles.glCompileShader(sh); ids.append(sh)
-    p=gles.glCreateProgram(); [gles.glAttachShader(p,i) for i in ids]; gles.glLinkProgram(p); return p
-P=prog(); gles.glUseProgram(P)
-vao=C.c_uint(); gles.glGenVertexArrays(1,C.byref(vao)); gles.glBindVertexArray(vao)
-gles.glGetUniformLocation.restype=C.c_int
-def U(n): return gles.glGetUniformLocation(P,n.encode())
-def f4(n,*v): gles.glUniform4f(U(n),*[C.c_float(x) for x in v]) if False else None
-gles.glUniform4f.argtypes=[C.c_int]+[C.c_float]*4; gles.glUniform1f.argtypes=[C.c_int,C.c_float]; gles.glUniform3f.argtypes=[C.c_int]+[C.c_float]*3
-def render(o):
-    gles.glViewport(0,0,W,H)
-    gles.glUniform3f(U('iResolution'),W,H,1)
-    gles.glUniform4f(U('outRegion'),o['x'],o['y'],o['w'],o['h'])
-    gles.glUniform4f(U('outCrop'),*o.get('crop',(0,0,0,0)))
-    gles.glUniform4f(U('outBlend'),*o.get('blend',(0,0,0,0)))
-    gles.glUniform1f(U('outBlendGamma'),o.get('bg',1)); gles.glUniform1f(U('outBlendPower'),o.get('bp',1))
-    gles.glUniform1f(U('outGamma'),1); gles.glUniform1f(U('outBrightness'),1)
-    c=o.get('corners',[(0,0)]*4)
-    gles.glUniform4f(U('outCorners'),c[0][0],c[0][1],c[1][0],c[1][1]); gles.glUniform4f(U('outCorners2'),c[2][0],c[2][1],c[3][0],c[3][1])
-    gles.glUniform1i(U('outTestPattern'),1 if o.get('tp') else 0)
-    gles.glDrawArrays(4,0,3); buf=(C.c_ubyte*(W*H*4))(); gles.glReadPixels(0,0,W,H,0x1908,0x1401,buf)
-    from PIL import Image
-    return Image.frombytes('RGBA',(W,H),bytes(buf)).transpose(Image.FLIP_TOP_BOTTOM)
+Uso (desde live/shaderdesk):
+    python3 tools/glrender.py [SHADER.glsl] [SALIDA.png]
+
+  Sin argumentos usa un shader uniforme blanco. Dos Renderer (salidas 0 y 1 del Store)
+  comparten el contexto GL: A cubre x 0..0.55 con degradado a la derecha, B cubre 0.45..1 con
+  degradado a la izquierda. Se mide, en el solape, (A + B) dividido por el mismo shader sin
+  mascaras (salida 2), en todas las filas y canales con luz: debe dar ~1.0 con cualquier shader, que es lo que mantiene el brillo
+  constante entre los dos proyectores.
+  Con un segundo argumento (ruta .png) se activa la carta de ajuste, se guarda la imagen
+  (A | B) ahi y la suma no se valida. Ademas se guarda <ruta>_crop_corners.png con una prueba de
+  recorte y esquinas (sin ruta: en el directorio temporal).
+Sale con 1 si la media se aleja de 1.0 mas de 0.005 o los percentiles 1 y 99 salen de 0.95..1.05
+(solo sin carta de ajuste). Con un shader uniforme la dispersion real es ~0.002 (el criterio fino)."""
+import os
 import sys
-A=dict(x=0,y=0,w=.55,h=1,blend=(0,.1/.55,0,0),tp=len(sys.argv)>2); B=dict(x=.45,y=0,w=.55,h=1,blend=(.1/.55,0,0,0),tp=len(sys.argv)>2)
-ia,ib=render(A),render(B)
-row=H//2; mx=0; mn=9
-for cx in range(int(.46*W),int(.54*W)):
-    xa=cx/W; va=(ia.getpixel((int((xa)/.55*W) if xa<.55 else W-1,row))[0]/255) if xa<.55 else 0
-    xb=(xa-.45)/.55; vb=(ib.getpixel((int(xb*W),row))[0]/255) if 0<=xb<1 else 0
-    mx=max(mx,va+vb); mn=min(mn,va+vb)
-print('suma en solape: min %.3f max %.3f (ideal 1.0)'%(mn,mx))
-from PIL import Image
-out=Image.new('RGB',(W*2+10,H),(40,40,40)); out.paste(ia.convert('RGB'),(0,0)); out.paste(ib.convert('RGB'),(W+10,0)); out.save(sys.argv[2] if len(sys.argv)>2 else '/tmp/gl_blend.png')
-# recorte y esquinas
-C1=dict(x=0,y=0,w=1,h=1,crop=(.1,.1,.2,.2),tp=True,corners=[(.1,.05),(-.1,.0),(0,0),(.0,-.1)])
-render(C1).convert('RGB').save('/tmp/gl_crop_corners.png'); print('listo')
+import tempfile
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+RAIZ = os.path.dirname(AQUI)
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, AQUI)
+
+import numpy as np                      # noqa: E402
+from PIL import Image                   # noqa: E402
+
+import glshim                           # noqa: E402
+
+W, H = 400, 225
+BLANCO = "void mainImage(out vec4 c, in vec2 f){ c = vec4(1.0); }\n"
+ID = "prueba_glrender"
+SOLAPE = 0.10            # ancho del degradado en coordenadas de lienzo
+A_X0, A_W = 0.0, 0.55
+B_X0, B_W = 0.45, 0.55
+
+
+def configurar(store, carta):
+    import model
+    base = model._default_output()
+    base.pop("name")
+    a = dict(base, region={"x": A_X0, "y": 0.0, "w": A_W, "h": 1.0},
+             blend={"l": 0.0, "r": SOLAPE / A_W, "t": 0.0, "b": 0.0}, testPattern=carta)
+    b = dict(base, region={"x": B_X0, "y": 0.0, "w": B_W, "h": 1.0},
+             blend={"l": SOLAPE / B_W, "r": 0.0, "t": 0.0, "b": 0.0}, testPattern=carta)
+    store.output({"action": "set", "index": 0, "patch": a})
+    store.output({"action": "add", "output": dict(b, name="B")})
+    store.output({"action": "add", "output": dict(base, name="ref")})
+
+
+def pintar(gl, renderer, frame, t):
+    renderer.render(frame, t)
+    return np.asarray(glshim.leer(gl)).astype(np.float64) / 255.0
+
+
+def interpolar(img, x):
+    """Interpola linealmente las columnas (coordenada fraccionaria de pixel, 0 = centro del primero)."""
+    x = np.clip(x, 0, img.shape[1] - 1)
+    i0 = np.floor(x).astype(int)
+    i1 = np.minimum(i0 + 1, img.shape[1] - 1)
+    f = (x - i0)[None, :, None]
+    return img[:, i0, :] * (1 - f) + img[:, i1, :] * f
+
+
+def main():
+    args = [a for a in sys.argv[1:] if a]
+    ruta_shader = args[0] if args else None
+    ruta_png = args[1] if len(args) > 1 else None
+    carta = ruta_png is not None
+    fuente = open(ruta_shader).read() if ruta_shader else BLANCO
+
+    gl = glshim.abrir(W, H)
+    print("GL:", gl.descripcion)
+    glshim.instalar_shaderbang()
+    import decks
+    import show
+
+    original = decks.Neon._cargar
+    decks.Neon._cargar = lambda self, ident: fuente if ident == ID else original(self, ident)
+    try:
+        st = show.Store()
+        st.update({"text": "", "hue": 0.5, "level": 0.7, "speed": 1.0, "deckA": "neon", "mix": 0.0})
+        st.set_shader(ID)
+        configurar(st, carta)
+        rend = [glshim.crear_renderer(gl, st, i) for i in range(3)]
+        t = 3.0
+        for i, r in enumerate(rend):           # primer fotograma: fija el origen del tiempo
+            r.render(0, 0.0)
+        # mismo instante para los tres: el reloj de cada renderer avanza igual
+        ia, ib, ref = (pintar(gl, r, 1, t) for r in rend)
+
+        # Se muestrea en los centros de pixel de A (exactos) y se interpola B y la referencia
+        # en la misma coordenada de lienzo. Se usan todas las filas y los canales con luz.
+        cols = np.arange(W)
+        xa = (cols + 0.5) / W * A_W + A_X0
+        enm = (xa >= 0.46) & (xa <= 0.54)
+        xa = xa[enm]
+        va = ia[:, cols[enm], :]
+        vb = interpolar(ib, (xa - B_X0) / B_W * W - 0.5)
+        vr = interpolar(ref, xa * W - 0.5)
+        valido = vr > 0.1
+        n = int(valido.sum())
+        if n:
+            s = ((va + vb)[valido]) / vr[valido]
+            suma_min, suma_max, media = float(s.min()), float(s.max()), float(s.mean())
+            p1, p99 = (float(v) for v in np.percentile(s, [1, 99]))
+        else:
+            suma_min = suma_max = media = p1 = p99 = 0.0
+        print("suma en solape: min %.3f max %.3f media %.4f (p1 %.3f, p99 %.3f; ideal 1.0)  [%d muestras]"
+              % (suma_min, suma_max, media, p1, p99, n))
+        # con un shader uniforme la dispersion es ~0.002; con bordes duros la interpolacion de la
+        # propia medida da algo de dispersion local, pero la media debe seguir siendo 1.0
+        esta_bien = n > 0 and abs(media - 1) <= 0.005 and p1 >= 0.95 and p99 <= 1.05
+
+        salida = ruta_png or os.path.join(tempfile.gettempdir(), "gl_blend.png")
+        sep = np.full((H, 10, 3), 40 / 255.0)
+        Image.fromarray((np.concatenate([ia, sep, ib], axis=1) * 255).astype(np.uint8)).save(salida)
+        print("imagen A | B:", salida)
+
+        # recorte y esquinas sobre una sola salida
+        st.output({"action": "set", "index": 2, "patch": {
+            "crop": {"l": 0.1, "r": 0.1, "t": 0.2, "b": 0.2}, "testPattern": True,
+            "corners": [[0.1, 0.05], [-0.1, 0.0], [0.0, 0.0], [0.0, -0.1]]}})
+        im = pintar(gl, rend[2], 2, t)
+        base, _ = os.path.splitext(salida)
+        ruta_cc = base + "_crop_corners.png"
+        Image.fromarray((im * 255).astype(np.uint8)).save(ruta_cc)
+        print("recorte y esquinas:", ruta_cc)
+        if gl.glGetError():
+            print("FALLO: glGetError distinto de 0")
+            sys.exit(1)
+        for r in rend:
+            r._decks.liberar()
+        if carta:
+            print("carta de ajuste activa: la suma no es valida")
+            return
+        print("resultado:", "OK" if esta_bien else "FALLO")
+        sys.exit(0 if esta_bien else 1)
+    finally:
+        decks.Neon._cargar = original
+
+
+if __name__ == "__main__":
+    main()

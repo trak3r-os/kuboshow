@@ -9,9 +9,110 @@ from types import SimpleNamespace
 from shaderbang import lib as sb
 from shaderbang.input import Input
 
-import catalog
+import decks
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
+
+# Pasada final de salida: muestrea los decks A y B ya renderizados en sus FBO, los mezcla
+# (decks.GLSL_COMPOSICION) y aplica sobre ese resultado recorte, solape, esquinas, region,
+# titulo, gamma/brillo y carta de ajuste, exactamente como antes se aplicaban sobre mainImage.
+FRAGMENTO_SALIDA = """#version 300 es
+precision highp float;
+uniform vec3 iResolution;
+uniform bool blackout;
+uniform sampler2D titleTex;
+uniform vec2 titleUvMin;
+uniform vec2 titleUvMax;
+
+uniform vec4 outRegion;
+uniform vec4 outCrop;
+uniform vec4 outBlend;
+uniform float outBlendGamma;
+uniform float outBlendPower;
+uniform float outGamma;
+uniform float outBrightness;
+uniform vec4 outCorners;
+uniform vec4 outCorners2;
+uniform bool outTestPattern;
+""" + decks.GLSL_COMPOSICION + """
+out vec4 fragColor;
+
+void main() {
+    vec2 uv = gl_FragCoord.xy / iResolution.xy;       // GL: y hacia arriba
+    vec2 su = vec2(uv.x, 1.0 - uv.y);                 // pantalla del proyector: y hacia abajo (como la UI)
+
+    // Recorte: los margenes (l,r,t,b) quedan negros y el contenido ocupa el resto.
+    vec2 csize = max(vec2(1.0 - outCrop.x - outCrop.y, 1.0 - outCrop.z - outCrop.w), vec2(0.01));
+    vec2 cuv = (su - outCrop.xz) / csize;
+    if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0) {
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
+
+    // Mascara de solape: smoothstep por borde (l,r,t,b), elevada a blendPower y corregida con 1/blendGamma.
+    float mask = 1.0;
+    if (outBlend.x > 0.0) mask *= pow(smoothstep(0.0, outBlend.x, cuv.x), outBlendPower);
+    if (outBlend.y > 0.0) mask *= pow(smoothstep(0.0, outBlend.y, 1.0 - cuv.x), outBlendPower);
+    if (outBlend.z > 0.0) mask *= pow(smoothstep(0.0, outBlend.z, cuv.y), outBlendPower);
+    if (outBlend.w > 0.0) mask *= pow(smoothstep(0.0, outBlend.w, 1.0 - cuv.y), outBlendPower);
+    mask = pow(mask, 1.0 / outBlendGamma);
+
+    // Esquinas (TL,TR,BR,BL): desplazamiento bilineal; arrastrar una esquina mueve esa esquina de la imagen.
+    vec2 top = mix(outCorners.xy, outCorners.zw, cuv.x);
+    vec2 bot = mix(outCorners2.zw, outCorners2.xy, cuv.x);
+    vec2 wuv = cuv - mix(top, bot, cuv.y);
+    if (wuv.x < 0.0 || wuv.x > 1.0 || wuv.y < 0.0 || wuv.y > 1.0) {
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
+
+    // Region = porcion del lienzo virtual que cubre este proyector (la UI la dibuja sobre el lienzo).
+    vec2 puv = outRegion.xy + wuv * outRegion.zw;     // coordenada de lienzo, y hacia abajo
+    vec2 guv = vec2(puv.x, 1.0 - puv.y);              // coordenada GL para los decks / titulo
+
+    vec4 color = vec4(0.0, 0.0, 0.0, 1.0);
+    if (!blackout) {
+        color.rgb = componer(guv);                    // mezcla de los decks A y B
+
+        // Titulo.
+        vec2 tuv = (guv - titleUvMin) / (titleUvMax - titleUvMin);
+        if (tuv.x >= 0.0 && tuv.x <= 1.0 && tuv.y >= 0.0 && tuv.y <= 1.0) {
+            float a = texture(titleTex, tuv).r;
+            color.rgb = mix(color.rgb, vec3(1.0), a);
+        }
+    }
+
+    // Gamma / brillo.
+    color.rgb = pow(max(color.rgb, 0.0), vec3(outGamma)) * outBrightness;
+
+    // Mascara de solape.
+    color.rgb *= mask;
+
+    // Test pattern overlay.
+    if (outTestPattern) {
+        vec2 tp = cuv;
+        // Grid lines.
+        float gx = abs(fract(tp.x * 8.0) - 0.5);
+        float gy = abs(fract(tp.y * 8.0) - 0.5);
+        float grid = smoothstep(0.45, 0.5, max(gx, gy));
+        // Circles.
+        float d = length(tp - vec2(0.5, 0.5));
+        float circle = smoothstep(0.28, 0.30, d) * (1.0 - smoothstep(0.30, 0.32, d));
+        // Color bars.
+        float bar = step(0.5, fract(tp.x * 6.0));
+        vec3 bars = vec3(bar, 1.0 - bar, 0.5);
+        // Border marks.
+        float border = 0.0;
+        if (tp.x < 0.02 || tp.x > 0.98 || tp.y < 0.02 || tp.y > 0.98) {
+            border = 1.0;
+        }
+        vec3 tpColor = vec3(grid) + vec3(circle) + bars * 0.3 + vec3(border) * 0.5;
+        color.rgb = mix(color.rgb, tpColor, 0.5);
+    }
+
+    fragColor = color;
+}
+"""
 
 
 class Renderer(Input):
@@ -42,9 +143,9 @@ class Renderer(Input):
         self._height = mode[1]
         self._initialized = False
         self._error = None
-        self._active_shader_id = None
-        self._active_source = None
         self._uniform_cache = {}
+        self._decks = None
+        self._estado_decks = None
 
     def _ensure_gl(self):
         if self._gl is not None:
@@ -57,157 +158,10 @@ class Renderer(Input):
         self._gl = GL
         return GL
 
-    def _compile_shader(self, source: str, shader_type):
-        GL = self._gl
-        shader = GL.glCreateShader(shader_type)
-        GL.glShaderSource(shader, source)
-        GL.glCompileShader(shader)
-        ok = GL.glGetShaderiv(shader, GL.GL_COMPILE_STATUS)
-        if not ok:
-            log = GL.glGetShaderInfoLog(shader)
-            GL.glDeleteShader(shader)
-            raise RuntimeError(f"shader compile failed: {log}")
-        return shader
-
-    def _build_program(self, main_image_source: str):
-        GL = self._gl
-        vertex_source = """
-            #version 300 es
-            precision highp float;
-            out vec2 vUv;
-            void main() {
-                vec2 p = vec2(float(gl_VertexID == 0 ? -1 : (gl_VertexID == 1 ? 3 : -1)),
-                              float(gl_VertexID == 0 ? -1 : (gl_VertexID == 1 ? -1 : 3)));
-                vUv = p * 0.5 + 0.5;
-                gl_Position = vec4(p, 0.0, 1.0);
-            }
-        """
-        fragment_source = """
-            #version 300 es
-            precision highp float;
-            uniform vec3 iResolution;
-            uniform vec4 iMouse;
-            uniform float iTime;
-            uniform int iFrame;
-            uniform float hue;
-            uniform float level;
-            uniform float speed;
-            uniform bool blackout;
-            uniform sampler2D titleTex;
-            uniform vec2 titleUvMin;
-            uniform vec2 titleUvMax;
-
-            uniform vec4 outRegion;
-            uniform vec4 outCrop;
-            uniform vec4 outBlend;
-            uniform float outBlendGamma;
-            uniform float outBlendPower;
-            uniform float outGamma;
-            uniform float outBrightness;
-            uniform vec4 outCorners;
-            uniform vec4 outCorners2;
-            uniform bool outTestPattern;
-
-            out vec4 fragColor;
-
-            void mainImage(out vec4 fragColor, in vec2 fragCoord);
-
-            void main() {
-                vec2 uv = gl_FragCoord.xy / iResolution.xy;       // GL: y hacia arriba
-                vec2 su = vec2(uv.x, 1.0 - uv.y);                 // pantalla del proyector: y hacia abajo (como la UI)
-
-                // Recorte: los margenes (l,r,t,b) quedan negros y el contenido ocupa el resto.
-                vec2 csize = max(vec2(1.0 - outCrop.x - outCrop.y, 1.0 - outCrop.z - outCrop.w), vec2(0.01));
-                vec2 cuv = (su - outCrop.xz) / csize;
-                if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0) {
-                    fragColor = vec4(0.0, 0.0, 0.0, 1.0);
-                    return;
-                }
-
-                // Mascara de solape: smoothstep por borde (l,r,t,b), elevada a blendPower y corregida con 1/blendGamma.
-                float mask = 1.0;
-                if (outBlend.x > 0.0) mask *= pow(smoothstep(0.0, outBlend.x, cuv.x), outBlendPower);
-                if (outBlend.y > 0.0) mask *= pow(smoothstep(0.0, outBlend.y, 1.0 - cuv.x), outBlendPower);
-                if (outBlend.z > 0.0) mask *= pow(smoothstep(0.0, outBlend.z, cuv.y), outBlendPower);
-                if (outBlend.w > 0.0) mask *= pow(smoothstep(0.0, outBlend.w, 1.0 - cuv.y), outBlendPower);
-                mask = pow(mask, 1.0 / outBlendGamma);
-
-                // Esquinas (TL,TR,BR,BL): desplazamiento bilineal; arrastrar una esquina mueve esa esquina de la imagen.
-                vec2 top = mix(outCorners.xy, outCorners.zw, cuv.x);
-                vec2 bot = mix(outCorners2.zw, outCorners2.xy, cuv.x);
-                vec2 wuv = cuv - mix(top, bot, cuv.y);
-                if (wuv.x < 0.0 || wuv.x > 1.0 || wuv.y < 0.0 || wuv.y > 1.0) {
-                    fragColor = vec4(0.0, 0.0, 0.0, 1.0);
-                    return;
-                }
-
-                // Region = porcion del lienzo virtual que cubre este proyector (la UI la dibuja sobre el lienzo).
-                vec2 puv = outRegion.xy + wuv * outRegion.zw;     // coordenada de lienzo, y hacia abajo
-                vec2 guv = vec2(puv.x, 1.0 - puv.y);              // coordenada GL para mainImage / titulo
-
-                vec4 color = vec4(0.0);
-                if (!blackout) {
-                    mainImage(color, guv * iResolution.xy);
-                }
-
-                // Titulo.
-                if (!blackout) {
-                    vec2 tuv = (guv - titleUvMin) / (titleUvMax - titleUvMin);
-                    if (tuv.x >= 0.0 && tuv.x <= 1.0 && tuv.y >= 0.0 && tuv.y <= 1.0) {
-                        float a = texture(titleTex, tuv).r;
-                        color.rgb = mix(color.rgb, vec3(1.0), a);
-                    }
-                }
-
-                // Gamma / brillo.
-                color.rgb = pow(max(color.rgb, 0.0), vec3(outGamma)) * outBrightness;
-
-                // Mascara de solape.
-                color.rgb *= mask;
-
-                // Test pattern overlay.
-                if (outTestPattern) {
-                    vec2 tp = cuv;
-                    // Grid lines.
-                    float gx = abs(fract(tp.x * 8.0) - 0.5);
-                    float gy = abs(fract(tp.y * 8.0) - 0.5);
-                    float grid = smoothstep(0.45, 0.5, max(gx, gy));
-                    // Circles.
-                    float d = length(tp - vec2(0.5, 0.5));
-                    float circle = smoothstep(0.28, 0.30, d) * (1.0 - smoothstep(0.30, 0.32, d));
-                    // Color bars.
-                    float bar = step(0.5, fract(tp.x * 6.0));
-                    vec3 bars = vec3(bar, 1.0 - bar, 0.5);
-                    // Border marks.
-                    float border = 0.0;
-                    if (tp.x < 0.02 || tp.x > 0.98 || tp.y < 0.02 || tp.y > 0.98) {
-                        border = 1.0;
-                    }
-                    vec3 tpColor = vec3(grid) + vec3(circle) + bars * 0.3 + vec3(border) * 0.5;
-                    color.rgb = mix(color.rgb, tpColor, 0.5);
-                }
-
-                fragColor = color;
-            }
-
-        """ + main_image_source + """
-        """
-        vs = self._compile_shader(vertex_source, GL.GL_VERTEX_SHADER)
-        fs = self._compile_shader(fragment_source, GL.GL_FRAGMENT_SHADER)
-        program = GL.glCreateProgram()
-        GL.glAttachShader(program, vs)
-        GL.glAttachShader(program, fs)
-        GL.glLinkProgram(program)
-        ok = GL.glGetProgramiv(program, GL.GL_LINK_STATUS)
-        if not ok:
-            log = GL.glGetProgramInfoLog(program)
-            GL.glDeleteProgram(program)
-            GL.glDeleteShader(vs)
-            GL.glDeleteShader(fs)
-            raise RuntimeError(f"program link failed: {log}")
-        GL.glDeleteShader(vs)
-        GL.glDeleteShader(fs)
-        return program
+    def _build_program(self):
+        """Programa de la pasada de salida (se compila una sola vez; el shader Shadertoy vive
+        ahora en la fuente `neon` de decks.py)."""
+        return decks.compilar_programa(self._gl, decks.VERTICE_PANTALLA, FRAGMENTO_SALIDA)
 
     def _build_text_texture(self):
         GL = self._gl
@@ -247,31 +201,6 @@ class Renderer(Input):
                            GL.GL_RED, GL.GL_UNSIGNED_BYTE, data)
         GL.glBindTexture(GL.GL_TEXTURE_2D, 0)
 
-    def _load_shader_source(self, shader_id: str) -> str:
-        return catalog.load_source(SHADERS_DIR, shader_id)
-
-    def _swap_program(self, shader_id: str) -> bool:
-        try:
-            source = self._load_shader_source(shader_id)
-            new_program = self._build_program(source)
-        except Exception as e:
-            self._error = f"shader swap failed for {shader_id}: {e}"
-            traceback.print_exc()
-            return False
-        GL = self._gl
-        old = self._program
-        self._program = new_program
-        if old is not None:
-            try:
-                GL.glDeleteProgram(old)
-            except Exception:
-                pass
-        self._active_shader_id = shader_id
-        self._active_source = source
-        self._uniform_cache = {}
-        self._error = None
-        return True
-
     def _loc(self, name: str):
         if name in self._uniform_cache:
             return self._uniform_cache[name]
@@ -284,17 +213,25 @@ class Renderer(Input):
         self._width = width
         self._height = height
         GL = self._ensure_gl()
-        snapshot = self.store.snapshot()
-        shader_id = snapshot.get("shader", "neon")
-        source = self._load_shader_source(shader_id)
-        self._program = self._build_program(source)
-        self._active_shader_id = shader_id
-        self._active_source = source
+        self._program = self._build_program()
         self._uniform_cache = {}
         self._vao = GL.glGenVertexArrays(1)
         GL.glBindVertexArray(self._vao)
         self._text_tex_id = self._build_text_texture()
+        # Los decks crean sus FBO y sus fuentes de forma perezosa (la primera vez que se ven).
+        self._decks = decks.Decks(GL, width, height)
         self._initialized = True
+
+    def _publicar_estado(self):
+        """Pasa al Store el estado real de los decks (/api/state) solo cuando cambia."""
+        info = self._decks.estado()
+        if info == self._estado_decks:
+            return
+        self._estado_decks = info
+        try:
+            self.store.set_render_status(info)
+        except AttributeError:
+            pass        # un Store sin ese metodo (pruebas, herramientas) no impide dibujar
 
     def render(self, frame, time):
         if not self._initialized:
@@ -305,11 +242,10 @@ class Renderer(Input):
         speed = float(snapshot.get("speed", 0.0))
         level = float(snapshot.get("level", 0.0))
         text = str(snapshot.get("text", ""))[:64]
+        # El deck "text" ya dibuja ese mismo parametro en 3D: sin el titulo plano duplicado en la esquina.
+        if "text" in (snapshot.get("deckA"), snapshot.get("deckB")):
+            text = ""
         blackout = bool(snapshot.get("blackout", False))
-        shader_id = snapshot.get("shader", "neon")
-
-        if shader_id != self._active_shader_id:
-            self._swap_program(shader_id)
 
         last = getattr(self, "_last_seconds", time)
         self._time += speed * (time - last)
@@ -320,30 +256,24 @@ class Renderer(Input):
             self._render_text(text)
             self._text_last = text
 
+        GL.glBindVertexArray(self._vao)
+
+        # Decks: cada uno dibuja su fuente en su FBO (solo los que se ven segun `mix`).
+        # En blackout no se evalua ninguna fuente (como antes con mainImage).
+        if blackout:
+            resultado = decks.Resultado("A", 0, 0, 0.0, 0)
+            modo = 3
+        else:
+            resultado = self._decks.renderizar(snapshot, self._time, time, self._frame, self._vao)
+            self._publicar_estado()
+            modo = {"A": 0, "B": 1, "AB": 2}[resultado.modo]
+
         GL.glUseProgram(self._program)
         GL.glBindVertexArray(self._vao)
 
         GL.glUniform3f(self._loc("iResolution"),
                        float(self._width), float(self._height), 1.0)
-        GL.glUniform1f(self._loc("iTime"), self._time)
-        GL.glUniform1i(self._loc("iFrame"), self._frame)
-        GL.glUniform1f(self._loc("hue"), hue)
-        GL.glUniform1f(self._loc("level"), level)
-        GL.glUniform1f(self._loc("speed"), speed)
         GL.glUniform1i(self._loc("blackout"), 1 if blackout else 0)
-
-        # Extra PARAMS as uniforms if present in the shader.
-        for name, value in snapshot.items():
-            if name in ("shader", "text", "blackout", "hue", "speed", "level"):
-                continue
-            loc = self._loc(name)
-            if loc == -1:
-                continue
-            if isinstance(value, bool):
-                GL.glUniform1i(loc, 1 if value else 0)
-            elif isinstance(value, (int, float)):
-                GL.glUniform1f(loc, float(value))
-            # strings/enums are ignored
 
         # Output uniforms.
         outputs = snapshot.get("outputs") or []
@@ -381,6 +311,18 @@ class Renderer(Input):
             GL.glUniform4f(self._loc("outRegion"), 0.0, 0.0, 1.0, 1.0)
             for name in ("outBlendGamma", "outBlendPower", "outGamma", "outBrightness"):
                 GL.glUniform1f(self._loc(name), 1.0)
+
+        # Mezcla de decks: unidad 1 = deck A, unidad 2 = deck B (en modo A o B se enlaza la
+        # misma textura en las dos); unidad 0 = titulo.
+        GL.glActiveTexture(GL.GL_TEXTURE1)
+        GL.glBindTexture(GL.GL_TEXTURE_2D, resultado.tex_a)
+        GL.glActiveTexture(GL.GL_TEXTURE2)
+        GL.glBindTexture(GL.GL_TEXTURE_2D, resultado.tex_b)
+        GL.glUniform1i(self._loc("deckA"), 1)
+        GL.glUniform1i(self._loc("deckB"), 2)
+        GL.glUniform1f(self._loc("deckMix"), float(resultado.mix))
+        GL.glUniform1i(self._loc("deckBlend"), int(resultado.blend))
+        GL.glUniform1i(self._loc("deckModo"), modo)
 
         GL.glActiveTexture(GL.GL_TEXTURE0)
         GL.glBindTexture(GL.GL_TEXTURE_2D, self._text_tex_id)

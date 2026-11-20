@@ -57,6 +57,7 @@ const App = (() => {
   A.shader = id => A.post('/api/shader', { id });
   A.project = (action, name) => A.post('/api/project', { action, name });
   A.demo = name => A.post('/api/demo', { name });
+  A.triggers = rules => A.post('/api/triggers', { rules });
   A.input = (source, value) => A.post('/api/input', { source, value });
   A.show = () => JSON.parse(JSON.stringify(A.state.show));   // copia editable del documento
   A.bindingFor = param => (A.state.show.bindings || []).find(b => b.param === param) || null;

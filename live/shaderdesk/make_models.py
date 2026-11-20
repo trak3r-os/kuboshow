@@ -1,203 +1,404 @@
-import os
+"""Genera los modelos OBJ de la capa de objetos (decks_object.py) en assets/models/.
+
+Siete mallas procedurales, todas cerradas salvo `terrain`, con normales suaves, uv utiles
+(las texturas weave/cobre/cian se repiten con REPEAT) y devanado antihorario (caras hacia fuera).
+Cada modelo se centra y se escala para caber en una esfera de radio 1: con scale = 1 el objeto
+ocupa lo mismo sea cual sea. Presupuesto: de 36 a ~3300 triangulos (limite de la capa: 30 000).
+
+Uso (en live/shaderdesk):  python3 make_models.py          escribe assets/models/*.obj
+                           python3 make_models.py --lista  solo muestra el recuento de triangulos
+"""
 import math
-from typing import List, Tuple, Callable
+import os
+import sys
 
-def write_obj(path: str, verts: List[Tuple[float, float, float]],
-              normals: List[Tuple[float, float, float]],
-              uvs: List[Tuple[float, float]],
-              faces: List[Tuple[int, int, int, int, int, int, int, int, int]]) -> None:
-    """Write OBJ file with vertices, normals, UVs and faces (indices base 1)"""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w') as f:
-        for v in verts:
-            f.write(f"v {v[0]} {v[1]} {v[2]}\n")
-        for vn in normals:
-            f.write(f"vn {vn[0]} {vn[1]} {vn[2]}\n")
-        for vt in uvs:
-            f.write(f"vt {vt[0]} {vt[1]}\n")
-        for face in faces:
-            f.write(f"f {face[0]}/{face[1]}/{face[2]} {face[3]}/{face[4]}/{face[5]} {face[6]}/{face[7]}/{face[8]}\n")
+DESTINO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "models")
 
-def surface(fn: Callable[[float, float], Tuple[float, float, float]],
-            nu: int, nv: int) -> Tuple[List, List, List, List]:
-    """Generate parametric surface with normals by finite differences"""
-    verts = []
-    normals = []
-    uvs = []
-    faces = []
+# ---------------------------------------------------------------------------
+# Pequena algebra vectorial (tuplas)
+# ---------------------------------------------------------------------------
 
-    # Generate vertices and UVs
-    for i in range(nu):
-        u = i / (nu - 1)
-        for j in range(nv):
-            v = j / (nv - 1)
-            verts.append(fn(u, v))
-            uvs.append((u, v))
 
-    # Generate normals by finite differences
-    for i in range(nu):
-        for j in range(nv):
-            # Get neighboring points
-            x0 = verts[i * nv + j]
-            x1 = verts[((i+1)%nu) * nv + j]
-            x2 = verts[i * nv + ((j+1)%nv)]
+def _sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
-            # Compute tangent vectors
-            du = (x1[0]-x0[0], x1[1]-x0[1], x1[2]-x0[2])
-            dv = (x2[0]-x0[0], x2[1]-x0[1], x2[2]-x0[2])
 
-            # Cross product for normal
-            nx = du[1]*dv[2] - du[2]*dv[1]
-            ny = du[2]*dv[0] - du[0]*dv[2]
-            nz = du[0]*dv[1] - du[1]*dv[0]
+def _cruz(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
-            # Normalize
-            length = math.sqrt(nx*nx + ny*ny + nz*nz)
-            if length > 0:
-                nx, ny, nz = nx/length, ny/length, nz/length
-            normals.append((nx, ny, nz))
 
-    # Generate faces
-    for i in range(nu - 1):
-        for j in range(nv - 1):
-            # Vertex indices (base 1)
-            v0 = i * nv + j + 1
-            v1 = (i + 1) * nv + j + 1
-            v2 = (i + 1) * nv + (j + 1) + 1
-            v3 = i * nv + (j + 1) + 1
+def _punto(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
-            # Face with v/vt/vn indices
-            faces.append((v0, v0, v0, v1, v1, v1, v2, v2, v2))
-            faces.append((v0, v0, v0, v2, v2, v2, v3, v3, v3))
 
-    return verts, normals, uvs, faces
+def _norm(a):
+    n = math.sqrt(_punto(a, a))
+    return (a[0] / n, a[1] / n, a[2] / n) if n > 1e-12 else (0.0, 1.0, 0.0)
 
-def torus(u: float, v: float) -> Tuple[float, float, float]:
-    """Torus parametric equation"""
-    R = 1.0
-    r = 0.3
-    theta = 2 * math.pi * u
-    phi = 2 * math.pi * v
-    x = (R + r * math.cos(phi)) * math.cos(theta)
-    y = (R + r * math.cos(phi)) * math.sin(theta)
-    z = r * math.sin(phi)
-    return (x, y, z)
 
-def icosphere(u: float, v: float) -> Tuple[float, float, float]:
-    """Icosphere with 2 subdivisions"""
-    # Base icosahedron vertices
-    phi = (1 + math.sqrt(5)) / 2
-    vertices = [
-        (-1, phi, 0), (1, phi, 0), (-1, -phi, 0), (1, -phi, 0),
-        (0, -1, phi), (0, 1, phi), (0, -1, -phi), (0, 1, -phi),
-        (phi, 0, -1), (phi, 0, 1), (-phi, 0, -1), (-phi, 0, 1)
-    ]
+# ---------------------------------------------------------------------------
+# Malla: vertices unicos con (posicion, normal, uv) y triangulos de 3 indices
+# ---------------------------------------------------------------------------
 
-    # Subdivide once
-    new_verts = []
-    for i in range(len(vertices)):
-        for j in range(i+1, len(vertices)):
-            v1 = vertices[i]
-            v2 = vertices[j]
-            # Add midpoint
-            mid = ((v1[0]+v2[0])/2, (v1[1]+v2[1])/2, (v1[2]+v2[2])/2)
-            # Normalize
-            length = math.sqrt(mid[0]**2 + mid[1]**2 + mid[2]**2)
-            if length > 0:  # Avoid division by zero
-                new_verts.append((mid[0]/length, mid[1]/length, mid[2]/length))
 
-    # Combine and select based on u,v
-    all_verts = vertices + new_verts
-    idx = int(u * (len(all_verts) - 1))
-    return all_verts[idx]
+class Malla:
+    def __init__(self):
+        self.p, self.n, self.t, self.tri = [], [], [], []
 
-def supershape(u: float, v: float) -> Tuple[float, float, float]:
-    """Superellipsoid parametric equation"""
-    a = 1.0
-    b = 1.0
-    m = 0.2
-    n1 = 0.2
-    n2 = 0.2
-    n3 = 0.2
+    def vertice(self, pos, nor, uv):
+        self.p.append(pos)
+        self.n.append(nor)
+        self.t.append(uv)
+        return len(self.p) - 1
 
-    theta = 2 * math.pi * u
-    phi = math.pi * v - math.pi/2
+    def triangulo(self, a, b, c):
+        self.tri.append((a, b, c))
 
-    t1 = math.pow(math.fabs(math.cos(m * theta / 4) / a), n2)
-    t2 = math.pow(math.fabs(math.sin(m * theta / 4) / b), n3)
-    r = math.pow(t1 + t2, -1/n1)
+    def quad(self, a, b, c, d):
+        """Cuadrilatero a-b-c-d (antihorario) como dos triangulos."""
+        self.tri.append((a, b, c))
+        self.tri.append((a, c, d))
 
-    x = r * math.cos(theta) * math.cos(phi)
-    y = r * math.sin(theta) * math.cos(phi)
-    z = r * math.sin(phi)
+    def normalizar(self):
+        """Centra la caja envolvente en el origen y escala a esfera de radio 1."""
+        xs = [p[0] for p in self.p]
+        ys = [p[1] for p in self.p]
+        zs = [p[2] for p in self.p]
+        c = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, (min(zs) + max(zs)) / 2)
+        r = max(math.sqrt(_punto(_sub(p, c), _sub(p, c))) for p in self.p)
+        self.p = [((p[0] - c[0]) / r, (p[1] - c[1]) / r, (p[2] - c[2]) / r) for p in self.p]
 
-    return (x, y, z)
+    def orientar(self, cerrada=True):
+        """Comprueba que el devanado concuerda con las normales; si salio al reves, lo invierte.
+        Lanza ValueError si hay caras incoherentes (mezcla de sentidos)."""
+        buenas = malas = 0
+        for a, b, c in self.tri:
+            nc = _cruz(_sub(self.p[b], self.p[a]), _sub(self.p[c], self.p[a]))
+            if _punto(nc, nc) < 1e-18:
+                continue                                 # triangulo degenerado (polos)
+            nv = (self.n[a][0] + self.n[b][0] + self.n[c][0],
+                  self.n[a][1] + self.n[b][1] + self.n[c][1],
+                  self.n[a][2] + self.n[b][2] + self.n[c][2])
+            if _punto(nc, nv) >= 0:
+                buenas += 1
+            else:
+                malas += 1
+        if malas > buenas:
+            self.tri = [(a, c, b) for a, b, c in self.tri]
+            buenas, malas = malas, buenas
+        if malas > 0.02 * (buenas + malas):
+            raise ValueError("devanado incoherente: %d de %d triangulos" % (malas, buenas + malas))
 
-def trefoil_knot(u: float, v: float) -> Tuple[float, float, float]:
-    """Trefoil knot parametric equation"""
-    t = 2 * math.pi * u
-    x = math.sin(t) + 2 * math.sin(2*t)
-    y = math.cos(t) - 2 * math.cos(2*t)
-    z = -math.sin(3*t)
-    return (x, y, z)
+    def escribir(self, ruta, nombre):
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        with open(ruta, "w") as f:
+            f.write("# %s - generado por make_models.py (%d vertices, %d triangulos)\n"
+                    % (nombre, len(self.p), len(self.tri)))
+            f.write("o %s\n" % nombre)
+            for p in self.p:
+                f.write("v %.5f %.5f %.5f\n" % p)
+            for t in self.t:
+                f.write("vt %.5f %.5f\n" % t)
+            for n in self.n:
+                f.write("vn %.5f %.5f %.5f\n" % n)
+            for a, b, c in self.tri:
+                a, b, c = a + 1, b + 1, c + 1
+                f.write("f %d/%d/%d %d/%d/%d %d/%d/%d\n" % (a, a, a, b, b, b, c, c, c))
 
-def beveled_cube(u: float, v: float) -> Tuple[float, float, float]:
-    """Beveled cube parametric equation"""
-    # Cube with rounded edges
-    x = math.sin(math.pi * u) * math.cos(math.pi * v)
-    y = math.sin(math.pi * u) * math.sin(math.pi * v)
-    z = math.cos(math.pi * u)
 
-    # Apply beveling
-    bevel = 0.2
-    if abs(x) > 1 - bevel and abs(y) > 1 - bevel:
-        # Corner bevel
-        nx = math.copysign(1, x)
-        ny = math.copysign(1, y)
-        nz = math.copysign(1, z)
-        dx = abs(x) - (1 - bevel)
-        dy = abs(y) - (1 - bevel)
-        dz = abs(z) - (1 - bevel)
-        if dx + dy + dz > 0:
-            x = nx * (1 - bevel) + nx * dx / (dx + dy + dz) * bevel
-            y = ny * (1 - bevel) + ny * dy / (dx + dy + dz) * bevel
-            z = nz * (1 - bevel) + nz * dz / (dx + dy + dz) * bevel
+def superficie(fn, nu, nv, escala_uv=(1.0, 1.0), cierre_u=True, eps=1e-3):
+    """Rejilla parametrica fn(u, v) -> (x, y, z) con u, v en [0, 1].
+    Las normales salen de las derivadas parciales (en las costuras y los polos se evaluan
+    ligeramente desplazadas) y la costura se duplica para poder tener uv continuas."""
+    m = Malla()
+    for j in range(nv + 1):
+        v = j / nv
+        for i in range(nu + 1):
+            u = i / nu
+            ve = min(max(v, eps), 1.0 - eps)
+            du = _sub(fn(u + eps, ve), fn(u - eps, ve))
+            dv = _sub(fn(u, ve + eps), fn(u, ve - eps))
+            nor = _norm(_cruz(du, dv))
+            m.vertice(fn(u, v), nor, (u * escala_uv[0], v * escala_uv[1]))
+    for j in range(nv):
+        for i in range(nu):
+            a = j * (nu + 1) + i
+            b = a + 1
+            c = a + nu + 1
+            d = c + 1
+            m.triangulo(a, b, d)
+            m.triangulo(a, d, c)
+    return m
 
-    return (x, y, z)
 
-def terrain(u: float, v: float) -> Tuple[float, float, float]:
-    """Wavy terrain parametric equation"""
-    x = 10 * (u - 0.5)
-    y = 10 * (v - 0.5)
-    z = 0.5 * math.sin(x * 0.5) * math.cos(y * 0.5)
-    return (x, y, z)
+# ---------------------------------------------------------------------------
+# Modelos
+# ---------------------------------------------------------------------------
 
-def generate_models():
-    models = [
-        ("torus.obj", torus, 40, 40),
-        ("icosphere.obj", icosphere, 40, 40),
-        ("supershape.obj", supershape, 40, 40),
-        ("trefoil_knot.obj", trefoil_knot, 40, 40),
-        ("beveled_cube.obj", beveled_cube, 40, 40),
-        ("terrain.obj", terrain, 40, 40)
-    ]
+def torus():
+    """Toro con el eje del agujero hacia la camara (z) para verlo de frente al girar en Y."""
+    R, r = 1.0, 0.42
 
-    for name, fn, nu, nv in models:
-        path = os.path.join("assets", name)
-        verts, normals, uvs, faces = surface(fn, nu, nv)
+    def f(u, v):
+        a, b = 2 * math.pi * u, 2 * math.pi * v
+        x = (R + r * math.cos(b)) * math.cos(a)
+        y = (R + r * math.cos(b)) * math.sin(a)
+        z = r * math.sin(b)
+        return (x, y, z)
+    return superficie(f, 56, 24, escala_uv=(4.0, 2.0))
 
-        # Validate indices
-        max_v = len(verts)
-        max_vn = len(normals)
-        max_vt = len(uvs)
-        for face in faces:
-            for idx in face:
-                assert idx <= max_v, f"Vertex index {idx} exceeds {max_v}"
-                assert idx <= max_vn, f"Normal index {idx} exceeds {max_vn}"
-                assert idx <= max_vt, f"UV index {idx} exceeds {max_vt}"
 
-        write_obj(path, verts, normals, uvs, faces)
-        print(f"Generated {name} with {len(verts)} vertices and {len(faces)} faces")
+def icosphere():
+    """Icosfera de 3 subdivisiones (1280 triangulos): geodesica de verdad, normal = posicion."""
+    t = (1 + math.sqrt(5)) / 2
+    v = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t),
+         (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    v = [_norm(p) for p in v]
+    caras = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4),
+             (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8),
+             (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    medio = {}
+
+    def punto_medio(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in medio:
+            m = _norm(((v[a][0] + v[b][0]) / 2, (v[a][1] + v[b][1]) / 2, (v[a][2] + v[b][2]) / 2))
+            v.append(m)
+            medio[k] = len(v) - 1
+        return medio[k]
+
+    for _ in range(3):
+        nuevas = []
+        for a, b, c in caras:
+            ab, bc, ca = punto_medio(a, b), punto_medio(b, c), punto_medio(c, a)
+            nuevas += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+        caras = nuevas
+    m = Malla()
+    # un vertice por (posicion): el uv esferico tendria costura; se resuelve por triangulo
+    cache = {}
+    for a, b, c in caras:
+        ids = []
+        us = [0.5 + math.atan2(v[i][2], v[i][0]) / (2 * math.pi) for i in (a, b, c)]
+        if max(us) - min(us) > 0.5:                 # el triangulo cruza la costura de uv
+            us = [u + 1.0 if u < 0.5 else u for u in us]
+        for i, u in zip((a, b, c), us):
+            k = (i, round(u, 4))
+            if k not in cache:
+                vv = 0.5 - math.asin(max(-1.0, min(1.0, v[i][1]))) / math.pi
+                cache[k] = m.vertice(v[i], v[i], (u * 4.0, vv * 2.0))
+            ids.append(cache[k])
+        m.triangulo(*ids)
+    return m
+
+
+def beveled_cube():
+    """Cubo de aristas redondeadas: caras planas y bisel de 90 grados repartido en 6 pasos."""
+    r = 0.26
+    pasos = 6
+    k = 1.0 - r
+    # coordenadas de rejilla: bisel (tan uniforme en angulo) - plano - bisel
+    eje = [-k - r * math.tan(math.radians(45.0 * s / pasos)) for s in range(pasos, 0, -1)]
+    eje += [-k, k]
+    eje += [k + r * math.tan(math.radians(45.0 * s / pasos)) for s in range(1, pasos + 1)]
+    n = len(eje)
+    m = Malla()
+    # (eje normal, signo, ejes de u y de v): cada cara con devanado hacia fuera
+    caras = [((2, 1), (0, 1)), ((2, -1), (1, 0)), ((0, 1), (1, 2)), ((0, -1), (2, 1)),
+             ((1, 1), (2, 0)), ((1, -1), (0, 2))]
+    for (ax, sg), (au, av) in caras:
+        base = len(m.p)
+        for j in range(n):
+            for i in range(n):
+                p = [0.0, 0.0, 0.0]
+                p[ax], p[au], p[av] = float(sg), eje[i], eje[j]
+                q = tuple(max(-k, min(k, c)) for c in p)
+                d = _sub(tuple(p), q)
+                nor = _norm(d)
+                pos = (q[0] + r * nor[0], q[1] + r * nor[1], q[2] + r * nor[2])
+                m.vertice(pos, nor, ((eje[i] + 1) / 2 * 1.0, (eje[j] + 1) / 2 * 1.0))
+        for j in range(n - 1):
+            for i in range(n - 1):
+                a = base + j * n + i
+                m.triangulo(a, a + 1, a + n + 1)
+                m.triangulo(a, a + n + 1, a + n)
+    m.orientar()
+    return m
+
+
+def prism():
+    """Cristal hexagonal de doble punta: prisma de 6 lados con pirámide en cada extremo.
+    Sombreado plano (una normal por cara) para que se vea facetado."""
+    lados = 6
+    R, alto, punta = 0.62, 0.9, 0.9
+    m = Malla()
+    anillo = [(R * math.cos(2 * math.pi * i / lados), R * math.sin(2 * math.pi * i / lados))
+              for i in range(lados)]
+    sup, inf = alto / 2, -alto / 2
+
+    def plano(pts, uvs):
+        n = _norm(_cruz(_sub(pts[1], pts[0]), _sub(pts[2], pts[0])))
+        ids = [m.vertice(p, n, uv) for p, uv in zip(pts, uvs)]
+        for k in range(1, len(ids) - 1):
+            m.triangulo(ids[0], ids[k], ids[k + 1])
+
+    for i in range(lados):
+        (x0, y0), (x1, y1) = anillo[i], anillo[(i + 1) % lados]
+        u0, u1 = i / lados, (i + 1) / lados
+        # cara lateral (x, y es el plano del anillo; el eje del cristal es z)
+        plano([(x0, y0, inf), (x1, y1, inf), (x1, y1, sup), (x0, y0, sup)],
+              [(u0, 0.0), (u1, 0.0), (u1, 0.5), (u0, 0.5)])
+        # pirámide superior e inferior
+        plano([(x0, y0, sup), (x1, y1, sup), (0.0, 0.0, sup + punta)],
+              [(u0, 0.5), (u1, 0.5), ((u0 + u1) / 2, 1.0)])
+        plano([(x1, y1, inf), (x0, y0, inf), (0.0, 0.0, inf - punta)],
+              [(u1, 0.5), (u0, 0.5), ((u0 + u1) / 2, 0.0)])
+    # que el eje largo quede vertical (y) para girarlo sobre si mismo con spin
+    m.p = [(p[0], p[2], -p[1]) for p in m.p]
+    m.n = [(n[0], n[2], -n[1]) for n in m.n]
+    m.orientar()
+    return m
+
+
+def _superformula(ang, mm, n1, n2, n3):
+    t1 = abs(math.cos(mm * ang / 4)) ** n2
+    t2 = abs(math.sin(mm * ang / 4)) ** n3
+    return (t1 + t2) ** (-1.0 / n1)
+
+
+def supershape():
+    """Supershape de Gielis (flor/estrella tridimensional): producto de dos superformulas."""
+    def f(u, v):
+        th = (u - 0.5) * 2 * math.pi
+        ph = (v - 0.5) * math.pi
+        r1 = _superformula(th, 6, 1.0, 1.0, 1.0)
+        r2 = _superformula(ph, 4, 1.4, 0.9, 1.2)
+        return (r1 * math.cos(th) * r2 * math.cos(ph),
+                r1 * math.sin(th) * r2 * math.cos(ph),
+                r2 * math.sin(ph))
+    m = superficie(f, 64, 32, escala_uv=(4.0, 2.0))
+    m.normalizar()
+    # eje de la figura vertical
+    m.p = [(p[0], p[2], -p[1]) for p in m.p]
+    m.n = [(n[0], n[2], -n[1]) for n in m.n]
+    m.orientar()
+    return m
+
+
+def trefoil_knot():
+    """Nudo de trebol: tubo de seccion circular siguiendo la curva con el marco de Frenet."""
+    def curva(t):
+        return (math.sin(t) + 2 * math.sin(2 * t), math.cos(t) - 2 * math.cos(2 * t), -math.sin(3 * t))
+
+    nt, nc, radio = 150, 16, 0.55
+    m = Malla()
+    h = 1e-4
+    for i in range(nt + 1):
+        t = 2 * math.pi * i / nt
+        c0, c1, c2 = curva(t - h), curva(t), curva(t + h)
+        tang = _norm(_sub(c2, c0))
+        acel = _sub(_sub(c2, (2 * c1[0], 2 * c1[1], 2 * c1[2])), (-c0[0], -c0[1], -c0[2]))
+        nor = _sub(acel, tuple(_punto(acel, tang) * x for x in tang))
+        nor = _norm(nor)
+        bin_ = _cruz(tang, nor)
+        for j in range(nc + 1):
+            a = 2 * math.pi * j / nc
+            d = (nor[0] * math.cos(a) + bin_[0] * math.sin(a),
+                 nor[1] * math.cos(a) + bin_[1] * math.sin(a),
+                 nor[2] * math.cos(a) + bin_[2] * math.sin(a))
+            pos = (c1[0] + radio * d[0], c1[1] + radio * d[1], c1[2] + radio * d[2])
+            m.vertice(pos, d, (i / nt * 12.0, j / nc * 1.0))
+    for i in range(nt):
+        for j in range(nc):
+            a = i * (nc + 1) + j
+            m.triangulo(a, a + 1, a + nc + 2)
+            m.triangulo(a, a + nc + 2, a + nc + 1)
+    m.normalizar()
+    m.orientar()
+    return m
+
+
+def _ruido(x, y, semilla):
+    """Ruido de valor suave, determinista (sin random ni numpy)."""
+    def h(i, j):
+        n = (i * 374761393 + j * 668265263 + semilla * 2147483647) & 0xFFFFFFFF
+        n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+        return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+    xi, yi = math.floor(x), math.floor(y)
+    fx, fy = x - xi, y - yi
+    sx, sy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    a, b = h(xi, yi), h(xi + 1, yi)
+    c, d = h(xi, yi + 1), h(xi + 1, yi + 1)
+    return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy
+
+
+def terrain():
+    """Relieve en forma de isla circular (rejilla cuadrada proyectada a disco), fBm de 4 octavas.
+    Superficie abierta: el sombreado la trata de doble cara."""
+    n = 48
+
+    def altura(x, y):
+        s, amp, fr = 0.0, 0.5, 1.6
+        for o in range(4):
+            s += amp * _ruido(x * fr + 7.3, y * fr - 3.1, o + 1)
+            amp *= 0.5
+            fr *= 2.0
+        r = math.hypot(x, y)
+        caida = 1.0 - min(1.0, r) ** 3                     # bordes bajos: silueta de isla
+        return (s - 0.35) * 1.15 * (0.25 + 0.75 * caida)
+
+    def punto(i, j):
+        a, b = 2.0 * i / n - 1.0, 2.0 * j / n - 1.0
+        x = a * math.sqrt(1.0 - b * b / 2.0)               # cuadrado -> disco
+        y = b * math.sqrt(1.0 - a * a / 2.0)
+        return (x, altura(x, y), y)
+
+    m = Malla()
+    e = 1.0 / n
+    for j in range(n + 1):
+        for i in range(n + 1):
+            p = punto(i, j)
+            dx = _sub(punto(min(i + 1, n), j), punto(max(i - 1, 0), j))
+            dz = _sub(punto(i, min(j + 1, n)), punto(i, max(j - 1, 0)))
+            nor = _norm(_cruz(dz, dx))
+            if nor[1] < 0:
+                nor = (-nor[0], -nor[1], -nor[2])
+            m.vertice(p, nor, (i / n * 3.0, j / n * 3.0))
+    for j in range(n):
+        for i in range(n):
+            a = j * (n + 1) + i
+            m.triangulo(a, a + n + 1, a + n + 2)
+            m.triangulo(a, a + n + 2, a + 1)
+    m.normalizar()
+    m.orientar(cerrada=False)
+    return m
+
+
+MODELOS = {
+    "beveled_cube": beveled_cube,
+    "icosphere": icosphere,
+    "prism": prism,
+    "supershape": supershape,
+    "terrain": terrain,
+    "torus": torus,
+    "trefoil_knot": trefoil_knot,
+}
+
+
+def generar(destino=DESTINO, escribir=True):
+    """Genera todos los modelos; devuelve {nombre: (vertices, triangulos)}."""
+    resumen = {}
+    for nombre, fabrica in MODELOS.items():
+        m = fabrica()
+        m.normalizar()
+        if escribir:
+            m.escribir(os.path.join(destino, nombre + ".obj"), nombre)
+        resumen[nombre] = (len(m.p), len(m.tri))
+    return resumen
+
 
 if __name__ == "__main__":
-    generate_models()
+    solo_lista = "--lista" in sys.argv
+    for nombre, (nv, nt) in generar(escribir=not solo_lista).items():
+        print("%-14s %5d vertices %5d triangulos" % (nombre, nv, nt))
+    if not solo_lista:
+        print("escritos en", DESTINO)

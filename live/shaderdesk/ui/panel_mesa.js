@@ -16,6 +16,8 @@
     .p-${ID} .transport-btn { margin-right: 0.5rem; }
     .p-${ID} .show-name { font-weight: bold; margin-left: 1rem; }
     .p-${ID} .shader-select { margin-bottom: 1rem; width: 100%; }
+    .p-${ID} .render-status { margin-bottom: 1rem; font-family: var(--mono); font-size: 0.8rem; color: var(--dim); }
+    .p-${ID} .render-status.err { color: var(--bad); }
     @keyframes pulse { 0% { opacity: 0.7; } 50% { opacity: 1; } 100% { opacity: 0.7; } }
     @media (max-width: 760px) {
       .p-${ID} .control { flex-wrap: wrap; }
@@ -53,6 +55,7 @@
     // Shader selector
     const shaderSelect = App.el('select', { class: 'shader-select', onchange: (e) => App.shader(e.target.value) });
     root.append(shaderSelect);
+    root.append(App.el('div', { class: 'render-status' }));
 
     // Controls will be built in render()
   };
@@ -81,6 +84,17 @@
         });
         shaderSelect.dataset.signature = currentSignature;
       }
+    }
+
+    // Estado real del render (decks A/B y error de compilacion del shader)
+    const rs = root.querySelector('.render-status');
+    if (rs) {
+      const r = state.render;
+      const d = r && r.decks;
+      rs.textContent = d
+        ? 'A: ' + (d.A.activa || '-') + (d.A.renderiza ? '' : ' (off)') + ' · B: ' + (d.B.activa || '-') + (d.B.renderiza ? '' : ' (off)') + (r.error ? ' · ⚠ ' + r.error : '')
+        : '';
+      rs.classList.toggle('err', !!(r && r.error));
     }
 
     // Build controls if schema changed

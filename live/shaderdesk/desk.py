@@ -58,6 +58,8 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_demo()
         elif self.path == "/api/hub":
             self._handle_hub()
+        elif self.path == "/api/triggers":
+            self._handle_triggers()
         else:
             self.send_error(404, "Not Found")
 
@@ -131,6 +133,20 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             self._send_json(200, self.server.store.demo(payload.get("name")))
+        except ValueError as e:
+            self._send_json(400, {"error": str(e)})
+        except Exception:
+            self._send_json(500, {"error": "internal error"})
+
+    def _handle_triggers(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        if "rules" not in payload:
+            self._send_json(400, {"error": "missing rules"})
+            return
+        try:
+            self._send_json(200, self.server.store.set_triggers(payload["rules"]))
         except ValueError as e:
             self._send_json(400, {"error": str(e)})
         except Exception:
