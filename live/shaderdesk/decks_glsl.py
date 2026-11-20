@@ -20,6 +20,10 @@ uniform int iFrame;
 uniform float hue;
 uniform float level;
 uniform float speed;
+uniform float mando1;
+uniform float mando2;
+uniform float mando3;
+uniform float mando4;
 uniform bool blackout;
 
 out vec4 fragColor;

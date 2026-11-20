@@ -167,6 +167,24 @@ class PruebasScanYBiblioteca(unittest.TestCase):
             self.assertFalse(e["propio"]["uses_channels"])
             self.assertTrue(catalog.runnable(e["propio"]))
 
+    def test_cabecera_mando_etiqueta_los_mandos(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "con.glsl"), "w") as f:
+                f.write("// Mando: 1 = Zoom\n// Mando: 3 = Giro\n// Mando: 9 = Ignorado\n" + PruebasAnalisis.MAIN)
+            with open(os.path.join(tmp, "sin.glsl"), "w") as f:
+                f.write(PruebasAnalisis.MAIN)
+            e = {x["id"]: x for x in catalog.scan(tmp)}
+            self.assertEqual(e["con"]["controls"], {"mando1": "Zoom", "mando3": "Giro"})
+            self.assertEqual(e["sin"]["controls"], {})
+
+    def test_mandos_son_parametros_enlazables(self):
+        import model
+        for k in range(1, 5):
+            p = model.PARAMS[f"mando{k}"]
+            self.assertEqual((p["min"], p["max"]), (0.0, 1.0))
+            self.assertTrue(p.get("live"))
+            self.assertTrue(model.source_ok("lfo.1"))
+
     def test_scan_marca_canales_y_problemas(self):
         with tempfile.TemporaryDirectory() as tmp:
             with open(os.path.join(tmp, "bueno.glsl"), "w") as f:
