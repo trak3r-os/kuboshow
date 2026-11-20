@@ -201,6 +201,18 @@ def probar_directo(page):
     expect(page.locator("#bo")).to_contain_text("APAGADO")
     page.keyboard.press("b")
     expect(page.locator("#bo")).to_contain_text("EN VIVO")
+    page.evaluate("document.activeElement.blur()")
+    playing = page.evaluate("App.state.playing")
+    with page.expect_response(lambda r: r.url.endswith("/api/transport")):
+        page.keyboard.press(" ")
+    page.wait_for_function("p => App.state.playing !== p", arg=playing)
+    with page.expect_response(lambda r: r.url.endswith("/api/transport")):
+        page.keyboard.press(" ")
+    page.wait_for_function("p => App.state.playing === p", arg=playing)
+    page.keyboard.press("Alt+2")
+    assert page.evaluate("App.current") == "scenes"  # en Directo solo hay Mesa y Escenas
+    page.keyboard.press("Alt+1")
+    assert page.evaluate("App.current") == "mesa"
     direct.click()
     expect(direct).to_have_attribute("aria-pressed", "false")
     expect(page.get_by_role("button", name="Disparadores", exact=True)).to_be_enabled()
