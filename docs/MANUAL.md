@@ -66,7 +66,7 @@ python3 -m venv "$HOME/kuboshow-shader"
 "$HOME/kuboshow-shader/bin/pip" install PyOpenGL Pillow 'git+https://github.com/astefanutti/shaderbang.git@22db88a5e54a3a7788ff56f26504a234de35d18d'
 ```
 
-Para arrancar únicamente este perfil, detén la mesa de vídeo y ejecuta `"$HOME/kuboshow-shader/bin/python" shaderdesk/desk.py --host 0.0.0.0 --port 8090 --mode 1280x720`. El panel está en `http://IP-DE-LA-PI:8090`. Usa `--shader ruta.glsl` para cargar otro fragmento de un solo pase con la función `mainImage`. El ejemplo incluido utiliza los controles del panel. El soporte de buffers multipase y canales de textura de Shadertoy queda fuera de este perfil. [Shaderbang](https://github.com/astefanutti/shaderbang)
+Para arrancar únicamente este perfil, detén la mesa de vídeo y ejecuta `"$HOME/kuboshow-shader/bin/python" shaderdesk/desk.py --host 0.0.0.0 --port 8090 --mode 1280x720`. El panel está en `http://IP-DE-LA-PI:8090`. Usa `--shader ruta.glsl` para cargar otro fragmento de un solo pase con la función `mainImage`. El ejemplo incluido utiliza los controles del panel. Los shaders pueden declarar pasadas y canales con directivas `//!` (ver *Texturas, buffers y vídeo como canal*). [Shaderbang](https://github.com/astefanutti/shaderbang)
 
 - **HDMI de entrada.** Conecta la fuente HDMI a la capturadora y la capturadora al USB de la Pi. La salida micro-HDMI de la Pi va al proyector. El cue de captura solicita MJPEG a 640 × 480 y 25 fps. [Configurar la capturadora](../live/CAPTURA.md)
 - **USB MIDI.** El puente acepta CC1 para tono, CC2 para velocidad y nota 60 para disparar un texto. [Conectar MIDI](../live/inputs/README.md)
@@ -93,7 +93,7 @@ python3 shaderdesk/desk.py --host 0.0.0.0 --port 8090 --data "$HOME/kuboshow-dat
 python3 shaderdesk/desk.py --headless --port 8090                                          # solo mesa y API, sin GPU
 ```
 
-La interfaz (`http://IP:8090`) tiene seis paneles. **Mesa**: parámetros, transporte, blackout y proyectos. **Proyección**: lienzo virtual con una región por proyector, recorte, solape, gamma, brillo y cuatro esquinas arrastrables. **Entradas**: fuentes en vivo y aprendizaje. **Dispositivos**: activa y configura MIDI, audio, OSC y GPIO desde la web. **Timeline**: pistas con claves lineales o escalón. **Biblioteca**: shaders y demos.
+La interfaz (`http://IP:8090`) tiene siete paneles. **Mesa**: parámetros, transporte, blackout y proyectos. **Proyección**: lienzo virtual con una región por proyector, recorte, solape, gamma, brillo y cuatro esquinas arrastrables. **Entradas**: fuentes en vivo y aprendizaje. **Dispositivos**: activa y configura MIDI, audio, OSC y GPIO desde la web. **Disparadores**: reglas por evento. **Timeline**: pistas con claves lineales o escalón. **Biblioteca**: shaders y demos.
 
 - **Enlazar y aprender.** Cada fuente aparece con su valor al moverse. Elige un parámetro, pulsa *Aprender*, mueve un mando y queda enlazado, con rango bajo-alto editable. Las fuentes normalizadas son `midi.cc.CANAL.N`, `midi.note.CANAL.N`, `midi.pitch.CANAL`, `audio.{rms,level,bass,mid,high,beat,bpm}`, `osc.<ruta>` y `gpio.N`.
 - **Dispositivos (hub.py).** `hub.py` traduce el hardware a esas fuentes y lo gestiona `desk.py`: en el panel *Dispositivos* se activan MIDI, audio, OSC (puerto UDP), GPIO (pines BCM) y el modo *Ensayo* (fuentes simuladas, sin hardware), se listan los puertos MIDI y tarjetas de audio detectados y *Aplicar y reiniciar* guarda la configuración en `<datos>/hub/hub.json` y relanza el hub. Se arranca con la mesa si hay algo activo y se detiene con ella. Los flags `--midi [PUERTO] --audio [DISPOSITIVO] --osc PUERTO --gpio N,N --simulate` de `desk.py` y de `rig.py` (que los reenvía) siembran y guardan esa configuración; sin flags manda lo guardado. Sigue pudiendo lanzarse a mano: `python3 shaderdesk/hub.py --url http://127.0.0.1:8090 --midi --audio --osc 9000 --gpio 17,27`.
@@ -102,7 +102,16 @@ La interfaz (`http://IP:8090`) tiene seis paneles. **Mesa**: parámetros, transp
 
 ### Shaders incluidos
 
-`shaders/` contiene nueve shaders de Shadertoy en formato `mainImage`, sin canales de textura, que compilan en OpenGL ES 3.0 y se eligen desde la Biblioteca. Cada archivo conserva su autoría: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia CC BY-NC-SA 3.0, de modo que **su uso es no comercial** y las obras derivadas deben mantener la licencia. El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT (`shaders/LICENSE.shaderbang`).
+`shaders/` contiene once shaders en formato `mainImage` que compilan en OpenGL ES 3.0 y se eligen desde la Biblioteca. Nueve son de Shadertoy y no usan canales; los otros dos son propios (`eco_cromatico` y `refraccion_circuitos`, licencia MIT) y muestran buffers con realimentación y texturas como canal. Cada archivo conserva su autoría: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia CC BY-NC-SA 3.0, de modo que **su uso es no comercial** y las obras derivadas deben mantener la licencia. El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT (`shaders/LICENSE.shaderbang`).
+
+### Decks A/B, texturas, objetos y texto 3D
+
+- **Decks.** *Deck A* y *Deck B* eligen cada uno una fuente: `neon` (el shader activo), `texture` (imagen o vídeo), `object` (objeto 3D), `text` (texto 3D), `grid` (rejilla procedural en perspectiva) y `live` (reservado para vídeo en vivo, aún sin fuente: dibuja un marcador discreto). `mix` va de 0 (solo A) a 1 (solo B) y `blend` elige `normal`, `add`, `screen` o `multiply`. Todos son parámetros normales, así que se pueden enlazar a MIDI o audio y automatizar en el *Timeline*.
+- **Imagen y vídeo.** Los parámetros `image`, `video` y `fit` (`cover` o `contain`) salen de lo que haya en `assets/` al arrancar. Las imágenes se reducen a 1024 px como máximo y se guardan en una caché de 64 MB; el vídeo se decodifica en un hilo aparte (PyAV o `ffmpeg`).
+- **Texturas, buffers y vídeo como canal.** Un shader declara con directivas `//!` sus pasadas y canales, por ejemplo `//! pasada A` y `//! iChannel0 = buffer:A filtro=lineal borde=sujeto`, o `//! iChannel0 = textura:circuitos filtro=mipmap borde=repetir`. Un buffer puede leerse a sí mismo para hacer realimentación. Los parámetros `ch0` a `ch3` sustituyen los canales de la pasada final (`auto` deja lo que declara el shader). Ejemplos: `eco_cromatico.glsl` y `refraccion_circuitos.glsl`.
+- **Objeto 3D.** `model` elige entre `beveled_cube`, `icosphere`, `prism`, `supershape`, `terrain`, `torus` y `trefoil_knot` (los OBJ de `assets/models/`, regenerables con `make_models.py`) y `material` entre `weave`, `cobre`, `cian`, `holograma` y `cromo`. Además: rotación X/Y/Z, `scale`, `posX`/`posY`, `spin` (giro automático), `pulse` (golpe de escala con caída exponencial, pensado para enlazarlo a `audio.beat`) y `luz` (acimut).
+- **Texto 3D.** Con un deck en `text` el título (`text`, hasta 24 caracteres) se dibuja extruido, con `depth` de 0,02 a 1,0 y los mismos controles de objeto. Se reduce solo para que quepa en pantalla y la malla se recalcula únicamente al cambiar el texto o la profundidad. Mientras un deck sea `text` se oculta el título plano de la esquina para no duplicarlo.
+- **Disparadores.** El panel *Disparadores* crea hasta 64 reglas con una fuente, una condición (`rise`, `fall`, `above` o `below` respecto a un umbral de 0 a 1, o `every` N subidas) y una acción: poner un parámetro (`set`), cambiar de shader, mostrar u ocultar el deck A o el B, elegir objeto, imagen o texto. Cada regla admite `cooldown` y `duration` (la acción se revierte pasado ese tiempo), ambos de 0 a 60 s.
 
 ### Arranque automático (systemd)
 
@@ -124,14 +133,19 @@ cd live/shaderdesk && python3 -m unittest -q test_hubctl   # gestión del hub y 
 cd live && python3 -m unittest -q test_live
 python3 live/shaderdesk/tools/glcheck.py live/shaderdesk/shaders/creation_by_silexars.glsl   # compila renderizador y shader en OpenGL ES (Mesa)
 python3 live/shaderdesk/tools/glrender.py SHADER.glsl                         # mide que el solape de dos proyectores suma ~1.0
+cd live/shaderdesk && python3 tools/gldecks.py --solo b,c,d,e                 # decks A/B y mezcla
+cd live/shaderdesk && python3 tools/globject.py && python3 tools/glchannels.py && python3 tools/gltext.py   # objeto 3D, canales y texto 3D
+cd live/shaderdesk && python3 -m unittest discover -q                         # todas las pruebas sin GPU
 ```
 
-Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los nueve shaders y el render de recorte, solape y esquinas sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
+Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los once shaders y el render de recorte, solape, esquinas, decks, texturas, buffers, objeto 3D y texto 3D sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
 
 **Pendiente o limitado:**
 
 - El renderizador no se ha ejecutado de extremo a extremo en una Pi 4: faltan shaderbang y PyOpenGL en la máquina de desarrollo. No hay medición de fotogramas por segundo; los shaders pesados pueden no llegar a 25 fps a 640 × 360.
-- Los parámetros de enumeración (decks, material, mezcla) y los activos de `assets/` (texturas, OBJ, vídeo) existen en el modelo, la mesa y la biblioteca, pero el renderizador todavía no los usa. Un shader solo recibe tono, velocidad, nivel y los parámetros numéricos que declare como `uniform`.
+- Decks, texturas, buffers, vídeo, objetos 3D y texto 3D funcionan en el renderizador y se comprobaron en Mesa con pruebas de píxeles, pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA del objeto 3D, un vídeo decodificado por CPU o un texto largo pueden bajar de 25 fps. El vídeo en vivo (HDMI o V4L2) como canal solo está documentado.
+- Los paneles de decks, objeto, texto, canales y disparadores solo se han revisado con capturas de Chromium: no se ha probado su uso interactivo completo.
+- El texto 3D usa un contorno de DejaVu Sans Bold generado con `make_font.py`; admite ASCII, Latin-1 y `€`. Cualquier otro carácter se muestra como espacio.
 - Las esquinas aplican un desplazamiento bilineal de primer orden, no una homografía exacta. No se corrige la rejilla de píxeles de proyectores distintos.
 - MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
 - `peer.py` (sincronía entre Pis) no está conectado a `desk.py`.

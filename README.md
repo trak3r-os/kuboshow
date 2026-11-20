@@ -49,7 +49,7 @@ La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
   </tr>
   <tr>
     <td width="50%"><img src="docs/img/dispositivos.png" alt="Panel Dispositivos: MIDI, audio, OSC y GPIO"><br><b>Dispositivos.</b> MIDI, audio, OSC y GPIO se activan y configuran desde la web, sin tocar la terminal.</td>
-    <td width="50%"><img src="docs/img/biblioteca.png" alt="Panel Biblioteca: shaders y demos"><br><b>Biblioteca.</b> Nueve shaders y cuatro demos listos para lanzar.</td>
+    <td width="50%"><img src="docs/img/biblioteca.png" alt="Panel Biblioteca: shaders y demos"><br><b>Biblioteca.</b> Once shaders y cuatro demos listos para lanzar.</td>
   </tr>
 </table>
 
@@ -60,7 +60,11 @@ La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
 
 ## Características
 
-- **Shaders de Shadertoy** en formato `mainImage`, compilados para OpenGL ES 3.0 y elegibles desde la Biblioteca.
+- **Shaders de Shadertoy** en formato `mainImage`, compilados para OpenGL ES 3.0 y elegibles desde la Biblioteca. Con directivas `//!` un shader declara pasadas con buffers (incluida la realimentación) y canales `iChannel0..3` de textura, vídeo o buffer.
+- **Decks A y B** con mezcla (`mix`) y modo de mezclado (normal, add, screen, multiply). Cada deck es una fuente: shader (`neon`), imagen (`texture`), objeto 3D (`object`) o texto 3D (`text`).
+- **Capa de objetos 3D.** Siete modelos OBJ (toro, nudo de trébol, supershape, terreno…) con cinco materiales, giro automático, pulso y luz.
+- **Texto 3D extruido** a partir del título (hasta 24 caracteres) con profundidad regulable, que se autoajusta a la pantalla.
+- **Disparadores por evento.** Reglas que, ante una condición sobre cualquier fuente (flanco, umbral o cada N pulsos), cambian un parámetro, el shader, la imagen, el objeto o el texto.
 - **Enlaces y aprendizaje.** Cualquier fuente se enlaza a cualquier parámetro numérico, con rango bajo-alto editable.
 - **Timeline.** Pistas con claves lineales o de escalón.
 - **Multiproyector.** Hasta cuatro salidas con región, recorte, rampa de solape, gamma, brillo y cuatro esquinas. El solape de dos proyectores suma la unidad con una región uniforme.
@@ -88,11 +92,14 @@ live/
 │   ├── desk.py         servidor de la mesa y API
 │   ├── renderer.py     renderizador OpenGL ES (shaderbang + PyOpenGL)
 │   ├── model.py, show.py   parámetros, enlaces, timeline y proyectores
+│   ├── decks.py, decks_texture.py, decks_object.py, decks_text.py   decks A/B, imagen y vídeo, objetos y texto 3D
+│   ├── texto3d.py, make_font.py   triangulación y fuente del texto 3D
+│   ├── catalog.py, triggers.py    catálogo de activos y directivas //!, disparadores
 │   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO, y su gestión desde la web
 │   ├── ui/             paneles de la interfaz
-│   ├── shaders/        nueve shaders de Shadertoy
-│   ├── demos/, assets/ demos, texturas y objetos OBJ de ejemplo
-│   └── tools/          glcheck.py y glrender.py (comprobación en Mesa)
+│   ├── shaders/        once shaders (nueve de Shadertoy y dos propios)
+│   ├── demos/, assets/ demos, texturas, vídeo, objetos OBJ y fuente del texto 3D
+│   └── tools/          glcheck, glrender, gldecks, globject, glchannels y gltext (comprobación en Mesa)
 └── deploy/             instalador y plantilla del servicio systemd
 ```
 
@@ -140,7 +147,9 @@ journalctl -u kuboshow -f                               # registros
 
 El repositorio incluye nueve shaders de Shadertoy, cada uno con su autoría en la cabecera: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia **CC BY-NC-SA 3.0**, así que **su uso es no comercial** y las obras derivadas deben conservar la licencia.
 
-El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT.
+Además hay dos shaders propios (`eco_cromatico`, buffers con realimentación, y `refraccion_circuitos`, texturas como canal), con licencia MIT declarada en su cabecera.
+
+El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT. El texto 3D usa un contorno derivado de DejaVu Sans Bold (licencia libre de Bitstream Vera y DejaVu; ver `live/shaderdesk/assets/fonts/`).
 
 Para el código propio de KuboShow Live todavía no hay una licencia declarada.
 
@@ -148,14 +157,15 @@ Para el código propio de KuboShow Live todavía no hay una licencia declarada.
 
 Proyecto en desarrollo. Lo que está comprobado y lo que no:
 
-**Comprobado en desarrollo (PC con Mesa):** las pruebas automáticas, la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los nueve shaders y el render de recorte, solape y esquinas sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
+**Comprobado en desarrollo (PC con Mesa):** las pruebas automáticas, la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los once shaders, el render de recorte, solape y esquinas, de los decks A/B, de las texturas y buffers como canal, del objeto 3D y del texto 3D sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
 
 **Pendiente o limitado:**
 
 - El renderizador no se ha ejecutado de extremo a extremo en una Pi 4 y no hay medición de fotogramas por segundo. Los shaders pesados pueden no llegar a 25 fps a 640 × 360.
 - MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
 - El instalador systemd no se ha ejecutado y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar.
-- Los decks A/B con mezcla, las texturas y buffers como canales y la capa de objetos OBJ están en desarrollo: hoy un shader solo recibe tono, velocidad, nivel y los parámetros numéricos que declare como `uniform`.
+- Decks, texturas, buffers, objetos 3D y texto 3D se han probado en Mesa en un PC (imagen y pruebas de píxeles), pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA o un texto largo pueden bajar de 25 fps. La entrada de vídeo en vivo (HDMI o V4L2) como canal solo está documentada, no implementada.
+- Los paneles de decks, objeto, disparadores y canales solo se han revisado con capturas de Chromium: no se ha probado su uso interactivo completo.
 - Las esquinas aplican un desplazamiento bilineal de primer orden, no una homografía exacta.
 - Los parámetros de salida (región, recorte, solape) todavía no se pueden enlazar a MIDI ni a audio.
 - La sincronía entre varias Pi está escrita pero sin conectar a la mesa.
