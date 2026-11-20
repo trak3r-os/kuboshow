@@ -1,0 +1,140 @@
+# KuboShow Live: manual
+
+Manual de uso y de instalación. La presentación del proyecto está en el [README](../README.md). Los comandos se ejecutan desde la carpeta `live/`.
+
+Mesa web para preparar un evento y lanzar vídeo o escenas generadas en una Raspberry Pi 4 de 1 GB. El proyector se conecta por HDMI a la Pi. El operador puede cerrar el navegador o cambiar de móvil mientras continúa la reproducción.
+
+## Arranque en la Raspberry Pi
+
+Copia la carpeta `live/` a la Pi. Arranca Raspberry Pi OS Lite con KMS habilitado y el proyector encendido. Desde una sesión local en la consola de la Pi, con acceso al dispositivo DRM, ejecuta lo siguiente dentro de `live/`.
+
+```bash
+sudo apt install --no-install-recommends python3 mpv
+python3 server.py --mode drm --host 0.0.0.0 --data "$HOME/kuboshow-data"
+```
+
+Abre `http://IP-DE-LA-PI:8080` en el portátil o móvil del operador. Puedes consultar la dirección con `hostname -I` en la Pi. La mesa da control de la sesión a los equipos de esa red, así que utiliza la LAN de producción. El destino por defecto es **una salida a 1280 × 720**. Para elegir el proyector, consulta los nombres que muestra `mpv --drm-connector=help` y añade, por ejemplo, `--connector HDMI-A-1` al comando de arranque.
+
+## Primera pasada
+
+1. Abre **Demo**, selecciona la cuadrícula y pulsa **GO**. Comprueba el centro, los bordes y los colores en el proyector.
+2. Ajusta el encuadre del proyecto. Guarda los cambios y vuelve a pulsar **GO** para aplicarlos.
+3. Lanza el túnel o las olas. Cada escena tiene tono y velocidad propios.
+4. Para usar material del evento, sube un MP4, añade un cue de tipo vídeo, elige el archivo y guarda el proyecto. Como punto de partida para el ensayo, usa H.264 de 8 bits en 4:2:0 a 720p y 25 fps.
+5. **Anterior** y **Siguiente** recorren en bucle la escaleta que estaba guardada al pulsar **GO**. Puedes preparar otra escaleta durante el pase. **Blackout** oscurece la imagen y silencia el sonido, incluso si cambias de cue. Desactívalo para recuperar el cue actual. **Detener** deja la salida en negro.
+
+Los proyectos se guardan en JSON y los MP4 en la subcarpeta `media/` del directorio elegido con `--data`. Para trasladar un evento, copia ese directorio completo con el servidor detenido.
+
+## Del proyecto original a la Pi
+
+| Referencia revisada | Decisión para esta versión |
+| --- | --- |
+| `ShowDriverData`, `ClipData` y `Timeline` | Una lista ordenada de hasta 64 cues por proyecto. El operador decide cuándo avanzar y la edición se mantiene separada de la escaleta en emisión. |
+| `MediaManagerData` y `entradas libav` | Biblioteca local de MP4. Un único proceso mpv reproduce el clip activo en bucle y gestiona su sonido. |
+| `PatternData`, `IWarpingEditor` y `ScreenOMData` | Carta de ajuste y encuadre por proyecto para una salida física. El original también incluía deformación NURBS, mezcla de bordes y gestión de pantallas. |
+| Referencia de arquitectura de otro proyecto del autor | Control desde otro equipo y salida nativa independiente. El viaje por un túnel y el paisaje de olas se calculan en tiempo real mediante shaders. |
+
+Los archivos citados en la tabla pertenecen al KuboShow original y no están en este repositorio. El formato de esta versión es propio. La importación de proyectos antiguos, las pistas simultáneas, el genlock y la sincronización de varios proyectores quedan fuera de esta edición.
+
+## Presupuesto y ensayo
+
+La mesa sirve HTML, CSS y JavaScript locales. La Pi ejecuta Python y mpv. Las escenas parten de un lienzo de 640 × 360 a 25 fps y la GPU escala la imagen hasta la salida. Los MP4 se escriben en bloques de 64 KiB con un máximo de 512 MiB por archivo. El tiempo de ejecución es independiente de los modelos de lenguaje.
+
+Para probar con pantalla en un escritorio Linux con mpv instalado, ejecuta desde `live/` lo siguiente.
+
+```bash
+python3 server.py --mode window --data /tmp/kuboshow-ensayo
+```
+
+Abre `http://127.0.0.1:8080`. Para ensayar únicamente la mesa y el transporte, cambia a `--mode headless`.
+
+**Prueba de sala pendiente.** Con la Pi y el proyector del evento, lanza la carta, un MP4 representativo y las dos escenas. Comprueba la indicación de decodificador durante el clip, el audio por HDMI, la fluidez, el blackout y el encuadre. Para observar la presión de memoria durante el pase, utiliza `free -h`, `vmstat 1` y `ps -C mpv,python3 -o pid,rss,comm`. El controlador solicita aceleración, y el decodificador efectivo depende del códec y de la compilación instalada. [Manual de mpv](https://mpv.io/manual/stable/#options-hwdec)
+
+En un ensayo de desarrollo a 1280 × 720 con Linux x86-64, Xvfb y mpv 0.37, una muestra de memoria PSS sumó **177 MiB** para el servidor y mpv durante el túnel y **255 MiB** durante un MP4 H.264 a 25 fps. PSS reparte las páginas compartidas entre los procesos. Estas cifras corresponden a esos dos procesos en ese equipo y excluyen el resto del sistema y las reservas de la GPU de la Pi.
+
+Desde `live/`, `python3 -m unittest -v` comprueba la subida por bloques, el transporte de la escaleta y el rango de la corrección trapezoidal.
+
+## Shaderbang, MIDI, sonido y captura HDMI
+
+El perfil **Vídeo** reúne las escenas de la escaleta, los MP4 y la capturadora HDMI por USB. El perfil **Shader Desk** (véase la sección siguiente) renderiza shaders directamente sobre DRM/KMS y es la mesa VJ. Ambos necesitan la salida física en exclusiva. En la Pi se usa Linux Lite y el navegador se abre en el puesto del operador.
+
+Para instalar Shaderbang desde la revisión probada, ejecuta desde `live/` en una Pi con Python 3.11 o superior:
+
+```bash
+sudo apt install git gcc pkg-config python3-dev python3-venv libdrm-dev libgbm-dev libegl-dev libgles-dev libevdev2
+python3 -m venv "$HOME/kuboshow-shader"
+"$HOME/kuboshow-shader/bin/pip" install PyOpenGL Pillow 'git+https://github.com/astefanutti/shaderbang.git@22db88a5e54a3a7788ff56f26504a234de35d18d'
+```
+
+Para arrancar únicamente este perfil, detén la mesa de vídeo y ejecuta `"$HOME/kuboshow-shader/bin/python" shaderdesk/desk.py --host 0.0.0.0 --port 8090 --mode 1280x720`. El panel está en `http://IP-DE-LA-PI:8090`. Usa `--shader ruta.glsl` para cargar otro fragmento de un solo pase con la función `mainImage`. El ejemplo incluido utiliza los controles del panel. El soporte de buffers multipase y canales de textura de Shadertoy queda fuera de este perfil. [Shaderbang](https://github.com/astefanutti/shaderbang)
+
+- **HDMI de entrada.** Conecta la fuente HDMI a la capturadora y la capturadora al USB de la Pi. La salida micro-HDMI de la Pi va al proyector. El cue de captura solicita MJPEG a 640 × 480 y 25 fps. [Configurar la capturadora](../live/CAPTURA.md)
+- **USB MIDI.** El puente acepta CC1 para tono, CC2 para velocidad y nota 60 para disparar un texto. [Conectar MIDI](../live/inputs/README.md)
+- **Interfaz de audio USB.** Selecciona su entrada ALSA para modular un shader con el nivel RMS de la música. El puente admite también un pulsador GPIO y permite ensayar los mensajes desde la consola. [Audio y GPIO](../live/inputs/README.md)
+
+### Selector para el evento
+
+Con las dependencias de los dos perfiles instaladas, ejecuta desde `live/`:
+
+```bash
+python3 rig.py --host 0.0.0.0 --data "$HOME/kuboshow-data" --shader-python "$HOME/kuboshow-shader/bin/python"
+```
+
+Abre `http://IP-DE-LA-PI:8079`. El selector arranca en vídeo. Al cambiar de perfil detiene el proceso anterior, inicia el siguiente y ofrece el enlace a su mesa. El cambio interrumpe la imagen, de modo que conviene hacerlo entre pases. La escaleta guardada permanece en disco. Con `--headless` puedes ensayar la conmutación y los mandos desde un ordenador sin ocupar su pantalla.
+
+La verificación de desarrollo incluyó ida y vuelta entre perfiles, operación de la mesa en Chromium, compilación del renderizador de Shaderbang, render de un fragmento con OpenGL ES, cambios de texto, blackout y control HTTP con MIDI, PCM y GPIO simulados. Quedan por medir en la Pi la memoria total, los fotogramas perdidos y la latencia con los tres dispositivos USB del evento.
+
+## Shader Desk: mesa VJ
+
+Mesa para proyección en vivo: shaders GLSL, línea de tiempo, enlaces de cualquier fuente externa a cualquier parámetro y hasta cuatro proyectores con solape de bordes. Vive en `live/shaderdesk/`.
+
+```bash
+python3 shaderdesk/desk.py --host 0.0.0.0 --port 8090 --data "$HOME/kuboshow-data/shows"   # en la Pi, ver instalación arriba
+python3 shaderdesk/desk.py --headless --port 8090                                          # solo mesa y API, sin GPU
+```
+
+La interfaz (`http://IP:8090`) tiene seis paneles. **Mesa**: parámetros, transporte, blackout y proyectos. **Proyección**: lienzo virtual con una región por proyector, recorte, solape, gamma, brillo y cuatro esquinas arrastrables. **Entradas**: fuentes en vivo y aprendizaje. **Dispositivos**: activa y configura MIDI, audio, OSC y GPIO desde la web. **Timeline**: pistas con claves lineales o escalón. **Biblioteca**: shaders y demos.
+
+- **Enlazar y aprender.** Cada fuente aparece con su valor al moverse. Elige un parámetro, pulsa *Aprender*, mueve un mando y queda enlazado, con rango bajo-alto editable. Las fuentes normalizadas son `midi.cc.CANAL.N`, `midi.note.CANAL.N`, `midi.pitch.CANAL`, `audio.{rms,level,bass,mid,high,beat,bpm}`, `osc.<ruta>` y `gpio.N`.
+- **Dispositivos (hub.py).** `hub.py` traduce el hardware a esas fuentes y lo gestiona `desk.py`: en el panel *Dispositivos* se activan MIDI, audio, OSC (puerto UDP), GPIO (pines BCM) y el modo *Ensayo* (fuentes simuladas, sin hardware), se listan los puertos MIDI y tarjetas de audio detectados y *Aplicar y reiniciar* guarda la configuración en `<datos>/hub/hub.json` y relanza el hub. Se arranca con la mesa si hay algo activo y se detiene con ella. Los flags `--midi [PUERTO] --audio [DISPOSITIVO] --osc PUERTO --gpio N,N --simulate` de `desk.py` y de `rig.py` (que los reenvía) siembran y guardan esa configuración; sin flags manda lo guardado. Sigue pudiendo lanzarse a mano: `python3 shaderdesk/hub.py --url http://127.0.0.1:8090 --midi --audio --osc 9000 --gpio 17,27`.
+- **Multiproyector.** Cada salida tiene `region` (la parte del lienzo que cubre, y hacia abajo), `crop` (margen negro de pantalla), `blend` (rampa de solape por borde), `blendGamma`, `blendPower`, `gamma`, `brightness`, `corners` (desplazamiento de TL, TR, BR, BL) y carta de ajuste. *Repartir en fila* y *Auto-solape* calculan regiones y rampas; el solape de dos proyectores suma la unidad con una región uniforme. Cada Pi renderiza una sola salida: `desk.py --output N` elige la N-ésima de la lista (empieza en 0).
+- **Demos** en `demos/`: `apertura`, `audio_reactivo`, `midi_live` y `dos_proyectores`. `make_demos.py`, `make_textures.py` y `make_models.py` regeneran demos, texturas y objetos OBJ de `assets/`.
+
+### Shaders incluidos
+
+`shaders/` contiene nueve shaders de Shadertoy en formato `mainImage`, sin canales de textura, que compilan en OpenGL ES 3.0 y se eligen desde la Biblioteca. Cada archivo conserva su autoría: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia CC BY-NC-SA 3.0, de modo que **su uso es no comercial** y las obras derivadas deben mantener la licencia. El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT (`shaders/LICENSE.shaderbang`).
+
+### Arranque automático (systemd)
+
+Para que la Pi arranque el selector sin terminal, tras crear el entorno de Shaderbang:
+
+```bash
+bash live/deploy/install.sh                       # perfil inicial shader; --start video, --data DIR, --venv DIR
+journalctl -u kuboshow -f                          # registros
+bash live/deploy/install.sh --uninstall           # quita el servicio
+```
+
+Instala y habilita `kuboshow.service` (usa `sudo` internamente), añade el usuario a los grupos `video`, `render`, `audio`, `input` y `gpio` si hacen falta y deja el selector en `http://IP:8079`. Si añade grupos, reinicia la Pi una vez. Todo lo demás (perfil, dispositivos, escaletas) se gestiona desde la web.
+
+### Pruebas y estado
+
+```bash
+cd live/shaderdesk && python3 -m unittest -q test_show     # modelo, transporte, enlaces, salidas
+cd live/shaderdesk && python3 -m unittest -q test_hubctl   # gestión del hub y detección de dispositivos
+cd live && python3 -m unittest -q test_live
+python3 live/shaderdesk/tools/glcheck.py live/shaderdesk/shaders/creation_by_silexars.glsl   # compila renderizador y shader en OpenGL ES (Mesa)
+python3 live/shaderdesk/tools/glrender.py SHADER.glsl                         # mide que el solape de dos proyectores suma ~1.0
+```
+
+Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los nueve shaders y el render de recorte, solape y esquinas sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
+
+**Pendiente o limitado:**
+
+- El renderizador no se ha ejecutado de extremo a extremo en una Pi 4: faltan shaderbang y PyOpenGL en la máquina de desarrollo. No hay medición de fotogramas por segundo; los shaders pesados pueden no llegar a 25 fps a 640 × 360.
+- Los parámetros de enumeración (decks, material, mezcla) y los activos de `assets/` (texturas, OBJ, vídeo) existen en el modelo, la mesa y la biblioteca, pero el renderizador todavía no los usa. Un shader solo recibe tono, velocidad, nivel y los parámetros numéricos que declare como `uniform`.
+- Las esquinas aplican un desplazamiento bilineal de primer orden, no una homografía exacta. No se corrige la rejilla de píxeles de proyectores distintos.
+- MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
+- `peer.py` (sincronía entre Pis) no está conectado a `desk.py`.
+- El servicio systemd y el panel *Dispositivos* se probaron aquí (API, validación, apagado sin procesos huérfanos y capturas en Chromium), pero el instalador no se ha ejecutado, y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar en la Pi.
+- No hay autenticación: quien llegue al puerto de la mesa en la red puede controlarla. Úsala en una red de evento aislada.
+- Los parámetros de salida (región, recorte, solape…) no se pueden enlazar a MIDI/audio. Es una mejora prevista.

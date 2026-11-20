@@ -36,6 +36,8 @@ KuboShow Live es una mesa de VJ que se controla desde el navegador del móvil o 
 
 Todo se gestiona por web: perfiles, dispositivos MIDI y de audio, escaletas y proyectores. La terminal solo hace falta para instalar.
 
+La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
+
 ## Capturas
 
 > Las capturas se tomaron en un PC con el modo *Ensayo*: las fuentes de MIDI y audio son simuladas, no hay hardware conectado.
