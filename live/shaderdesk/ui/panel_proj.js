@@ -1,11 +1,12 @@
-// Panel Proyección: multi-proyector con región, recorte, solape (edge-blend), color y esquinas.
+// Panel Proyección: multi-proyector con región, recorte, solape (edge-blend), color, esquinas (homografía exacta),
+// keystone y malla de deformación Catmull-Rom (warp). El dibujo del lienzo replica la matemática de proyeccion.py.
 (() => {
   const COL = ['#2ee6c5', '#ff4fa3', '#ffb347', '#6ea8ff'];
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   const cl = App.clamp;
   const pct = v => Math.round(v * 100) + '%';
   const dec = v => v.toFixed(2);
-  const PAD = 18, ASPECT = 16 / 9, CORNER_MAX = 0.3;
+  const PAD = 18, ASPECT = 16 / 9, CORNER_MAX = 0.3, WARP_MAX = 0.5, WARP_MIN_N = 3, WARP_MAX_N = 9;
 
   let sel = 0, local = null, editUntil = 0;
   let cv, ctx, cw = 0, ch = 0, chips, pane, ovInput, btnAdd, btnDel;
@@ -13,21 +14,22 @@
   const render = {};
   const ctl = [];            // controles que se sincronizan con la salida seleccionada
   let nameIn, enChk, tpBtn, cornerIn = [];
+  let mode = 'corners', selH = null, ks = 0;       // modo de edición, asa seleccionada (teclado) y keystone global
+  let colsIn, rowsIn, meshBtn, modeBtns = {}, copyBox, copyLbl, meshInfo;
 
   const cur = () => outs[Math.min(sel, outs.length - 1)];
 
   // ---- envío (throttle con cola final) y edición optimista ----
-  let pend = null, timer = null, lastSend = 0;
+  let pend = {}, timer = null, lastSend = 0;
   const flush = () => {
-    timer = null; if (!pend) return;
-    const { index, patch } = pend; pend = null; lastSend = Date.now();
-    App.output({ action: 'set', index, patch });
+    timer = null; const todo = pend; pend = {}; lastSend = Date.now();
+    Object.keys(todo).forEach(index => App.output({ action: 'set', index: +index, patch: todo[index] }));
   };
   function edit(patch, index = sel) {
     if (!local) local = JSON.parse(JSON.stringify(outs));
     Object.assign(local[index], JSON.parse(JSON.stringify(patch)));
     outs = local; editUntil = Date.now() + 600;
-    pend = { index, patch: { ...(pend && pend.index === index ? pend.patch : {}), ...JSON.parse(JSON.stringify(patch)) } };
+    pend[index] = { ...(pend[index] || {}), ...JSON.parse(JSON.stringify(patch)) };
     const wait = Math.max(0, 50 - (Date.now() - lastSend));
     if (!timer) timer = setTimeout(flush, wait);
     draw();
@@ -81,16 +83,85 @@
     autoBlend();
   }
 
+  // ---- matemática de proyección (réplica de proyeccion.py, solo para dibujar) ----
+  const ZERO4 = () => [[0, 0], [0, 0], [0, 0], [0, 0]];
+  // Keystone k>0: estrecha el borde superior; k<0: el inferior. Se suma a las esquinas.
+  const keyOff = (k, v) => {
+    const c = k.map(p => p.slice());
+    if (v > 0) { c[0][0] += v / 2; c[1][0] -= v / 2; } else if (v < 0) { c[3][0] -= v / 2; c[2][0] += v / 2; }
+    return c;
+  };
+  const quadN = (k, v) => { const c = keyOff(k, v); return [[c[0][0], c[0][1]], [1 + c[1][0], c[1][1]], [1 + c[2][0], 1 + c[2][1]], [c[3][0], 1 + c[3][1]]]; };
+  const convex = q => {
+    let sg = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+      const z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+      if (Math.abs(z) < 1e-9) return false;
+      if (!sg) sg = Math.sign(z); else if (Math.sign(z) !== sg) return false;
+    }
+    return true;
+  };
+  // Homografía cuadrado unidad -> cuadrilátero (Heckbert), TL,TR,BR,BL.
+  const sqToQuad = q => {
+    const [x0, y0] = q[0], [x1, y1] = q[1], [x2, y2] = q[2], [x3, y3] = q[3];
+    const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    let g = 0, h = 0;
+    if (Math.abs(dx3) > 1e-12 || Math.abs(dy3) > 1e-12) {
+      const den = dx1 * dy2 - dx2 * dy1; g = (dx3 * dy2 - dx2 * dy3) / den; h = (dx1 * dy3 - dx3 * dy1) / den;
+    }
+    const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
+    return (u, v) => { const w = g * u + h * v + 1; return [(a * u + b * v + x0) / w, (d * u + e * v + y0) / w]; };
+  };
+  const crm = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  const warpOn = wp => !!(wp && wp.points && wp.points.some(d => d[0] !== 0 || d[1] !== 0));
+  // Desplazamiento bicubico Catmull-Rom en (u,v) (coordenadas 0..1 del recorte).
+  function disp(wp, u, v) {
+    const { cols, rows, points: P } = wp;
+    u = cl(u, 0, 1); v = cl(v, 0, 1);
+    const pu = u * (cols - 1), pv = v * (rows - 1);
+    const iu = Math.min(Math.floor(pu), cols - 2), jv = Math.min(Math.floor(pv), rows - 2), tu = pu - iu, tv = pv - jv;
+    const at = (i, j) => P[cl(j, 0, rows - 1) * cols + cl(i, 0, cols - 1)];
+    const fila = (j, ax) => crm(at(iu - 1, j)[ax], at(iu, j)[ax], at(iu + 1, j)[ax], at(iu + 2, j)[ax], tu);
+    return [0, 1].map(ax => crm(fila(jv - 1, ax), fila(jv, ax), fila(jv + 1, ax), fila(jv + 2, ax), tv));
+  }
+  const neutra = (cols, rows) => ({ cols, rows, points: Array.from({ length: cols * rows }, () => [0, 0]) });
+  // Remuestrea una malla a otra rejilla conservando la forma (los nodos coincidentes se conservan).
+  function remuestrear(wp, cols, rows) {
+    const out = neutra(cols, rows);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const d = disp(wp, i / (cols - 1), j / (rows - 1));
+      out.points[j * cols + i] = [cl(d[0], -WARP_MAX, WARP_MAX), cl(d[1], -WARP_MAX, WARP_MAX)];
+    }
+    return out;
+  }
+
   // ---- canvas ----
   const geom = o => {
     const R = o.region, C = o.crop;
     const rx = PAD + R.x * cw, ry = PAD + R.y * ch, rw = R.w * cw, rh = R.h * ch;
     const x0 = rx + C.l * rw, y0 = ry + C.t * rh, w = rw * (1 - C.l - C.r), h = rh * (1 - C.t - C.b);
-    const k = o.corners, base = [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]];
-    const q = base.map((p, i) => [p[0] + k[i][0] * w, p[1] + k[i][1] * h]);
-    return { rx, ry, rw, rh, x0, y0, w, h, base, q };
+    const base = [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]];
+    const qn = quadN(o.corners, ks), valid = convex(qn), wp = o.warp && o.warp.points ? o.warp : null;
+    const px = p => [x0 + p[0] * w, y0 + p[1] * h];
+    const hom = valid ? sqToQuad(qn) : (u, v) => [u, v];
+    const act = warpOn(wp);
+    // Contenido (a,b) -> pantalla: homografía y luego la malla (s = u + D(u)).
+    const f = (a, b) => { const u = hom(a, b); if (!act) return px(u); const d = disp(wp, u[0], u[1]); return px([u[0] + d[0], u[1] + d[1]]); };
+    const line = (a0, b0, a1, b1, n = 28) => Array.from({ length: n + 1 }, (_, i) => f(a0 + (a1 - a0) * i / n, b0 + (b1 - b0) * i / n));
+    const outline = [...line(0, 0, 1, 0), ...line(1, 0, 1, 1), ...line(1, 1, 0, 1), ...line(0, 1, 0, 0)];
+    const q = qn.map(px);                                   // vértices de la homografía (asas de las esquinas)
+    const nodes = wp ? wp.points.map((d, n) => px([(n % wp.cols) / (wp.cols - 1) + d[0], Math.floor(n / wp.cols) / (wp.rows - 1) + d[1]])) : [];
+    const mesh = wp ? [] : null;                            // rejilla de la malla, curvas Catmull-Rom
+    if (wp) {
+      const N = 24;
+      for (let i = 0; i < wp.cols; i++) mesh.push(Array.from({ length: N + 1 }, (_, t) => { const u = i / (wp.cols - 1), v = t / N, d = disp(wp, u, v); return px([u + d[0], v + d[1]]); }));
+      for (let j = 0; j < wp.rows; j++) mesh.push(Array.from({ length: N + 1 }, (_, t) => { const v = j / (wp.rows - 1), u = t / N, d = disp(wp, u, v); return px([u + d[0], v + d[1]]); }));
+    }
+    return { rx, ry, rw, rh, x0, y0, w, h, base, q, qn, valid, outline, line, nodes, mesh, act };
   };
   const path = q => { ctx.beginPath(); q.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
+  const poly = pts => { ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); };
 
   function draw() {
     if (!ctx || !cw) return;
@@ -111,7 +182,7 @@
       ctx.fillRect(g.rx, g.ry, g.rw, g.y0 - g.ry); ctx.fillRect(g.rx, g.y0 + g.h, g.rw, g.ry + g.rh - g.y0 - g.h);
       ctx.fillRect(g.rx, g.y0, g.x0 - g.rx, g.h); ctx.fillRect(g.x0 + g.w, g.y0, g.rx + g.rw - g.x0 - g.w, g.h);
       // imagen (cuadrilátero con esquinas) y gradientes de solape
-      ctx.save(); path(g.q); ctx.clip();
+      ctx.save(); path(g.outline); ctx.clip();
       ctx.fillStyle = rgba(c, .22); ctx.fillRect(g.rx - 40, g.ry - 40, g.rw + 80, g.rh + 80);
       const B = o.blend;
       const grad = (x1, y1, x2, y2) => { const gr = ctx.createLinearGradient(x1, y1, x2, y2); gr.addColorStop(0, rgba(c, .75)); gr.addColorStop(1, rgba(c, 0)); return gr; };
@@ -121,19 +192,31 @@
       if (B.b > 0) { ctx.fillStyle = grad(0, g.y0 + g.h, 0, g.y0 + g.h - B.b * g.h); ctx.fillRect(g.x0, g.y0 + g.h - B.b * g.h, g.w, B.b * g.h); }
       if (o.testPattern) {
         ctx.strokeStyle = rgba(c, .5); ctx.lineWidth = 1; ctx.beginPath();
-        for (let k = 1; k < 8; k++) { ctx.moveTo(g.x0 + g.w * k / 8, g.y0); ctx.lineTo(g.x0 + g.w * k / 8, g.y0 + g.h); }
-        for (let k = 1; k < 5; k++) { ctx.moveTo(g.x0, g.y0 + g.h * k / 5); ctx.lineTo(g.x0 + g.w, g.y0 + g.h * k / 5); }
+        for (let k = 1; k < 8; k++) poly(g.line(k / 8, 0, k / 8, 1));      // la carta sigue a la deformación
+        for (let k = 1; k < 5; k++) poly(g.line(0, k / 5, 1, k / 5));
         ctx.stroke();
       }
       ctx.restore();
-      ctx.strokeStyle = c; ctx.lineWidth = s ? 2.2 : 1.2; path(g.q); ctx.stroke();
+      ctx.strokeStyle = g.valid ? c : '#ff5470'; ctx.lineWidth = s ? 2.2 : 1.2; path(g.outline); ctx.stroke();
+      if (s && g.act) {                                  // con malla: la homografía sola queda como guía
+        ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.strokeStyle = rgba(c, .55); path(g.q); ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (s && g.mesh && mode === 'mesh') {
+        ctx.strokeStyle = rgba(c, .8); ctx.lineWidth = 1; ctx.beginPath(); g.mesh.forEach(poly); ctx.stroke();
+      }
       ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = rgba(c, .5); ctx.strokeRect(g.rx + .5, g.ry + .5, g.rw - 1, g.rh - 1);
       ctx.setLineDash([]);
       ctx.fillStyle = c; ctx.font = '600 11px system-ui,sans-serif'; ctx.textBaseline = 'top';
-      ctx.fillText((i + 1) + ' · ' + o.name + (o.testPattern ? ' ▦' : ''), g.rx + 6, g.ry + 5);
+      ctx.fillText((i + 1) + ' · ' + o.name + (o.testPattern ? ' ▦' : '') + (o.warp ? ' ⌗' : '') + (g.valid ? '' : '  ⚠ esquinas cruzadas'), g.rx + 6, g.ry + 5);
       if (s) {
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = c; ctx.lineWidth = 2;
-        g.q.forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, 7); ctx.fill(); ctx.stroke(); });
+        ctx.strokeStyle = c; ctx.lineWidth = 2;
+        const hot = (kind, id) => selH && selH.kind === kind && selH[kind === 'corner' ? 'k' : 'n'] === id;
+        if (mode === 'corners') {
+          g.q.forEach((p, k) => { ctx.fillStyle = hot('corner', k) ? c : '#fff'; ctx.beginPath(); ctx.arc(p[0], p[1], hot('corner', k) ? 7 : 6, 0, 7); ctx.fill(); ctx.stroke(); });
+          ctx.fillStyle = rgba(c, .9); g.nodes.forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], 2, 0, 7); ctx.fill(); });
+        } else {
+          g.nodes.forEach((p, n) => { ctx.fillStyle = hot('node', n) ? '#fff' : c; ctx.beginPath(); ctx.arc(p[0], p[1], hot('node', n) ? 6 : 4.5, 0, 7); ctx.fill(); ctx.stroke(); });
+        }
         ctx.fillStyle = c; ctx.fillRect(g.rx + g.rw - 9, g.ry + g.rh - 9, 9, 9);
       }
       ctx.restore();
@@ -154,7 +237,8 @@
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   function hit(px, py) {
     const o = cur(), g = geom(o);
-    for (let k = 0; k < 4; k++) if (Math.hypot(g.q[k][0] - px, g.q[k][1] - py) < 11) return { kind: 'corner', k, i: sel };
+    if (mode === 'corners') { for (let k = 0; k < 4; k++) if (Math.hypot(g.q[k][0] - px, g.q[k][1] - py) < 11) return { kind: 'corner', k, i: sel }; }
+    else { let best = null, bd = 12; g.nodes.forEach((p, n) => { const d = Math.hypot(p[0] - px, p[1] - py); if (d < bd) { bd = d; best = n; } }); if (best != null) return { kind: 'node', n: best, i: sel }; }
     if (Math.abs(g.rx + g.rw - 4 - px) < 9 && Math.abs(g.ry + g.rh - 4 - py) < 9) return { kind: 'size', i: sel };
     for (let i = outs.length - 1; i >= 0; i--) {
       if (i === sel) continue;
@@ -177,11 +261,12 @@
     const [px, py] = pos(e), h = hit(px, py); if (!h) return;
     if (h.i !== sel) select(h.i);
     drag = { ...h, px, py, o: JSON.parse(JSON.stringify(cur())) };
-    cv.setPointerCapture(e.pointerId); e.preventDefault();
+    if (h.kind === 'corner') selH = { kind: 'corner', k: h.k }; else if (h.kind === 'node') selH = { kind: 'node', n: h.n };
+    cv.focus(); cv.setPointerCapture(e.pointerId); e.preventDefault(); draw();
   }
   function onMove(e) {
     const [px, py] = pos(e);
-    if (!drag) { const h = hit(px, py); cv.style.cursor = !h ? 'default' : h.kind === 'corner' ? 'crosshair' : h.kind === 'size' ? 'nwse-resize' : 'move'; return; }
+    if (!drag) { const h = hit(px, py); cv.style.cursor = !h ? 'default' : (h.kind === 'corner' || h.kind === 'node') ? 'crosshair' : h.kind === 'size' ? 'nwse-resize' : 'move'; return; }
     const o = drag.o, dx = (px - drag.px) / cw, dy = (py - drag.py) / ch;
     if (drag.kind === 'move') {
       let x = cl(o.region.x + dx, 0, 1 - o.region.w), y = cl(o.region.y + dy, 0, 1 - o.region.h);
@@ -193,15 +278,65 @@
       edit({ region: { ...o.region, x, y } });
     } else if (drag.kind === 'size') {
       edit({ region: { ...o.region, w: cl(o.region.w + dx, 0.05, 1 - o.region.x), h: cl(o.region.h + dy, 0.05, 1 - o.region.y) } });
+    } else if (drag.kind === 'node') {
+      const g = geom(o), wp = JSON.parse(JSON.stringify(outs[sel].warp)), n = drag.n;
+      const gx = (n % wp.cols) / (wp.cols - 1), gy = Math.floor(n / wp.cols) / (wp.rows - 1);
+      wp.points[n] = [cl((px - (g.x0 + gx * g.w)) / g.w, -WARP_MAX, WARP_MAX), cl((py - (g.y0 + gy * g.h)) / g.h, -WARP_MAX, WARP_MAX)];
+      edit({ warp: wp });
     } else {
-      const g = geom(o), k = drag.k;
+      const g = geom(o), k = drag.k, off = keyOff(ZERO4(), ks)[k];          // el keystone ya desplaza la esquina
       const c = outs[sel].corners.map(v => v.slice());
-      c[k] = [cl((px - g.base[k][0]) / g.w, -CORNER_MAX, CORNER_MAX), cl((py - g.base[k][1]) / g.h, -CORNER_MAX, CORNER_MAX)];
+      c[k] = [cl((px - g.base[k][0]) / g.w - off[0], -CORNER_MAX, CORNER_MAX), cl((py - g.base[k][1]) / g.h - off[1], -CORNER_MAX, CORNER_MAX)];
       edit({ corners: c });
     }
     syncAll();
   }
-  const onUp = () => { drag = null; };
+  const onUp = () => { drag = null; flush(); };
+  // Teclado sobre el lienzo: flechas = 1 px del proyector (Mayús: 10 px) para la esquina o el nodo seleccionado.
+  function onKey(e) {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], o = cur();
+    if (!d || !selH || !o) return;
+    const st = e.shiftKey ? 10 : 1, dx = d[0] * st / 640, dy = d[1] * st / 360;
+    if (selH.kind === 'corner') {
+      const c = o.corners.map(v => v.slice()), k = selH.k;
+      c[k] = [cl(c[k][0] + dx, -CORNER_MAX, CORNER_MAX), cl(c[k][1] + dy, -CORNER_MAX, CORNER_MAX)]; edit({ corners: c });
+    } else if (o.warp) {
+      const wp = JSON.parse(JSON.stringify(o.warp)), n = selH.n;
+      wp.points[n] = [cl(wp.points[n][0] + dx, -WARP_MAX, WARP_MAX), cl(wp.points[n][1] + dy, -WARP_MAX, WARP_MAX)]; edit({ warp: wp });
+    } else return;
+    e.preventDefault(); syncAll();
+  }
+
+  // ---- malla de deformación ----
+  const gridSize = () => [cl(Math.round(+colsIn.value || 5), WARP_MIN_N, WARP_MAX_N), cl(Math.round(+rowsIn.value || 4), WARP_MIN_N, WARP_MAX_N)];
+  function setMode(m) { mode = m; if (m === 'mesh' && selH && selH.kind !== 'node') selH = null; if (m === 'corners' && selH && selH.kind !== 'corner') selH = null; syncAll(); draw(); }
+  function meshToggle() {
+    const o = cur(); if (!o) return;
+    if (o.warp) { edit({ warp: null }); selH = selH && selH.kind === 'node' ? null : selH; if (mode === 'mesh') mode = 'corners'; }
+    else { const [c, r] = gridSize(); edit({ warp: neutra(c, r) }); mode = 'mesh'; }
+    flush(); syncAll(); draw();
+  }
+  function meshResize() {
+    const o = cur(); if (!o || !o.warp) return;
+    const [c, r] = gridSize(); if (c === o.warp.cols && r === o.warp.rows) return;
+    edit({ warp: remuestrear(o.warp, c, r) }); selH = null; flush(); syncAll();
+  }
+  function meshZero() { const o = cur(); if (o && o.warp) { edit({ warp: neutra(o.warp.cols, o.warp.rows) }); flush(); syncAll(); } }
+  function meshSmooth() {
+    const o = cur(); if (!o || !o.warp) return;
+    const wp = JSON.parse(JSON.stringify(o.warp)), { cols, rows } = wp, P = o.warp.points;
+    const at = (i, j) => P[cl(j, 0, rows - 1) * cols + cl(i, 0, cols - 1)];
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const a = at(i - 1, j), b = at(i + 1, j), c = at(i, j - 1), d = at(i, j + 1), p = at(i, j);
+      wp.points[j * cols + i] = [0, 1].map(ax => cl(0.5 * p[ax] + 0.125 * (a[ax] + b[ax] + c[ax] + d[ax]), -WARP_MAX, WARP_MAX));
+    }
+    edit({ warp: wp }); flush(); syncAll();
+  }
+  function copyTo(i) {
+    const o = cur(); if (!o || !outs[i]) return;
+    edit({ corners: o.corners.map(v => v.slice()), warp: o.warp ? JSON.parse(JSON.stringify(o.warp)) : null }, i);
+    flush(); App.toast('Esquinas y malla copiadas a la salida ' + (i + 1)); draw();
+  }
 
   // ---- selección y sincronía ----
   function select(i) { sel = i; buildChips(); syncAll(); draw(); }
@@ -211,12 +346,20 @@
       style: '--c:' + COL[i % 4], onclick: () => select(i), title: 'Seleccionar salida ' + (i + 1),
     }, App.el('i'), (i + 1) + ' ' + o.name)));
     btnAdd.disabled = outs.length >= 4; btnDel.disabled = outs.length <= 1;
+    copyLbl.hidden = outs.length < 2;
+    copyBox.replaceChildren(...outs.map((o, i) => i === sel ? null : App.el('button', { class: 'btn sm', title: 'Copia esquinas y malla de esta salida a la ' + (i + 1), onclick: () => copyTo(i) }, '→ ' + (i + 1))).filter(Boolean));
   }
   function syncAll() {
     const o = cur(); if (!o) return;
     ctl.forEach(c => c.sync(o));
     if (document.activeElement !== nameIn) nameIn.value = o.name;
     enChk.checked = o.enabled; tpBtn.classList.toggle('on', o.testPattern);
+    Object.entries(modeBtns).forEach(([m, b]) => b.classList.toggle('on', mode === m));
+    meshBtn.textContent = o.warp ? '✕ Quitar malla' : '＋ Crear malla';
+    modeBtns.mesh.disabled = !o.warp;
+    if (o.warp) { if (document.activeElement !== colsIn) colsIn.value = o.warp.cols; if (document.activeElement !== rowsIn) rowsIn.value = o.warp.rows; }
+    meshInfo.textContent = !o.warp ? 'Sin malla: la salida usa solo esquinas + keystone (coste cero).'
+      : (warpOn(o.warp) ? 'Malla activa ' + o.warp.cols + '×' + o.warp.rows + ' (Catmull-Rom). Cada nodo ±50 %.' : 'Malla neutra: no cuesta nada hasta mover un nodo.');
     cornerIn.forEach(([a, b], k) => {
       if (document.activeElement !== a) a.value = o.corners[k][0].toFixed(3);
       if (document.activeElement !== b) b.value = o.corners[k][1].toFixed(3);
@@ -225,6 +368,7 @@
 
   App.addCSS(`
     .pj{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:16px;align-items:start}
+    @media(min-width:1001px){.pj>.card:first-child{position:sticky;top:8px}}   /* el lienzo no se va al editar abajo */
     @media(max-width:1000px){.pj{grid-template-columns:1fr}}
     .pj-cv{position:relative;width:100%}.pj-cv canvas{display:block;width:100%;touch-action:none;border-radius:10px}
     .pj-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 0}
@@ -240,12 +384,18 @@
     .pj-cn{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:center;margin-top:4px}.pj-cn input{width:100%;padding:3px 6px;font:12px var(--mono)}
     .pj-cn span{color:var(--dim);font-size:11px}
     .pj button:disabled{opacity:.4;cursor:default}
+    .pj-cv canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .pj-seg{display:inline-flex;gap:0}.pj-seg .btn{border-radius:0}.pj-seg .btn:first-child{border-radius:6px 0 0 6px}.pj-seg .btn:last-child{border-radius:0 6px 6px 0}
+    .pj-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+    .pj-row input[type=number]{width:52px;padding:3px 6px}
+    .pj-note{color:var(--dim);font-size:11px;margin-top:6px}
   `);
 
   App.panel({
     id: 'proj', title: 'Proyección', icon: '📽', order: 20,
     init(root) {
-      cv = App.el('canvas'); ctx = cv.getContext('2d');
+      cv = App.el('canvas', { tabindex: 0, 'aria-label': 'Lienzo de proyección: arrastra esquinas o nodos, flechas para ajuste fino' }); ctx = cv.getContext('2d');
+      cv.addEventListener('keydown', onKey);
       chips = App.el('div', { class: 'row', style: { flexWrap: 'wrap', gap: '6px' } });
       btnAdd = App.el('button', { class: 'btn sm', onclick: () => App.output({ action: 'add' }).then(j => { if (j) { outs = j.show.outputs; select(outs.length - 1); } }) }, '＋ Salida');
       btnDel = App.el('button', { class: 'btn sm bad', onclick: () => { const i = sel; sel = Math.max(0, i - 1); App.output({ action: 'remove', index: i }); } }, '✕ Quitar');
@@ -256,7 +406,7 @@
         App.el('button', { class: 'btn sm', onclick: spread, title: 'Reparte las salidas en fila con el solape indicado y calcula los solapes' }, '⇔ Repartir en fila'),
         ovInput, App.el('span', { class: 'dim', style: { fontSize: '12px' } }, '% solape'),
         App.el('button', { class: 'btn sm', onclick: autoBlend, title: 'Calcula blend l/r/t/b a partir del solape real de las regiones' }, '◐ Auto-solape'));
-      const hint = App.el('div', { class: 'pj-hint' }, 'Arrastra el cuerpo para mover la región (Alt: sin imán), el cuadro inferior para escalarla y los círculos para deformar las esquinas.');
+      const hint = App.el('div', { class: 'pj-hint' }, 'Arrastra el cuerpo para mover la región (Alt: sin imán), el cuadro inferior para escalarla; en modo Esquinas arrastra los círculos (homografía exacta) y en modo Malla los nodos. Con un círculo o nodo marcado, las flechas lo mueven 1 px (Mayús: 10 px).');
       const left = App.el('div', { class: 'card' }, App.el('div', { class: 'pj-cv' }, cv), bar, bar2, hint);
 
       nameIn = App.el('input', { type: 'text', maxLength: 24, onchange: () => { const v = nameIn.value.trim(); if (v) { edit({ name: v }); flush(); buildChips(); } } });
@@ -282,8 +432,23 @@
           slider('Potencia', o => o.blendPower, v => edit({ blendPower: v }), 0.5, 4, 0.05, 1, dec)),
         group('Color', slider('Gamma', o => o.gamma, v => edit({ gamma: v }), 0.5, 2.5, 0.05, 1, dec),
           slider('Brillo', o => o.brightness, v => edit({ brightness: v }), 0, 1.5, 0.01, 1, pct)),
-        group('Esquinas (dx, dy)', ...cn,
-          App.el('button', { class: 'btn sm', style: { marginTop: '8px' }, onclick: () => { edit({ corners: [[0, 0], [0, 0], [0, 0], [0, 0]] }); flush(); syncAll(); } }, '↺ Esquinas')));
+        group('Geometría · esquinas', App.el('div', { class: 'pj-row', style: { marginTop: 0, marginBottom: '6px' } },
+          App.el('span', { class: 'pj-seg' }, modeBtns.corners = App.el('button', { class: 'btn sm', onclick: () => setMode('corners') }, '◢ Esquinas'),
+            modeBtns.mesh = App.el('button', { class: 'btn sm', onclick: () => setMode('mesh') }, '⌗ Malla'))),
+          slider('Keystone', () => ks, v => { ks = v; editUntil = Date.now() + 600; App.set({ keystone: v }); draw(); }, -0.6, 0.6, 0.01, 0, v => (v > 0 ? '+' : '') + v.toFixed(2)),
+          ...cn,
+          App.el('div', { class: 'pj-note' }, 'dx, dy en fracción de la imagen. El keystone es global (todas las salidas).'),
+          App.el('button', { class: 'btn sm', style: { marginTop: '8px' }, onclick: () => { edit({ corners: ZERO4() }); flush(); syncAll(); } }, '↺ Esquinas')),
+        group('Malla de deformación', App.el('div', { class: 'pj-row', style: { marginTop: 0 } },
+          colsIn = App.el('input', { type: 'number', min: WARP_MIN_N, max: WARP_MAX_N, step: 1, value: 5, title: 'Nodos en horizontal (3..9)', onchange: meshResize }),
+          App.el('span', { class: 'dim' }, '×'),
+          rowsIn = App.el('input', { type: 'number', min: WARP_MIN_N, max: WARP_MAX_N, step: 1, value: 4, title: 'Nodos en vertical (3..9)', onchange: meshResize }),
+          meshBtn = App.el('button', { class: 'btn sm', onclick: meshToggle }, '＋ Crear malla')),
+          App.el('div', { class: 'pj-row' },
+            App.el('button', { class: 'btn sm', onclick: meshSmooth, title: 'Promedia cada nodo con sus vecinos' }, '≈ Suavizar'),
+            App.el('button', { class: 'btn sm', onclick: meshZero, title: 'Deja todos los nodos en su sitio (malla neutra)' }, '↺ Neutra'),
+            App.el('span', { class: 'sp' }), copyLbl = App.el('span', { class: 'dim', style: { fontSize: '12px' } }, 'Copiar a'), copyBox = App.el('span', { class: 'pj-row', style: { margin: 0 } })),
+          meshInfo = App.el('div', { class: 'pj-note' })));
 
       pane = App.el('div', { class: 'pj' }, left, right);
       root.append(pane);
@@ -293,7 +458,7 @@
     },
     render(state) {
       const fresh = state.show.outputs || [];
-      if (Date.now() >= editUntil && !drag) { local = null; outs = fresh; }
+      if (Date.now() >= editUntil && !drag) { local = null; outs = fresh; ks = +((state.values || {}).keystone || 0); }
       else if (!local) outs = fresh;
       if (!outs.length) return;
       if (sel >= outs.length) sel = outs.length - 1;

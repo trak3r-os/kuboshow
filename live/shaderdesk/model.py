@@ -3,6 +3,8 @@ import re
 
 import math
 
+import proyeccion
+
 # ---------------------------------------------------------------------------
 # Parameter specifications
 # ---------------------------------------------------------------------------
@@ -243,7 +245,7 @@ def _validate_output(o, index):
     if not isinstance(o, dict):
         raise ValueError("output %d must be a dict" % index)
     allowed = {"name", "enabled", "region", "crop", "blend", "blendGamma",
-               "blendPower", "gamma", "brightness", "corners", "testPattern"}
+               "blendPower", "gamma", "brightness", "corners", "testPattern", "warp"}
     extra = set(o.keys()) - allowed
     if extra:
         raise ValueError("output %d unknown keys: %s" % (index, sorted(extra)))
@@ -362,7 +364,11 @@ def _validate_output(o, index):
     if not isinstance(test_pattern, bool):
         raise ValueError("output %d testPattern must be a bool" % index)
 
-    return {
+    # Malla de deformacion opcional (proyeccion.py): la clave solo aparece cuando hay malla, asi el
+    # estado de los shows antiguos y de las salidas sin malla no cambia.
+    warp = proyeccion.validar_warp(o.get("warp"), index)
+
+    result = {
         "name": name,
         "enabled": enabled,
         "region": region,
@@ -375,6 +381,9 @@ def _validate_output(o, index):
         "corners": norm_corners,
         "testPattern": test_pattern,
     }
+    if warp is not None:
+        result["warp"] = warp
+    return result
 
 
 def _default_output():

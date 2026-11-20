@@ -58,6 +58,8 @@ class Shim:
         g.glUniform3f.argtypes = [C.c_int] + [C.c_float] * 3
         g.glUniform4f.argtypes = [C.c_int] + [C.c_float] * 4
         g.glUniform1i.argtypes = [C.c_int, C.c_int]
+        g.glUniform2i.argtypes = [C.c_int, C.c_int, C.c_int]
+        g.glUniform2fv.argtypes = [C.c_int, C.c_int, C.POINTER(C.c_float)]
         g.glClearColor.argtypes = [C.c_float] * 4
         self.llamadas = []          # registro opcional (glDrawArrays...) para las pruebas
 
@@ -123,6 +125,14 @@ class Shim:
 
     def glUniform2f(self, loc, a, b):
         self.g.glUniform2f(loc, a, b)
+
+    def glUniform2i(self, loc, a, b):
+        self.g.glUniform2i(loc, a, b)
+
+    def glUniform2fv(self, loc, cuenta, valores):
+        """Vector de `cuenta` vec2; `valores` es una secuencia plana de 2*cuenta floats."""
+        arr = (C.c_float * len(valores))(*valores)
+        self.g.glUniform2fv(loc, cuenta, arr)
 
     def glUniform3f(self, loc, a, b, c):
         self.g.glUniform3f(loc, a, b, c)

@@ -46,6 +46,7 @@ def main():
     print("infraestructura")
     vs = decks.VERTICE_PANTALLA
     compilar("salida + composicion (renderer.FRAGMENTO_SALIDA)", vs, renderer.FRAGMENTO_SALIDA)
+    compilar("salida + composicion + malla de deformacion (FRAGMENTO_SALIDA_WARP)", vs, renderer.FRAGMENTO_SALIDA_WARP)
     compilar("fuente grid", vs, decks._GRID_FS)
     compilar("marcador (texture/object/live)", vs, decks._MARCADOR_FS)
     compilar("fundido de neon (blit)", vs, decks._BLIT_FS)

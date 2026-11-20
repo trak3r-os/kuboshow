@@ -31,7 +31,7 @@ Los proyectos se guardan en JSON y los MP4 en la subcarpeta `media/` del directo
 | --- | --- |
 | `ShowDriverData`, `ClipData` y `Timeline` | Una lista ordenada de hasta 64 cues por proyecto. El operador decide cuándo avanzar y la edición se mantiene separada de la escaleta en emisión. |
 | `MediaManagerData` y `entradas libav` | Biblioteca local de MP4. Un único proceso mpv reproduce el clip activo en bucle y gestiona su sonido. |
-| `PatternData`, `IWarpingEditor` y `ScreenOMData` | Carta de ajuste y encuadre por proyecto para una salida física. El original también incluía deformación NURBS, mezcla de bordes y gestión de pantallas. |
+| `PatternData`, `IWarpingEditor` y `ScreenOMData` | Carta de ajuste y encuadre por proyecto para una salida física. El original también incluía deformación NURBS, mezcla de bordes y gestión de pantallas. Shader Desk los sustituye por una homografía exacta de cuatro esquinas, un keystone global y una malla de deformación Catmull-Rom (no NURBS); ver *Geometría de proyección* más abajo. |
 | Referencia de arquitectura de otro proyecto del autor | Control desde otro equipo y salida nativa independiente. El viaje por un túnel y el paisaje de olas se calculan en tiempo real mediante shaders. |
 
 Los archivos citados en la tabla pertenecen al KuboShow original y no están en este repositorio. El formato de esta versión es propio. La importación de proyectos antiguos, las pistas simultáneas, el genlock y la sincronización de varios proyectores quedan fuera de esta edición.
@@ -109,12 +109,33 @@ python3 shaderdesk/desk.py --host 0.0.0.0 --port 8090 --data "$HOME/kuboshow-dat
 python3 shaderdesk/desk.py --headless --port 8090                                          # solo mesa y API, sin GPU
 ```
 
-La interfaz (`http://IP:8090`) tiene siete paneles. **Mesa**: parámetros, transporte, blackout y proyectos. **Proyección**: lienzo virtual con una región por proyector, recorte, solape, gamma, brillo y cuatro esquinas arrastrables. **Entradas**: fuentes en vivo y aprendizaje. **Dispositivos**: activa y configura MIDI, audio, OSC y GPIO desde la web. **Disparadores**: reglas por evento. **Timeline**: pistas con claves lineales o escalón. **Biblioteca**: shaders y demos.
+La interfaz (`http://IP:8090`) tiene siete paneles. **Mesa**: parámetros, transporte, blackout y proyectos. **Proyección**: lienzo virtual con una región por proyector, recorte, solape, gamma, brillo y esquinas arrastrables con homografía exacta, keystone y malla de deformación. **Entradas**: fuentes en vivo y aprendizaje. **Dispositivos**: activa y configura MIDI, audio, OSC y GPIO desde la web. **Disparadores**: reglas por evento. **Timeline**: pistas con claves lineales o escalón. **Biblioteca**: shaders y demos.
 
 - **Enlazar y aprender.** Cada fuente aparece con su valor al moverse. Elige un parámetro, pulsa *Aprender*, mueve un mando y queda enlazado, con rango bajo-alto editable. Las fuentes normalizadas son `midi.cc.CANAL.N`, `midi.note.CANAL.N`, `midi.pitch.CANAL`, `audio.{rms,level,bass,mid,high,beat,bpm}`, `osc.<ruta>` y `gpio.N`.
 - **Dispositivos (hub.py).** `hub.py` traduce el hardware a esas fuentes y lo gestiona `desk.py`: en el panel *Dispositivos* se activan MIDI, audio, OSC (puerto UDP), GPIO (pines BCM) y el modo *Ensayo* (fuentes simuladas, sin hardware), se listan los puertos MIDI y tarjetas de audio detectados y *Aplicar y reiniciar* guarda la configuración en `<datos>/hub/hub.json` y relanza el hub. Se arranca con la mesa si hay algo activo y se detiene con ella. Los flags `--midi [PUERTO] --audio [DISPOSITIVO] --osc PUERTO --gpio N,N --simulate` de `desk.py` y de `rig.py` (que los reenvía) siembran y guardan esa configuración; sin flags manda lo guardado. Sigue pudiendo lanzarse a mano: `python3 shaderdesk/hub.py --url http://127.0.0.1:8090 --midi --audio --osc 9000 --gpio 17,27`.
-- **Multiproyector.** Cada salida tiene `region` (la parte del lienzo que cubre, y hacia abajo), `crop` (margen negro de pantalla), `blend` (rampa de solape por borde), `blendGamma`, `blendPower`, `gamma`, `brightness`, `corners` (desplazamiento de TL, TR, BR, BL) y carta de ajuste. *Repartir en fila* y *Auto-solape* calculan regiones y rampas; el solape de dos proyectores suma la unidad con una región uniforme. Cada Pi renderiza una sola salida: `desk.py --output N` elige la N-ésima de la lista (empieza en 0).
+- **Multiproyector.** Cada salida tiene `region` (la parte del lienzo que cubre, y hacia abajo), `crop` (margen negro de pantalla), `blend` (rampa de solape por borde), `blendGamma`, `blendPower`, `gamma`, `brightness`, `corners` (desplazamiento de TL, TR, BR, BL), `warp` (malla de deformación opcional) y carta de ajuste. El keystone es un parámetro global (`keystone`, de −0,6 a 0,6). *Repartir en fila* y *Auto-solape* calculan regiones y rampas; el solape de dos proyectores suma la unidad con una región uniforme. Cada Pi renderiza una sola salida: `desk.py --output N` elige la N-ésima de la lista (empieza en 0).
 - **Demos** en `demos/`: `apertura`, `audio_reactivo`, `midi_live` y `dos_proyectores`. `make_demos.py`, `make_textures.py` y `make_models.py` regeneran demos, texturas y objetos OBJ de `assets/`.
+
+### Geometría de proyección
+
+Cada salida corrige la geometría de su proyector en tres niveles, de grueso a fino. El orden en el shader es: recorte → malla de deformación → homografía de cuatro esquinas (con el keystone sumado a las esquinas) → comprobación de límites → máscara de solape → región y decks → título → gamma y brillo → carta de ajuste.
+
+![Seis configuraciones de geometría sobre la misma rejilla](img/proyeccion-geometria.png)
+
+1. **Esquinas (homografía exacta).** `corners` guarda cuatro desplazamientos `[dx, dy]` (TL, TR, BR, BL) en coordenadas normalizadas del recorte, cada uno entre −0,3 y 0,3. Con ellas se calcula la homografía proyectiva del cuadrado unidad al cuadrilátero (Heckbert) y el shader aplica su inversa, de modo que las rectas siguen siendo rectas sobre una pared inclinada. Si el cuadrilátero no es convexo (esquinas cruzadas) se ignora y se usa la identidad; el panel lo dibuja en rojo con «⚠ esquinas cruzadas».
+2. **Keystone.** El parámetro global `keystone` (−0,6 a 0,6) mueve las esquinas superiores (positivo) o inferiores (negativo) en horizontal y se suma a `corners` antes de calcular la homografía. Se puede enlazar a un mando como cualquier otro parámetro. Al arrastrar una esquina el panel descuenta el desplazamiento del keystone, de modo que lo guardado en `corners` es solo tu ajuste.
+3. **Malla de deformación.** `warp` es `{"cols": C, "rows": R, "points": [[dx, dy], …]}` con C y R de 3 a 9 y los puntos en orden de filas (`j*cols+i`); cada desplazamiento está limitado a ±0,5. El desplazamiento se interpola con un spline bicúbico Catmull-Rom (tau 0,5, vecinos acotados en los bordes) y se actúa en el espacio de pantalla tras la homografía, así que la rejilla es regular aunque el cuadrilátero sea un trapecio. El shader invierte la deformación con dos iteraciones de punto fijo (`u = s − D(u)`). Solo está activa si algún nodo no es cero; si no, se compila y usa la variante sin malla. Quitarla es enviar `{"warp": null}`.
+
+**En el panel Proyección:**
+
+- Pulsa **◢ Esquinas** o **⌗ Malla** para elegir qué se arrastra. El contorno deformado y la guía de la homografía (discontinua) se dibujan sobre el lienzo.
+- **＋ Crear malla** genera una malla neutra de 5×4; cambia columnas y filas (3 a 9) y la forma se remuestrea. **≈ Suavizar** reduce el ruido entre nodos, **↺ Neutra** pone todos los nodos a cero y **✕ Quitar malla** elimina `warp`. **↺ Esquinas** devuelve las esquinas a cero.
+- Haz clic en el lienzo para darle el foco y mueve el asa o nodo seleccionado con las **flechas** (1 px de 640 × 360; con **Mayús**, 10 px).
+- **Copiar a → N** duplica la geometría de la salida actual (esquinas y malla) en otra salida.
+
+**Comprobación sin hardware.** `tools/glproyeccion.py [DIR_PNG]` (con `LIBGL_ALWAYS_SOFTWARE=1`) renderiza en Mesa la rejilla de prueba y comprueba por píxeles la identidad, la homografía, el keystone, la malla, la máscara de solape y los errores de GL; una pared a 30° y una pared a 30° con cilindro quedan con un error máximo de unos 2 px de contenido. Con `DIR_PNG` guarda las capturas y la hoja `proy_hoja.png` de la figura anterior. La lógica numérica (homografía, spline, inversión) está en `proyeccion.py` y se prueba sin GPU en `test_proyeccion.py` y `test_proyeccion_show.py`.
+
+![Panel Proyección en modo malla](img/proyeccion-malla.png)
 
 ### Shaders incluidos
 
@@ -151,10 +172,11 @@ python3 live/shaderdesk/tools/glcheck.py live/shaderdesk/shaders/creation_by_sil
 python3 live/shaderdesk/tools/glrender.py                                     # mide la suma del solape con un shader uniforme
 cd live/shaderdesk && python3 tools/gldecks.py --solo b,c,d,e                 # decks A/B y mezcla
 cd live/shaderdesk && python3 tools/globject.py && python3 tools/glchannels.py && python3 tools/gltext.py   # objeto 3D, canales y texto 3D
+cd live/shaderdesk && LIBGL_ALWAYS_SOFTWARE=1 python3 tools/glproyeccion.py     # homografía, keystone y malla de deformación
 cd live/shaderdesk && python3 -m unittest discover -q                         # todas las pruebas sin GPU
 ```
 
-Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los once shaders y el render de recorte, solape, esquinas, decks, texturas, buffers, objeto 3D y texto 3D sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
+Verificado en desarrollo: las pruebas, la mesa completa en Chromium (paneles y móvil), la compilación de los once shaders y el render de recorte, solape, homografía, keystone, malla de deformación, decks, texturas, buffers, objeto 3D y texto 3D sobre OpenGL ES 3.2 (Mesa), y el arranque del selector con el hub simulado.
 
 Para repetir la prueba con la revisión de Shaderbang indicada arriba y PyOpenGL real en un PC con Mesa, ejecuta estos comandos desde la raíz del repositorio con el entorno virtual activo:
 
@@ -173,7 +195,9 @@ En este PC, la rueda x86_64 de Shaderbang 0.1.0 falló al importar por el símbo
 - Decks, texturas, buffers, vídeo, objetos 3D y texto 3D funcionan en el renderizador y se comprobaron en Mesa con pruebas de píxeles, pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA del objeto 3D, un vídeo decodificado por CPU o un texto largo pueden bajar de 25 fps. El vídeo en vivo (HDMI o V4L2) como canal solo está documentado.
 - En Chromium móvil se comprobó el cambio de decks, modelo y canal, la edición del título, la profundidad por teclado, la creación de un disparador y el modo Directo.
 - El texto 3D usa un contorno de DejaVu Sans Bold generado con `make_font.py`; admite ASCII, Latin-1 y `€`. Cualquier otro carácter se muestra como espacio.
-- Las esquinas aplican un desplazamiento bilineal de primer orden, no una homografía exacta. No se corrige la rejilla de píxeles de proyectores distintos.
+- No se corrige la rejilla de píxeles de proyectores distintos.
+- No se ha medido en la Pi 4 el coste de la variante de shader con malla de deformación (una iteración de punto fijo por píxel, dos pasadas del interpolador). Sin malla se usa la variante ligera.
+- Los parámetros globales de márgenes (`left/right/top/bottom`) y `cropStart/cropEnd` siguen sin efecto; usa esquinas, keystone y malla.
 - MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
 - `peer.py` (sincronía entre Pis) no está conectado a `desk.py`.
 - El servicio systemd y el panel *Dispositivos* se probaron aquí (API, validación, apagado sin procesos huérfanos y capturas en Chromium), pero el instalador no se ha ejecutado, y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar en la Pi.

@@ -10,13 +10,14 @@ from shaderbang import lib as sb
 from shaderbang.input import Input
 
 import decks
+import proyeccion
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
 
 # Pasada final de salida: muestrea los decks A y B ya renderizados en sus FBO, los mezcla
 # (decks.GLSL_COMPOSICION) y aplica sobre ese resultado recorte, solape, esquinas, region,
 # titulo, gamma/brillo y carta de ajuste, exactamente como antes se aplicaban sobre mainImage.
-FRAGMENTO_SALIDA = """#version 300 es
+_SALIDA_CABECERA = """#version 300 es
 precision highp float;
 uniform vec3 iResolution;
 uniform bool blackout;
@@ -31,10 +32,49 @@ uniform float outBlendGamma;
 uniform float outBlendPower;
 uniform float outGamma;
 uniform float outBrightness;
-uniform vec4 outCorners;
-uniform vec4 outCorners2;
+uniform vec3 outHx;                               // homografia INVERSA (pantalla -> contenido), por filas
+uniform vec3 outHy;
+uniform vec3 outHw;
 uniform bool outTestPattern;
-""" + decks.GLSL_COMPOSICION + """
+"""
+
+# Malla de deformacion (solo en la variante #define WARP): superficie bicubica Catmull-Rom sobre una
+# rejilla de hasta 9x9 nodos que guardan su desplazamiento. Se invierte con iteracion de punto fijo.
+# Debe coincidir con proyeccion.warp_desplazamiento / warp_inverso (las pruebas lo comparan).
+_SALIDA_WARP = """
+uniform vec2 outWarp[81];                         // desplazamiento de cada nodo, fila-mayor
+uniform ivec2 outWarpN;                           // columnas, filas
+
+vec2 warpNodo(int i, int j) {
+    return outWarp[clamp(j, 0, outWarpN.y - 1) * outWarpN.x + clamp(i, 0, outWarpN.x - 1)];
+}
+
+vec2 warpCR(vec2 p0, vec2 p1, vec2 p2, vec2 p3, float t) {
+    return 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t * t
+                  + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t * t * t);
+}
+
+vec2 warpDesp(vec2 p) {
+    vec2 q = clamp(p, 0.0, 1.0) * vec2(outWarpN - 1);
+    ivec2 i0 = min(ivec2(q), outWarpN - 2);
+    vec2 t = q - vec2(i0);
+    vec2 f[4];
+    for (int k = 0; k < 4; k++) {
+        int j = i0.y + k - 1;
+        f[k] = warpCR(warpNodo(i0.x - 1, j), warpNodo(i0.x, j),
+                      warpNodo(i0.x + 1, j), warpNodo(i0.x + 2, j), t.x);
+    }
+    return warpCR(f[0], f[1], f[2], f[3], t.y);
+}
+
+vec2 warpInverso(vec2 s) {
+    vec2 u = s;
+    for (int k = 0; k < WARP_ITER; k++) u = s - warpDesp(u);
+    return u;
+}
+"""
+
+_SALIDA_CUERPO = decks.GLSL_COMPOSICION + """
 out vec4 fragColor;
 
 void main() {
@@ -49,22 +89,32 @@ void main() {
         return;
     }
 
-    // Mascara de solape: smoothstep por borde (l,r,t,b), elevada a blendPower y corregida con 1/blendGamma.
-    float mask = 1.0;
-    if (outBlend.x > 0.0) mask *= pow(smoothstep(0.0, outBlend.x, cuv.x), outBlendPower);
-    if (outBlend.y > 0.0) mask *= pow(smoothstep(0.0, outBlend.y, 1.0 - cuv.x), outBlendPower);
-    if (outBlend.z > 0.0) mask *= pow(smoothstep(0.0, outBlend.z, cuv.y), outBlendPower);
-    if (outBlend.w > 0.0) mask *= pow(smoothstep(0.0, outBlend.w, 1.0 - cuv.y), outBlendPower);
-    mask = pow(mask, 1.0 / outBlendGamma);
-
-    // Esquinas (TL,TR,BR,BL): desplazamiento bilineal; arrastrar una esquina mueve esa esquina de la imagen.
-    vec2 top = mix(outCorners.xy, outCorners.zw, cuv.x);
-    vec2 bot = mix(outCorners2.zw, outCorners2.xy, cuv.x);
-    vec2 wuv = cuv - mix(top, bot, cuv.y);
+    // Geometria, de pantalla a contenido: primero la malla (ajuste fino sobre la pared), luego la
+    // homografia exacta de las 4 esquinas + keystone (outH* ya es la inversa; identidad = sin efecto).
+    vec2 guia = cuv;
+#ifdef WARP
+    guia = warpInverso(cuv);
+#endif
+    vec3 hp = vec3(dot(outHx, vec3(guia, 1.0)), dot(outHy, vec3(guia, 1.0)), dot(outHw, vec3(guia, 1.0)));
+    if (hp.z <= 1e-4) {                               // al otro lado de la linea de fuga: fuera de la imagen
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
+    vec2 wuv = hp.xy / hp.z;
     if (wuv.x < 0.0 || wuv.x > 1.0 || wuv.y < 0.0 || wuv.y > 1.0) {
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
+
+    // Mascara de solape: smoothstep por borde (l,r,t,b), elevada a blendPower y corregida con 1/blendGamma.
+    // Se calcula sobre la coordenada de CONTENIDO (ya corregida la geometria): la rampa sigue a los bordes
+    // de la imagen en la pared y la suma de dos proyectores sigue valiendo 1 aunque haya esquinas o malla.
+    float mask = 1.0;
+    if (outBlend.x > 0.0) mask *= pow(smoothstep(0.0, outBlend.x, wuv.x), outBlendPower);
+    if (outBlend.y > 0.0) mask *= pow(smoothstep(0.0, outBlend.y, 1.0 - wuv.x), outBlendPower);
+    if (outBlend.z > 0.0) mask *= pow(smoothstep(0.0, outBlend.z, wuv.y), outBlendPower);
+    if (outBlend.w > 0.0) mask *= pow(smoothstep(0.0, outBlend.w, 1.0 - wuv.y), outBlendPower);
+    mask = pow(mask, 1.0 / outBlendGamma);
 
     // Region = porcion del lienzo virtual que cubre este proyector (la UI la dibuja sobre el lienzo).
     vec2 puv = outRegion.xy + wuv * outRegion.zw;     // coordenada de lienzo, y hacia abajo
@@ -90,7 +140,7 @@ void main() {
 
     // Test pattern overlay.
     if (outTestPattern && !blackout) {
-        vec2 tp = cuv;
+        vec2 tp = wuv;                                // la carta sigue la geometria: en la pared se ve la rejilla corregida
         // Grid lines.
         float gx = abs(fract(tp.x * 8.0) - 0.5);
         float gy = abs(fract(tp.y * 8.0) - 0.5);
@@ -113,6 +163,21 @@ void main() {
     fragColor = color;
 }
 """
+
+
+def fragmento_salida(warp: bool = False) -> str:
+    """Fuente GLSL de la pasada de salida. Con warp=True incluye la malla de deformacion; sin ella el
+    shader no paga nada por la malla (los proyectores sin malla activa usan la variante simple)."""
+    if not warp:
+        return _SALIDA_CABECERA + _SALIDA_CUERPO
+    cab = _SALIDA_CABECERA.replace("precision highp float;\n",
+                                   "precision highp float;\n#define WARP\n#define WARP_ITER %d\n"
+                                   % proyeccion.WARP_ITERACIONES, 1)
+    return cab + _SALIDA_WARP + _SALIDA_CUERPO
+
+
+FRAGMENTO_SALIDA = fragmento_salida(False)
+FRAGMENTO_SALIDA_WARP = fragmento_salida(True)
 
 
 class Renderer(Input):
@@ -144,6 +209,7 @@ class Renderer(Input):
         self._initialized = False
         self._error = None
         self._uniform_cache = {}
+        self._variantes = {}            # {warp: (programa, cache de uniforms, ultima malla subida)}
         self._decks = None
         self._estado_decks = None
         self._preview = getattr(store, "preview", None)
@@ -170,10 +236,16 @@ class Renderer(Input):
         self._gl = gl
         return gl
 
-    def _build_program(self):
-        """Programa de la pasada de salida (se compila una sola vez; el shader Shadertoy vive
-        ahora en la fuente `neon` de decks.py)."""
-        return decks.compilar_programa(self._gl, decks.VERTICE_PANTALLA, FRAGMENTO_SALIDA)
+    def _build_program(self, warp: bool = False):
+        """Programa de la pasada de salida. La variante con malla de deformacion se compila solo
+        la primera vez que un proyector la necesita (el shader Shadertoy vive en `neon`, decks.py)."""
+        return decks.compilar_programa(self._gl, decks.VERTICE_PANTALLA, fragmento_salida(warp))
+
+    def _usar_variante(self, warp: bool):
+        """Deja como programa activo la variante simple o la de malla (compilandola si hace falta)."""
+        if warp not in self._variantes:
+            self._variantes[warp] = [self._build_program(warp), {}, None]
+        self._program, self._uniform_cache, _ = self._variantes[warp]
 
     def _build_text_texture(self):
         GL = self._gl
@@ -225,8 +297,8 @@ class Renderer(Input):
         self._width = width
         self._height = height
         GL = self._ensure_gl()
-        self._program = self._build_program()
-        self._uniform_cache = {}
+        self._variantes = {}
+        self._usar_variante(False)
         self._vao = GL.glGenVertexArrays(1)
         GL.glBindVertexArray(self._vao)
         self._text_tex_id = self._build_text_texture()
@@ -244,6 +316,21 @@ class Renderer(Input):
             self.store.set_render_status(info)
         except AttributeError:
             pass        # un Store sin ese metodo (pruebas, herramientas) no impide dibujar
+
+    def _subir_geometria(self, corners, keystone, warp, con_warp):
+        """Homografia inversa (esquinas + keystone) y, si esta activa, la malla de deformacion."""
+        GL = self._gl
+        h = proyeccion.homografia_inversa(corners or [[0.0, 0.0]] * 4, keystone)
+        for nombre, fila in zip(("outHx", "outHy", "outHw"), h):
+            GL.glUniform3f(self._loc(nombre), float(fila[0]), float(fila[1]), float(fila[2]))
+        if con_warp:
+            variante = self._variantes[True]
+            plano = proyeccion.aplanar_warp(warp)
+            clave = (warp["cols"], warp["rows"], tuple(plano))
+            if variante[2] != clave:                  # los uniforms persisten: solo se suben si cambian
+                GL.glUniform2i(self._loc("outWarpN"), int(warp["cols"]), int(warp["rows"]))
+                GL.glUniform2fv(self._loc("outWarp"), proyeccion.WARP_MAX * proyeccion.WARP_MAX, plano)
+                variante[2] = clave
 
     def render(self, frame, time):
         if not self._initialized:
@@ -280,6 +367,19 @@ class Renderer(Input):
             self._publicar_estado()
             modo = {"A": 0, "B": 1, "AB": 2}[resultado.modo]
 
+        # Salida elegida (la de este proyector) y variante del shader: con malla de deformacion activa
+        # se usa la variante #define WARP; si no, la simple, sin coste.
+        outputs = snapshot.get("outputs") or []
+        out = None
+        if outputs:
+            idx = self.output_index
+            if idx < 0 or idx >= len(outputs):
+                idx = 0
+            out = outputs[idx]
+        warp = out.get("warp") if out else None
+        con_warp = proyeccion.warp_activo(warp)
+        self._usar_variante(con_warp)
+
         GL.glUseProgram(self._program)
         GL.glBindVertexArray(self._vao)
 
@@ -288,12 +388,7 @@ class Renderer(Input):
         GL.glUniform1i(self._loc("blackout"), 1 if blackout else 0)
 
         # Output uniforms.
-        outputs = snapshot.get("outputs") or []
-        if outputs:
-            idx = self.output_index
-            if idx < 0 or idx >= len(outputs):
-                idx = 0
-            out = outputs[idx]
+        if out:
             region = out["region"]
             crop = out["crop"]
             blend = out["blend"]
@@ -312,17 +407,13 @@ class Renderer(Input):
             GL.glUniform1f(self._loc("outBlendPower"), float(out["blendPower"]))
             GL.glUniform1f(self._loc("outGamma"), float(out["gamma"]))
             GL.glUniform1f(self._loc("outBrightness"), float(out["brightness"]))
-            GL.glUniform4f(self._loc("outCorners"),
-                           float(corners[0][0]), float(corners[0][1]),
-                           float(corners[1][0]), float(corners[1][1]))
-            GL.glUniform4f(self._loc("outCorners2"),
-                           float(corners[2][0]), float(corners[2][1]),
-                           float(corners[3][0]), float(corners[3][1]))
+            self._subir_geometria(corners, float(snapshot.get("keystone", 0.0)), warp, con_warp)
             GL.glUniform1i(self._loc("outTestPattern"), 1 if out["testPattern"] else 0)
         else:
             GL.glUniform4f(self._loc("outRegion"), 0.0, 0.0, 1.0, 1.0)
             for name in ("outBlendGamma", "outBlendPower", "outGamma", "outBrightness"):
                 GL.glUniform1f(self._loc(name), 1.0)
+            self._subir_geometria(None, 0.0, None, False)
 
         # Mezcla de decks: unidad 1 = deck A, unidad 2 = deck B (en modo A o B se enlaza la
         # misma textura en las dos); unidad 0 = titulo.

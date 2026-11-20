@@ -151,8 +151,9 @@ CONFIGS_A = [
     ("identidad", {}),
     ("tonal", dict(blend={"l": 0.15, "r": 0.1, "t": 0.0, "b": 0.08}, blendGamma=2.2, blendPower=1.5,
                    gamma=1.4, brightness=0.8, testPattern=True)),
+    # Las esquinas ya no son bilineales sino una homografia exacta: no hay "renderer anterior" con el que
+    # compararlas pixel a pixel; se verifican contra la referencia Python en tools/glproyeccion.py.
     ("geometria", dict(crop={"l": 0.05, "r": 0.1, "t": 0.04, "b": 0.06},
-                       corners=[[0.04, 0.03], [-0.05, 0.0], [0.0, 0.0], [0.0, -0.04]],
                        region={"x": 0.1, "y": 0.0, "w": 0.7, "h": 1.0})),
 ]
 TIEMPOS = (2.0, 3.3, 4.6)

@@ -13,7 +13,7 @@
 ![OpenGL ES](https://img.shields.io/badge/OpenGL%20ES-3.0-5586A4?logo=opengl&logoColor=white)
 ![Salida](https://img.shields.io/badge/salida-DRM%2FKMS%20%C2%B7%20HDMI-2ee6c5)
 ![Entradas](https://img.shields.io/badge/entradas-MIDI%20%C2%B7%20audio%20%C2%B7%20OSC%20%C2%B7%20GPIO-ff3d9a)
-![Multiproyector](https://img.shields.io/badge/multiproyector-recorte%20%C2%B7%20solape%20%C2%B7%20esquinas-8a5cf6)
+![Multiproyector](https://img.shields.io/badge/multiproyector-recorte%20%C2%B7%20solape%20%C2%B7%20homograf%C3%ADa%20%C2%B7%20malla-8a5cf6)
 ![systemd](https://img.shields.io/badge/arranque-systemd-30D475?logo=linux&logoColor=white)
 ![Shaders](https://img.shields.io/badge/shaders-CC%20BY--NC--SA%203.0-EF9421?logo=creativecommons&logoColor=white)
 ![Estado](https://img.shields.io/badge/estado-en%20desarrollo-yellow)
@@ -44,7 +44,7 @@ La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/img/proyeccion.png" alt="Panel Proyección: lienzo virtual con una región por proyector"><br><b>Proyección.</b> Lienzo virtual con una región por proyector, recorte, solape, gamma y esquinas arrastrables.</td>
+    <td width="50%"><img src="docs/img/proyeccion.png" alt="Panel Proyección: lienzo virtual con una región por proyector"><br><b>Proyección.</b> Lienzo virtual con una región por proyector, recorte, solape, gamma, esquinas arrastrables, keystone y malla de deformación.</td>
     <td width="50%"><img src="docs/img/entradas.png" alt="Panel Entradas: fuentes en vivo y aprendizaje"><br><b>Entradas.</b> Cada fuente aparece con su valor en vivo. Elige un parámetro, pulsa <i>Aprender</i> y mueve un mando.</td>
   </tr>
   <tr>
@@ -67,7 +67,7 @@ La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
 - **Disparadores por evento.** Reglas que, ante una condición sobre cualquier fuente (flanco, umbral o cada N pulsos), cambian un parámetro, el shader, la imagen, el objeto o el texto.
 - **Enlaces y aprendizaje.** Cualquier fuente se enlaza a cualquier parámetro numérico, con rango bajo-alto editable.
 - **Timeline.** Pistas con claves lineales o de escalón.
-- **Multiproyector.** Hasta cuatro salidas con región, recorte, rampa de solape, gamma, brillo y cuatro esquinas. El solape de dos proyectores suma la unidad con una región uniforme.
+- **Multiproyector.** Hasta cuatro salidas con región, recorte, rampa de solape, gamma y brillo. La geometría de cada salida usa una **homografía exacta de cuatro esquinas**, un **keystone** global y una **malla de deformación** de 3×3 a 9×9 puntos (spline Catmull-Rom) para superficies curvas. Se edita arrastrando o con las flechas del teclado (1 px, Mayús = 10 px) y se puede copiar a otras salidas. El solape de dos proyectores suma la unidad con una región uniforme.
 - **Dispositivos desde la web.** MIDI, audio ALSA, OSC por UDP y pulsadores GPIO, con un modo *Ensayo* para probar sin hardware.
 - **Selector de perfil** en el puerto 8079 para cambiar entre escaleta de vídeo y Shader Desk sin terminal.
 - **Arranque automático** con un servicio systemd.
@@ -153,11 +153,19 @@ El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderba
 
 Para el código propio de KuboShow Live todavía no hay una licencia declarada.
 
+### Geometría de proyección
+
+![Geometría de proyección: sin corrección, cuatro esquinas, keystone, malla, pared a 30° y pared a 30° con cilindro](docs/img/proyeccion-geometria.png)
+
+Misma rejilla de prueba renderizada con Mesa en seis configuraciones. La fila inferior corrige una pared a 30° y una pared a 30° con una columna cilíndrica; el error máximo medido contra la rejilla ideal es de unos 2 px de contenido a 640 × 360 (`tools/glproyeccion.py`).
+
+![Panel Proyección con la malla de deformación activa](docs/img/proyeccion-malla.png)
+
 ## Estado y hoja de ruta
 
 Proyecto en desarrollo. Lo que está comprobado y lo que no:
 
-**Comprobado en desarrollo (PC con Mesa):** las pruebas automáticas, la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los once shaders, el render de recorte, solape y esquinas, de los decks A/B, de las texturas y buffers como canal, del objeto 3D y del texto 3D sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
+**Comprobado en desarrollo (PC con Mesa):** las pruebas automáticas, la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los once shaders, el render de recorte, solape, homografía de cuatro esquinas, keystone y malla de deformación (pruebas de píxeles contra una pared a 30° y un cilindro), de los decks A/B, de las texturas y buffers como canal, del objeto 3D y del texto 3D sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
 
 **Pendiente o limitado:**
 
@@ -166,7 +174,8 @@ Proyecto en desarrollo. Lo que está comprobado y lo que no:
 - El instalador systemd no se ha ejecutado y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar.
 - Decks, texturas, buffers, objetos 3D y texto 3D se han probado en Mesa en un PC (imagen y pruebas de píxeles), pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA o un texto largo pueden bajar de 25 fps. La entrada de vídeo en vivo (HDMI o V4L2) como canal solo está documentada, no implementada.
 - Los paneles de decks, objeto, disparadores y canales solo se han revisado con capturas de Chromium: no se ha probado su uso interactivo completo.
-- Las esquinas aplican un desplazamiento bilineal de primer orden, no una homografía exacta.
+- La malla de deformación y la homografía se han comprobado en Mesa (píxeles y pruebas unitarias) y en Chromium (arrastre, teclado, copia entre salidas), pero **no se ha medido el coste de la variante con malla en la Pi 4**: el shader de salida resuelve la malla con una iteración de punto fijo por píxel. Sin malla se usa la variante ligera, idéntica en coste a la anterior.
+- Los parámetros globales de márgenes (`left/right/top/bottom`) y `cropStart/cropEnd` siguen sin tener efecto. La corrección de geometría se hace con las esquinas, el keystone y la malla.
 - Los parámetros de salida (región, recorte, solape) todavía no se pueden enlazar a MIDI ni a audio.
 - La sincronía entre varias Pi está escrita pero sin conectar a la mesa.
 - No hay autenticación: quien alcance el puerto de la mesa puede controlarla. Úsala en una red de evento aislada.
