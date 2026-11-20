@@ -170,7 +170,10 @@ def checked(key, value):
     """Return a validated, typed value for *key* or raise ValueError."""
     if key not in PARAMS:
         raise ValueError("unknown parameter: %r" % (key,))
-    spec = PARAMS[key]
+    return _checked_value(key, value, PARAMS[key])
+
+
+def _checked_value(key, value, spec):
     ptype = spec["type"]
 
     if ptype == "number":
@@ -253,11 +256,29 @@ _MAX_OUTPUTS = 4
 _OUTPUT_NAME_MAX = 24
 
 
+def _validate_rgb_dict(d, index, field_name, min_val, max_val):
+    if not isinstance(d, dict):
+        raise ValueError("output %d %s must be a dict" % (index, field_name))
+    if set(d.keys()) != {"r", "g", "b"}:
+        raise ValueError("output %d %s must have keys r,g,b" % (index, field_name))
+    result = {}
+    for k in ("r", "g", "b"):
+        v = d[k]
+        if not _is_finite_number(v):
+            raise ValueError("output %d %s.%s must be finite number" % (index, field_name, k))
+        v = float(v)
+        if v < min_val or v > max_val:
+            raise ValueError("output %d %s.%s out of [%s,%s]" % (index, field_name, k, min_val, max_val))
+        result[k] = v
+    return result
+
+
 def _validate_output(o, index):
     if not isinstance(o, dict):
         raise ValueError("output %d must be a dict" % index)
     allowed = {"name", "enabled", "region", "crop", "blend", "blendGamma",
-               "blendPower", "gamma", "brightness", "corners", "testPattern", "warp"}
+               "blendPower", "gamma", "brightness", "corners", "testPattern", "warp",
+               "gammaRGB", "blackLevel", "calibrationPattern"}
     extra = set(o.keys()) - allowed
     if extra:
         raise ValueError("output %d unknown keys: %s" % (index, sorted(extra)))
@@ -347,6 +368,13 @@ def _validate_output(o, index):
     if gamma < 0.5 or gamma > 2.5:
         raise ValueError("output %d gamma out of [0.5,2.5]" % index)
 
+    gamma_rgb = _validate_rgb_dict(o.get("gammaRGB", {"r": 1.0, "g": 1.0, "b": 1.0}), index, "gammaRGB", 0.5, 2.5)
+    black_level = _validate_rgb_dict(o.get("blackLevel", {"r": 0.0, "g": 0.0, "b": 0.0}), index, "blackLevel", 0.0, 0.25)
+
+    calibration_pattern = o.get("calibrationPattern", "off")
+    if not isinstance(calibration_pattern, str) or calibration_pattern not in ("off", "black", "gray", "rgb"):
+        raise ValueError("output %d calibrationPattern must be one of off, black, gray, rgb" % index)
+
     brightness = o.get("brightness", 1.0)
     if not _is_finite_number(brightness):
         raise ValueError("output %d brightness must be finite number" % index)
@@ -389,6 +417,9 @@ def _validate_output(o, index):
         "blendGamma": blend_gamma,
         "blendPower": blend_power,
         "gamma": gamma,
+        "gammaRGB": gamma_rgb,
+        "blackLevel": black_level,
+        "calibrationPattern": calibration_pattern,
         "brightness": brightness,
         "corners": norm_corners,
         "testPattern": test_pattern,
@@ -408,6 +439,9 @@ def _default_output():
         "blendGamma": 1.0,
         "blendPower": 1.0,
         "gamma": 1.0,
+        "gammaRGB": {"r": 1.0, "g": 1.0, "b": 1.0},
+        "blackLevel": {"r": 0.0, "g": 0.0, "b": 0.0},
+        "calibrationPattern": "off",
         "brightness": 1.0,
         "corners": [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]],
         "testPattern": False,
@@ -424,6 +458,55 @@ def _validate_outputs(raw):
     if len(raw) > _MAX_OUTPUTS:
         raise ValueError("outputs exceeds %d entries" % _MAX_OUTPUTS)
     return [_validate_output(o, i) for i, o in enumerate(raw)]
+
+
+# ---------------------------------------------------------------------------
+# Output binding fields
+# ---------------------------------------------------------------------------
+
+# Suffix string -> (traversal tuple of str keys / int list indices, numeric spec dict).
+OUTPUT_BINDING_FIELDS = {
+    "gamma": (("gamma",), _num("Gamma", "Color", 1.0, 0.5, 2.5, 0.01)),
+    "brightness": (("brightness",), _num("Brillo", "Color", 1.0, 0.0, 1.5, 0.01)),
+    "blendGamma": (("blendGamma",), _num("Gamma de mezcla", "Mezcla", 1.0, 1.0, 3.0, 0.01)),
+    "blendPower": (("blendPower",), _num("Potencia de mezcla", "Mezcla", 1.0, 0.5, 4.0, 0.01)),
+    "region.x": (("region", "x"), _num("Región X", "Región", 0.0, 0.0, 1.0, 0.005)),
+    "region.y": (("region", "y"), _num("Región Y", "Región", 0.0, 0.0, 1.0, 0.005)),
+    "region.w": (("region", "w"), _num("Región ancho", "Región", 1.0, 0.005, 1.0, 0.005)),
+    "region.h": (("region", "h"), _num("Región alto", "Región", 1.0, 0.005, 1.0, 0.005)),
+    "crop.l": (("crop", "l"), _num("Recorte izquierda", "Recorte", 0.0, 0.0, 0.5, 0.005)),
+    "crop.r": (("crop", "r"), _num("Recorte derecha", "Recorte", 0.0, 0.0, 0.5, 0.005)),
+    "crop.t": (("crop", "t"), _num("Recorte arriba", "Recorte", 0.0, 0.0, 0.5, 0.005)),
+    "crop.b": (("crop", "b"), _num("Recorte abajo", "Recorte", 0.0, 0.0, 0.5, 0.005)),
+    "blend.l": (("blend", "l"), _num("Mezcla izquierda", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
+    "blend.r": (("blend", "r"), _num("Mezcla derecha", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
+    "blend.t": (("blend", "t"), _num("Mezcla arriba", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
+    "blend.b": (("blend", "b"), _num("Mezcla abajo", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
+}
+
+for _ci in range(4):
+    for _axis in (0, 1):
+        OUTPUT_BINDING_FIELDS["corners.%d.%d" % (_ci, _axis)] = (
+            ("corners", _ci, _axis),
+            _num(
+                "Esquina %d eje %s" % (_ci + 1, "X" if _axis == 0 else "Y"),
+                "Esquinas",
+                0.0,
+                -0.3,
+                0.3,
+                0.005,
+            ),
+        )
+
+
+def output_binding_schema(outputs):
+    """Number specs for the bindable fields of the current outputs."""
+    schema = {}
+    for index, out in enumerate(outputs):
+        for suffix, (_, spec) in OUTPUT_BINDING_FIELDS.items():
+            label = "%d (%s) · %s" % (index + 1, out["name"], spec["label"])
+            schema["outputs.%d.%s" % (index, suffix)] = dict(spec, label=label)
+    return schema
 
 
 # ---------------------------------------------------------------------------
@@ -517,7 +600,7 @@ def _validate_track(track, index):
     return {"param": param, "keys": norm_keys}
 
 
-def _validate_binding(b, index):
+def _validate_binding(b, index, output_specs):
     if not isinstance(b, dict):
         raise ValueError("binding %d must be a dict" % index)
     allowed = {"source", "param", "low", "high"}
@@ -532,13 +615,14 @@ def _validate_binding(b, index):
         raise ValueError("binding %d invalid source: %r" % (index, b["source"]))
 
     param = b["param"]
-    if not isinstance(param, str) or param not in PARAMS:
+    spec = (PARAMS.get(param) or output_specs.get(param)) if isinstance(param, str) else None
+    if spec is None:
         raise ValueError("binding %d unknown param: %r" % (index, param))
     if param == "blackout":
         raise ValueError("binding %d: 'blackout' is not bindable" % index)
 
-    low = checked(param, b["low"])
-    high = checked(param, b["high"])
+    low = _checked_value(param, b["low"], spec)
+    high = _checked_value(param, b["high"], spec)
 
     return {
         "source": b["source"],
@@ -610,6 +694,9 @@ def validate(doc):
                 )
         tracks.append(nt)
 
+    # --- outputs (parsed before bindings so binding routes can be checked) ---
+    outputs = _validate_outputs(doc.get("outputs"))
+
     # --- bindings ---
     raw_bindings = doc.get("bindings", [])
     if not isinstance(raw_bindings, list):
@@ -617,11 +704,9 @@ def validate(doc):
     if len(raw_bindings) > _MAX_BINDINGS:
         raise ValueError("exceeds %d bindings" % _MAX_BINDINGS)
     bindings = []
+    output_specs = output_binding_schema(outputs) if raw_bindings else {}
     for i, b in enumerate(raw_bindings):
-        bindings.append(_validate_binding(b, i))
-
-    # --- outputs ---
-    outputs = _validate_outputs(doc.get("outputs"))
+        bindings.append(_validate_binding(b, i, output_specs))
 
     # --- triggers (reglas "si pasa X en una fuente, haz Y"; import tardio: triggers.py importa model) ---
     from triggers import Triggers

@@ -48,7 +48,8 @@ REJILLA = """void mainImage(out vec4 c, in vec2 f){
     if (abs(u.x - u.y) < 0.004) c.rgb = vec3(1.0, 0.3, 0.2);
 }
 """
-FUENTES = {"prueba_uv": UV, "prueba_blanco": BLANCO, "prueba_rejilla": REJILLA}
+GRIS = "void mainImage(out vec4 c, in vec2 f){ c = vec4(vec3(0.5), 1.0); }\n"
+FUENTES = {"prueba_gris": GRIS, "prueba_uv": UV, "prueba_blanco": BLANCO, "prueba_rejilla": REJILLA}
 
 fallos = []
 dir_png = None
@@ -353,6 +354,95 @@ def main():
     ok(float(np.abs(vuelta - base).max()) <= 1.0 / 255 + 1e-9, "sin efectos vuelve a ser identica a la variante de malla")
     ok(float(np.abs(uv.pintar(dict(corners=esq30)) - uv.pintar(dict(corners=esq30, warp=None))).max()) == 0.0,
        "alternar con y sin malla no deja estado en los uniforms")
+
+    print("Q: márgenes y recorte global")
+    uv.st.update(dict(left=.1, right=.2, top=.3, bottom=.1, cropStart=.2, cropEnd=.9))
+    crop = {"l": .1, "r": .2, "t": .1, "b": .05}
+    img = uv.pintar(dict(crop=crop))
+    xs = (np.arange(W) + .5) / W
+    ys = (np.arange(H) + .5) / H
+    x0, x1, y0, y1 = .268, .611, .355, .865
+    inside = ((xs > x0) & (xs < x1))[None, :] & ((ys > y0) & (ys < y1))[:, None]
+    ok(float(img[~inside].max()) == 0, "márgenes combinados dejan negro fuera")
+    expected_x = np.broadcast_to((xs - x0) / (x1 - x0), (H, W))
+    expected_y = np.broadcast_to(((ys - y0) / (y1 - y0))[:, None], (H, W))
+    error = np.maximum(abs(img[..., 0] - expected_x), abs(img[..., 1] - expected_y))
+    ok(float(error[inside].max()) < .01, "el contenido llena el rectángulo de recorte combinado")
+    if dir_png:
+        from PIL import Image
+        Image.fromarray(np.rint(img * 255).astype(np.uint8)).save(os.path.join(dir_png, "proy_recorte_global.png"))
+
+    # Referencia de un píxel: el recorte ocurre antes de la malla, la homografía y la región.
+    region = {"x": .2, "y": .1, "w": .7, "h": .6}
+    img = uv.pintar(dict(crop=crop, corners=esq30, warp=cil, region=region), keystone=.1)
+    px, py = 280, 180
+    u, v = (xs[px] - x0) / (x1 - x0), (ys[py] - y0) / (y1 - y0)
+    u, v = proyeccion.warp_inverso(cil["cols"], cil["rows"], cil["points"], u, v)
+    u, v = proyeccion.aplicar(proyeccion.homografia_inversa(esq30, .1), u, v)
+    ref = (.2 + .7 * u, .1 + .6 * v)
+    ok(float(np.abs(img[py, px, :2] - ref).max()) < .012,
+       "recorte antes de la malla, homografía y región")
+
+    uv.st.update(dict(left=0, right=0, top=0, bottom=0, cropStart=.499, cropEnd=.501))
+    img = uv.pintar()
+    expected = (xs[320] - .499) / .002
+    ok(abs(img[H // 2, 320, 0] - expected) < .013,
+       "un recorte inferior al 1 % mantiene su escala")
+    uv.st.update(dict(cropStart=.8, cropEnd=.2, feedback=.8))
+    img = uv.pintar(dict(testPattern=True, warp=cil))
+    ok(float(img.max()) == 0, "intervalo invertido apaga la imagen, incluida la carta y la estela")
+    uv.st.update(dict(cropStart=0, cropEnd=1, feedback=0))
+
+    print("Q: calibración de negro y gamma por canal")
+    gris = Montaje(gl, "prueba_gris")
+    rgb = {"r": 2.0, "g": 1.0, "b": .5}
+    black = {"r": .1, "g": .05, "b": .15}
+    esperados = np.array([.5 ** 3, .5 ** 1.5, .5 ** .75]) * .8
+    img = gris.pintar(dict(gamma=1.5, gammaRGB=rgb, brightness=.8))
+    ok(float(np.abs(img[H // 2, W // 2] - esperados).max()) < .01,
+       "gamma escalar × RGB y brillo modifican el gris por canal")
+    img = gris.pintar(dict(blackLevel=black))
+    ok(float(np.abs(img[H // 2, W // 2] - [.55, .525, .575]).max()) < .01,
+       "el ajuste de negro también alcanza los medios tonos")
+    img = bl.pintar(dict(blackLevel=black))
+    ok(float(img[H // 2, W // 2].min()) > .99, "el ajuste de negro conserva el blanco")
+
+    crop = {"l": .1, "r": .1, "t": .1, "b": .1}
+    blend = {"l": .25, "r": 0, "t": .2, "b": 0}
+    ajustes = dict(blackLevel=black, calibrationPattern="black", crop=crop,
+                   blend=blend, testPattern=True, warp=cil)
+    img = gris.pintar(ajustes)
+    ok(float(np.abs(img[H // 2, W // 2] - list(black.values())).max()) < .006,
+       "la carta negra permite ver el nivel elevado fuera del solape")
+    ok(float(img[H // 2, W // 5].max()) == 0 and float(img[H // 5, W // 2].max()) == 0,
+       "el nivel digital dentro del solape permanece negro en ambos ejes")
+    ok(float(img[H // 2, 0].max()) == 0, "la compensación no invade los márgenes")
+    gris.st.update({"blackout": True})
+    img = gris.pintar(ajustes)
+    ok(float(img.max()) == 0, "el blackout también apaga la carta calibrada")
+    gris.st.update({"blackout": False})
+
+    region = {"x": .4, "y": 0, "w": .4, "h": 1}
+    img = gris.pintar(dict(calibrationPattern="gray", region=region, gammaRGB=rgb, testPattern=True))
+    u = .4 + .4 * (W // 2 + .5) / W
+    ok(float(np.abs(img[H // 2, W // 2] - [u ** 2, u, u ** .5]).max()) < .01,
+       "la rampa gris comparte coordenada del lienzo y gamma con la señal")
+    img = gris.pintar(dict(calibrationPattern="rgb"))
+    for row, channel in ((H // 6, 0), (H // 2, 1), (5 * H // 6, 2)):
+        expected = np.zeros(3)
+        expected[channel] = (W // 2 + .5) / W
+        ok(float(np.abs(img[row, W // 2] - expected).max()) < .01,
+           "la carta RGB aísla el canal %d" % channel)
+    if dir_png:
+        from PIL import Image
+        Image.fromarray(np.rint(img * 255).astype(np.uint8)).save(os.path.join(dir_png, "proy_calibracion_rgb.png"))
+
+    gris.st.update({"feedback": .95, "vignette": .8})
+    gris.pintar(dict(calibrationPattern="gray"))
+    img = gris.pintar(dict(calibrationPattern="black"))
+    ok(float(img.max()) == 0, "la estela no contamina la carta de calibración")
+    img = gris.pintar()
+    ok(float(img[H // 2, W // 2].min()) > .45, "la carta no contamina la estela del show al salir")
 
     print("9. errores GL")
     ok(gl.glGetError() == 0, "glGetError == 0")
