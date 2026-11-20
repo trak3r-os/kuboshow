@@ -58,6 +58,12 @@ Desde `live/`, `python3 -m unittest -v` comprueba la subida por bloques, el tran
 
 **Directo** bloquea los paneles de edición en esa pestaña y conserva los controles de decks, mezcla, color y transporte. El apagado general sigue visible encima de los paneles y también apaga la carta de ajuste. Pulsa **B** para apagar o recuperar la imagen, **Espacio** para reproducir o pausar y **Alt + 1–9** para cambiar de panel.
 
+## Escenas y cues
+
+Guarda la configuración visible desde **Escenas**. Cada escena conserva el shader, los decks y sus parámetros, incluidos el texto y las capas de objeto e imagen. El **Fundido** indica los segundos hasta la escena nueva. El valor cero corta de inmediato. El blackout tiene prioridad sobre cualquier fundido.
+
+Lanza las escenas con sus pads o con **Anterior** y **Siguiente**, disponibles también en la Mesa y en Directo. Usa **Añadir cue** para repetir una escena y las flechas para cambiar el orden. Guarda el proyecto en la Biblioteca para conservar las escenas y su lista. Para disparar un cue desde MIDI o audio, selecciona la acción **Lanzar escena** en Disparadores.
+
 ## Monitor de salida en el PC
 
 Con el entorno virtual de Shaderbang activo y desde la raíz del repositorio:

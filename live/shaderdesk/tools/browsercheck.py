@@ -70,11 +70,12 @@ def main():
         probar_monitor(page)
         probar_controles(page)
         probar_directo(page)
+        probar_escenas(page)
         assert not errores, errores
         if args.capturas:
             capturar(browser, url, args.capturas)
         browser.close()
-    print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores y Directo")
+    print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores, Directo y cues")
 
 
 def capturar(browser, url, folder):
@@ -179,6 +180,34 @@ def probar_directo(page):
         box = page.locator(selector).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 320
         assert box["height"] >= 44
+
+
+def probar_escenas(page):
+    page.get_by_role("button", name="Escenas", exact=True).click()
+    label = page.get_by_label("Nombre de escena")
+    label.fill("Entrada")
+    page.get_by_role("button", name="Guardar escena").click()
+    expect(page.get_by_role("button", name="Lanzar Entrada")).to_be_visible()
+    label.fill("Final")
+    page.get_by_role("button", name="Guardar escena").click()
+    expect(page.get_by_role("button", name="Lanzar Final")).to_be_visible()
+    page.get_by_role("button", name="Lanzar Entrada").click()
+    page.wait_for_function("App.state.scene.current === 'Entrada'")
+    page.get_by_role("button", name="Cue siguiente").click()
+    page.wait_for_function("App.state.scene.current === 'Final'")
+    page.get_by_role("button", name="Modo Directo").click()
+    expect(label).to_be_hidden()
+    page.get_by_role("button", name="Cue anterior").click()
+    page.wait_for_function("App.state.scene.current === 'Entrada'")
+    page.get_by_role("button", name="Modo Directo").click()
+
+    page.get_by_role("button", name="Disparadores", exact=True).click()
+    page.get_by_label("Tipo de acción").select_option("scene")
+    with page.expect_response(lambda r: r.url.endswith("/api/triggers")):
+        page.get_by_label("Escena a lanzar").select_option("Final")
+    base = page.url.split("#")[0].rstrip("/")
+    page.request.post(base + "/api/input", data={"source": "audio.beat", "value": 1})
+    page.wait_for_function("App.state.scene.current === 'Final'")
 
 
 def maximo_jpeg(page):

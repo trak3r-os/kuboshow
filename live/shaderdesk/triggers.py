@@ -2,6 +2,7 @@ import copy
 import time
 import threading
 from model import checked, source_ok
+from scenes import scene_name
 
 
 class Triggers:
@@ -77,6 +78,8 @@ class Triggers:
             if not isinstance(name, str) or not name or len(name) > 64:
                 raise ValueError("invalid image name")
             return {"type": "image", "name": name}
+        if t == "scene":
+            return {"type": "scene", "name": scene_name(action.get("name"))}
         if t == "text":
             value = action.get("value")
             if not isinstance(value, str) or len(value) > 64:

@@ -148,6 +148,8 @@ class Renderer(Input):
         self._estado_decks = None
         self._preview = getattr(store, "preview", None)
         self._preview_capture = None
+        self._scene_revision = self._scene_fade_id = 0
+        self._scene_fade = None
 
     def _ensure_gl(self):
         if self._gl is not None:
@@ -248,21 +250,53 @@ class Renderer(Input):
     def render(self, frame, time):
         if not self._initialized:
             return
-        GL = self._gl
         snapshot = self.store.snapshot()
-        hue = float(snapshot.get("hue", 0.0))
-        speed = float(snapshot.get("speed", 0.0))
-        level = float(snapshot.get("level", 0.0))
+        last = getattr(self, "_last_seconds", time)
+        self._time += float(snapshot.get("speed", 0.0)) * (time - last)
+        self._last_seconds = time
+        self._frame = int(frame)
+
+        transition = snapshot.get("sceneTransition")
+        revision = snapshot.get("sceneRevision", 0)
+        if revision != self._scene_revision or transition is not None:
+            snapshot["_sceneCutShader"] = True
+        self._scene_revision = revision
+
+        if transition is None and self._scene_fade_id:
+            self._scene_fade.release()
+            self._scene_fade_id = 0
+        if transition is not None and not snapshot.get("blackout"):
+            self._draw_transition(snapshot, transition, time)
+        else:
+            self._draw(snapshot, time)
+
+        if self._preview is not None and self._preview.enabled:
+            self._preview.capture(frame, self._read_preview)
+
+    def _draw_transition(self, snapshot, transition, time):
+        if self._scene_fade is None:
+            from scene_gl import SceneFade
+            self._scene_fade = SceneFade(self._gl, self._width, self._height, self._vao)
+        fade = self._scene_fade
+        if self._scene_fade_id != transition["id"]:
+            previous = dict(transition["from"], outputs=snapshot.get("outputs"), _sceneCutShader=True)
+            def draw_previous():
+                self._draw(previous, time, publish=False)
+                interrupted = transition.get("interrupted")
+                if interrupted and interrupted[0] == self._scene_fade_id:
+                    fade.overlay(1.0 - interrupted[1])
+
+            fade.freeze(draw_previous)
+            self._scene_fade_id = transition["id"]
+        self._draw(snapshot, time)
+        fade.overlay(1.0 - transition["progress"])
+
+    def _draw(self, snapshot, time, publish=True):
+        GL = self._gl
         text = str(snapshot.get("text", ""))[:64]
-        # El deck "text" ya dibuja ese mismo parametro en 3D: sin el titulo plano duplicado en la esquina.
         if "text" in (snapshot.get("deckA"), snapshot.get("deckB")):
             text = ""
         blackout = bool(snapshot.get("blackout", False))
-
-        last = getattr(self, "_last_seconds", time)
-        self._time += speed * (time - last)
-        self._last_seconds = time
-        self._frame = int(frame)
 
         if text != self._text_last:
             self._render_text(text)
@@ -277,7 +311,8 @@ class Renderer(Input):
             modo = 3
         else:
             resultado = self._decks.renderizar(snapshot, self._time, time, self._frame, self._vao)
-            self._publicar_estado()
+            if publish:
+                self._publicar_estado()
             modo = {"A": 0, "B": 1, "AB": 2}[resultado.modo]
 
         GL.glUseProgram(self._program)
@@ -353,9 +388,6 @@ class Renderer(Input):
         GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
         GL.glBindVertexArray(0)
         GL.glUseProgram(0)
-
-        if self._preview is not None and self._preview.enabled:
-            self._preview.capture(frame, self._read_preview)
 
     def _read_preview(self):
         if self._preview_capture is None:

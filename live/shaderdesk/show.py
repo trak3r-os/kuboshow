@@ -9,7 +9,8 @@ import unicodedata
 from threading import RLock
 
 from preview import Preview
-from model import PARAMS, checked, validate, source_ok, _validate_output, _default_output, _MAX_OUTPUTS
+from scenes import SceneBank
+from model import PARAMS, checked, validate, source_ok, _validate_output, _default_output, _MAX_OUTPUTS, _validate_base
 from triggers import Triggers
 
 
@@ -55,6 +56,7 @@ class Store:
         self._blackout = False
         self._shader = "neon"
         self.preview = Preview()
+        self._scenes = SceneBank(clock, _validate_base)
         self._triggers = Triggers(apply=self._run_action, clock=clock)
         self._revert = {}
         self._trigger_error = None
@@ -135,6 +137,7 @@ class Store:
             "demos": self._demo_names(),
             "render": copy.deepcopy(self._render),
             "preview": self.preview.status(),
+            "scene": self._scenes.state(),
             "triggerState": self._trigger_state(),
             "triggerError": self._trigger_error,
         }
@@ -171,6 +174,11 @@ class Store:
             snap = self._effective(self._current_position())
             snap["shader"] = self._shader
             snap["outputs"] = copy.deepcopy(self._doc["outputs"])
+            if self._scenes.revision:
+                snap["sceneRevision"] = self._scenes.revision
+            transition = self._scenes.transition()
+            if transition is not None:
+                snap["sceneTransition"] = transition
             return snap
 
     def state(self):
@@ -269,6 +277,8 @@ class Store:
     def configure(self, doc):
         with self._lock:
             new_doc = validate(doc)
+            if any(new_doc[k] != self._doc[k] for k in ("scenes", "cues")):
+                self._scenes.reset()
             pos = self._current_position()
             playing = self._playing
             blackout = self._blackout
@@ -280,6 +290,20 @@ class Store:
             if playing:
                 self._anchor = self._clock() - self._position
             self._sync_triggers()
+            return self._state()
+
+    def _scene_command(self, cmd):
+        current = self._effective(self._current_position())
+        scene = self._scenes.command(cmd, self._doc, self._shader, current)
+        if scene is not None:
+            self._shader = scene["shader"]
+            self._doc["base"].update(scene["base"])
+            self._overrides = dict(scene["base"])
+            self._revert.clear()
+
+    def scene(self, cmd):
+        with self._lock:
+            self._scene_command(cmd)
             return self._state()
 
     def project(self, cmd):
@@ -332,6 +356,7 @@ class Store:
                     with open(path, "r", encoding="utf-8") as f:
                         raw = json.load(f)
                     self._doc = validate(raw)
+                self._scenes.reset()
                 self._position = 0.0
                 self._playing = False
                 self._overrides = {}
@@ -413,6 +438,7 @@ class Store:
             with open(path, "r", encoding="utf-8") as f:
                 raw = json.load(f)
             self._doc = validate(raw)
+            self._scenes.reset()
             self._position = 0.0
             self._playing = False
             self._overrides = {}
@@ -466,6 +492,8 @@ class Store:
                 elif t == "text":
                     value = action["value"]
                     self._override_with_revert(rule, {"text": checked("text", value)})
+                elif t == "scene":
+                    self._scene_command({"action": "launch", "name": action["name"]})
                 elif t == "revert":
                     saved = self._revert.pop(rule, None)
                     if saved is not None:

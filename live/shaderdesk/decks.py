@@ -301,7 +301,7 @@ void main() {
 }
 """
 
-_NO_UNIFORMES = ("shader", "text", "blackout", "hue", "speed", "level")
+_NO_UNIFORMES = ("shader", "text", "blackout", "hue", "speed", "level", "_sceneCutShader", "sceneRevision")
 
 # Gancho de decks_texture (tarea 2.2: iChannel0..3 y buffers multipaso): fabrica(neon, ident,
 # fuente) -> None (el shader no usa canales: camino de siempre) | (plan, programa de la pasada
@@ -404,7 +404,8 @@ class Neon(DeckSource):
                 self._arrancar_con_respaldo()
             return
         viejo = self._prog
-        if viejo is not None and self._ultimo_fbo == ctx.fbo and ctx.n - self._ultimo_n == 1:
+        if (viejo is not None and not ctx.params.get("_sceneCutShader")
+                and self._ultimo_fbo == ctx.fbo and ctx.n - self._ultimo_n == 1):
             self._capturar_previo(ctx)
             self._fundido_t0 = ctx.ahora
         plan_viejo, self._plan = self._plan, plan
@@ -446,6 +447,8 @@ class Neon(DeckSource):
     def render(self, ctx):
         gl = self.gl
         params = ctx.params
+        if params.get("_sceneCutShader"):
+            self._fundido_t0 = None
         pedido = str(params.get("shader", "neon"))
         self._pedido = pedido
         if self._prog is None and self._fallido is None:
