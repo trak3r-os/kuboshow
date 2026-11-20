@@ -181,7 +181,7 @@ Además se importaron **190 shaders** más, procedentes del dataset público `se
 
 Hay veinte shaders propios con licencia MIT. `eco_cromatico` usa buffers con realimentación y `refraccion_circuitos` muestra texturas como canal. Los siete fondos originales nuevos se usan en cuatro demos con tempo y cues.
 
-El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT. El texto 3D ofrece doce tipografías; cada una conserva su texto de licencia (DejaVu, SIL OFL…) en `live/shaderdesk/assets/fonts/`. Diecinueve modelos 3D los genera el proyecto (`make_models.py`, MIT) y nueve proceden del repositorio de Keenan Crane (CC0; créditos en `live/shaderdesk/assets/models/CREDITOS.txt`). Las texturas de material proceden de [Poly Haven](https://polyhaven.com) (CC0); su atribución está en `live/shaderdesk/assets/TEXTURAS-CC0.txt`.
+El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT. El texto 3D ofrece doce tipografías; cada una conserva su texto de licencia (DejaVu, SIL OFL…) en `live/shaderdesk/assets/fonts/`. Diecinueve modelos 3D los genera el proyecto (`make_models.py`, MIT) y nueve proceden del repositorio de Keenan Crane (CC0; créditos en `live/shaderdesk/assets/models/CREDITOS.txt`). Los diez emblemas de neón de `assets/` (timón, ancla, faro, rosa de los vientos, proyector, sol retro…) los genera el proyecto con `live/shaderdesk/make_emblemas.py` (MIT) y sirven como imágenes de deck o canal de shader. Las texturas de material proceden de [Poly Haven](https://polyhaven.com) (CC0); su atribución está en `live/shaderdesk/assets/TEXTURAS-CC0.txt`.
 
 Para el código propio de KuboShow Live todavía no hay una licencia declarada.
 
