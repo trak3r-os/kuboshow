@@ -30,6 +30,12 @@ def _png(ruta, ancho, alto, color):
 # catalog.py: canales y cabeceras
 # ---------------------------------------------------------------------------
 
+try:
+    import numpy  # noqa: F401
+    _HAY_NUMPY = True
+except ImportError:
+    _HAY_NUMPY = False
+
 class PruebasSintaxisCanales(unittest.TestCase):
 
     def test_parsear_tipos_y_defectos(self):
@@ -302,6 +308,7 @@ class PruebasDecodificacion(unittest.TestCase):
         with self.assertRaises(Exception):
             dt.decodificar_imagen(ruta)
 
+    @unittest.skipUnless(_HAY_NUMPY, "decodificar_cubo necesita numpy (no está en la Pi)")
     def test_cubo_por_proporcion(self):
         from PIL import Image
         # tira 6:1: cada cara de un color distinto
@@ -457,6 +464,7 @@ class PruebasCache(unittest.TestCase):
         dt.liberar_imagenes("a")
         self.assertEqual(dt._cache.nombres(), [])
 
+    @unittest.skipUnless(_HAY_NUMPY, "decodificar_cubo necesita numpy (no está en la Pi)")
     def test_cargar_cubo_y_su_tamano(self):
         tira = os.path.join(self.tmp, "tira.png")
         _png(tira, 48, 8, (5, 5, 5))

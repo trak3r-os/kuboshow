@@ -21,7 +21,8 @@ class Maestro:
     def __init__(self):
         self.respuesta = None   # (estado, bytes) o None para usar self.values/self.phase
         self.values = Store().state()["values"]
-        self.phase = 12.5
+        self.phase = 12.5       # fase inicial; avanza con el reloj, como la de un maestro real
+        self._t0 = time.monotonic()
         self.peticiones = 0
         maestro = self
 
@@ -33,7 +34,7 @@ class Maestro:
                 if maestro.respuesta is not None:
                     estado, cuerpo = maestro.respuesta
                 else:
-                    estado, cuerpo = 200, json.dumps({"values": maestro.values, "phase": maestro.phase}).encode()
+                    estado, cuerpo = 200, json.dumps({"values": maestro.values, "phase": maestro.phase + (time.monotonic() - maestro._t0)}).encode()
                 self.send_response(estado)
                 self.send_header("Content-Length", str(len(cuerpo)))
                 self.end_headers()
