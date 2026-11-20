@@ -1,0 +1,153 @@
+<div align="center">
+
+# KuboShow Live
+
+**Mesa VJ y proyección en directo sobre una Raspberry Pi 4 de 1 GB**
+<br>
+<sub>Live VJ desk and multi-projector video mapping for the Raspberry Pi 4 · shaders GLSL, MIDI, audio, OSC y GPIO</sub>
+
+<br>
+
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Raspberry Pi 4](https://img.shields.io/badge/Raspberry%20Pi-4%20·%201%20GB-C51A4A?logo=raspberrypi&logoColor=white)
+![OpenGL ES](https://img.shields.io/badge/OpenGL%20ES-3.0-5586A4?logo=opengl&logoColor=white)
+![Salida](https://img.shields.io/badge/salida-DRM%2FKMS%20%C2%B7%20HDMI-2ee6c5)
+![Entradas](https://img.shields.io/badge/entradas-MIDI%20%C2%B7%20audio%20%C2%B7%20OSC%20%C2%B7%20GPIO-ff3d9a)
+![Multiproyector](https://img.shields.io/badge/multiproyector-recorte%20%C2%B7%20solape%20%C2%B7%20esquinas-8a5cf6)
+![systemd](https://img.shields.io/badge/arranque-systemd-30D475?logo=linux&logoColor=white)
+![Shaders](https://img.shields.io/badge/shaders-CC%20BY--NC--SA%203.0-EF9421?logo=creativecommons&logoColor=white)
+![Estado](https://img.shields.io/badge/estado-en%20desarrollo-yellow)
+![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol-red)
+
+<br>
+
+<img src="docs/img/mesa.png" alt="Mesa de KuboShow Live: parámetros, transporte y blackout" width="880">
+
+</div>
+
+---
+
+## Qué es
+
+KuboShow Live es una mesa de VJ que se controla desde el navegador del móvil o del portátil y proyecta desde una Raspberry Pi 4 de 1 GB. Nació del vídeo-mapping de KuboShow y reúne dos perfiles que comparten un mismo selector web:
+
+- **Escaleta de vídeo.** Reproduce vídeos y entradas de captura HDMI con `mpv` sobre DRM, con una escaleta que se prepara y se lanza desde la web.
+- **Shader Desk.** Mesa de VJ en tiempo real con shaders GLSL en OpenGL ES 3.0, línea de tiempo, enlaces de cualquier fuente externa a cualquier parámetro y hasta cuatro proyectores con solape de bordes.
+
+Todo se gestiona por web: perfiles, dispositivos MIDI y de audio, escaletas y proyectores. La terminal solo hace falta para instalar.
+
+## Capturas
+
+> Las capturas se tomaron en un PC con el modo *Ensayo*: las fuentes de MIDI y audio son simuladas, no hay hardware conectado.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/proyeccion.png" alt="Panel Proyección: lienzo virtual con una región por proyector"><br><b>Proyección.</b> Lienzo virtual con una región por proyector, recorte, solape, gamma y esquinas arrastrables.</td>
+    <td width="50%"><img src="docs/img/entradas.png" alt="Panel Entradas: fuentes en vivo y aprendizaje"><br><b>Entradas.</b> Cada fuente aparece con su valor en vivo. Elige un parámetro, pulsa <i>Aprender</i> y mueve un mando.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/dispositivos.png" alt="Panel Dispositivos: MIDI, audio, OSC y GPIO"><br><b>Dispositivos.</b> MIDI, audio, OSC y GPIO se activan y configuran desde la web, sin tocar la terminal.</td>
+    <td width="50%"><img src="docs/img/biblioteca.png" alt="Panel Biblioteca: shaders y demos"><br><b>Biblioteca.</b> Nueve shaders y cuatro demos listos para lanzar.</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/img/mesa-movil.png" alt="La mesa en un móvil" width="300"><br>
+  <sub>La misma mesa en el móvil, que es el mando habitual durante el evento.</sub>
+</p>
+
+## Características
+
+- **Shaders de Shadertoy** en formato `mainImage`, compilados para OpenGL ES 3.0 y elegibles desde la Biblioteca.
+- **Enlaces y aprendizaje.** Cualquier fuente se enlaza a cualquier parámetro numérico, con rango bajo-alto editable.
+- **Timeline.** Pistas con claves lineales o de escalón.
+- **Multiproyector.** Hasta cuatro salidas con región, recorte, rampa de solape, gamma, brillo y cuatro esquinas. El solape de dos proyectores suma la unidad con una región uniforme.
+- **Dispositivos desde la web.** MIDI, audio ALSA, OSC por UDP y pulsadores GPIO, con un modo *Ensayo* para probar sin hardware.
+- **Selector de perfil** en el puerto 8079 para cambiar entre escaleta de vídeo y Shader Desk sin terminal.
+- **Arranque automático** con un servicio systemd.
+- **Presupuesto pensado para la Pi:** 640 × 360 a 25 fps como objetivo.
+
+## Arquitectura
+
+<p align="center">
+  <img src="docs/img/arquitectura.svg" alt="Arquitectura: operador, selector, perfiles, hub de dispositivos y salida" width="880">
+</p>
+
+El selector (`rig.py`) lanza uno de los dos perfiles. El Shader Desk (`desk.py`) aloja el hub de dispositivos y recibe de él las fuentes normalizadas por HTTP. La salida va por DRM/KMS directamente a HDMI, sin escritorio.
+
+## Inicio rápido
+
+### Ensayo en un PC, sin GPU ni hardware
+
+```bash
+cd live
+python3 shaderdesk/desk.py --headless --port 8090 --simulate
+# abre http://127.0.0.1:8090
+```
+
+El modo `--headless` levanta la mesa y su API sin renderizar. Con `--simulate` aparecen fuentes de MIDI y audio simuladas para probar los enlaces.
+
+### Instalación en la Raspberry Pi
+
+Copia la carpeta `live/` a la Pi (Raspberry Pi OS Lite con KMS habilitado, Python 3.11 o superior) y, desde dentro de `live/`:
+
+```bash
+sudo apt install git gcc pkg-config python3-dev python3-venv libdrm-dev libgbm-dev libegl-dev libgles-dev libevdev2 mpv alsa-utils
+python3 -m venv "$HOME/kuboshow-shader"
+"$HOME/kuboshow-shader/bin/pip" install PyOpenGL Pillow 'git+https://github.com/astefanutti/shaderbang.git@22db88a5e54a3a7788ff56f26504a234de35d18d'
+
+bash deploy/install.sh --venv "$HOME/kuboshow-shader"   # perfil inicial shader; --start video para la escaleta
+journalctl -u kuboshow -f                               # registros
+```
+
+`mpv` es para la escaleta de vídeo y `alsa-utils` para MIDI (`aseqdump`) y audio (`arecord`). El instalador crea y habilita `kuboshow.service`, añade el usuario a los grupos `video`, `render`, `audio`, `input` y `gpio` y deja el selector en `http://IP-DE-LA-PI:8079`. Si añade grupos, reinicia la Pi una vez. Desde ahí, perfil, dispositivos y escaletas se gestionan en la web.
+
+## Fuentes que se pueden enlazar
+
+| Fuente | Qué es |
+|---|---|
+| `midi.cc.CANAL.N` | Mando o fader MIDI (control change) |
+| `midi.note.CANAL.N` | Nota o pad MIDI |
+| `midi.pitch.CANAL` | Rueda de pitch |
+| `audio.rms`, `audio.level` | Nivel de la señal |
+| `audio.bass`, `audio.mid`, `audio.high` | Energía por bandas |
+| `audio.beat`, `audio.bpm` | Pulso y tempo detectados |
+| `osc.<ruta>` | Mensajes OSC por UDP |
+| `gpio.N` | Pulsador en el pin BCM N |
+
+## Shaders y licencias
+
+El repositorio incluye nueve shaders de Shadertoy, cada uno con su autoría en la cabecera: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia **CC BY-NC-SA 3.0**, así que **su uso es no comercial** y las obras derivadas deben conservar la licencia.
+
+El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT.
+
+Para el código propio de KuboShow Live todavía no hay una licencia declarada.
+
+## Estado y hoja de ruta
+
+Proyecto en desarrollo. Lo que está comprobado y lo que no:
+
+**Comprobado en desarrollo (PC con Mesa):** las pruebas automáticas, la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los nueve shaders y el render de recorte, solape y esquinas sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
+
+**Pendiente o limitado:**
+
+- El renderizador no se ha ejecutado de extremo a extremo en una Pi 4 y no hay medición de fotogramas por segundo. Los shaders pesados pueden no llegar a 25 fps a 640 × 360.
+- MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
+- El instalador systemd no se ha ejecutado y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar.
+- Los decks A/B con mezcla, las texturas y buffers como canales y la capa de objetos OBJ están en desarrollo: hoy un shader solo recibe tono, velocidad, nivel y los parámetros numéricos que declare como `uniform`.
+- Las esquinas aplican un desplazamiento bilineal de primer orden, no una homografía exacta.
+- Los parámetros de salida (región, recorte, solape) todavía no se pueden enlazar a MIDI ni a audio.
+- La sincronía entre varias Pi está escrita pero sin conectar a la mesa.
+- No hay autenticación: quien alcance el puerto de la mesa puede controlarla. Úsala en una red de evento aislada.
+
+## Créditos
+
+- KuboShow, el vídeo-mapping original que da nombre al proyecto.
+- [shaderbang](https://github.com/astefanutti/shaderbang) (MIT), base del renderizador.
+- Los autores de los shaders de [Shadertoy](https://www.shadertoy.com/) citados arriba.
+
+---
+
+<div align="center">
+<sub>Hecho para proyectar en directo con poco hardware.</sub>
+</div>

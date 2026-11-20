@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 450" width="920" height="450" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+  <title>Arquitectura de KuboShow Live</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6c5"/><stop offset="1" stop-color="#ff3d9a"/></linearGradient>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2ee6c5"/></marker>
+  </defs>
+  <rect width="920" height="450" rx="14" fill="#0b1017"/>
+  <g fill="#131b26" stroke="#2a3646" stroke-width="1.5">
+    <rect x="30" y="40" width="210" height="72" rx="10"/>
+    <rect x="350" y="40" width="230" height="72" rx="10"/>
+    <rect x="300" y="190" width="250" height="86" rx="10"/>
+    <rect x="600" y="190" width="290" height="116" rx="10"/>
+    <rect x="30" y="190" width="220" height="72" rx="10"/>
+    <rect x="30" y="300" width="220" height="72" rx="10"/>
+    <rect x="600" y="366" width="290" height="62" rx="10"/>
+  </g>
+  <g stroke="url(#g)" stroke-width="2" fill="none">
+    <rect x="350" y="40" width="230" height="72" rx="10"/>
+    <rect x="600" y="190" width="290" height="116" rx="10"/>
+  </g>
+  <g fill="#e8eef7" font-size="15" font-weight="700">
+    <text x="48" y="68">Operador</text>
+    <text x="368" y="68">Selector · rig.py</text>
+    <text x="318" y="218">Perfil Vídeo</text>
+    <text x="618" y="218">Perfil Shader Desk</text>
+    <text x="48" y="218">Dispositivos</text>
+    <text x="48" y="328">Hub · hub.py</text>
+    <text x="618" y="394">Salida de imagen</text>
+  </g>
+  <g fill="#8b98a9" font-size="12.5">
+    <text x="48" y="90">navegador en móvil o portátil</text>
+    <text x="368" y="90">:8079 · elige el perfil activo</text>
+    <text x="318" y="240">server.py :8080 · mpv</text>
+    <text x="318" y="258">escaleta, MP4, captura HDMI</text>
+    <text x="618" y="240" font-family="monospace">desk.py :8090</text>
+    <text x="618" y="260">mesa web · timeline · enlaces</text>
+    <text x="618" y="278">decks A/B · render OpenGL ES 3.0</text>
+    <text x="618" y="296">multiproyector: recorte y solape</text>
+    <text x="48" y="238">MIDI · audio · OSC · GPIO</text>
+    <text x="48" y="348">traduce el hardware a fuentes</text>
+    <text x="48" y="364">midi.* audio.* osc.* gpio.*</text>
+    <text x="618" y="414">DRM/KMS → HDMI → proyector(es)</text>
+    <text x="287" y="68" fill="#2ee6c5" text-anchor="middle">HTTP</text>
+  </g>
+  <g stroke="#2ee6c5" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M240 76H346"/>
+    <path d="M420 112L420 186"/>
+    <path d="M520 112L700 186"/>
+    <path d="M140 262V296"/>
+    <path d="M250 336H575V248H596"/>
+    <path d="M745 306V362"/>
+  </g>
+  <text x="256" y="327" fill="#8b98a9" font-size="12">API /api/input</text>
+</svg>
