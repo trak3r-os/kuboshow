@@ -540,7 +540,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -612,6 +612,7 @@ def validate(doc):
     _tg.configure(doc.get("triggers", []))
     triggers = _tg.rules()
 
+    from quality import validate_quality
     from scenes import validate_scenes
     from tempo import validate_tempo
     scenes, cues = validate_scenes(doc.get("scenes", []), doc.get("cues", []), _validate_base)
@@ -628,4 +629,5 @@ def validate(doc):
         "scenes": scenes,
         "cues": cues,
         "tempo": validate_tempo(doc.get("tempo", {})),
+        "quality": validate_quality(doc.get("quality", {})),
     }

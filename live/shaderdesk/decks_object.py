@@ -1156,6 +1156,7 @@ class Objeto3D(DeckSource):
     def __init__(self):
         self.gl = None
         self.escena = None
+        self.muestras_solicitadas = None
         self._modelo = None            # nombre del modelo cuya malla se esta dibujando
         self._material = None          # material con el que se dibujo el ultimo fotograma
         self._malla = None
@@ -1169,7 +1170,7 @@ class Objeto3D(DeckSource):
 
     # --- ciclo de vida ---
     def fabricar_escena(self, gl, w, h):
-        return Escena3D(gl, w, h)
+        return Escena3D(gl, w, h, muestras=self.muestras_solicitadas)
 
     def init(self, gl, w, h):
         self.gl = gl

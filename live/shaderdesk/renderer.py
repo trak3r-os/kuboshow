@@ -4,12 +4,14 @@ import threading
 import traceback
 from ctypes import byref
 from pathlib import Path
+from time import perf_counter
 from types import SimpleNamespace
 
 from shaderbang import lib as sb
 from shaderbang.input import Input
 
 import decks
+from quality import DEFAULT_QUALITY, Governor
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
 
@@ -146,6 +148,9 @@ class Renderer(Input):
         self._uniform_cache = {}
         self._decks = None
         self._estado_decks = None
+        self._governor = Governor()
+        self._profile_key = None
+        self._report_performance = getattr(store, "set_performance", None)
         self._preview = getattr(store, "preview", None)
         self._preview_capture = None
         self._scene_revision = self._scene_fade_id = 0
@@ -250,7 +255,9 @@ class Renderer(Input):
     def render(self, frame, time):
         if not self._initialized:
             return
+        start = perf_counter()
         snapshot = self.store.snapshot()
+        self._quality(snapshot, start)
         last = getattr(self, "_last_seconds", time)
         self._time += float(snapshot.get("speed", 0.0)) * (time - last)
         self._last_seconds = time
@@ -273,6 +280,28 @@ class Renderer(Input):
         if self._preview is not None and self._preview.enabled:
             self._preview.capture(frame, self._read_preview)
 
+    def _quality(self, snapshot, start):
+        governor = self._governor
+        governor.configure(snapshot.get("quality", DEFAULT_QUALITY))
+        updated = governor.record(start)
+        profile = governor.profile
+        width = max(1, round(self._width * profile.scale))
+        height = max(1, round(self._height * profile.scale))
+        if (width, height, profile.msaa) != (self._decks.ancho, self._decks.alto, self._decks.msaa):
+            previous = self._decks
+            self._decks = decks.Decks(self._gl, width, height, msaa=profile.msaa)
+            previous.liberar()
+        mode = governor.config["mode"]
+        key = (mode, profile)
+        if self._report_performance is not None and (updated or self._profile_key != key):
+            self._profile_key = key
+            self._report_performance({
+                "width": width, "height": height, "mode": mode, "msaa": profile.msaa,
+                "textDepth": profile.text_depth, **(governor.stats or {"fps": None, "ms": None}),
+            })
+        if profile.text_depth != 1 and "depth" in snapshot:
+            snapshot["depth"] = max(.02, snapshot["depth"] * profile.text_depth)
+
     def _draw_transition(self, snapshot, transition, time):
         if self._scene_fade is None:
             from scene_gl import SceneFade
@@ -280,6 +309,8 @@ class Renderer(Input):
         fade = self._scene_fade
         if self._scene_fade_id != transition["id"]:
             previous = dict(transition["from"], outputs=snapshot.get("outputs"), _sceneCutShader=True)
+            if self._governor.profile.text_depth != 1 and "depth" in previous:
+                previous["depth"] = max(.02, previous["depth"] * self._governor.profile.text_depth)
             def draw_previous():
                 self._draw(previous, time, publish=False)
                 interrupted = transition.get("interrupted")

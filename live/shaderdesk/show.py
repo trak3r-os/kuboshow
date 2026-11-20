@@ -9,6 +9,7 @@ import unicodedata
 from threading import RLock
 
 from preview import Preview
+from quality import DEFAULT_QUALITY, validate_quality
 from scenes import SceneBank
 from tempo import Tempo, validate_tempo
 from model import PARAMS, checked, validate, source_ok, _validate_output, _default_output, _MAX_OUTPUTS, _validate_base
@@ -52,6 +53,7 @@ class Store:
         self._anchor = 0.0
         self._overrides = {}
         self._last_source = None
+        self._performance = None
         self._render = None        # estado real de los decks, lo publica renderer.py (no se guarda)
         self._seen = {}
         self._blackout = False
@@ -143,6 +145,7 @@ class Store:
             "inputs": self._recent_inputs(),
             "demos": self._demo_names(),
             "render": copy.deepcopy(self._render),
+            "performance": dict(self._performance) if self._performance else None,
             "preview": self.preview.status(),
             "scene": self._scenes.state(),
             "tempo": self._tempo.status(),
@@ -171,6 +174,15 @@ class Store:
         except OSError:
             return []
 
+    def quality(self, settings):
+        with self._lock:
+            self._doc["quality"] = validate_quality(settings)
+            return self._state()
+
+    def set_performance(self, status):
+        with self._lock:
+            self._performance = dict(status)
+
     def set_render_status(self, info):
         """Estado real de los decks (fuente activa de A/B, errores de compilacion) para /api/state."""
         with self._lock:
@@ -182,6 +194,8 @@ class Store:
             self._tick_tempo()
             snap = self._effective(self._current_position())
             snap["shader"] = self._shader
+            if self._doc["quality"] != DEFAULT_QUALITY:
+                snap["quality"] = dict(self._doc["quality"])
             snap["outputs"] = copy.deepcopy(self._doc["outputs"])
             if self._scenes.revision:
                 snap["sceneRevision"] = self._scenes.revision

@@ -62,6 +62,8 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_hub()
         elif self.path == "/api/triggers":
             self._handle_triggers()
+        elif self.path == "/api/quality":
+            self._handle_quality()
         elif self.path == "/api/tempo":
             self._handle_tempo()
         elif self.path == "/api/scene":
@@ -302,6 +304,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(image)
 
+    def _handle_quality(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        try:
+            self._send_json(200, self.server.store.quality(payload))
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+
     def _handle_tempo(self) -> None:
         payload = self._read_json()
         if payload is None:
@@ -413,6 +424,8 @@ def main() -> None:
     display = parser.add_mutually_exclusive_group()
     display.add_argument("--headless", action="store_true")
     display.add_argument("--mesa", action="store_true", help="render EGL sin pantalla ni DRM")
+    display.add_argument("--bench", nargs="?", const=60, type=int, metavar="N",
+                         help="mide N fotogramas por caso sin pantalla ni servidor")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--device", type=Path)
@@ -432,6 +445,10 @@ def main() -> None:
 
     if args.shader is None:
         args.shader = os.path.join(os.path.dirname(__file__), "neon.glsl")
+
+    if args.bench is not None:
+        from benchmark import run
+        raise SystemExit(run(args))
 
     data_dir = args.data if args.data is not None else Path.home() / "kuboshow-desk"
     store = Store(data=str(data_dir))

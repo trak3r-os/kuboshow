@@ -768,7 +768,8 @@ class Decks:
 
     EPS = 1e-3          # |mix| por debajo/encima de esto se trata como 0/1 (no se dibuja el otro)
 
-    def __init__(self, gl, ancho, alto, registro=None):
+    def __init__(self, gl, ancho, alto, registro=None, msaa=None):
+        self.msaa = msaa
         self.gl = gl
         self.ancho = int(ancho)
         self.alto = int(alto)
@@ -795,6 +796,8 @@ class Decks:
         else:
             try:
                 inst = clase()
+                if self.msaa is not None and hasattr(inst, "muestras_solicitadas"):
+                    inst.muestras_solicitadas = self.msaa
                 inst.init(self.gl, self.ancho, self.alto)
             except Exception as e:
                 error = "init de %s: %s" % (nombre, e)

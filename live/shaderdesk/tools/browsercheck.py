@@ -72,6 +72,7 @@ def main():
         probar_directo(page)
         probar_escenas(page)
         probar_tempo(page)
+        probar_calidad(page)
         assert not errores, errores
         if args.capturas:
             capturar(browser, url, args.capturas)
@@ -141,7 +142,7 @@ def probar_controles(page):
         page.get_by_label("Título", exact=True).fill("Prueba en directo")
     page.wait_for_function("App.state.values.text === 'Prueba en directo'")
     assert estado(page)["values"]["text"] == "Prueba en directo"
-    fader = page.get_by_label("Profundidad del texto")
+    fader = page.get_by_label("Profundidad del texto", exact=True)
     fader.focus()
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
         fader.press("ArrowRight")
@@ -224,6 +225,16 @@ def probar_tempo(page):
     page.wait_for_function("'lfo.1' in App.state.inputs")
     page.get_by_role("button", name="Mesa", exact=True).click()
     expect(page.get_by_role("button", name="Tap tempo")).to_be_visible()
+
+
+def probar_calidad(page):
+    expect(page.locator("#performance")).to_contain_text("fps")
+    page.get_by_text("Rendimiento", exact=True).click()
+    page.get_by_label("Resolución interna").select_option("0.67")
+    page.get_by_label("MSAA").select_option("0")
+    page.get_by_role("button", name="Aplicar calidad").click()
+    page.wait_for_function("App.state.performance?.width === 429")
+    assert estado(page)["show"]["quality"]["msaa"] == 0
 
 
 def maximo_jpeg(page):

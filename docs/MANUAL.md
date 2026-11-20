@@ -70,6 +70,16 @@ En **Tempo** activa el reloj interno, elige BPM **Manual** o **Audio** y pulsa *
 
 `clock.beat` emite un pulso en cada tiempo y `clock.bar` cada cuatro. Configura hasta cuatro osciladores (`lfo.1` a `lfo.4`) con seno, triángulo, rampa o aleatorio mantenido y su duración en pulsos. Puedes elegirlos como cualquier fuente en Entradas y Disparadores. **Al siguiente pulso** retrasa una acción hasta el próximo pulso del reloj interno.
 
+## Rendimiento y benchmark
+
+La Mesa muestra fps y el intervalo medio entre fotogramas. **Rendimiento** permite fijar resolución interna, MSAA y profundidad del texto, o activar el ajuste automático. A 25 fps objetivo, el modo automático baja un nivel tras dos ventanas de 25 intervalos por debajo de 23 fps. Sube tras cuatro ventanas con al menos 24,5 fps. La salida conserva su resolución. Cambiar de escala o de MSAA recrea los decks. La profundidad del texto cambia la extrusión.
+
+```bash
+python live/shaderdesk/desk.py --bench 60 --mode 640x360
+```
+
+`--bench` crea un pbuffer EGL, calienta cada caso y mide los fotogramas solicitados, incluidos los tiempos de espera de la GPU. Imprime media, P95 y fps sin abrir servidor ni hub. Incluye el vídeo de muestra si hay un decodificador disponible. En llvmpipe con dos hilos y 20 fotogramas por caso, Neón promedió 72,6 fps, Neón + Objeto 35,6 fps, Objeto + Texto 29,7 fps y `truchet_trip` 11,3 fps.
+
 ## Monitor de salida en el PC
 
 Con el entorno virtual de Shaderbang activo y desde la raíz del repositorio:

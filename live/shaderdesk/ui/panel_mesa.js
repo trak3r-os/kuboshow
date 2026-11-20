@@ -42,7 +42,7 @@
 
   let root, fields, controls = {}, shaders = [], lastSignature = '';
 
-  let preview, cues, tapTempo;
+  let preview, cues, tapTempo, quality, performance;
 
   function initPreview(root) {
     const toggle = App.el('button', {
@@ -113,13 +113,16 @@
     );
     cues = App.cueControls();
     tapTempo = App.tempoTap();
+    quality = App.qualityControls();
     root.append(transport, cues.root, tapTempo.root);
     initPreview(root);
 
     // Shader selector
     const shaderSelect = App.el('select', { class: 'shader-select edit-only', 'aria-label': 'Shader', onchange: (e) => App.shader(e.target.value) });
     root.append(shaderSelect);
-    root.append(App.el('div', { class: 'render-status' }));
+    performance = App.el('span', { id: 'performance' });
+    root.append(App.el('div', { class: 'render-status row' },
+      App.el('span', { class: 'deck-status' }), performance), quality.root);
 
     fields = App.el('div', { class: 'mesa-controls' });
     root.append(fields);
@@ -129,6 +132,10 @@
     renderPreview(state);
     cues.render(state);
     tapTempo.render(state);
+    quality.render(state);
+    const perf = state.performance;
+    const rate = perf?.fps ? `${perf.fps.toFixed(1)} fps · ${perf.ms.toFixed(1)} ms` : '';
+    if (performance.textContent !== rate) performance.textContent = rate;
     const clock = root.querySelector('.mesa-clock');
     const position = App.fmtTime(state.position);
     if (clock.textContent !== position) clock.textContent = position;
@@ -159,7 +166,7 @@
     }
 
     // Estado real del render (decks A/B y error de compilacion del shader)
-    const rs = root.querySelector('.render-status');
+    const rs = root.querySelector('.deck-status');
     if (rs) {
       const r = state.render;
       const d = r && r.decks;
