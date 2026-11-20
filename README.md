@@ -1,6 +1,8 @@
 <div align="center">
 
-# KuboShow Live
+<h1 align="center">
+  <img src="docs/img/kuboshow-logo.svg" alt="KuboShow Live" width="680">
+</h1>
 
 **Mesa VJ y proyección en directo sobre una Raspberry Pi 4 de 1 GB**
 <br>
