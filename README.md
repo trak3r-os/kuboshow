@@ -127,7 +127,7 @@ live/
 │   ├── catalog.py, triggers.py    catálogo de activos y directivas //!, disparadores
 │   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO, y su gestión desde la web
 │   ├── ui/             paneles de la interfaz
-│   ├── shaders/        219 shaders (nueve de Shadertoy citados, 190 importados con licencia CC BY-NC-SA y veinte propios)
+│   ├── shaders/        222 shaders (nueve de Shadertoy citados, 190 importados con licencia CC BY-NC-SA y 23 propios)
 │   ├── demos/, assets/ demos, texturas, vídeo, objetos OBJ y fuente del texto 3D
 │   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext y glproyeccion (comprobación en Mesa)
 └── deploy/             instalador y plantilla del servicio systemd
