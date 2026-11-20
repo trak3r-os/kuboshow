@@ -5,6 +5,7 @@ Se salta si el sistema no tiene secuenciador ALSA ni alsa-utils.
 """
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -85,11 +86,14 @@ class MidiSimuladoTest(unittest.TestCase):
             [sys.executable, os.path.join(AQUI, "hub.py"), "--url", "http://127.0.0.1:%d" % self.server.server_port,
              "--midi", PUERTO],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            env=dict(os.environ, KUBOSHOW_OPERATOR_TOKEN="t" * 30))
+            env=dict(os.environ, KUBOSHOW_OPERATOR_TOKEN="t" * 30), start_new_session=True)
         time.sleep(1.2)   # deja que aseqdump se suscriba al puerto
 
     def tearDown(self):
-        self.hub.kill()
+        try:
+            os.killpg(self.hub.pid, signal.SIGKILL)   # el hub y su aseqdump hijo, para no dejar huérfanos
+        except ProcessLookupError:
+            pass
         self.hub.wait()
         self.server.shutdown()
         self.server.server_close()
