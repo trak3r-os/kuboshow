@@ -286,4 +286,4 @@ En este PC, la rueda x86_64 de Shaderbang 0.1.0 falló al importar por el símbo
 - La continuidad del negro y del degradado con dos proyectores físicos queda pendiente de comprobar en sala.
 - MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
 - `peer.py` (sincronía entre Pis) no está conectado a `desk.py`.
-- El servicio systemd y el panel *Dispositivos* se probaron aquí (API, validación, apagado sin procesos huérfanos y capturas en Chromium), pero el instalador no se ha ejecutado, y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar en la Pi.
+- El servicio systemd y el panel *Dispositivos* se probaron aquí (API, validación, apagado sin procesos huérfanos y capturas en Chromium), pero el instalador ya se ejecutó en la Pi (el servicio arranca con el sistema y la web del selector responde en el puerto 8079), pero sin monitor el escritorio de shaders termina con «no connected connector»: el acceso a DRM/KMS desde el servicio sigue sin comprobar con una pantalla conectada.
