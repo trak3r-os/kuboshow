@@ -29,12 +29,13 @@ saltar (camara lenta, nunca desfase acumulado). Sin PyAV ni ffmpeg el canal qued
 aviso va a decks.estado()["fuentes"][...]; el show no se cae. El video se reinicia solo al
 llegar al final.
 
-CAPTURA HDMI/V4L2 (solo documentada, NO implementada ni probada). Una capturadora HDMI USB
-(UVC) o el puente CSI TC358743 de la Pi aparece como /dev/video0. Bastaria con que el
-decodificador por subproceso lance, en lugar de `-i fichero`,
-    ffmpeg -f v4l2 -video_size 640x360 -framerate 25 -i /dev/video0 -vf scale=W:H,vflip \
-           -pix_fmt rgba -f rawvideo -
-y no repita al llegar a EOF: el resto (hilo, cola, textura) sirve tal cual.
+CAPTURA HDMI/V4L2 (implementada y probada con una MS2109 en la Pi 4). Una capturadora UVC
+aparece como /dev/videoN y se usa como un video mas, con el nombre `captura<N>`: deck live
+`video=captura0`, canal de shader `ch0=video:captura0`. El decodificador lanza ffmpeg con
+`-f v4l2 -input_format mjpeg -video_size 640x480 -framerate 25` y no repite al llegar a EOF:
+si el dispositivo falla o se desconecta, relanza ffmpeg cada ESPERA_REINTENTO_CAPTURA segundos
+y la textura se queda en el ultimo fotograma. Los dispositivos se detectan por sysfs al
+arrancar (catalog.listar_capturas); solo necesita ffmpeg (sin PyAV).
 
 CANALES DE UN SHADER. Cada pasada declara `//! iChannelN = ...` (catalog.py). En la pasada
 final los parametros del desk ch0..ch3 (auto | ninguno | buffer:A..D | textura:<n> | video:<n>)
@@ -402,6 +403,9 @@ def encajar(iw, ih, w, h, modo="cover"):
 LADO_VIDEO = 256
 LADO_VIDEO_MIN, LADO_VIDEO_MAX = 160, 320
 COLA_VIDEO = 2
+PREFIJO_V4L2 = "v4l2:"
+CAPTURA_W, CAPTURA_H, CAPTURA_FPS = 640, 480, 25.0    # modo MJPEG que anuncian las capturadoras UVC
+ESPERA_REINTENTO_CAPTURA = 2.0
 
 
 class SinDecodificador(RuntimeError):
@@ -483,10 +487,19 @@ class DecodificadorVideo:
 
     def __init__(self, ruta, lado=LADO_VIDEO, backend=None, cola=COLA_VIDEO, bucle=True):
         self.ruta = ruta
-        self.backend = backend or elegir_backend()
-        if self.backend is None:
-            raise SinDecodificador("sin PyAV ni ffmpeg: instala python3-av o ffmpeg")
-        w, h, self.fps, dur = sondear_video(ruta, self.backend)
+        self.vivo = str(ruta).startswith(PREFIJO_V4L2)
+        if self.vivo:
+            # Capturadora: solo por ffmpeg (-f v4l2), sin sondeo; se pide el modo MJPEG de siempre.
+            if not shutil.which("ffmpeg"):
+                raise SinDecodificador("la capturadora necesita ffmpeg")
+            self.backend = "ffmpeg"
+            w, h, self.fps, dur = CAPTURA_W, CAPTURA_H, CAPTURA_FPS, None
+            bucle = True
+        else:
+            self.backend = backend or elegir_backend()
+            if self.backend is None:
+                raise SinDecodificador("sin PyAV ni ffmpeg: instala python3-av o ffmpeg")
+            w, h, self.fps, dur = sondear_video(ruta, self.backend)
         self.ancho, self.alto = _ajustar_lado(w, h, lado)
         self.duracion = dur if dur and dur > 0 else None
         self._medida = False                  # duracion exacta medida al acabar la primera vuelta
@@ -564,7 +577,36 @@ class DecodificadorVideo:
             self._cv.notify_all()
             return True
 
+    def _bucle_vivo(self):
+        """Capturadora: relanza ffmpeg si el dispositivo falla o se desconecta; el error se
+        limpia en cuanto vuelven a llegar fotogramas."""
+        try:
+            while not self._parar:
+                n = 0
+                try:
+                    for t, datos in self._fotogramas_ffmpeg():
+                        if not self._publicar(self._base + t, datos):
+                            return
+                        n += 1
+                        self.error = None
+                except OSError as e:
+                    self.error = "%s: %s" % (type(e).__name__, e)
+                if self._parar:
+                    return
+                if n == 0:
+                    self.error = "no se puede abrir la capturadora %s" % self.ruta[len(PREFIJO_V4L2):]
+                    _aviso("video %s: %s" % (self.ruta, self.error))
+                self._base += n / self.fps + 1.0
+                with self._cv:
+                    self._cv.wait(ESPERA_REINTENTO_CAPTURA)
+        finally:
+            with self._cv:
+                self.terminado = True
+                self._cv.notify_all()
+
     def _bucle(self):
+        if self.vivo:
+            return self._bucle_vivo()
         try:
             fotogramas = self._fotogramas_av if self.backend == "av" else self._fotogramas_ffmpeg
             while not self._parar:
@@ -608,7 +650,13 @@ class DecodificadorVideo:
 
     def _fotogramas_ffmpeg(self):
         n = self.ancho * self.alto * 4
-        cmd = ["ffmpeg", "-v", "error", "-nostdin", "-i", self.ruta, "-an",
+        if self.vivo:
+            entrada = ["-fflags", "nobuffer", "-flags", "low_delay", "-f", "v4l2", "-input_format", "mjpeg",
+                       "-video_size", "%dx%d" % (CAPTURA_W, CAPTURA_H), "-framerate", "%g" % CAPTURA_FPS,
+                       "-i", self.ruta[len(PREFIJO_V4L2):]]
+        else:
+            entrada = ["-i", self.ruta]
+        cmd = ["ffmpeg", "-v", "error", "-nostdin"] + entrada + ["-an",
                "-vf", "scale=%d:%d:flags=bilinear,vflip" % (self.ancho, self.alto),
                "-pix_fmt", "rgba", "-f", "rawvideo", "-"]
         self._proc = proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -659,6 +707,8 @@ class VideoCanal:
         self.nombre = nombre
         if ruta is not None:
             nombre = nombre or os.path.basename(ruta)
+        elif catalog.es_captura(nombre):
+            ruta = PREFIJO_V4L2 + catalog.dispositivo_captura(nombre)
         elif nombre:
             ruta = catalog.ruta_asset("videos", os.path.splitext(nombre)[0] if os.path.splitext(nombre)[1].lower()
                                       in catalog.EXT_VIDEO else nombre)
@@ -691,7 +741,7 @@ class VideoCanal:
         if self._t0 is None:
             self._t0 = ahora
             self._ultimo = ahora
-        pos = ahora - self._t0
+        pos = float("inf") if getattr(self.dec, "vivo", False) else ahora - self._t0     # en directo: siempre el ultimo
         fr = self.dec.tomar(pos)
         if fr is None:
             if self.dec.cola_vacia() and not self.dec.terminado:

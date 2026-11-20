@@ -111,12 +111,52 @@ def ruta_asset(tipo: str, nombre: str, assets_dir: Optional[str] = None) -> Opti
     return listar_assets(assets_dir).get(tipo, {}).get(nombre)
 
 
+# Capturadoras V4L2 (UVC): se usan como un video mas con el nombre `captura<N>` (= /dev/video<N>).
+CAPTURA_RE = re.compile(r'captura([0-9]{1,2})')
+SYSFS_V4L = '/sys/class/video4linux'
+
+
+def es_captura(nombre) -> bool:
+    return isinstance(nombre, str) and CAPTURA_RE.fullmatch(nombre) is not None
+
+
+def dispositivo_captura(nombre) -> Optional[str]:
+    """'captura0' -> '/dev/video0'; None si el nombre no es de una captura."""
+    m = CAPTURA_RE.fullmatch(nombre) if isinstance(nombre, str) else None
+    return '/dev/video%d' % int(m.group(1)) if m else None
+
+
+def listar_capturas(sysfs: str = SYSFS_V4L) -> List[str]:
+    """Nombres captura<N> de los nodos V4L2 que parecen capturadoras USB: nodo de video con
+    indice 0 (los UVC exponen un segundo nodo de metadatos) que no es un codec ni el ISP de la Pi."""
+    try:
+        nodos = sorted(os.listdir(sysfs))
+    except OSError:
+        return []
+    out = []
+    for nodo in nodos:
+        m = re.fullmatch(r'video([0-9]{1,2})', nodo)
+        if not m:
+            continue
+        try:
+            with open(os.path.join(sysfs, nodo, 'name')) as f:
+                nombre = f.read().strip().lower()
+            with open(os.path.join(sysfs, nodo, 'index')) as f:
+                indice = f.read().strip()
+        except OSError:
+            continue
+        if indice == '0' and not nombre.startswith(('bcm2835', 'rpi-', 'unicam', 'bcm2711')):
+            out.append('captura%d' % int(m.group(1)))
+    return out
+
+
 def opciones_canal(assets_dir: Optional[str] = None) -> List[str]:
     """Valores del parametro ch0..ch3 del desk: auto (lo declarado por el shader), ninguno,
     los buffers y un `textura:<n>` / `video:<n>` por cada asset real."""
     a = listar_assets(assets_dir)
     return (['auto', 'ninguno'] + ['buffer:' + b for b in BUFFERS]
-            + ['textura:' + n for n in a['imagenes']] + ['video:' + n for n in a['videos']])
+            + ['textura:' + n for n in a['imagenes']] + ['video:' + n for n in a['videos']]
+            + ['video:' + n for n in listar_capturas()])
 
 
 def nombres_imagen(assets_dir: Optional[str] = None) -> List[str]:
@@ -124,7 +164,8 @@ def nombres_imagen(assets_dir: Optional[str] = None) -> List[str]:
 
 
 def nombres_video(assets_dir: Optional[str] = None) -> List[str]:
-    return list(listar_assets(assets_dir)['videos'])
+    """Videos de assets/ y capturadoras detectadas (captura<N>)."""
+    return list(listar_assets(assets_dir)['videos']) + listar_capturas()
 
 
 # ---------------------------------------------------------------------------
@@ -264,7 +305,8 @@ def validar(decl: Dict, assets_dir: Optional[str] = None) -> List[str]:
         for i, spec in sorted(p['canales'].items()):
             if spec['tipo'] in ('textura', 'cubo') and spec['nombre'] not in assets['imagenes']:
                 problemas.append('iChannel%d de %s: la imagen %r no existe en assets/' % (i, etiqueta, spec['nombre']))
-            elif spec['tipo'] == 'video' and spec['nombre'] is not None and spec['nombre'] not in assets['videos']:
+            elif (spec['tipo'] == 'video' and spec['nombre'] is not None and not es_captura(spec['nombre'])
+                    and spec['nombre'] not in assets['videos']):
                 problemas.append('iChannel%d de %s: el video %r no existe en assets/' % (i, etiqueta, spec['nombre']))
             elif spec['tipo'] == 'video' and spec['nombre'] is None and not assets['videos']:
                 problemas.append('iChannel%d de %s: no hay ningun video en assets/' % (i, etiqueta))
