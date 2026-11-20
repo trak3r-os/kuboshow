@@ -82,9 +82,12 @@ PARAMS["material"] = _enum(
 PARAMS["model"] = _enum(
     "Modelo", "Objeto 3D", "torus",
     [
-        "adn", "beveled_cube", "bipiramide", "cilindro_tapas", "doble_anillo", "dodecaedro", "esfera_uv",
-        "estrella_cristal", "icosphere", "mobius", "octaedro", "prism", "supershape", "terrain", "tetraedro",
-        "torre_reticular", "torus", "torus_knot_2_5", "trefoil_knot"
+        "adn", "ancho_constante", "beveled_cube", "bipiramide", "blub",
+        "bob", "botella_klein", "cilindro_tapas", "ciudad", "csaszar",
+        "doble_anillo", "dodecaedro", "esfera_uv", "estrella_cristal", "icosphere",
+        "mobius", "octaedro", "oloid", "papel_arrugado", "prism",
+        "spot", "supershape", "terrain", "tetraedro", "torre_reticular",
+        "torus", "torus_knot_2_5", "trefoil_knot"
     ],
 )
 PARAMS["spin"] = _num("Giro automático", "Objeto 3D", 0.3, -2.0, 2.0, 0.01)

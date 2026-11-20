@@ -1,0 +1,16 @@
+Modelos de assets/models
+========================
+
+Generados por el proyecto (make_models.py, licencia MIT): adn, beveled_cube, bipiramide, cilindro_tapas,
+doble_anillo, dodecaedro, esfera_uv, estrella_cristal, icosphere, mobius, octaedro, prism, supershape,
+terrain, tetraedro, torre_reticular, torus, torus_knot_2_5, trefoil_knot.
+
+Importados de «Keenan's 3D Model Repository» (Keenan Crane, Carnegie Mellon University):
+https://www.cs.cmu.edu/~kmcrane/Projects/ModelRepository/
+Los autores los dedican al dominio público con CC0 1.0 Universal (no exige atribución; se cita por cortesía).
+Convertidos y simplificados con tools/importar_modelos.py (agrupación de vértices; la cabecera de cada OBJ
+conserva autor, licencia y origen):
+
+  spot (Spot), blub (Blub), bob (Bob), oloid (Oloid), csaszar (poliedro de Császár),
+  botella_klein (Klein Box), ciudad (Chiba City Blues), ancho_constante (superficie de ancho constante),
+  papel_arrugado (Crumpled Developable).

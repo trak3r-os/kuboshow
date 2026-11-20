@@ -330,9 +330,7 @@ class Banco:
         self._soltar()
 
 
-MODELOS = ["beveled_cube", "icosphere", "prism", "supershape", "terrain", "torus",
-           "bipiramide", "doble_anillo", "trefoil_knot", "tetraedro", "octaedro", "dodecaedro", "estrella_cristal",
-           "esfera_uv", "cilindro_tapas", "adn", "mobius", "torus_knot_2_5", "torre_reticular"]
+MODELOS = ["adn", "ancho_constante", "beveled_cube", "bipiramide", "blub", "bob", "botella_klein", "cilindro_tapas", "ciudad", "csaszar", "doble_anillo", "dodecaedro", "esfera_uv", "estrella_cristal", "icosphere", "mobius", "octaedro", "oloid", "papel_arrugado", "prism", "spot", "supershape", "terrain", "tetraedro", "torre_reticular", "torus", "torus_knot_2_5", "trefoil_knot"]
 
 
 # ---------------------------------------------------------------------------------------
