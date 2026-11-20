@@ -146,6 +146,8 @@ class Renderer(Input):
         self._uniform_cache = {}
         self._decks = None
         self._estado_decks = None
+        self._preview = getattr(store, "preview", None)
+        self._preview_capture = None
 
     def _ensure_gl(self):
         if self._gl is not None:
@@ -351,6 +353,15 @@ class Renderer(Input):
         GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
         GL.glBindVertexArray(0)
         GL.glUseProgram(0)
+
+        if self._preview is not None and self._preview.enabled:
+            self._preview.capture(frame, self._read_preview)
+
+    def _read_preview(self):
+        if self._preview_capture is None:
+            from preview_gl import PreviewCapture
+            self._preview_capture = PreviewCapture(self._gl)
+        return self._preview_capture.read(self._width, self._height)
 
 
 def run(store, args):

@@ -26,6 +26,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/":
             self._serve_html()
+        elif self.path.partition("?")[0] == "/preview.jpg":
+            self._serve_preview()
         elif self.path == "/api/state":
             self._serve_state()
         elif self.path == "/api/shaders":
@@ -60,6 +62,8 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_hub()
         elif self.path == "/api/triggers":
             self._handle_triggers()
+        elif self.path == "/api/preview":
+            self._handle_preview()
         else:
             self.send_error(404, "Not Found")
 
@@ -282,6 +286,29 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _serve_preview(self) -> None:
+        image = self.server.store.preview.jpeg()
+        if image is None:
+            self._send_json(404, {"error": "El monitor no tiene imagen"})
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(image)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(image)
+
+    def _handle_preview(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        enabled = payload.get("enabled")
+        if type(enabled) is not bool:
+            self._send_json(400, {"error": "enabled debe ser un booleano"})
+            return
+        self.server.store.preview.set_enabled(enabled)
+        self._send_json(200, self.server.store.state())
+
     def _serve_state(self) -> None:
         self._send_json(200, self.server.store.state())
 
@@ -323,7 +350,10 @@ def _run_headless(httpd: ThreadingHTTPServer) -> None:
 
 
 def _run_gui(store: Store, args: argparse.Namespace) -> None:
-    from renderer import run
+    if args.mesa:
+        from mesa import run
+    else:
+        from renderer import run
     try:
         run(store, args)
     except KeyboardInterrupt:
@@ -358,7 +388,9 @@ def _seed_hub(mgr: "hubctl.HubManager", args: argparse.Namespace) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--headless", action="store_true")
+    display = parser.add_mutually_exclusive_group()
+    display.add_argument("--headless", action="store_true")
+    display.add_argument("--mesa", action="store_true", help="render EGL sin pantalla ni DRM")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--device", type=Path)
@@ -409,6 +441,7 @@ def main() -> None:
                 server_thread.join()
     finally:
         mgr.stop()
+        store.preview.close()
 
 
 if __name__ == "__main__":

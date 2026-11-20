@@ -8,6 +8,7 @@ import time
 import unicodedata
 from threading import RLock
 
+from preview import Preview
 from model import PARAMS, checked, validate, source_ok, _validate_output, _default_output, _MAX_OUTPUTS
 from triggers import Triggers
 
@@ -53,6 +54,7 @@ class Store:
         self._seen = {}
         self._blackout = False
         self._shader = "neon"
+        self.preview = Preview()
         self._triggers = Triggers(apply=self._run_action, clock=clock)
         self._revert = {}
         self._trigger_error = None
@@ -132,6 +134,7 @@ class Store:
             "inputs": self._recent_inputs(),
             "demos": self._demo_names(),
             "render": copy.deepcopy(self._render),
+            "preview": self.preview.status(),
             "triggerState": self._trigger_state(),
             "triggerError": self._trigger_error,
         }

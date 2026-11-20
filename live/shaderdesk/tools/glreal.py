@@ -11,39 +11,16 @@ os.environ.setdefault("EGL_PLATFORM", "surfaceless")
 os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from OpenGL import EGL, GL
+from OpenGL import GL
 from OpenGL.raw.GL.VERSION.GL_1_0 import glReadPixels
 from shaderbang.input import _setup, _update
 
 import decks
+from mesa import pbuffer
 from renderer import Renderer
 from show import Store
 
 W, H = 640, 360
-
-
-def abrir(desktop):
-    display = EGL.eglGetDisplay(EGL.EGL_DEFAULT_DISPLAY)
-    EGL.eglInitialize(display, None, None)
-    api = EGL.EGL_OPENGL_API if desktop else EGL.EGL_OPENGL_ES_API
-    EGL.eglBindAPI(api)
-    attribs = (EGL.EGLint * 11)(
-        EGL.EGL_SURFACE_TYPE, EGL.EGL_PBUFFER_BIT,
-        EGL.EGL_RENDERABLE_TYPE, EGL.EGL_OPENGL_BIT if desktop else EGL.EGL_OPENGL_ES3_BIT,
-        EGL.EGL_RED_SIZE, 8, EGL.EGL_GREEN_SIZE, 8, EGL.EGL_BLUE_SIZE, 8, EGL.EGL_NONE,
-    )
-    config, count = (EGL.EGLConfig * 1)(), EGL.EGLint()
-    EGL.eglChooseConfig(display, attribs, config, 1, count)
-    assert count.value == 1, "sin configuración EGL"
-    surface = EGL.eglCreatePbufferSurface(display, config[0], (EGL.EGLint * 5)(
-        EGL.EGL_WIDTH, W, EGL.EGL_HEIGHT, H, EGL.EGL_NONE,
-    ))
-    attrs = (EGL.EGLint * 1)(EGL.EGL_NONE) if desktop else (EGL.EGLint * 3)(
-        EGL.EGL_CONTEXT_CLIENT_VERSION, 3, EGL.EGL_NONE,
-    )
-    context = EGL.eglCreateContext(display, config[0], EGL.EGL_NO_CONTEXT, attrs)
-    EGL.eglMakeCurrent(display, surface, surface, context)
-    return display, surface, context
 
 
 class ErroresOpenGL(logging.Handler):
@@ -60,7 +37,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--desktop", action="store_true", help="crea un contexto OpenGL de escritorio")
     args = parser.parse_args()
-    display, surface, context = abrir(args.desktop)
+    with pbuffer(W, H, desktop=args.desktop):
+        comprobar(args.desktop)
+
+
+def comprobar(desktop):
     errores = ErroresOpenGL()
     logging.getLogger("OpenGL").addHandler(errores)
     try:
@@ -68,7 +49,7 @@ def main():
         store = Store()
         renderer = Renderer("prueba", store, Path("neon.glsl"))
         assert _setup(W, H) == 0, "falló el callback de inicio"
-        assert renderer._gl.__name__ == ("OpenGL.GL" if args.desktop else "OpenGL.GLES3")
+        assert renderer._gl.__name__ == ("OpenGL.GL" if desktop else "OpenGL.GLES3")
         fbo, _ = decks.crear_fbo(renderer._gl, W, H)
         GL.glBindFramebuffer(GL.GL_FRAMEBUFFER, fbo)
         muestras = []
@@ -99,10 +80,7 @@ def main():
         print("  OK blackout y llamadas OpenGL")
     finally:
         logging.getLogger("OpenGL").removeHandler(errores)
-        EGL.eglMakeCurrent(display, EGL.EGL_NO_SURFACE, EGL.EGL_NO_SURFACE, EGL.EGL_NO_CONTEXT)
-        EGL.eglDestroySurface(display, surface)
-        EGL.eglDestroyContext(display, context)
-        EGL.eglTerminate(display)
+
 
 
 if __name__ == "__main__":

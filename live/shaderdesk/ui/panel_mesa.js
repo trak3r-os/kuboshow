@@ -11,6 +11,14 @@
     .p-${ID} .learn-btn { background: none; border: 1px solid var(--line); border-radius: 3px; padding: 0.2rem 0.4rem; font-size: 0.8rem; }
     .p-${ID} .learn-btn.active { background: var(--magenta); animation: pulse 1s infinite; }
     .p-${ID} .binding-chip { margin-left: 0.5rem; }
+    .p-${ID} .mesa-preview { margin-bottom: 1rem; }
+    .p-${ID} .mesa-preview-stage {
+      position: relative; width: 100%; max-width: 640px; aspect-ratio: 16/9;
+      background: #000; border: 1px solid var(--line); border-radius: 8px;
+      overflow: hidden; margin-top: .5rem;
+    }
+    .p-${ID} .mesa-preview-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .p-${ID} .mesa-preview-status { position: absolute; top: 50%; width: 100%; text-align: center; }
     .p-${ID} .auto-chip { margin-left: 0.5rem; }
     .p-${ID} .transport { display: flex; align-items: center; margin-bottom: 1rem; }
     .p-${ID} .transport-btn { margin-right: 0.5rem; }
@@ -28,6 +36,53 @@
   `;
 
   let root, controls = {}, shaders = [], lastSignature = '';
+
+  let preview;
+
+  function initPreview(root) {
+    const toggle = App.el('button', {
+      class: 'btn', type: 'button', 'aria-pressed': 'false',
+      onclick: async () => {
+        toggle.disabled = true;
+        await App.post('/api/preview', { enabled: !App.state.preview.enabled });
+        toggle.disabled = false;
+      }
+    }, 'Monitor de salida');
+    const image = App.el('img', { class: 'mesa-preview-img', alt: 'Salida de proyección', hidden: true });
+    const status = App.el('div', { class: 'mesa-preview-status', role: 'status' });
+    const stage = App.el('div', { class: 'mesa-preview-stage', hidden: true }, image, status);
+    preview = { toggle, image, status, stage, version: 0 };
+    image.addEventListener('load', () => {
+      if (preview.version && !stage.hidden) {
+        image.hidden = false;
+        status.textContent = '';
+      }
+    });
+    image.addEventListener('error', () => {
+      if (!stage.hidden) status.textContent = 'Error al cargar la salida';
+    });
+    root.append(App.el('div', { class: 'mesa-preview' }, toggle, stage));
+  }
+
+  function renderPreview(state) {
+    const { enabled, version, error } = state.preview;
+    const { toggle, image, status, stage } = preview;
+    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.classList.toggle('on', enabled);
+    stage.hidden = !enabled;
+    if (!enabled || !version || error) {
+      image.hidden = true;
+      image.removeAttribute('src');
+      preview.version = 0;
+      const message = !enabled ? '' : error ? 'Error al leer la salida' : 'Esperando señal…';
+      if (status.textContent !== message) status.textContent = message;
+      return;
+    }
+    if (version !== preview.version && (!image.hasAttribute('src') || image.complete)) {
+      preview.version = version;
+      image.src = '/preview.jpg?v=' + version;
+    }
+  }
 
   const init = (r) => {
     root = r;
@@ -51,6 +106,7 @@
       App.el('span', { class: 'show-name' }, App.state.show.name)
     );
     root.append(transport);
+    initPreview(root);
 
     // Shader selector
     const shaderSelect = App.el('select', { class: 'shader-select', onchange: (e) => App.shader(e.target.value) });
@@ -61,6 +117,7 @@
   };
 
   const render = (state) => {
+    renderPreview(state);
     // Update transport
     const playBtn = root.querySelector('.transport-btn');
     if (playBtn) playBtn.textContent = state.playing ? '⏸' : '▶';

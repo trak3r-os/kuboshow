@@ -54,6 +54,18 @@ En un ensayo de desarrollo a 1280 × 720 con Linux x86-64, Xvfb y mpv 0.37, una 
 
 Desde `live/`, `python3 -m unittest -v` comprueba la subida por bloques, el transporte de la escaleta y el rango de la corrección trapezoidal.
 
+## Monitor de salida en el PC
+
+Con el entorno virtual de Shaderbang activo y desde la raíz del repositorio:
+
+```bash
+LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/desk.py --mesa --mode 640x360 --refresh 25
+```
+
+Abre la Mesa y pulsa **Monitor de salida** para ver el JPEG actualizado de la salida seleccionada. El modo `--mesa` crea una salida EGL fuera de pantalla y permite ensayar sin HDMI. El monitor arranca apagado. Al activarlo, reduce un fotograma de cada cinco a un máximo de 320 × 180 y codifica el JPEG en segundo plano. `GET /preview.jpg` devuelve la última captura disponible.
+
+En llvmpipe con dos hilos y 75 fotogramas por lote a 640 × 360: mediana de 12,97 ms apagado y 13,94 ms encendido. Las 15 lecturas tuvieron una mediana de 7,30 ms y un P95 de 11,62 ms. Con el monitor apagado se verificaron cero lecturas y cero FBO de captura. La reproducción en Chromium móvil mostró la señal real y el blackout.
+
 ## Shaderbang, MIDI, sonido y captura HDMI
 
 El perfil **Vídeo** reúne las escenas de la escaleta, los MP4 y la capturadora HDMI por USB. El perfil **Shader Desk** (véase la sección siguiente) renderiza shaders directamente sobre DRM/KMS y es la mesa VJ. Ambos necesitan la salida física en exclusiva. En la Pi se usa Linux Lite y el navegador se abre en el puesto del operador.
@@ -132,7 +144,7 @@ cd live/shaderdesk && python3 -m unittest -q test_show     # modelo, transporte,
 cd live/shaderdesk && python3 -m unittest -q test_hubctl   # gestión del hub y detección de dispositivos
 cd live && python3 -m unittest -q test_live
 python3 live/shaderdesk/tools/glcheck.py live/shaderdesk/shaders/creation_by_silexars.glsl   # compila renderizador y shader en OpenGL ES (Mesa)
-python3 live/shaderdesk/tools/glrender.py SHADER.glsl                         # mide que el solape de dos proyectores suma ~1.0
+python3 live/shaderdesk/tools/glrender.py                                     # mide la suma del solape con un shader uniforme
 cd live/shaderdesk && python3 tools/gldecks.py --solo b,c,d,e                 # decks A/B y mezcla
 cd live/shaderdesk && python3 tools/globject.py && python3 tools/glchannels.py && python3 tools/gltext.py   # objeto 3D, canales y texto 3D
 cd live/shaderdesk && python3 -m unittest discover -q                         # todas las pruebas sin GPU
