@@ -37,6 +37,7 @@ CABECERA DE AUTORIA (obras originales; los copiados de Shadertoy llevan "Copied 
 
     // Autor: nombre            <- aparece como `author` en el catalogo
     // Licencia: MIT            <- aparece como `license_note` (por defecto, la licencia de Shadertoy)
+    // Mando: 1 = Zoom          <- etiqueta del mando 1 (1..4); el shader lo lee como `uniform float mando1` (0..1)
 
 Este modulo valida la declaracion y comprueba que los assets existen; el que la ejecuta es
 decks_texture.py (via decks.FABRICA_CANALES)."""
@@ -59,6 +60,7 @@ _MAINIMAGE_RE = re.compile(r'\bmainImage\s*\(')
 _DIRECTIVA_RE = re.compile(r'^\s*//!\s*(.*?)\s*$')
 _CANAL_RE = re.compile(r'^iChannel([0-3])\s*=\s*(\S.*)$')
 _CABECERA_RE = re.compile(r'^\s*//\s*(Autor|Licencia)\s*:\s*(\S.*?)\s*$', re.I)
+_MANDO_RE = re.compile(r'^\s*//\s*Mando\s*:\s*([1-4])\s*=\s*(\S.*?)\s*$', re.I)
 
 _TIPOS = {'ninguno': 'ninguno', 'none': 'ninguno', 'textura': 'textura', 'texture': 'textura',
           'cubo': 'cubo', 'cube': 'cubo', 'buffer': 'buffer', 'video': 'video'}
@@ -299,6 +301,7 @@ def scan(dir: str, assets_dir: Optional[str] = None) -> List[Dict]:
         id = os.path.splitext(file)[0]
         title = id.replace('_', ' ').title()
         author, url, licencia = None, None, None
+        controls = {}
         for line in content.split('\n'):
             m = re.search(r'https?://[^\s]+', line)
             if m and 'Copied from' in line:
@@ -307,6 +310,10 @@ def scan(dir: str, assets_dir: Optional[str] = None) -> List[Dict]:
                 author = m.group()
             else:
                 # obras originales: cabecera `// Autor: ...` y `// Licencia: ...`
+                mm = _MANDO_RE.match(line)
+                if mm:
+                    controls.setdefault('mando' + mm.group(1), mm.group(2)[:24])
+                    continue
                 m = _CABECERA_RE.match(line)
                 if m:
                     if m.group(1).lower() == 'autor':
@@ -342,7 +349,8 @@ def scan(dir: str, assets_dir: Optional[str] = None) -> List[Dict]:
             'problems': problems,
             'loops': loops,
             'lines': lines,
-            'cost': cost
+            'cost': cost,
+            'controls': controls
         })
     return entries
 

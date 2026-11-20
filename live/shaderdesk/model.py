@@ -57,6 +57,10 @@ PARAMS = {}
 PARAMS["hue"] = _num("Tono", "Global", 0.5, 0.0, 1.0, 0.01)
 PARAMS["speed"] = _num("Velocidad", "Global", 1.0, 0.0, 3.0, 0.01)
 PARAMS["level"] = _num("Nivel", "Global", 0.7, 0.0, 1.0, 0.01)
+# Mandos libres del shader activo: cada shader decide qué hacen (cabecera `// Mando: K = Etiqueta`)
+# y, al ser parámetros normales, se enlazan a LFO, MIDI, audio, OSC o reloj como cualquier otro.
+for _k in range(1, 5):
+    PARAMS[f"mando{_k}"] = _num(f"Mando {_k}", "Shader", 0.5, 0.0, 1.0, 0.01)
 PARAMS["blackout"] = _bool("Apagado", "Global", False)
 PARAMS["text"] = _text("Título", "Global", "KuboShow", 64)
 
@@ -141,7 +145,7 @@ for _effect, _label in EFFECTS:
     PARAMS[_effect] = _num(_label, "Posproceso", 0.0, 0.0, 1.0, 0.01)
 
 # Mandos disponibles cuando la interfaz bloquea la edición durante el directo.
-for _live in ("hue", "speed", "level", "deckA", "deckB", "mix", "blend"):
+for _live in ("hue", "speed", "level", "mando1", "mando2", "mando3", "mando4", "deckA", "deckB", "mix", "blend"):
     PARAMS[_live]["live"] = True
 
 _deck_labels = dict(neon="Shader", texture="Imagen", object="Objeto 3D",

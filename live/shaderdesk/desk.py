@@ -444,6 +444,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 if (THUMBS_DIR / (e["id"] + ".jpg")).is_file() else None,
                 "url": e["url"],
                 "cost": e["cost"],
+                "controls": e.get("controls", {}),
                 "uses_channels": e["uses_channels"],
                 "runnable": True,
             })

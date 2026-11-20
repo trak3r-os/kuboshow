@@ -1,6 +1,8 @@
 <div align="center">
 
-# KuboShow Live
+<h1 align="center">
+  <img src="docs/img/kuboshow-logo.svg" alt="KuboShow Live" width="680">
+</h1>
 
 **Mesa VJ y proyección en directo sobre una Raspberry Pi 4 de 1 GB**
 <br>
@@ -125,7 +127,7 @@ live/
 │   ├── catalog.py, triggers.py    catálogo de activos y directivas //!, disparadores
 │   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO, y su gestión desde la web
 │   ├── ui/             paneles de la interfaz
-│   ├── shaders/        dieciocho shaders (nueve de Shadertoy y nueve propios)
+│   ├── shaders/        208 shaders (nueve de Shadertoy citados, 190 importados con licencia CC BY-NC-SA y nueve propios)
 │   ├── demos/, assets/ demos, texturas, vídeo, objetos OBJ y fuente del texto 3D
 │   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext y glproyeccion (comprobación en Mesa)
 └── deploy/             instalador y plantilla del servicio systemd
@@ -174,6 +176,8 @@ journalctl -u kuboshow -f                               # registros
 ## Shaders y licencias
 
 El repositorio incluye nueve shaders de Shadertoy, cada uno con su autoría en la cabecera: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia **CC BY-NC-SA 3.0**, así que **su uso es no comercial** y las obras derivadas deben conservar la licencia.
+
+Además se importaron **190 shaders** más, procedentes del dataset público `seanmemery/shader_dataset` (Hugging Face; Shadertoy). Son de autoría original de la comunidad de Shadertoy y se publican por defecto con **CC BY-NC-SA 3.0**: el repositorio los incluye **solo para investigación privada y uso no comercial**, y cada cabecera `.glsl` conserva origen y licencia. Se eligieron los que compilan y cuestan menos de 8 ms por fotograma a 640×360 en una Raspberry Pi 4 (V3D), y todos exponen cuatro mandos (`mando1..4`) enlazables a LFO, MIDI, audio, GPIO u OSC. Si se quiere redistribuir el proyecto, hay que retirar `live/shaderdesk/shaders/` de ese lote o pedir permiso a cada autor.
 
 Hay nueve shaders propios con licencia MIT. `eco_cromatico` usa buffers con realimentación y `refraccion_circuitos` muestra texturas como canal. Los siete fondos originales nuevos se usan en cuatro demos con tempo y cues.
 
