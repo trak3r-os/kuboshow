@@ -203,3 +203,18 @@ input[type=range]{accent-color:var(--accent);width:100%}
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
   .panel{animation:none}
 }
+
+#access-actions:empty { display: none; }
+.access-dialog {
+  width: min(390px, calc(100% - 24px)); padding: 1.2rem;
+  border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--panel); color: var(--text);
+}
+.access-dialog::backdrop { background: #000b; }
+.access-dialog label { display: grid; gap: .4rem; }
+.access-dialog input { font: inherit; min-height: var(--touch); padding: .5rem; }
+.access-dialog button + button { margin-left: .5rem; }
+@media (max-width:430px) {
+  .has-operator-control #brand div { display: none; }
+  .access-action { padding-inline: 8px; }
+}

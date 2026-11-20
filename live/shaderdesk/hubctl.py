@@ -259,11 +259,13 @@ class HubManager:
         hub_path: str,
         python: Optional[str] = None,
         popen: Optional[Callable[..., Any]] = None,
+        operator_token: Optional[str] = None,
     ) -> None:
         self.data_dir = data_dir
         self.url = url
         self.hub_path = hub_path
         self.python = python
+        self._operator_token = operator_token
         self._popen = popen if popen is not None else subprocess.Popen
 
         os.makedirs(self.data_dir, exist_ok=True)
@@ -329,12 +331,16 @@ class HubManager:
             if cmd is None:
                 return
             try:
+                options = {}
+                if self._operator_token:
+                    options["env"] = dict(os.environ, KUBOSHOW_OPERATOR_TOKEN=self._operator_token)
                 proc = self._popen(
                     cmd,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.PIPE,
                     text=True,
                     start_new_session=True,
+                    **options,
                 )
             except OSError as exc:
                 self._last_error = str(exc)

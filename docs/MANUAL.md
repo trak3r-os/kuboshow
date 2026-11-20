@@ -54,6 +54,12 @@ En un ensayo de desarrollo a 1280 × 720 con Linux x86-64, Xvfb y mpv 0.37, una 
 
 Desde `live/`, `python3 -m unittest -v` comprueba la subida por bloques, el transporte de la escaleta y el rango de la corrección trapezoidal.
 
+## Acceso de operador en la LAN
+
+Al escuchar en la LAN, la aplicación crea \`.operator-token\` con permisos 0600 en el directorio de datos. Con el selector, las dos interfaces comparten el mismo token. **Acceso** abre una sesión de operador de 12 horas. Los invitados pueden consultar el estado. Las solicitudes de escritura piden sesión o cabecera \`Authorization: Bearer <token>\`. Los intentos de acceso y las acciones de operador se registran sin el contenido de las peticiones.
+
+\`--token-file\` permite indicar un fichero de credenciales. Para mostrar un QR desde un terminal de confianza, usa la herramienta opcional \`tools/pairing_qr.py\` con la URL accesible desde el móvil y el fichero del token. Esta herramienta usa el paquete \`qrcode\`.
+
 ## Modo Directo y teclado
 
 **Directo** bloquea los paneles de edición en esa pestaña y conserva los controles de decks, mezcla, color y transporte. El apagado general sigue visible encima de los paneles y también apaga la carta de ajuste. Pulsa **B** para apagar o recuperar la imagen, **Espacio** para reproducir o pausar y **Alt + 1–9** para cambiar de panel. **Ctrl + Z** deshace una edición y **Ctrl + Mayús + Z** la rehace. El historial conserva 30 pasos, agrupa los movimientos de un fader y mantiene el apagado general al deshacer.
@@ -231,5 +237,4 @@ En este PC, la rueda x86_64 de Shaderbang 0.1.0 falló al importar por el símbo
 - MIDI (`aseqdump`) y audio (`arecord`) no se han probado con hardware real.
 - `peer.py` (sincronía entre Pis) no está conectado a `desk.py`.
 - El servicio systemd y el panel *Dispositivos* se probaron aquí (API, validación, apagado sin procesos huérfanos y capturas en Chromium), pero el instalador no se ha ejecutado, y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar en la Pi.
-- No hay autenticación: quien llegue al puerto de la mesa en la red puede controlarla. Úsala en una red de evento aislada.
 - Los parámetros de salida (región, recorte, solape…) no se pueden enlazar a MIDI/audio. Es una mejora prevista.

@@ -30,6 +30,7 @@ const App = (() => {
 
   /* ---- API: toda llamada devuelve el estado nuevo y emite 'state' ---- */
   A.post = async (path, body) => {
+    if (!OperatorAccess.guard()) return null;
     try {
       const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
       const j = await r.json();
@@ -47,6 +48,7 @@ const App = (() => {
     catch (e) { document.getElementById('conn').classList.remove('on'); }
   };
   A.set = (patch) => {                       // /api/update, con coalescing a ~30 ms
+    if (!OperatorAccess.guard()) return;
     Object.assign(A._pend, patch); clearTimeout(A._pt);
     A._pt = setTimeout(() => { const p = A._pend; A._pend = {}; A.post('/api/update', p); }, 30);
     if (A.state) Object.assign(A.state.values, patch);
@@ -106,6 +108,7 @@ const App = (() => {
   A.boot = async () => {
     window.addEventListener('error', e => console.error('JS error: ' + e.message + ' @' + e.filename + ':' + e.lineno));
     window.addEventListener('unhandledrejection', e => console.error('Promise: ' + (e.reason && e.reason.stack || e.reason)));
+    await OperatorAccess.init();
     await A.refresh();
     if (!A.state) { document.getElementById('main').textContent = 'desk.py no responde'; return; }
     const rail = document.getElementById('rail'), main = document.getElementById('main');

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @contextmanager
-def servidor():
+def servidor(token=None, extra=()):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -28,9 +28,15 @@ def servidor():
     with TemporaryDirectory() as temp:
         with open(Path(temp, "desk.log"), "w+") as log:
             env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1")
+            options = list(extra)
+            if token:
+                token_file = Path(temp, "token")
+                token_file.write_text(token, encoding="ascii")
+                token_file.chmod(0o600)
+                options.extend(("--token-file", str(token_file), "--simulate"))
             with subprocess.Popen(
                 [sys.executable, str(ROOT / "desk.py"), "--mesa", "--mode", "640x360",
-                 "--port", str(port), "--data", temp],
+                 "--port", str(port), "--data", temp, *options],
                 env=env, stdout=log, stderr=log,
             ) as process:
                 try:
@@ -79,7 +85,14 @@ def main():
         if args.capturas:
             capturar(browser, url, args.capturas)
         browser.close()
-    print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores, Directo y cues")
+    token = "prueba-" + "x" * 32
+    with servidor(token) as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.set_default_timeout(5000)
+        probar_acceso(page, url, token)
+        browser.close()
+    print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores, Directo, cues y acceso de operador")
 
 
 def capturar(browser, url, folder):
@@ -279,6 +292,26 @@ def probar_historial_y_biblioteca(page):
     assert estado(page)["shader"] == "cintas_de_luz"
     search.fill("sin coincidencias exactas")
     expect(page.get_by_text("Sin resultados.", exact=True)).to_be_visible()
+
+
+def probar_acceso(page, url, token):
+    page.goto(url, wait_until="domcontentloaded")
+    expect(page.get_by_role("button", name="Acceso", exact=True)).to_be_visible()
+    assert page.request.post(url + "/api/update", data={"hue": .8}).status == 401
+    page.locator("#bo").click()
+    field = page.get_by_label("Token de operador")
+    expect(field).to_be_visible()
+    field.fill(token)
+    page.get_by_role("button", name="Entrar", exact=True).click()
+    expect(page.get_by_role("button", name="Operador", exact=True)).to_be_visible()
+    page.locator("#bo").click()
+    expect(page.locator("#bo")).to_contain_text("APAGADO")
+    page.wait_for_function("'midi.cc.1.1' in App.state.inputs")
+    page.get_by_role("button", name="Operador", exact=True).click()
+    expect(page.get_by_role("button", name="Acceso", exact=True)).to_be_visible()
+    page.goto(url + "/#operator=" + token, wait_until="domcontentloaded")
+    expect(page.get_by_role("button", name="Operador", exact=True)).to_be_visible()
+    assert token not in page.url
 
 
 def maximo_jpeg(page):

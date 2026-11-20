@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 import argparse, os, signal, socket, subprocess, sys, time, urllib.request
+from pathlib import Path
+
+from shaderdesk.operator_access import OperatorMixin, load_access
 
 def port_free(host, port):
     with socket.socket() as s:
@@ -50,7 +53,7 @@ def html(host, port, active):
         return f'<form method="post" action="{base}/{name}"><button type="submit" {"disabled" if on else ""}>{label}</button></form>'
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Rig</title></head>
 <body style="font-family:sans-serif;max-width:600px;margin:40px auto">
-<h1>Rig</h1>
+<h1>Rig</h1><div id="access-actions"></div>
 <p>Activo: <b>{a}</b></p>
 <h2>Escaleta de vídeo</h2>
 {btn("video","Iniciar video", a=="video")}
@@ -60,7 +63,12 @@ def html(host, port, active):
 <p><a href="{base}/status">Ver estado</a></p>
 {('<p><a href="http://'+host+':8080/">Abrir video UI</a></p>' if a=='video' else '')}
 {('<p><a href="http://'+host+':8090/">Abrir shader UI</a></p>' if a=='shader' else '')}
-</body></html>"""
+<script src="/operator_access.js"></script>
+<script>OperatorAccess.init();
+for(const form of document.forms) form.addEventListener('submit', e => {{
+  if (!OperatorAccess.guard()) e.preventDefault();
+}});
+</script></body></html>"""
 
 def main():
     ap = argparse.ArgumentParser()
@@ -68,6 +76,7 @@ def main():
     ap.add_argument("--port", type=int, default=8079)
     ap.add_argument("--shader-python", default=sys.executable)
     ap.add_argument("--data", default="data")
+    ap.add_argument("--token-file", type=Path, help="fichero 0600 compartido por el selector y las mesas")
     ap.add_argument("--headless", action="store_true")
     ap.add_argument("--start", choices=["video", "shader"], default="video")
     ap.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub del shader desk (se guarda y se cambia desde la web)")
@@ -78,6 +87,7 @@ def main():
     args = ap.parse_args()
 
     host = args.host
+    access = load_access(host, args.data, args.token_file)
     state = {"proc": None, "active": None}
     lock = __import__("threading").Lock()
 
@@ -106,6 +116,8 @@ def main():
                 if args.gpio: cmd += ["--gpio", args.gpio]
                 if args.simulate: cmd.append("--simulate")
                 url = f"http://{host}:8090/"
+            if access.enabled:
+                cmd += ["--token-file", str(access.path)]
             try:
                 proc = subprocess.Popen(cmd, start_new_session=True)
             except Exception:
@@ -132,7 +144,7 @@ def main():
     from http.server import BaseHTTPRequestHandler, HTTPServer
     import json
 
-    class H(BaseHTTPRequestHandler):
+    class H(OperatorMixin, BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
         def _send(self, code, body, ctype="text/html; charset=utf-8"):
@@ -143,19 +155,20 @@ def main():
             self.end_headers()
             self.wfile.write(data)
         def do_GET(self):
-            if self.path == "/status":
+            if self.path == "/api/access":
+                self._operator_state()
+            elif self.path == "/operator_access.js":
+                script = Path(__file__).resolve().parent / "shaderdesk/ui/operator_access.js"
+                self._send(200, script.read_text(encoding="utf-8"), "text/javascript; charset=utf-8")
+            elif self.path == "/status":
                 p = state["proc"]
                 alive = bool(p and p.poll() is None)
                 self._send(200, json.dumps({"active": state["active"], "alive": alive, "pid": p.pid if p else None}), "application/json")
             else:
                 self._send(200, html(self.headers.get("Host", f"{host}:{args.port}").split(":")[0], args.port, state["active"]))
         def do_POST(self):
-            origin = self.headers.get("Origin")
-            expected = f"http://{self.headers.get('Host','')}"
-            if origin and origin != expected:
-                self._send(403, "forbidden", "text/plain"); return
-            if self.headers.get("Sec-Fetch-Site") == "cross-site":
-                self._send(403, "forbidden", "text/plain"); return
+            if self._operator_session(self.path) or not self._permit_write(self.path):
+                return
             if self.path in ("/video", "/shader"):
                 kind = "video" if self.path == "/video" else "shader"
                 stop_all()
@@ -173,6 +186,7 @@ def main():
                 self._send(404, "not found", "text/plain")
 
     srv = HTTPServer((host, args.port), H)
+    srv.access = access
     launch(args.start)
     try:
         srv.serve_forever()

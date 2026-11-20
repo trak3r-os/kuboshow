@@ -12,6 +12,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from shaderdesk.operator_access import OperatorMixin, load_access
 from stage import Stage
 
 ID_RE = re.compile(r"[a-z0-9-]{1,48}")
@@ -332,7 +333,7 @@ class App:
 
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(OperatorMixin, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
     server_version = "KuboShow/1.0"
 
@@ -353,16 +354,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def _err(self, code, msg):
         self._send(code, {"error": msg})
-
-    def _check_origin(self, host):
-        origin = self.headers.get("Origin")
-        if origin:
-            if origin != "http://" + host:
-                return False
-        sfs = self.headers.get("Sec-Fetch-Site")
-        if sfs and sfs == "cross-site":
-            return False
-        return True
 
     def _read_json(self):
         cl = self.headers.get("Content-Length")
@@ -387,6 +378,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?", 1)[0]
+        if path == "/api/access":
+            self._operator_state()
+            return
+        if path == "/operator_access.js":
+            script = Path(__file__).resolve().parent / "shaderdesk/ui/operator_access.js"
+            self._send(200, script.read_bytes(), MIME[".js"])
+            return
         if path == "/api/state":
             self._send(200, self.server.app._state())
             return
@@ -411,9 +409,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         path = self.path.split("?", 1)[0]
-        host = self.headers.get("Host", "")
-        if not self._check_origin(host):
-            self._err(403, "origen no permitido")
+        if not self._permit_write(path):
             return
         m = re.fullmatch(r"/api/projects/([a-z0-9-]{1,48})", path)
         if m:
@@ -479,9 +475,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         path = self.path.split("?", 1)[0]
-        host = self.headers.get("Host", "")
-        if not self._check_origin(host):
-            self._err(403, "origen no permitido")
+        if not self._permit_write(path):
             return
         m = re.fullmatch(r"/api/projects/([a-z0-9-]{1,48})", path)
         if m:
@@ -501,9 +495,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
-        host = self.headers.get("Host", "")
-        if not self._check_origin(host):
-            self._err(403, "origen no permitido")
+        if self._operator_session(path) or not self._permit_write(path):
             return
         if path != "/api/live":
             self._err(404, "ruta no encontrada")
@@ -560,6 +552,7 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--data", default="data")
+    ap.add_argument("--token-file", type=Path, help="fichero 0600 con el token de operador")
     ap.add_argument("--mode", choices=("drm", "window", "headless"), default="drm")
     ap.add_argument("--connector", default=None)
     args = ap.parse_args()
@@ -576,6 +569,7 @@ def main():
     try:
         httpd = ThreadingHTTPServer((args.host, args.port), Handler)
         httpd.app = app
+        httpd.access = load_access(args.host, args.data, args.token_file)
         httpd.serve_forever()
     except SystemExit:
         pass

@@ -15,6 +15,7 @@ from typing import Any, Dict, Optional
 
 import catalog
 import hubctl
+from operator_access import OperatorMixin, load_access
 from show import Store
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
@@ -23,9 +24,14 @@ DEFAULT_SHADER = "neon"
 MAX_BODY = 256 * 1024
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(OperatorMixin, BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
     def do_GET(self) -> None:
-        if self.path == "/":
+        if self.path == "/api/access":
+            self._operator_state()
+        elif self.path == "/":
             self._serve_html()
         elif self.path.partition("?")[0] == "/preview.jpg":
             self._serve_preview()
@@ -45,6 +51,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404, "Not Found")
 
     def do_POST(self) -> None:
+        if self._operator_session(self.path) or not self._permit_write(self.path):
+            return
         if self.path == "/api/update":
             self._handle_update()
         elif self.path == "/api/transport":
@@ -87,12 +95,6 @@ class Handler(BaseHTTPRequestHandler):
         if content_length <= 0 or content_length > MAX_BODY:
             self._send_json(413, {"error": "payload too large"})
             return None
-        origin = self.headers.get("Origin")
-        if origin:
-            expected_origin = f"http://{self.headers['Host']}"
-            if origin != expected_origin:
-                self._send_json(403, {"error": "forbidden"})
-                return None
         try:
             raw = self.rfile.read(content_length)
             payload = json.loads(raw)
@@ -472,6 +474,7 @@ def main() -> None:
     parser.add_argument("--frames", type=int)
     parser.add_argument("--shader", type=Path, default=None)
     parser.add_argument("--data", type=Path, default=None)
+    parser.add_argument("--token-file", type=Path, help="fichero 0600 con el token de operador")
     parser.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub (aseqdump); se guarda en <data>/hub/hub.json")
     parser.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO", help="activa audio ALSA en el hub")
     parser.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP", help="activa OSC por UDP en el hub")
@@ -490,12 +493,14 @@ def main() -> None:
     store = Store(data=str(data_dir))
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.store = store
+    httpd.access = load_access(args.host, data_dir, args.token_file)
 
     # Hub de entradas (MIDI/audio/OSC/GPIO): su config vive en <data>/hub/hub.json y se gestiona desde la web.
     # Los flags explícitos mandan sobre lo guardado y se persisten.
     here = os.path.dirname(os.path.abspath(__file__))
     host = "127.0.0.1" if args.host in ("0.0.0.0", "") else args.host
-    mgr = hubctl.HubManager(str(data_dir / "hub"), f"http://{host}:{args.port}", os.path.join(here, "hub.py"), sys.executable)
+    mgr = hubctl.HubManager(str(data_dir / "hub"), f"http://{host}:{httpd.server_port}", os.path.join(here, "hub.py"), sys.executable,
+                            operator_token=httpd.access.token)
     httpd.hubctl = mgr
     _seed_hub(mgr, args)
 
