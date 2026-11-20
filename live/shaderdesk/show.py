@@ -10,6 +10,7 @@ from itertools import chain
 from threading import RLock
 
 from history import EditHistory, document_edit
+import recorder
 from preview import Preview
 from quality import DEFAULT_QUALITY, validate_quality
 from scenes import SceneBank
@@ -70,6 +71,7 @@ class Store:
         self._tempo_overrides = {}
         self._triggers = Triggers(apply=self._run_action, clock=clock)
         self._revert = {}
+        self._rec = None           # grabación de mandos en curso (recorder.py)
         self._trigger_error = None
         self._triggers.configure(self._doc["triggers"])
 
@@ -221,6 +223,7 @@ class Store:
             "history": self._history.state(),
             "triggerState": self._trigger_state(),
             "triggerError": self._trigger_error,
+            "recording": self._recording_state(pos),
         }
 
     def _trigger_state(self):
@@ -316,6 +319,7 @@ class Store:
                 else:
                     self._doc["base"][k] = checked(k, v)
                     self._overrides[k] = checked(k, v)
+                    self._capture(k, checked(k, v))
             return self._effective(self._current_position())
 
     def input(self, event):
@@ -344,6 +348,7 @@ class Store:
                     continue
                 param = b["param"]
                 self._overrides[param] = self._bound_value(b, value)
+                self._capture(param, self._overrides[param])
             self._triggers.feed(source, float(value))
             return {"ok": True}
 
@@ -460,6 +465,67 @@ class Store:
             if playing:
                 self._anchor = self._clock() - self._position
             self._sync_triggers()
+            return self._state()
+
+    # --- grabación de movimientos de mandos (MEJORAS 3.1) ---
+
+    def _capture(self, param, value):
+        rec = self._rec
+        if rec is None or not self._playing:
+            return
+        if rec["params"] is not None and param not in rec["params"]:
+            return
+        t = self._current_position()
+        if t >= rec["t0"]:      # lo grabado antes de una vuelta de bucle se descarta
+            rec["recorder"].capture(t, param, value)
+
+    def _recording_state(self, pos):
+        rec = self._rec
+        if rec is None:
+            return {"active": False}
+        return {"active": True, "t0": rec["t0"], "samples": rec["recorder"].count(),
+                "params": sorted(rec["params"]) if rec["params"] is not None else None}
+
+    @document_edit()
+    def record(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("cmd must be a dict")
+            action = cmd.get("action")
+            if action == "start":
+                if not self._playing:
+                    raise ValueError("Pulsa play antes de grabar")
+                params = cmd.get("params")
+                if params is not None:
+                    if (not isinstance(params, list) or not params
+                            or any(p not in PARAMS for p in params)):
+                        raise ValueError("params debe ser una lista de parámetros válidos")
+                    params = set(params)
+                self._rec = {"recorder": recorder.Recorder(), "t0": self._current_position(),
+                             "params": params}
+            elif action == "cancel":
+                self._rec = None
+            elif action == "stop":
+                rec = self._rec
+                if rec is None:
+                    raise ValueError("No hay grabación en curso")
+                grid = cmd.get("grid", 0)
+                if isinstance(grid, bool) or not isinstance(grid, (int, float)) or not 0 <= grid <= 16:
+                    raise ValueError("grid debe estar entre 0 y 16 pulsos")
+                self._rec = None
+                dur = self._doc["duration"]
+                t1 = self._current_position() if self._playing else self._position
+                if t1 < rec["t0"]:      # el bucle dio la vuelta: se graba hasta el final
+                    t1 = dur
+                bpm = self._tempo.status().get("bpm")
+                built = rec["recorder"].build(dur, bpm=bpm, grid=grid)
+                if built:
+                    new_doc = copy.deepcopy(self._doc)
+                    new_doc["tracks"] = recorder.merge(self._doc["tracks"], built, rec["t0"], t1)
+                    self._doc = validate(new_doc)
+                    self._sync_triggers()
+            else:
+                raise ValueError("Comando de grabación desconocido")
             return self._state()
 
     def _scene_command(self, cmd):

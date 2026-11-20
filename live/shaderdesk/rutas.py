@@ -83,6 +83,11 @@ def quality(server, payload):
     return server.store.quality(payload)
 
 
+@ruta_post("/api/record")
+def record(server, payload):
+    return server.store.record(payload)
+
+
 @ruta_post("/api/tempo")
 def tempo(server, payload):
     return server.store.tempo(payload)

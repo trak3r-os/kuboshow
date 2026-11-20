@@ -2,7 +2,7 @@
 (() => {
   const C = { bg: '#0f141c', grid: '#1e2733', acc: '#2ee6c5', mag: '#ff3d9a', warn: '#ffb454', txt: '#8b98a9' };
   const H = 64, RH = 28, STEPS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
-  let bar, board, rowsEl, emptyEl, clockEl, playBtn, loopBtn, durIn, addSel, addBtn, rulerCv, headSp;
+  let bar, board, rowsEl, emptyEl, clockEl, playBtn, loopBtn, recBtn, gridSel, durIn, addSel, addBtn, rulerCv, headSp;
   let view = { t0: 0, span: 60, fit: true }, sel = null, drag = null, local = null, rows = [], listSig = '', selSig = '', raf = 0, lastSeek = 0;
 
   App.addCSS(`
@@ -166,10 +166,16 @@
       playBtn = App.el('button', { class: 'btn', onclick: () => App.transport(App.state.playing ? 'pause' : 'play') }, '▶');
       loopBtn = App.el('button', { class: 'btn', title: 'Bucle', onclick: () => edit(d => { d.loop = !d.loop; }) }, '🔁');
       clockEl = App.el('div', { class: 'tl-clock' }, '00:00.0 / 00:00.0');
+      recBtn = App.el('button', { class: 'btn', title: 'Grabar los movimientos de mandos y deslizadores mientras suena (necesita play). Al parar se crean o completan las pistas.', onclick: () => {
+        if (App.state.recording && App.state.recording.active) App.post('/api/record', { action: 'stop', grid: parseFloat(gridSel.value) || 0 });
+        else App.post('/api/record', { action: 'start' });
+      } }, '⏺ Grabar');
+      gridSel = App.el('select', { title: 'Cuantizar al tempo al parar (necesita el reloj musical activo)' },
+        [['0', 'Sin rejilla'], ['0.25', '1/16'], ['0.5', '1/8'], ['1', '1/4 (pulso)'], ['2', '1/2'], ['4', 'Compás']].map(([v, l]) => App.el('option', { value: v }, l)));
       durIn = App.el('input', { type: 'number', min: 1, max: 86400, step: 1, onchange: () => { const v = App.clamp(parseFloat(durIn.value) || 1, 1, 86400); edit(d => { d.duration = v; d.tracks.forEach(t => { t.keys = t.keys.filter(k => k.t <= v); }); d.tracks = d.tracks.filter(t => t.keys.length); }); } });
       addSel = App.el('select', {});
       addBtn = App.el('button', { class: 'btn pri', onclick: () => { const p = addSel.value; if (!p) return; edit(d => d.tracks.push({ param: p, keys: [{ t: 0, value: App.state.values[p], curve: 'linear' }] })); } }, '+ Pista');
-      bar = App.el('div', { class: 'tl-bar card' }, App.el('button', { class: 'btn', title: 'Parar', onclick: () => App.transport('stop') }, '⏮'), playBtn, loopBtn, clockEl,
+      bar = App.el('div', { class: 'tl-bar card' }, App.el('button', { class: 'btn', title: 'Parar', onclick: () => App.transport('stop') }, '⏮'), playBtn, loopBtn, recBtn, gridSel, clockEl,
         App.el('span', { class: 'dim' }, 'Duración (s)'), durIn, App.el('span', { class: 'sp' }), addSel, addBtn);
       rulerCv = App.el('canvas', { class: 'tl-cv' });
       emptyEl = App.el('div', { class: 'tl-empty' }, 'Sin pistas — elige un parámetro y pulsa «+ Pista» para animarlo en el tiempo.');
@@ -199,6 +205,7 @@
       const ls = d.tracks.map(t => t.param).join(',') + '|' + Object.keys(App.schema).length;
       if (ls !== listSig && !drag) { listSig = ls; buildRows(d); }
       playBtn.textContent = state.playing ? '⏸' : '▶'; loopBtn.classList.toggle('on', !!d.loop);
+      const rec = state.recording && state.recording.active; recBtn.classList.toggle('bad', !!rec); recBtn.textContent = rec ? '⏹ Parar grabación' : '⏺ Grabar';
       if (document.activeElement !== durIn) durIn.value = d.duration;
       schedule();
     }

@@ -84,7 +84,7 @@ Los siete efectos de posproceso sobre una misma escena congelada (el de *Estela*
 - **Texto 3D extruido** a partir del título (hasta 24 caracteres) con profundidad regulable, que se autoajusta a la pantalla.
 - **Disparadores por evento.** Reglas que, ante una condición sobre cualquier fuente (flanco, umbral o cada N pulsos), cambian un parámetro, el shader, la imagen, el objeto o el texto.
 - **Enlaces y aprendizaje.** Cualquier fuente se enlaza a cualquier parámetro numérico, con rango bajo-alto editable.
-- **Timeline.** Pistas con claves lineales o de escalón.
+- **Timeline.** Pistas con claves lineales o de escalón; grabación de movimientos de mandos a pistas con cuantización opcional al BPM.
 - **Escenas y cues.** Guarda la configuración visible como escena, con fundido, y organiza una lista de cues que se lanza con pads, botones, MIDI o audio. Las demos arrancan con el primer cue.
 - **Modo Directo.** Bloquea los paneles de edición durante el evento. El apagado general, el transporte y los controles de decks siguen a mano, con atajos de teclado y 30 pasos de deshacer y rehacer.
 - **Reloj musical.** BPM manual, por audio o con *Tap tempo*; pulsos `clock.beat` y `clock.bar`, cuatro osciladores (`lfo.1` a `lfo.4`) y acciones cuantizadas «al siguiente pulso».
@@ -125,6 +125,7 @@ live/
 │   ├── catalog.py, triggers.py    catálogo de activos y directivas //!, disparadores
 │   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO (y su retorno MIDI/OSC), y su gestión desde la web
 │   ├── feedback.py         codificación MIDI/OSC y detección de cambios del retorno del hub
+│   ├── recorder.py         grabación de mandos: simplificación, cuantización y fusión en pistas
 │   ├── ui/             paneles de la interfaz
 │   ├── shaders/        dieciocho shaders (nueve de Shadertoy y nueve propios)
 │   ├── demos/, assets/ demos, texturas, vídeo, objetos OBJ y fuente del texto 3D
