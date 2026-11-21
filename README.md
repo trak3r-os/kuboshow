@@ -4,223 +4,243 @@
   <img src="docs/img/kuboshow-logo.svg" alt="KuboShow Live" width="680">
 </h1>
 
-**Mesa VJ y proyección en directo sobre una Raspberry Pi 4 de 1 GB**
+**Live VJ desk and multi-projector video mapping on a 1 GB Raspberry Pi 4**
 <br>
-<sub>Live VJ desk and multi-projector video mapping for the Raspberry Pi 4 · shaders GLSL, MIDI, audio, OSC y GPIO</sub>
+<sub>GLSL shaders, MIDI, audio, OSC and GPIO</sub>
 
 <br>
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![Raspberry Pi 4](https://img.shields.io/badge/Raspberry%20Pi-4%20·%201%20GB-C51A4A?logo=raspberrypi&logoColor=white)
 ![OpenGL ES](https://img.shields.io/badge/OpenGL%20ES-3.0-5586A4?logo=opengl&logoColor=white)
-![Salida](https://img.shields.io/badge/salida-DRM%2FKMS%20%C2%B7%20HDMI-2ee6c5)
-![Entradas](https://img.shields.io/badge/entradas-MIDI%20%C2%B7%20audio%20%C2%B7%20OSC%20%C2%B7%20GPIO-ff3d9a)
-![Multiproyector](https://img.shields.io/badge/multiproyector-recorte%20%C2%B7%20solape%20%C2%B7%20homograf%C3%ADa%20%C2%B7%20malla-8a5cf6)
-![systemd](https://img.shields.io/badge/arranque-systemd-30D475?logo=linux&logoColor=white)
+![Output](https://img.shields.io/badge/output-DRM%2FKMS%20%C2%B7%20HDMI-2ee6c5)
+![Inputs](https://img.shields.io/badge/inputs-MIDI%20%C2%B7%20audio%20%C2%B7%20OSC%20%C2%B7%20GPIO-ff3d9a)
+![Multi-projector](https://img.shields.io/badge/multi--projector-crop%20%C2%B7%20blend%20%C2%B7%20homography%20%C2%B7%20mesh-8a5cf6)
+![systemd](https://img.shields.io/badge/startup-systemd-30D475?logo=linux&logoColor=white)
 ![Shaders](https://img.shields.io/badge/shaders-CC%20BY--NC--SA%203.0-EF9421?logo=creativecommons&logoColor=white)
-![Estado](https://img.shields.io/badge/estado-en%20desarrollo-yellow)
-![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol-red)
+![Status](https://img.shields.io/badge/status-in%20development-yellow)
+![Language](https://img.shields.io/badge/language-English-blue)
 
 <br>
 
-<img src="docs/img/mesa.png" alt="Mesa de KuboShow Live: parámetros, transporte y blackout" width="880">
+<img src="docs/img/mesa.png" alt="KuboShow Live desk: parameters, transport and blackout" width="880">
 
 </div>
 
 ---
 
-## Qué es
+## Project language
 
-KuboShow Live es una mesa de VJ controlada desde el móvil. La **Mesa unificada** mezcla shaders GLSL, objetos 3D, texto 3D, clips MP4 y escenas en la misma salida OpenGL ES. Importa escaletas existentes desde la Biblioteca y organiza sus escenas en cues. La escaleta clásica sigue disponible en el selector para la captura HDMI y las instalaciones que usan mpv.
+**Everything in this project is written in English.** That covers the README and all other documentation, code comments, identifiers, commit messages, issues and pull requests, user-interface text and log messages. New contributions must follow the same rule.
 
-El acceso de operador en la LAN protege la edición y el control de la proyección.
+Some existing files still contain Spanish (the [manual](docs/MANUAL.md), some code comments, UI labels and file names such as `escenas` or `mando1..4`). Translate them as you touch them. Do not add new Spanish text.
 
-La guía completa de uso e instalación está en el [manual](docs/MANUAL.md).
+## What it is
 
-## Capturas
+KuboShow Live is a VJ desk controlled from a phone. The **unified desk** mixes GLSL shaders, 3D objects, 3D text, MP4 clips and scenes on the same OpenGL ES output. It imports existing running orders (setlists) from the Library and organizes their scenes into cues. The classic running order is still available in the selector for HDMI capture and for installations that use mpv.
 
-> Todas las capturas son reales: la salida se renderizó con Mesa EGL mediante `--mesa` y los paneles se fotografiaron con Chromium. Las de Entradas y Dispositivos usan fuentes simuladas.
+Operator access on the LAN protects editing and projection control.
+
+The full usage and installation guide is in the [manual](docs/MANUAL.md).
+
+## Screenshots
+
+> All screenshots are real: the output was rendered with Mesa EGL via `--mesa` and the panels were captured with Chromium. The Inputs and Devices panels use simulated sources.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/img/proyeccion.png" alt="Panel Proyección: lienzo virtual con una región por proyector"><br><b>Proyección.</b> Lienzo virtual con una región por proyector, recorte, solape, gamma, esquinas arrastrables, keystone y malla de deformación.</td>
-    <td width="50%"><img src="docs/img/entradas.png" alt="Panel Entradas: fuentes en vivo y aprendizaje"><br><b>Entradas.</b> Cada fuente aparece con su valor en vivo. Elige un parámetro, pulsa <i>Aprender</i> y mueve un mando.</td>
+    <td width="50%"><img src="docs/img/proyeccion.png" alt="Projection panel: virtual canvas with one region per projector"><br><b>Projection.</b> Virtual canvas with one region per projector, crop, blend, gamma, draggable corners, keystone and warp mesh.</td>
+    <td width="50%"><img src="docs/img/entradas.png" alt="Inputs panel: live sources and learn mode"><br><b>Inputs.</b> Each source shows its live value. Pick a parameter, press <i>Learn</i> and move a control.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/img/dispositivos.png" alt="Panel Dispositivos: MIDI, audio, OSC y GPIO"><br><b>Dispositivos.</b> MIDI, audio, OSC y GPIO se activan y configuran desde la web, sin tocar la terminal.</td>
-    <td width="50%"><img src="docs/img/biblioteca.png" alt="Panel Biblioteca: shaders y demos"><br><b>Biblioteca.</b> Dieciocho shaders con miniatura real y licencia visible. Ocho demos listas para lanzar.</td>
+    <td width="50%"><img src="docs/img/dispositivos.png" alt="Devices panel: MIDI, audio, OSC and GPIO"><br><b>Devices.</b> MIDI, audio, OSC and GPIO are enabled and configured from the web, without touching the terminal.</td>
+    <td width="50%"><img src="docs/img/biblioteca.png" alt="Library panel: shaders and demos"><br><b>Library.</b> Eighteen shaders with real thumbnails and visible licenses. Eight demos ready to launch.</td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/img/escenas.png" alt="Panel Escenas: pads de escena y lista de cues"><br><b>Escenas y cues.</b> Guarda la configuración visible como escena, con fundido, y encadénalas en una lista de cues que también se lanza por MIDI o por audio.</td>
-    <td width="50%"><img src="docs/img/directo.png" alt="Modo Directo: paneles de edición bloqueados"><br><b>Modo Directo.</b> Bloquea la edición durante el evento y deja a mano decks, mezcla, color, transporte, <i>Tap tempo</i> y cues.</td>
+    <td width="50%"><img src="docs/img/escenas.png" alt="Scenes panel: scene pads and cue list"><br><b>Scenes and cues.</b> Save the visible configuration as a scene, with a fade, and chain scenes into a cue list that can also be triggered by MIDI or audio.</td>
+    <td width="50%"><img src="docs/img/directo.png" alt="Live mode: editing panels locked"><br><b>Live mode.</b> Locks editing during the event and keeps decks, mix, color, transport, <i>Tap tempo</i> and cues at hand.</td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/img/mesa-movil.png" alt="La mesa en un móvil" width="300"><br>
-  <sub>La misma mesa en el móvil, que es el mando habitual durante el evento.</sub>
+  <img src="docs/img/mesa-movil.png" alt="The desk on a phone" width="300"><br>
+  <sub>The same desk on a phone, which is the usual controller during an event.</sub>
 </p>
 
-### Lo que sale por el proyector
+### What goes out to the projector
 
-Ocho demos originales, renderizadas tal cual por el Shader Desk (640 × 360, Mesa EGL):
+Eight original demos, rendered as-is by the Shader Desk (640 × 360, Mesa EGL):
 
 <p align="center">
-  <img src="docs/img/demos.png" alt="Ocho demos: Apertura, Audio reactivo, Cénit nocturno, Dos proyectores, Espectro de apertura, Marea y cristal, MIDI en directo y Trama de cobre" width="920">
+  <img src="docs/img/demos.png" alt="Eight demos: Apertura, Audio reactivo, Cénit nocturno, Dos proyectores, Espectro de apertura, Marea y cristal, MIDI en directo and Trama de cobre" width="920">
 </p>
 
-Los siete efectos de posproceso sobre una misma escena congelada (el de *Estela* solo se aprecia con movimiento). Cada uno compila su variante GLSL bajo demanda y, a cero, se usa la pasada de salida original:
+The seven post-processing effects applied to the same frozen scene (the *trail* effect only shows in motion). Each one compiles its GLSL variant on demand, and at zero the original output pass is used:
 
 <p align="center">
-  <img src="docs/img/efectos.png" alt="Sin efecto, resplandor, aberración cromática, caleidoscopio, pixelado, estela, viñeta y grano sobre la misma escena" width="920">
+  <img src="docs/img/efectos.png" alt="No effect, glow, chromatic aberration, kaleidoscope, pixelate, trail, vignette and grain on the same scene" width="920">
 </p>
 
-## Características
+## Features
 
-- **Shaders de Shadertoy** en formato `mainImage`, compilados para OpenGL ES 3.0 y elegibles desde la Biblioteca. Con directivas `//!` un shader declara pasadas con buffers (incluida la realimentación) y canales `iChannel0..3` de textura, vídeo o buffer.
-- **Decks A y B** con mezcla (`mix`) y modo de mezclado (normal, add, screen, multiply). Cada deck es una fuente: shader (`neon`), imagen (`texture`), objeto 3D (`object`) o texto 3D (`text`).
-- **Capa de objetos 3D.** 46 modelos OBJ (toro, nudos, supershape, terreno, sólidos platónicos, ADN, cinta de Möbius, torre reticular, de dominio público la vaca Spot, Bob, Blub, el oloide, una ciudad abstracta… y 18 escaneos CC0 de Poly Haven: bustos, estatuas, jarrones, un candelabro, un microscopio…) con 16 materiales: texturas fotográficas CC0, cromo, holograma, obsidiana, **alambre** (aristas con líneas ocultas) y **rayos X** (estructura completa). Giro automático, pulso y luz.
-- **Texto 3D extruido** a partir del título (hasta 24 caracteres) con profundidad regulable, que se autoajusta a la pantalla. Doce tipografías, entre ellas varias de estilo demoscene y arcade (OFL).
-- **Disparadores por evento.** Reglas que, ante una condición sobre cualquier fuente (flanco, umbral o cada N pulsos), cambian un parámetro, el shader, la imagen, el objeto o el texto.
-- **Enlaces y aprendizaje.** Cualquier fuente se enlaza a cualquier parámetro numérico, con rango bajo-alto editable.
-- **Timeline.** Pistas con claves lineales o de escalón; grabación de movimientos de mandos a pistas con cuantización opcional al BPM.
-- **Escenas y cues.** Guarda la configuración visible como escena, con fundido, y organiza una lista de cues que se lanza con pads, botones, MIDI o audio. Las demos arrancan con el primer cue.
-- **Modo Directo.** Bloquea los paneles de edición durante el evento. El apagado general, el transporte y los controles de decks siguen a mano, con atajos de teclado y 30 pasos de deshacer y rehacer.
-- **Reloj musical.** BPM manual, por audio o con *Tap tempo*; pulsos `clock.beat` y `clock.bar`, cuatro osciladores (`lfo.1` a `lfo.4`) y acciones cuantizadas «al siguiente pulso».
-- **Posproceso.** Siete efectos (resplandor, aberración cromática, caleidoscopio, pixelado, estela, viñeta y grano) enlazables a cualquier fuente. Cada variante GLSL se compila bajo demanda con una caché LRU para cuidar la memoria de la Pi.
-- **Rendimiento adaptativo.** La Mesa mide los fps y, en modo automático, baja o sube la resolución interna y el MSAA con histéresis para mantener los 25 fps. Incluye un benchmark sin servidor (`--bench`).
-- **Clips MP4 y escaletas.** Sube un clip, mézclalo con un shader o importa una escaleta del perfil de vídeo sin perder su orden ni sus ajustes.
-- **Acceso de operador en la LAN.** Token, sesión de operador de 12 horas y registro de accesos. Los invitados solo consultan el estado.
-- **Multiproyector.** Hasta cuatro salidas con región, recorte, rampa de solape, gamma y brillo. La geometría de cada salida usa una **homografía exacta de cuatro esquinas**, un **keystone** global y una **malla de deformación** de 3×3 a 9×9 puntos (spline Catmull-Rom) para superficies curvas. Se edita arrastrando o con las flechas del teclado (1 px, Mayús = 10 px) y se puede copiar a otras salidas. El solape de dos proyectores suma la unidad con una región uniforme.
-- **Ajustes de salida en directo.** Enlaza región, recorte, solape, esquinas, gamma o brillo de una salida a un fader MIDI, una fuente OSC o un LFO. Los márgenes globales y el intervalo horizontal de recorte actúan sobre la ventana de cada proyector. El panel Proyección guía el ajuste de nivel de negro y gamma RGB con cartas de negro, grises y color.
-- **Dispositivos desde la web.** MIDI, audio ALSA, OSC por UDP y pulsadores GPIO, con un modo *Ensayo* para probar sin hardware.
-- **Selector de perfil** en el puerto 8079 para cambiar entre escaleta de vídeo y Shader Desk sin terminal.
-- **Arranque automático** con un servicio systemd.
-- **Presupuesto pensado para la Pi:** 640 × 360 a 25 fps como objetivo.
+- **Shadertoy shaders** in `mainImage` format, compiled for OpenGL ES 3.0 and selectable from the Library. With `//!` directives a shader declares multi-pass buffers (including feedback) and `iChannel0..3` channels backed by a texture, video or buffer.
+- **Decks A and B** with a mix control (`mix`) and a blend mode (normal, add, screen, multiply). Each deck is a source: shader (`neon`), image (`texture`), 3D object (`object`) or 3D text (`text`).
+- **3D object layer.** 46 OBJ models (torus, knots, supershape, terrain, Platonic solids, DNA, Möbius strip, lattice tower, the public-domain Spot the cow, Bob, Blub, the oloid, an abstract city… and 18 CC0 scans from Poly Haven: busts, statues, vases, a candelabra, a microscope…) with 16 materials: CC0 photographic textures, chrome, hologram, obsidian, **wireframe** (edges with hidden lines) and **X-ray** (full structure). Auto-rotation, pulse and lighting.
+- **Extruded 3D text** from the title (up to 24 characters) with adjustable depth, automatically fitted to the screen. Twelve typefaces, including several demoscene and arcade styles (OFL).
+- **Event triggers.** Rules that, on a condition over any source (edge, threshold or every N pulses), change a parameter, the shader, the image, the object or the text.
+- **Links and learn mode.** Any source can be linked to any numeric parameter, with an editable low-high range.
+- **Audio presets.** Aurora, Pulso 3D and Oscilloscope react to live audio from the Library. [Set up the input](docs/MANUAL.md#presets-de-audio)
+- **Timeline.** Tracks with linear or step keyframes; controller moves can be recorded to tracks with optional BPM quantization.
+- **Scenes and cues.** Save the visible configuration as a scene, with a fade, and organize a cue list triggered by pads, buttons, MIDI or audio. Demos start with their first cue.
+- **Live mode.** Locks the editing panels during the event. The master blackout, transport and deck controls stay at hand, with keyboard shortcuts and 30 undo and redo steps.
+- **Musical clock.** Manual BPM, audio-detected BPM or *Tap tempo*; `clock.beat` and `clock.bar` pulses, four oscillators (`lfo.1` to `lfo.4`) and actions quantized to "next beat".
+- **Post-processing.** Seven effects (glow, chromatic aberration, kaleidoscope, pixelate, trail, vignette and grain) that can be linked to any source. Each GLSL variant compiles on demand with an LRU cache to protect the Pi's memory.
+- **Adaptive performance.** The desk measures fps and, in automatic mode, lowers or raises the internal resolution and MSAA with hysteresis to hold 25 fps. It includes a server-less benchmark (`--bench`).
+- **MP4 clips and running orders.** Upload a clip, mix it with a shader, or import a running order from the video profile without losing its order or its settings.
+- **Operator access on the LAN.** Token, a 12-hour operator session and an access log. Guests can only read the status.
+- **Multi-projector.** Up to four outputs with region, crop, blend ramp, gamma and brightness. Each output's geometry uses an **exact four-corner homography**, a global **keystone** and a **warp mesh** from 3×3 to 9×9 points (Catmull-Rom spline) for curved surfaces. Edit by dragging or with the arrow keys (1 px, Shift = 10 px) and copy the result to other outputs. The overlap of two projectors adds up to unity over a uniform region.
+- **Two HDMI outputs on one Pi.** `--dual-drm` shares the scene render and applies warp and blend per output. In the GPU test on the Pi 4, with two 9 × 9 meshes and scaling to 720p, `neon` and `cintas_de_luz` took about 26 ms per frame. The test with two physical projectors is pending. [Startup and settings](docs/MANUAL.md#dos-proyectores-en-la-misma-pi).
+- **Live output adjustments.** Link an output's region, crop, blend, corners, gamma or brightness to a MIDI fader, an OSC source or an LFO. The global margins and the horizontal crop interval act on each projector's window. The Projection panel guides black-level and RGB gamma adjustment with black, gray and color charts.
+- **Devices from the web.** MIDI, ALSA audio, OSC over UDP and GPIO buttons, with a *Rehearsal* mode to test without hardware.
+- **Profile selector** on port 8079 to switch between the video running order and the Shader Desk without a terminal.
+- **Automatic startup** with a systemd service.
+- **Budget designed for the Pi:** 640 × 360 at 25 fps as the target.
 
-## Arquitectura
+## Architecture
 
 <p align="center">
-  <img src="docs/img/arquitectura.svg" alt="Arquitectura: operador, selector, perfiles, hub de dispositivos y salida" width="880">
+  <img src="docs/img/arquitectura.svg" alt="Architecture: operator, selector, profiles, device hub and output" width="880">
 </p>
 
-El selector (`rig.py`) lanza uno de los dos perfiles. El Shader Desk (`desk.py`) aloja el hub de dispositivos y recibe de él las fuentes normalizadas por HTTP. La salida va por DRM/KMS directamente a HDMI, sin escritorio.
+The selector (`rig.py`) launches one of the two profiles. The Shader Desk (`desk.py`) hosts the device hub and receives the normalized sources from it over HTTP. Output goes through DRM/KMS straight to HDMI, with no desktop.
 
-## Estructura del repositorio
+## Repository layout
 
 ```
 live/
-├── rig.py              selector de perfil (:8079)
-├── server.py           perfil Vídeo: escaleta, MP4, captura HDMI (:8080)
-├── stage.py, visuals.py, inputs/, web/   escenas y mesa web del perfil Vídeo
-├── shaderdesk/         perfil Shader Desk (:8090)
-│   ├── desk.py         servidor de la mesa y API
-│   ├── renderer.py, output_gl.py, post_gl.py   renderizador OpenGL ES (shaderbang + PyOpenGL), pasada de salida y posproceso
-│   ├── decks_gl.py, scene_gl.py, effects.py, quality.py   decks y escena en GPU, efectos y calidad adaptativa
-│   ├── proyeccion.py   homografía de cuatro esquinas, keystone y malla de deformación
-│   ├── model.py, show.py   parámetros, enlaces, timeline y proyectores
-│   ├── decks.py, decks_texture.py, decks_object.py, decks_text.py   decks A/B, imagen y vídeo, objetos y texto 3D
-│   ├── texto3d.py, make_font.py   triangulación y fuente del texto 3D
-│   ├── catalog.py, triggers.py    catálogo de activos y directivas //!, disparadores
-│   ├── hub.py, hubctl.py   MIDI, audio, OSC y GPIO (y su retorno MIDI/OSC), y su gestión desde la web
-│   ├── feedback.py         codificación MIDI/OSC y detección de cambios del retorno del hub
-│   ├── recorder.py         grabación de mandos: simplificación, cuantización y fusión en pistas
-│   ├── ui/             paneles de la interfaz
-│   ├── shaders/        226 shaders (nueve de Shadertoy citados, 190 importados con licencia CC BY-NC-SA y 27 propios)
-│   ├── demos/, assets/ demos, texturas, vídeo, objetos OBJ y fuente del texto 3D
-│   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext y glproyeccion (comprobación en Mesa)
-└── deploy/             instalador y plantilla del servicio systemd
+├── rig.py              profile selector (:8079)
+├── server.py           Video profile: running order, MP4, HDMI capture (:8080)
+├── stage.py, visuals.py, inputs/, web/   scenes and web desk of the Video profile
+├── shaderdesk/         Shader Desk profile (:8090)
+│   ├── desk.py         desk server and API
+│   ├── renderer.py, output_gl.py, post_gl.py   OpenGL ES renderer (shaderbang + PyOpenGL), output pass and post-processing
+│   ├── decks_gl.py, scene_gl.py, effects.py, quality.py   GPU decks and scene, effects and adaptive quality
+│   ├── proyeccion.py   four-corner homography, keystone and warp mesh
+│   ├── model.py, show.py   parameters, links, timeline and projectors
+│   ├── decks.py, decks_texture.py, decks_object.py, decks_text.py   A/B decks, image and video, 3D objects and text
+│   ├── texto3d.py, make_font.py   3D text triangulation and font
+│   ├── catalog.py, triggers.py    asset catalog and //! directives, triggers
+│   ├── hub.py, hubctl.py   MIDI, audio, OSC and GPIO (and their MIDI/OSC feedback), and web management
+│   ├── feedback.py         MIDI/OSC encoding and change detection for the hub feedback
+│   ├── recorder.py         controller recording: simplification, quantization and merging into tracks
+│   ├── ui/             interface panels
+│   ├── shaders/        226 shaders (nine cited Shadertoy ones, 190 imported under CC BY-NC-SA and 27 original)
+│   ├── demos/, assets/ demos, textures, video, OBJ objects and the 3D text font
+│   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext and glproyeccion (checks on Mesa)
+└── deploy/             installer and systemd service template
 ```
 
-## Inicio rápido
+## Quick start
 
-### Ensayo en un PC, sin GPU ni hardware
+### Rehearsal on a PC, without GPU or hardware
 
 ```bash
 cd live
 python3 shaderdesk/desk.py --headless --port 8090 --simulate
-# abre http://127.0.0.1:8090
+# open http://127.0.0.1:8090
 ```
 
-El modo `--headless` levanta la mesa y su API sin renderizar. Con `--simulate` aparecen fuentes de MIDI y audio simuladas para probar los enlaces.
+`--headless` starts the desk and its API without rendering. With `--simulate`, simulated MIDI and audio sources appear so you can test the links.
 
-### Instalación en la Raspberry Pi
+### Installation on the Raspberry Pi
 
-Copia la carpeta `live/` a la Pi (Raspberry Pi OS Lite con KMS habilitado, Python 3.11 o superior) y, desde dentro de `live/`:
+Copy the `live/` folder to the Pi (Raspberry Pi OS Lite with KMS enabled, Python 3.11 or later) and, from inside `live/`:
 
 ```bash
 sudo apt install git gcc pkg-config python3-dev python3-venv libdrm-dev libgbm-dev libegl-dev libgles-dev libevdev2 mpv alsa-utils
 python3 -m venv "$HOME/kuboshow-shader"
 "$HOME/kuboshow-shader/bin/pip" install PyOpenGL Pillow 'git+https://github.com/astefanutti/shaderbang.git@22db88a5e54a3a7788ff56f26504a234de35d18d'
 
-bash deploy/install.sh --venv "$HOME/kuboshow-shader"   # perfil inicial shader; --start video para la escaleta
-journalctl -u kuboshow -f                               # registros
+bash deploy/install.sh --venv "$HOME/kuboshow-shader"   # initial profile: shader; --start video for the running order
+journalctl -u kuboshow -f                               # logs
 ```
 
-`mpv` es para la escaleta de vídeo y `alsa-utils` para MIDI (`aseqdump`) y audio (`arecord`). El instalador crea y habilita `kuboshow.service`, añade el usuario a los grupos `video`, `render`, `audio`, `input` y `gpio` y deja el selector en `http://IP-DE-LA-PI:8079`. Si añade grupos, reinicia la Pi una vez. Desde ahí, perfil, dispositivos y escaletas se gestionan en la web.
+`mpv` is for the video running order and `alsa-utils` for MIDI (`aseqdump`) and audio (`arecord`). The installer creates and enables `kuboshow.service`, adds the user to the `video`, `render`, `audio`, `input` and `gpio` groups, and leaves the selector at `http://PI-IP:8079`. If it adds groups, reboot the Pi once. From there, profile, devices and running orders are managed on the web.
 
-## Fuentes que se pueden enlazar
+## Linkable sources
 
-| Fuente | Qué es |
+| Source | What it is |
 |---|---|
-| `midi.cc.CANAL.N` | Mando o fader MIDI (control change) |
-| `midi.note.CANAL.N` | Nota o pad MIDI |
-| `midi.pitch.CANAL` | Rueda de pitch |
-| `audio.rms`, `audio.level` | Nivel de la señal |
-| `audio.bass`, `audio.mid`, `audio.high` | Energía por bandas |
-| `audio.beat`, `audio.bpm` | Pulso y tempo detectados |
-| `osc.<ruta>` | Mensajes OSC por UDP |
-| `gpio.N` | Pulsador en el pin BCM N |
+| `midi.cc.CHANNEL.N` | MIDI knob or fader (control change) |
+| `midi.note.CHANNEL.N` | MIDI note or pad |
+| `midi.pitch.CHANNEL` | Pitch wheel |
+| `audio.rms`, `audio.level` | Signal level |
+| `audio.bass`, `audio.mid`, `audio.high` | Energy per band |
+| `audio.beat`, `audio.bpm` | Detected beat and tempo |
+| `osc.<path>` | OSC messages over UDP |
+| `gpio.N` | Button on BCM pin N |
 
-## Shaders y licencias
+## Shaders and licenses
 
-El repositorio incluye nueve shaders de Shadertoy, cada uno con su autoría en la cabecera: Danguafer (*creation by silexars*), xoihazard, Shane (dos), iq, kithy, Flyguy, fb39ca4 y BigWIngs. Shadertoy los publica con licencia **CC BY-NC-SA 3.0**, así que **su uso es no comercial** y las obras derivadas deben conservar la licencia.
+The Library lists the shaders that sustained at least **25 fps** on a Raspberry Pi 4, with DRM/KMS on `HDMI-A-1` at **1280 × 720 and 60 Hz**. The measurement uses 100 % internal resolution, manual quality and a single deck with default parameters and no caption. After warm-up, the meter checks two consecutive windows of 18 frame intervals. The card shows the lower of the two windows. The second deck, post-processing and projection settings can change the frame rate.
 
-Además se importaron **190 shaders** más, procedentes del dataset público `seanmemery/shader_dataset` (Hugging Face; Shadertoy). Son de autoría original de la comunidad de Shadertoy y se publican por defecto con **CC BY-NC-SA 3.0**: el repositorio los incluye **solo para investigación privada y uso no comercial**, y cada cabecera `.glsl` conserva origen y licencia. Se eligieron los que compilan y cuestan menos de 8 ms por fotograma a 640×360 en una Raspberry Pi 4 (V3D), y todos exponen cuatro mandos (`mando1..4`) enlazables a LFO, MIDI, audio, GPIO u OSC. Si se quiere redistribuir el proyecto, hay que retirar `live/shaderdesk/shaders/` de ese lote o pedir permiso a cada autor.
+The [`drm_720p60.json`](live/shaderdesk/shaders/drm_720p60.json) log stores the result and the fingerprint of each approved source. Pre-existing shaders that fell outside the Library are kept so saved projects and demos still open. To repeat the measurement with the DRM output free, run this on the Pi:
 
-Hay veinte shaders propios con licencia MIT. `eco_cromatico` usa buffers con realimentación y `refraccion_circuitos` muestra texturas como canal. Los siete fondos originales nuevos se usan en cuatro demos con tempo y cues.
+```bash
+~/kuboshow-shader/bin/python live/shaderdesk/tools/medir_drm_lote.py \
+  live/shaderdesk/shaders /tmp/kuboshow-drm.jsonl \
+  --device /dev/dri/by-path/platform-gpu-card
+```
 
-El renderizador se apoya en [shaderbang](https://github.com/astefanutti/shaderbang), con licencia MIT. El texto 3D ofrece doce tipografías; cada una conserva su texto de licencia (DejaVu, SIL OFL…) en `live/shaderdesk/assets/fonts/`. Diecinueve modelos 3D los genera el proyecto (`make_models.py`, MIT) nueve proceden del repositorio de Keenan Crane y dieciocho de Poly Haven, decimados a unos 5000 triángulos (todos CC0; créditos en `live/shaderdesk/assets/models/CREDITOS.txt`). Los diez emblemas de neón de `assets/` (timón, ancla, faro, rosa de los vientos, proyector, sol retro…) los genera el proyecto con `live/shaderdesk/make_emblemas.py` (MIT) y sirven como imágenes de deck o canal de shader. Las texturas de material proceden de [Poly Haven](https://polyhaven.com) (CC0); su atribución está en `live/shaderdesk/assets/TEXTURAS-CC0.txt`.
+See the two Library lists: [One HDMI at 25 fps or more](docs/mediciones/shaders-un-hdmi.csv) · [Two projectors, GPU budget](docs/mediciones/shaders-dos-proyectores-gpu.csv).
 
-Para el código propio de KuboShow Live todavía no hay una licencia declarada.
+The new import keeps the title, author, original link and license in each `.glsl`. It comes from the [Shaders21k archive](https://github.com/mbaradad/shaders21k), [Shadereval-inputs](https://huggingface.co/datasets/Vipitis/Shadereval-inputs) and the collections by [Reinder Nijhoff](https://github.com/reindernijhoff/shadertoy) and [Chromaney](https://github.com/Chromaney/ShaderToys). Shaders under CC BY-NC-SA licenses are for non-commercial use only. [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
-### Geometría de proyección
+The previous batch of 190 shaders, from `seanmemery/shader_dataset`, keeps its origin header and its four controls (`mando1..4`).
 
-![Geometría de proyección: sin corrección, cuatro esquinas, keystone, malla, pared a 30° y pared a 30° con cilindro](docs/img/proyeccion-geometria.png)
+KuboShow's original shaders keep their declared licenses. `eco_cromatico` uses feedback buffers and `refraccion_circuitos` shows textures as a channel. The original backgrounds are used in demos with tempo and cues.
 
-Misma rejilla de prueba renderizada con Mesa en seis configuraciones. La fila inferior corrige una pared a 30° y una pared a 30° con una columna cilíndrica; el error máximo medido contra la rejilla ideal es de unos 2 px de contenido a 640 × 360 (`tools/glproyeccion.py`).
+The renderer builds on [shaderbang](https://github.com/astefanutti/shaderbang), MIT licensed. The 3D text offers twelve typefaces; each keeps its license text (DejaVu, SIL OFL…) in `live/shaderdesk/assets/fonts/`. The project generates nineteen of the 3D models (`make_models.py`, MIT); nine come from Keenan Crane's repository and eighteen from Poly Haven, decimated to about 5000 triangles (all CC0; credits in `live/shaderdesk/assets/models/CREDITOS.txt`). The project generates the ten neon emblems in `assets/` (helm, anchor, lighthouse, compass rose, projector, retro sun…) with `live/shaderdesk/make_emblemas.py` (MIT), and they serve as deck images or shader channels. The material textures come from [Poly Haven](https://polyhaven.com) (CC0); their attribution is in `live/shaderdesk/assets/TEXTURAS-CC0.txt`.
 
-![Panel Proyección con la malla de deformación activa](docs/img/proyeccion-malla.png)
+No license has been declared yet for KuboShow Live's own code.
 
-## Estado y hoja de ruta
+### Projection geometry
 
-Proyecto en desarrollo. Lo que está comprobado y lo que no:
+![Projection geometry: uncorrected, four corners, keystone, mesh, wall at 30° and wall at 30° with a cylinder](docs/img/proyeccion-geometria.png)
 
-**Comprobado en desarrollo (PC con Mesa):** 400 pruebas unitarias sin GPU, la batería `tools/test_gpu.sh` (compilación, recorte, solape, decks, canales, objeto, texto, escenas, posproceso, calidad, clips y proyección), la mesa completa en Chromium (todos los paneles y la vista móvil), la compilación de los dieciocho shaders, el render de recorte, solape, homografía de cuatro esquinas, keystone y malla de deformación (pruebas de píxeles contra una pared a 30° y un cilindro), de los decks A/B, de las texturas y buffers como canal, del objeto 3D y del texto 3D sobre OpenGL ES 3.2, y el arranque del selector con el hub simulado.
+The same test grid rendered with Mesa in six configurations. The bottom row corrects a 30° wall and a 30° wall with a cylindrical column; the maximum error measured against the ideal grid is about 2 content pixels at 640 × 360 (`tools/glproyeccion.py`).
 
-**Pendiente o limitado:**
+![Projection panel with the warp mesh active](docs/img/proyeccion-malla.png)
 
-- Medido en una Pi 4 (EGL sin pantalla, sin DRM/KMS ni monitor): 15 de los 18 shaders superan 60 fps a 640×360; `truchet_trip` da ≈ 20 fps, `menger_sponge_tunnel` ≈ 26 y `stripey_torus_interior` ≈ 35. El modo automático baja a 544×306 con MSAA 2 y mantiene ≈ 24,9 fps en `truchet_trip`, con retroceso exponencial para no oscilar. En 30 min con cambios de shader y de deck: ≈ 24,9 fps, memoria disponible estable (≈ 650 MB) y RSS del servidor ≈ 125 MB sin crecer. A 1280×720 solo los shaders ligeros mantienen 25 fps (`truchet_trip` ≈ 6 fps y ≈ 14 fps en el perfil más bajo del modo automático); los siete efectos a la vez bajan a ≈ 18 fps. Sigue sin probarse sobre DRM/KMS.
-- MIDI (`aseqdump`, `amidi`) y audio (`arecord`) no se han probado con hardware real; la retroalimentación MIDI (`hub.py --midi-out`) se ha probado solo con salidas simuladas y la OSC (`--osc-out`) por UDP en local.
-- El instalador systemd no se ha ejecutado y el acceso a DRM/KMS desde un servicio sin sesión gráfica está sin comprobar.
-- Decks, texturas, buffers, objetos 3D y texto 3D se han probado en Mesa en un PC (imagen y pruebas de píxeles), pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA o un texto largo pueden bajar de 25 fps. La entrada de vídeo en vivo (HDMI o V4L2) como canal solo está documentada, no implementada.
-- Los paneles de decks, objeto, disparadores y canales solo se han revisado con capturas de Chromium: no se ha probado su uso interactivo completo.
-- La malla de deformación y la homografía se han comprobado en Mesa (píxeles y pruebas unitarias) y en Chromium (arrastre, teclado, copia entre salidas). En la Pi 4 (EGL sin pantalla, 640×360) la malla se hornea en una LUT de 64×36 y cuesta ≈ +0,5–0,9 ms sobre el shader de salida (neon con malla 9×9: 8,2 ms frente a los 18,0 ms de la inversa por punto fijo; `truchet_trip`: 50,5 frente a 60,7 ms); hornear la LUT al mover la malla cuesta ≈ 1,1 ms. Con desplazamientos de nodo de hasta ≈ 0,10 el error de la LUT es menor de 0,5 px. Sin malla se usa la variante ligera, idéntica en coste a la anterior.
-- La compensación de nivel de negro y las rampas RGB se han comprobado con píxeles en Mesa. Queda medir la continuidad óptica con dos proyectores y el rendimiento en la Pi 4.
-- La sincronía entre varias Pi está escrita pero sin conectar a la mesa.
-- No hay autenticación: quien alcance el puerto de la mesa puede controlarla. Úsala en una red de evento aislada.
+## Status and roadmap
 
-## Créditos
+Project in development. What has been verified and what has not:
 
-- KuboShow, el vídeo-mapping original que da nombre al proyecto.
-- [shaderbang](https://github.com/astefanutti/shaderbang) (MIT), base del renderizador.
-- Los autores de los shaders de [Shadertoy](https://www.shadertoy.com/) citados arriba.
+**Verified in development (PC with Mesa):** 400 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), compilation of the eighteen shaders, rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
+
+**Pending or limited:**
+
+- Headless EGL rehearsal on the Pi 4. Fifteen of eighteen shaders exceeded 60 fps at 640 × 360. Automatic mode lowered `truchet_trip` to 544 × 306 with MSAA 2. During 30 min of shader and deck changes, the server held an RSS of about 125 MiB. The Library uses the DRM/KMS measurements over HDMI at 720p60 described above.
+- MIDI (`aseqdump`, `amidi`) and audio (`arecord`) have not been tested with real hardware; MIDI feedback (`hub.py --midi-out`) has only been tested with simulated outputs and OSC (`--osc-out`) over local UDP.
+- The systemd installer has not been run, and DRM/KMS access from a service without a graphical session is unchecked.
+- Decks, textures, buffers, 3D objects and 3D text have been tested on Mesa on a PC (image and pixel tests), but their cost on the Pi 4 has not been measured: several passes, MSAA or a long text can drop below 25 fps. Live video input (HDMI or V4L2) as a channel is documented only, not implemented.
+- The deck, object, trigger and channel panels have only been reviewed with Chromium screenshots: their full interactive use has not been tested.
+- The warp mesh and the homography have been checked on Mesa (pixels and unit tests) and in Chromium (drag, keyboard, copy between outputs). On the Pi 4 (headless EGL, 640×360) the mesh is baked into a 64×36 LUT and costs ≈ +0.5–0.9 ms over the output shader (neon with a 9×9 mesh: 8.2 ms versus 18.0 ms for the per-point fixed-point inverse; `truchet_trip`: 50.5 versus 60.7 ms); baking the LUT when the mesh moves costs ≈ 1.1 ms. With node offsets up to ≈ 0.10 the LUT error is under 0.5 px. Without a mesh the light variant is used, identical in cost to the previous one.
+- Black-level compensation and RGB ramps have been checked with pixels on Mesa. Optical continuity with two projectors and performance on the Pi 4 remain to be measured.
+- Synchronization between several Pis is written but not connected to the desk.
+- There is no authentication: anyone who can reach the desk's port can control it. Use it on an isolated event network.
+
+## Credits
+
+- KuboShow, the original video-mapping tool that gives the project its name.
+- [shaderbang](https://github.com/astefanutti/shaderbang) (MIT), the base of the renderer.
+- The authors of the [Shadertoy](https://www.shadertoy.com/) shaders cited above.
 
 ---
 
 <div align="center">
-<sub>Hecho para proyectar en directo con poco hardware.</sub>
+<sub>Made for live projection on modest hardware.</sub>
 </div>
