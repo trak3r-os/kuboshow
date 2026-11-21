@@ -379,7 +379,12 @@ class HubManager:
 
     def _load_config(self) -> dict[str, Any]:
         if not os.path.exists(self._config_path):
-            return validate(FIRST_RUN)
+            cfg = validate(FIRST_RUN)
+            try:  # pin the first-run choice so later default changes never alter it
+                self._save_config(cfg)
+            except OSError:
+                pass
+            return cfg
         try:
             with open(self._config_path, "r", encoding="utf-8") as f:
                 raw = json.load(f)

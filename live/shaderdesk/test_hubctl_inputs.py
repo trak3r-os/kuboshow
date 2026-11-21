@@ -84,6 +84,15 @@ class FirstRun(unittest.TestCase):
             self.assertFalse(cfg["adc"]["enabled"])
             self.assertFalse(cfg["simulate"])
 
+    def test_first_boot_choice_is_written_to_disk(self):
+        with tempfile.TemporaryDirectory() as d:
+            first = self._mgr(d).config
+            path = os.path.join(d, "hub.json")
+            self.assertTrue(os.path.exists(path))
+            with open(path) as f:
+                self.assertEqual(json.load(f), first)
+            self.assertEqual(self._mgr(d).config, first)
+
     def test_saved_choice_wins_over_first_boot(self):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "hub.json"), "w") as f:
