@@ -1,0 +1,60 @@
+{
+  "name": "Generative Studies",
+  "author": "KuboShow Live",
+  "license": "MIT",
+  "quality": {"mode": "manual", "scale": 0.67},
+  "scenes": [
+    {
+      "name": "Magnetic Etching",
+      "shader": "magnetic_etching",
+      "base": {
+        "text": "",
+        "deckA": "neon",
+        "mix": 0,
+        "hue": 0.47,
+        "level": 0.6,
+        "speed": 0.65,
+        "mando1": 0.45,
+        "mando2": 0.62,
+        "mando3": 0.53,
+        "mando4": 0.62
+      },
+      "fade": 0.6
+    },
+    {
+      "name": "Diffusion Garden",
+      "shader": "diffusion_garden",
+      "base": {
+        "text": "",
+        "deckA": "neon",
+        "mix": 0,
+        "hue": 0.57,
+        "level": 0.65,
+        "mando1": 0.5,
+        "mando2": 0.68,
+        "mando3": 0.47,
+        "mando4": 0.76
+      },
+      "fade": 0.6
+    },
+    {
+      "name": "Screen Print",
+      "shader": "diffusion_garden",
+      "base": {
+        "text": "",
+        "deckA": "neon",
+        "mix": 0,
+        "hue": 0.57,
+        "level": 0.65,
+        "mando1": 0.5,
+        "mando2": 0.68,
+        "mando3": 0.47,
+        "mando4": 0.76,
+        "ink_edges": 0.55,
+        "screen_print": 1
+      },
+      "fade": 0.6
+    }
+  ],
+  "cues": ["Magnetic Etching", "Diffusion Garden", "Screen Print"]
+}

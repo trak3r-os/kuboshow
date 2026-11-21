@@ -21,6 +21,7 @@ void mainImage(out vec4 color, in vec2 pix) {
     float disk = 1.0 - smoothstep(0.16, 0.17, distance(uv, vec2(0.45,0.4)));
     vec3 scene = mix(grad, vec3(1.0), disk);
     if (hue < 0.2) scene = vec3(1,0,0);
+    if (hue > 0.2 && hue < 0.4) scene = vec3(0.375);
     if (hue > 0.8) scene = vec3(0,0,1);
     color = vec4(scene, 1.0);
 }
@@ -78,6 +79,24 @@ def main():
         store.update({"feedback": 0})
         assert pixels()[:3] == bytes((0, 0, 255))
         print(f"OK feedback: conserva rojo en el azul ({red}, {green}, {blue}) y se limpia con blackout")
+
+        store.update({"hue": 0.3})
+        flat = pixels()
+        store.update({"ink_edges": 1})
+        assert pixels() == flat, "Ink Edges changed a flat field"
+        store.update({"ink_edges": 0, "screen_print": 1})
+        printed = pixels()
+        assert pixels() == printed, "Screen Print changed between identical frames"
+        ranks = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
+        for y, row in enumerate(ranks):
+            for x, rank in enumerate(row):
+                offset = (2 * y * W + 2 * x) * 4
+                expected = 64 if rank < 8 else 128
+                assert abs(printed[offset] - expected) <= 1, (x, y, printed[offset], expected)
+        print("OK Ink Edges preserves flat fields and Screen Print follows a fixed Bayer grid")
+
+        store.update({key: 1 for key, _ in EFFECTS})
+        pixels()
 
         if args.measure:
             medir(r, store, draw, args.measure)

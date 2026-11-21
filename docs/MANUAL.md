@@ -112,11 +112,27 @@ In the Library, **Opening Spectrum**, **Tide and Crystal**, **Copper Weave**, an
 
 The seven new backgrounds measured between 8.81 and 13.69 ms median in llvmpipe with two threads, at 640 × 360 and with 18 frames per shader. The new models are **Double Ring** (1152 triangles) and **Bipyramid** (12). **Enamel** and **Obsidian** are calculated in the object shader. The MIT-licensed content is accompanied by [its license](../live/shaderdesk/shaders/LICENSE-MIT-CONTENIDO.txt).
 
+### Generative Studies
+
+Load **Generative studies** in the Library's **Demos** section, then select a cue in the Desk. The demo sets internal resolution to 67%, which renders the decks at 858 × 482 for a 720p output. The shaders expose four controls. You can link them to MIDI, audio, OSC, or an LFO.
+
+| Cue | What you see | Controls 1–4 |
+|---|---|---|
+| Magnetic Etching | Copper and teal contours with moving dashes that follow a changing field | Density, deformation, line width, tracers |
+| Diffusion Garden | Gray–Scott reaction–diffusion that grows and reorganizes over successive frames | Pattern, growth, pigment, palette |
+| Screen Print | The garden with darker edges and a fixed five-level print pattern | The same shader controls, plus Ink Edges and Screen Print under **Posproceso** |
+
+Magnetic Etching draws on the techniques described in [The Path Chosen](https://www.reddit.com/r/creativecoding/comments/df1b7a/) and [Domain warp as mask and background](https://www.reddit.com/r/generative/comments/17bcka3/). Diffusion Garden draws on the [interactive Gray–Scott study](https://www.reddit.com/r/generative/comments/1tvqf7f/grayscott_reactiondiffusion/) and [Pearson's model](https://arxiv.org/abs/patt-sol/9304003).
+
+In an offscreen 720p rehearsal on a Pi 4 with the HDMI service running, median frame times ranged from 47 to 59 ms across the three cues. The separate 25 fps HDMI Library qualification is pending.
+
 ## Post-processing
 
-**Post-processing** contains glow, chromatic aberration, kaleidoscope, pixelation, trail, vignette, and grain. The seven knobs can be linked and are saved in scenes. At zero, the original output pass is used. The trail keeps a texture of the previous frame, and the master blackout clears it.
+**Post-processing** contains glow, chromatic aberration, kaleidoscope, pixelation, trail, vignette, grain, Ink Edges, and Screen Print. The knobs can be linked and are saved in scenes. At zero, the original output pass is used. The trail keeps a texture of the previous frame, and the master blackout clears it.
 
-Medians of 32 frames with a test shader at 640 × 360 in llvmpipe with two threads and GPU wait:
+**Ink Edges** traces luminance edges in the deck mix and leaves flat areas untouched. **Screen Print** dithers each color channel to five levels at full strength. The dot grid is anchored to canvas texels. Both work with shader, image, and video decks.
+
+The table covers the seven original effects. Each entry is the median of 32 frames with a test shader at 640 × 360 in llvmpipe with two threads and GPU wait.
 
 | Setting | ms per frame |
 |---|---:|
@@ -128,7 +144,7 @@ Medians of 32 frames with a test shader at 640 × 360 in llvmpipe with two threa
 | Trail | 6.74 |
 | Vignette | 5.94 |
 | Grain | 5.86 |
-| All | 14.43 |
+| All seven | 14.43 |
 
 ## Output Monitor on PC
 

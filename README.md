@@ -80,7 +80,7 @@ Eight original demos, rendered as-is by the Shader Desk (640 × 360, Mesa EGL):
   <img src="docs/img/demos.png" alt="Eight demos: Apertura, Audio reactivo, Cénit nocturno, Dos proyectores, Espectro de apertura, Marea y cristal, MIDI en directo and Trama de cobre" width="920">
 </p>
 
-The seven post-processing effects applied to the same frozen scene (the *trail* effect only shows in motion). Each one compiles its GLSL variant on demand, and at zero the original output pass is used:
+The seven original post-processing effects applied to the same frozen scene (the *trail* effect only shows in motion). Each effect compiles its GLSL variant on demand, and at zero the original output pass is used:
 
 <p align="center">
   <img src="docs/img/efectos.png" alt="No effect, glow, chromatic aberration, kaleidoscope, pixelate, trail, vignette and grain on the same scene" width="920">
@@ -102,7 +102,7 @@ The seven post-processing effects applied to the same frozen scene (the *trail* 
 - **Scenes and cues.** Save the visible configuration as a scene, with a fade, and organize a cue list triggered by pads, buttons, MIDI or audio. Demos start with their first cue.
 - **Live mode.** Locks the editing panels during the event. The master blackout, transport and deck controls stay at hand, with keyboard shortcuts and 30 undo and redo steps.
 - **Musical clock.** Manual BPM, audio-detected BPM or *Tap tempo*; `clock.beat` and `clock.bar` pulses, four oscillators (`lfo.1` to `lfo.4`) and actions quantized to "next beat".
-- **Post-processing.** Seven effects (glow, chromatic aberration, kaleidoscope, pixelate, trail, vignette and grain) that can be linked to any source. Each GLSL variant compiles on demand with an LRU cache to protect the Pi's memory.
+- **Post-processing.** Nine effects (glow, chromatic aberration, kaleidoscope, pixelate, trail, vignette, grain, Ink Edges and Screen Print) that can be linked to any source. Each GLSL variant compiles on demand with an LRU cache to protect the Pi's memory.
 - **Adaptive performance.** The desk measures fps and, in automatic mode, lowers or raises the internal resolution and MSAA with hysteresis to hold 25 fps. It includes a server-less benchmark (`--bench`).
 - **MP4 clips and running orders.** Upload a clip, mix it with a shader, or import a running order from the video profile without losing its order or its settings.
 - **Operator access on the LAN.** Token, a 12-hour operator session and an access log. Guests can only read the status.
@@ -207,6 +207,8 @@ The new import keeps the title, author, original link and license in each `.glsl
 The previous batch of 190 shaders, from `seanmemery/shader_dataset`, keeps its origin header and its four controls (`mando1..4`).
 
 KuboShow's original shaders keep their declared licenses. `eco_cromatico` uses feedback buffers and `refraccion_circuitos` shows textures as a channel. The original backgrounds are used in demos with tempo and cues.
+
+Open **Library → Demos → Generative studies** for Magnetic Etching, Diffusion Garden and a cue that applies Ink Edges and Screen Print. [Controls and inspiration](docs/MANUAL.md#generative-studies).
 
 The renderer builds on [shaderbang](https://github.com/astefanutti/shaderbang), MIT licensed. The 3D text offers twelve typefaces; each keeps its license text (DejaVu, SIL OFL…) in `live/shaderdesk/assets/fonts/`. The project generates nineteen of the 3D models (`make_models.py`, MIT); nine come from Keenan Crane's repository and eighteen from Poly Haven, decimated to about 5000 triangles (all CC0; credits in `live/shaderdesk/assets/models/CREDITOS.txt`). The project generates the ten neon emblems in `assets/` (helm, anchor, lighthouse, compass rose, projector, retro sun…) with `live/shaderdesk/make_emblemas.py` (MIT), and they serve as deck images or shader channels. The material textures come from [Poly Haven](https://polyhaven.com) (CC0); their attribution is in `live/shaderdesk/assets/TEXTURAS-CC0.txt`.
 

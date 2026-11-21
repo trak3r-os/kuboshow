@@ -42,4 +42,5 @@ class EffectsTest(unittest.TestCase):
             {"source": "lfo.1", "param": key, "low": 0, "high": 1}
             for key, _ in EFFECTS
         ]})
-        self.assertEqual(len(doc["bindings"]), 7)
+        self.assertEqual([binding["param"] for binding in doc["bindings"]],
+                         [key for key, _ in EFFECTS])

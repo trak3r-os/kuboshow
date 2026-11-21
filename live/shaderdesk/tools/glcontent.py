@@ -12,7 +12,7 @@ from glreal import GL, H, W, glReadPixels
 from mesa import pbuffer
 from renderer import Renderer
 from show import Store
-from test_content import DEMOS, SHADERS
+from test_content import DEMOS, GENERATIVE_DEMO, GENERATIVE_SHADERS, SHADERS
 
 
 def main():
@@ -46,7 +46,7 @@ def main():
 
         images = []
         store.update({"text": "", "deckA": "neon"})
-        for ident in SHADERS:
+        for ident in SHADERS + GENERATIVE_SHADERS:
             render._decks.liberar()
             store.set_shader(ident)
             for _ in range(4):
@@ -72,7 +72,7 @@ def main():
                 draw_labels.text((x + 8, y + 157), ident.replace("_", " "), fill="#f0f4f8")
             card.save(args.mosaico)
 
-        for name in DEMOS:
+        for name in (*DEMOS, GENERATIVE_DEMO):
             status = store.demo(name)
             states = []
             for index in range(len(status["show"]["cues"])):

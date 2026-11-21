@@ -8,6 +8,8 @@ EFFECTS = (
     ("feedback", "Estela"),
     ("vignette", "Viñeta"),
     ("grain", "Grano"),
+    ("ink_edges", "Ink Edges"),
+    ("screen_print", "Screen Print"),
 )
 
 KEYS = tuple(key for key, _ in EFFECTS)
@@ -43,6 +45,34 @@ _COLOR = {
                + max(componer(uv + dy) - 0.62, 0.0)
                + max(componer(uv - dy) - 0.62, 0.0);
     result += 0.55 * fx_bloom * bloom;
+    """,
+    "ink_edges": """
+    {
+        vec2 reach = 1.5 / vec2(textureSize(deckA, 0));
+        const vec3 luma = vec3(0.299, 0.587, 0.114);
+        float left = dot(componer(uv - vec2(reach.x, 0.0)), luma);
+        float right = dot(componer(uv + vec2(reach.x, 0.0)), luma);
+        float bottom = dot(componer(uv - vec2(0.0, reach.y)), luma);
+        float top = dot(componer(uv + vec2(0.0, reach.y)), luma);
+        float gradient = length(vec2(right - left, top - bottom));
+        float edge = smoothstep(0.02, 0.08, gradient);
+        result *= mix(1.0, 0.25, edge * fx_ink_edges);
+    }
+    """,
+    "screen_print": """
+    {
+        // Use a shared canvas grid so the dots line up in projector overlaps.
+        vec2 canvasSize = vec2(textureSize(deckA, 0));
+        ivec2 cell = ivec2(floor(original * canvasSize * 0.5)) & ivec2(3);
+        ivec2 low = cell & ivec2(1);
+        ivec2 high = cell >> ivec2(1);
+        // The low coordinate bits place the Bayer quadrants, then the high bits rank within them.
+        int rank = 4 * (2 * (low.x ^ low.y) + low.y)
+                 + 2 * (high.x ^ high.y) + high.y;
+        float threshold = (float(rank) + 0.5) / 16.0;
+        vec3 quantized = floor(clamp(result, 0.0, 1.0) * 4.0 + threshold) * 0.25;
+        result = mix(result, quantized, fx_screen_print);
+    }
     """,
     "vignette": """
     float edge = smoothstep(0.22, 0.70, length(original - 0.5));

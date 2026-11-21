@@ -13,6 +13,8 @@ SHADERS = (
     "reloj_de_ion", "arrecife_fotonico", "cristal_de_fase",
 )
 DEMOS = ("espectro_de_apertura", "marea_y_cristal", "trama_de_cobre", "cenit_nocturno")
+GENERATIVE_SHADERS = ("magnetic_etching", "diffusion_garden")
+GENERATIVE_DEMO = "generative_studies"
 
 
 DEMOSCENE = ("kefrens_bars", "shadebobs", "voxel_landscape", "mode7_floor", "sine_dot_wave", "dot_sphere",
@@ -24,6 +26,28 @@ DEMOSCENE = ("kefrens_bars", "shadebobs", "voxel_landscape", "mode7_floor", "sin
 
 
 class ContentTest(unittest.TestCase):
+    def test_generative_studies_loads_all_cues_and_the_print_effects(self):
+        entries = {entry["id"]: entry for entry in catalog.scan(
+            ROOT / "shaders", shader_ids=GENERATIVE_SHADERS
+        )}
+        for ident in GENERATIVE_SHADERS:
+            with self.subTest(shader=ident):
+                entry = entries[ident]
+                self.assertTrue(catalog.runnable(entry))
+                self.assertEqual(entry["license_note"], "MIT")
+                self.assertEqual(set(entry["controls"]), {"mando1", "mando2", "mando3", "mando4"})
+        self.assertEqual(entries["diffusion_garden"]["buffers"], ["A"])
+
+        store = Store()
+        loaded = store.demo(GENERATIVE_DEMO)
+        self.assertEqual(loaded["shader"], "magnetic_etching")
+        self.assertEqual(loaded["show"]["cues"], ["Magnetic Etching", "Diffusion Garden", "Screen Print"])
+        for index in (1, 2):
+            state = store.scene({"action": "launch", "index": index})
+            self.assertEqual(state["shader"], "diffusion_garden")
+        self.assertAlmostEqual(state["values"]["ink_edges"], 0.55)
+        self.assertEqual(state["values"]["screen_print"], 1)
+
     def test_demoscene_shaders_have_attribution_and_four_knobs(self):
         entries = {e["id"]: e for e in catalog.scan(ROOT / "shaders")}
         for ident in DEMOSCENE:
