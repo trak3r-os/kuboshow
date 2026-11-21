@@ -97,7 +97,7 @@ The seven original post-processing effects applied to the same frozen scene (the
 - **Extruded 3D text** from the title (up to 24 characters) with adjustable depth, automatically fitted to the screen. Twelve typefaces, including several demoscene and arcade styles (OFL).
 - **Event triggers.** Rules that, on a condition over any source (edge, threshold or every N pulses), change a parameter, the shader, the image, the object or the text.
 - **Links and learn mode.** Any source can be linked to any numeric parameter, with an editable low-high range.
-- **Audio presets.** Aurora, Pulso 3D, Oscilloscope, Warp Drive, Twister Bands and Bob Pulse react to live audio from the Library. [Set up the input](docs/MANUAL.md#audio-presets)
+- **Audio presets.** Aurora, Pulso 3D, Oscilloscope, Warp Drive, Twister Bands, Bob Pulse and Spectrum Bands react to live audio from the Library. [Set up the input](docs/MANUAL.md#audio-presets)
 - **Timeline.** Tracks with linear or step keyframes; controller moves can be recorded to tracks with optional BPM quantization.
 - **Scenes and cues.** Save the visible configuration as a scene, with a fade, and organize a cue list triggered by pads, buttons, MIDI or audio. Demos start with their first cue.
 - **Live mode.** Locks the editing panels during the event. The master blackout, transport and deck controls stay at hand, with keyboard shortcuts and 30 undo and redo steps.
@@ -109,7 +109,7 @@ The seven original post-processing effects applied to the same frozen scene (the
 - **Multi-projector.** Up to four outputs with region, crop, blend ramp, gamma and brightness. Each output's geometry uses an **exact four-corner homography**, a global **keystone** and a **warp mesh** from 3×3 to 9×9 points (Catmull-Rom spline) for curved surfaces. Edit by dragging or with the arrow keys (1 px, Shift = 10 px) and copy the result to other outputs. The overlap of two projectors adds up to unity over a uniform region.
 - **Two HDMI outputs on one Pi.** `--dual-drm` shares the scene render and applies warp and blend per output. In the GPU test on the Pi 4, with two 9 × 9 meshes and scaling to 720p, `neon` and `cintas_de_luz` took about 26 ms per frame. The test with two physical projectors is pending. [Startup and settings](docs/MANUAL.md#two-projectors-on-the-same-pi).
 - **Live output adjustments.** Link an output's region, crop, blend, corners, gamma or brightness to a MIDI fader, an OSC source or an LFO. The global margins and the horizontal crop interval act on each projector's window. The Projection panel guides black-level and RGB gamma adjustment with black, gray and color charts.
-- **Devices from the web.** MIDI, ALSA audio, OSC over UDP and GPIO buttons, with a *Rehearsal* mode to test without hardware.
+- **Devices from the web.** MIDI, ALSA audio (auto-picks a USB interface), OSC over UDP, gamepad, Art-Net, sACN, ADS1115 knobs and GPIO buttons, with a *Rehearsal* mode to test without hardware. A fresh Pi starts with MIDI, audio, OSC and gamepad already listening; everything is changed from the Devices panel, no keyboard needed.
 - **Profile selector** on port 8079 to switch between the video running order and the Shader Desk without a terminal.
 - **Automatic startup** with a systemd service.
 - **Budget designed for the Pi:** 640 × 360 at 25 fps as the target.

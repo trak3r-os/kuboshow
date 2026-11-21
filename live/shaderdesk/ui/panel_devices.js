@@ -97,7 +97,7 @@ App.panel({
     const S = {
       loaded: false, loading: false, applying: false, dirty: false,
       status: null, detect: null,
-      cfg: { simulate:false, midi:{enabled:false,port:''}, audio:{enabled:false,device:'default'}, osc:{enabled:false,port:9000}, gpio:{enabled:false,pins:[]} },
+      cfg: { simulate:false, midi:{enabled:false,port:''}, audio:{enabled:false,device:'default'}, osc:{enabled:false,port:9000}, gpio:{enabled:false,pins:[]}, joystick:{enabled:false,path:''}, artnet:{enabled:false,universe:0}, sacn:{enabled:false,universe:1}, adc:{enabled:false,bus:1,addr:72} },
       refs: {},
     };
 
@@ -109,12 +109,15 @@ App.panel({
     const cfgEqual = (a, b) => {
       if (!a || !b) return false;
       if (!!a.simulate !== !!b.simulate) return false;
-      for (const k of ['midi', 'audio', 'osc', 'gpio']) {
+      for (const k of ['midi', 'audio', 'osc', 'gpio', 'joystick', 'artnet', 'sacn', 'adc']) {
         const x = a[k] || {}, y = b[k] || {};
         if (!!x.enabled !== !!y.enabled) return false;
         if (k === 'midi' && normPort(x.port) !== normPort(y.port)) return false;
         if (k === 'audio' && norm(x.device) !== norm(y.device)) return false;
         if (k === 'osc' && parseInt(x.port, 10) !== parseInt(y.port, 10)) return false;
+        if (k === 'joystick' && String(x.path || '') !== String(y.path || '')) return false;
+        if ((k === 'artnet' || k === 'sacn') && parseInt(x.universe, 10) !== parseInt(y.universe, 10)) return false;
+        if (k === 'adc' && (parseInt(x.bus, 10) !== parseInt(y.bus, 10) || parseInt(x.addr, 10) !== parseInt(y.addr, 10))) return false;
         if (k === 'gpio' && JSON.stringify(normPins(x.pins)) !== JSON.stringify(normPins(y.pins))) return false;
       }
       return true;
@@ -128,6 +131,10 @@ App.panel({
         audio: { enabled: !!r.audio.checked, device: norm(r.audioDevice.value) || 'default' },
         osc: { enabled: !!r.osc.checked, port: parseInt(r.oscPort.value, 10) },
         gpio: { enabled: !!r.gpio.checked, pins: normPins(r.gpioPins.value.split(',')) },
+        joystick: { enabled: !!r.joystick.checked, path: r.joystickPath.value },
+        artnet: { enabled: !!r.artnet.checked, universe: parseInt(r.artnetUniverse.value, 10) },
+        sacn: { enabled: !!r.sacn.checked, universe: parseInt(r.sacnUniverse.value, 10) },
+        adc: { enabled: !!r.adc.checked, bus: parseInt(r.adcBus.value, 10), addr: parseInt(r.adcAddr.value, 10) },
       };
     };
 
@@ -164,6 +171,7 @@ App.panel({
       r.audio.checked = !!c.audio.enabled;
       r.osc.checked = !!c.osc.enabled;
       r.gpio.checked = !!c.gpio.enabled;
+      for (const k of ['joystick', 'artnet', 'sacn', 'adc']) r[k].checked = !!(c[k] && c[k].enabled);
 
       // MIDI select
       const mp = normPort(c.midi.port);
@@ -180,15 +188,31 @@ App.panel({
       const ad = norm(c.audio.device);
       const asel = r.audioDevice;
       asel.innerHTML = '';
+      asel.appendChild(App.el('option', { value: 'auto' }, 'Automático (interfaz USB)'));
       asel.appendChild(App.el('option', { value: 'default' }, 'Predeterminado'));
       (S.detect?.audio || []).forEach((d) => asel.appendChild(App.el('option', { value: d.device }, d.name ? `${d.name} · ${d.device}` : d.device)));
-      if (ad && ad !== 'default' && !(S.detect?.audio || []).some((d) => norm(d.device) === ad)) {
+      if (ad && ad !== 'default' && ad !== 'auto' && !(S.detect?.audio || []).some((d) => norm(d.device) === ad)) {
         asel.appendChild(App.el('option', { value: ad }, `(no detectado) ${ad}`));
       }
       asel.value = ad;
 
       // OSC
       r.oscPort.value = String(c.osc.port);
+
+      // Joystick
+      const jp = String((c.joystick || {}).path || '');
+      const jsel = r.joystickPath;
+      jsel.innerHTML = '';
+      jsel.appendChild(App.el('option', { value: '' }, 'Automático (primer mando)'));
+      (S.detect?.joystick || []).forEach((d) => jsel.appendChild(App.el('option', { value: d.path }, d.name ? `${d.name} · ${d.path}` : d.path)));
+      if (jp && !(S.detect?.joystick || []).some((d) => d.path === jp)) jsel.appendChild(App.el('option', { value: jp }, `(no detectado) ${jp}`));
+      jsel.value = jp;
+
+      // Art-Net / sACN / ADC
+      r.artnetUniverse.value = String((c.artnet || {}).universe ?? 0);
+      r.sacnUniverse.value = String((c.sacn || {}).universe ?? 1);
+      r.adcBus.value = String((c.adc || {}).bus ?? 1);
+      r.adcAddr.value = String((c.adc || {}).addr ?? 72);
 
       // GPIO
       r.gpioPins.value = normPins(c.gpio.pins).join(', ');
@@ -197,9 +221,12 @@ App.panel({
       setBodyDisabled('audio', !r.audio.checked);
       setBodyDisabled('osc', !r.osc.checked);
       setBodyDisabled('gpio', !r.gpio.checked);
+      for (const k of ['joystick', 'artnet', 'sacn', 'adc']) setBodyDisabled(k, !r[k].checked);
 
       setErr('osc', '');
       setErr('gpio', '');
+      setErr('artnet', '');
+      setErr('sacn', '');
       updateOscNote();
     };
 
@@ -229,6 +256,13 @@ App.panel({
       const p = parseInt(S.refs.oscPort.value, 10);
       if (!Number.isFinite(p) || p < 1024 || p > 65535) { setErr('osc', 'Puerto entre 1024 y 65535'); return false; }
       setErr('osc', '');
+      return true;
+    };
+
+    const validateUniverse = (key, lo, hi) => {
+      const n = parseInt(S.refs[key + 'Universe'].value, 10);
+      if (!Number.isFinite(n) || n < lo || n > hi) { setErr(key, `Universo entre ${lo} y ${hi}`); return false; }
+      setErr(key, '');
       return true;
     };
 
@@ -274,7 +308,7 @@ App.panel({
     };
 
     const doApply = async () => {
-      if (!validateOsc() || !validateGpio()) return;
+      if (!validateOsc() || !validateGpio() || !validateUniverse('artnet', 0, 32767) || !validateUniverse('sacn', 1, 63999)) return;
       const cfg = readForm();
       S.applying = true; updateDirty();
       try {
@@ -425,6 +459,40 @@ App.panel({
     S.refs.gpioInput = S.refs.gpioPins;
     S.refs.gpioErr = gpioCard.querySelector('.dv-err');
 
+    // --- Gamepad / Art-Net / sACN / ADC ---
+    const joyCard = devCard('joystick', '🎮', 'Mando / gamepad', 'Ejes y botones USB o Bluetooth (pad.a / pad.b)',
+      App.el('div', { class: 'dv-field' },
+        App.el('label', { class: 'dv-label' }, 'Dispositivo'),
+        App.el('select', { class: 'dv-select', onchange: () => setDirty(true) })),
+      App.el('div', { class: 'dv-note' }, 'Se reconecta solo si lo desenchufas. Empareja el mando Bluetooth con bluetoothctl antes.'));
+    S.refs.joystickPath = joyCard.querySelector('.dv-select');
+
+    const uniCard = (key, icon, name, desc, def) => {
+      const c = devCard(key, icon, name, desc,
+        App.el('div', { class: 'dv-field' },
+          App.el('label', { class: 'dv-label' }, 'Universo'),
+          App.el('input', { class: 'dv-input', type: 'number', min: 0, max: 63999, value: def, oninput: () => setDirty(true) }),
+          App.el('div', { class: 'dv-err' })),
+        App.el('div', { class: 'dv-note' }, 'Los canales llegan como ', App.el('b', {}, 'dmx.1 … dmx.512'), '.'));
+      S.refs[key + 'Universe'] = c.querySelector('.dv-input');
+      S.refs[key + 'Input'] = S.refs[key + 'Universe'];
+      S.refs[key + 'Err'] = c.querySelector('.dv-err');
+      return c;
+    };
+    const artnetCard = uniCard('artnet', '💡', 'Art-Net', 'Mesa de luces por red (UDP 6454)', 0);
+    const sacnCard = uniCard('sacn', '🎛', 'sACN / E1.31', 'Mesa de luces por red (UDP 5568, multicast)', 1);
+
+    const numField = (label, min, max, ref, def) => {
+      const f = App.el('div', { class: 'dv-field' },
+        App.el('label', { class: 'dv-label' }, label),
+        App.el('input', { class: 'dv-input', type: 'number', min, max, value: def, oninput: () => setDirty(true) }));
+      S.refs[ref] = f.querySelector('.dv-input');
+      return f;
+    };
+    const adcCard = devCard('adc', '🎚', 'ADS1115 (I²C)', 'Potenciómetros y faders analógicos (adc.0 … adc.3)',
+      App.el('div', { class: 'dv-field' }, numField('Bus I²C', 0, 9, 'adcBus', 1), numField('Dirección (48–75 decimal = 0x30–0x4B)', 72, 75, 'adcAddr', 72)),
+      App.el('div', { class: 'dv-note' }, 'Activa I²C con raspi-config. Dirección por defecto 72 (0x48).'));
+
     // --- Ensayo (simulate) ---
     const simCard = devCard('simulate', '🧪', 'Ensayo', 'Genera fuentes MIDI/audio ficticias, sin hardware',
       App.el('div', { class: 'dv-note' }, 'Útil para probar la mesa sin conectar hardware real.'));
@@ -444,7 +512,7 @@ App.panel({
     root.appendChild(App.el('div', { class: 'dv-wrap' },
       statusCard,
       App.el('div', { class: 'dv-sec' }, 'Dispositivos de entrada'),
-      App.el('div', { class: 'dv-devs' }, midiCard, audioCard, oscCard, gpioCard, simCard),
+      App.el('div', { class: 'dv-devs' }, midiCard, audioCard, oscCard, joyCard, artnetCard, sacnCard, adcCard, gpioCard, simCard),
       actions));
 
     updateOscNote();

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import collections
 import copy
+import glob
 import json
 import os
 import re
@@ -22,9 +23,23 @@ DEFAULT: dict[str, Any] = {
     "audio": {"enabled": False, "device": "default"},
     "osc": {"enabled": False, "port": 9000},
     "gpio": {"enabled": False, "pins": []},
+    "joystick": {"enabled": False, "path": ""},
+    "artnet": {"enabled": False, "universe": 0},
+    "sacn": {"enabled": False, "universe": 1},
+    "adc": {"enabled": False, "bus": 1, "addr": 72},
+}
+
+# First boot (no saved hub.json): everything that can run unattended is on, so the Pi
+# comes up listening without a keyboard. Hub threads retry quietly when hardware is absent.
+FIRST_RUN: dict[str, Any] = {
+    "midi": {"enabled": True, "port": ""},
+    "audio": {"enabled": True, "device": "auto"},
+    "osc": {"enabled": True, "port": 9000},
+    "joystick": {"enabled": True, "path": ""},
 }
 
 _RE_MIDI_PORT = re.compile(r"^[A-Za-z0-9_ .:\-]{1,40}$")
+_RE_JS_PATH = re.compile(r"^/dev/input/js[0-9]{1,2}$")
 _RE_AUDIO_DEV = re.compile(r"^[A-Za-z0-9_:,=.\-]{1,40}$")
 
 
@@ -132,6 +147,51 @@ def validate(cfg: Any) -> dict[str, Any]:
                 raise ValueError("gpio.pins no puede contener pines repetidos.")
             out["gpio"]["pins"] = sorted(norm)
 
+    # joystick / artnet / sacn / adc
+    if "joystick" in cfg:
+        js = cfg["joystick"]
+        if not isinstance(js, dict):
+            raise ValueError("joystick must be a dictionary.")
+        if "enabled" in js:
+            out["joystick"]["enabled"] = _bool_strict(js["enabled"], "joystick.enabled")
+        if "path" in js:
+            path = js["path"]
+            if not isinstance(path, str):
+                raise ValueError("joystick.path must be a string.")
+            if path != "" and not _RE_JS_PATH.match(path):
+                raise ValueError("joystick.path must be empty (auto) or /dev/input/jsN.")
+            out["joystick"]["path"] = path
+
+    for key, lo, hi in (("artnet", 0, 32767), ("sacn", 1, 63999)):
+        if key in cfg:
+            sec = cfg[key]
+            if not isinstance(sec, dict):
+                raise ValueError(f"{key} must be a dictionary.")
+            if "enabled" in sec:
+                out[key]["enabled"] = _bool_strict(sec["enabled"], f"{key}.enabled")
+            if "universe" in sec:
+                uni = sec["universe"]
+                if isinstance(uni, bool) or not isinstance(uni, int):
+                    raise ValueError(f"{key}.universe must be an integer.")
+                if uni < lo or uni > hi:
+                    raise ValueError(f"{key}.universe must be between {lo} and {hi}.")
+                out[key]["universe"] = uni
+
+    if "adc" in cfg:
+        adc = cfg["adc"]
+        if not isinstance(adc, dict):
+            raise ValueError("adc must be a dictionary.")
+        if "enabled" in adc:
+            out["adc"]["enabled"] = _bool_strict(adc["enabled"], "adc.enabled")
+        for k, lo, hi in (("bus", 0, 9), ("addr", 0x48, 0x4B)):
+            if k in adc:
+                v = adc[k]
+                if isinstance(v, bool) or not isinstance(v, int):
+                    raise ValueError(f"adc.{k} must be an integer.")
+                if v < lo or v > hi:
+                    raise ValueError(f"adc.{k} must be between {lo} and {hi}.")
+                out["adc"][k] = v
+
     return out
 
 
@@ -170,6 +230,28 @@ def build_cmd(
     if gpio.get("enabled") and gpio.get("pins"):
         cmd.append("--gpio")
         cmd.append(",".join(str(p) for p in gpio["pins"]))
+        any_flag = True
+
+    js = cfg.get("joystick", {})
+    if js.get("enabled"):
+        cmd.append("--joystick")
+        if js.get("path"):
+            cmd.append(js["path"])
+        any_flag = True
+
+    artnet = cfg.get("artnet", {})
+    if artnet.get("enabled"):
+        cmd += ["--artnet", str(artnet.get("universe", 0))]
+        any_flag = True
+
+    sacn = cfg.get("sacn", {})
+    if sacn.get("enabled"):
+        cmd += ["--sacn", str(sacn.get("universe", 1))]
+        any_flag = True
+
+    adc = cfg.get("adc", {})
+    if adc.get("enabled"):
+        cmd += ["--adc", "%d:0x%02x" % (adc.get("bus", 1), adc.get("addr", 0x48))]
         any_flag = True
 
     if cfg.get("simulate"):
@@ -248,7 +330,20 @@ def detect(run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
     except Exception:
         pass
 
-    return {"midi": midi_list, "audio": audio_list, "missing": missing}
+    joysticks: list[dict[str, str]] = []
+    try:
+        for dev in sorted(glob.glob("/dev/input/js[0-9]*")):
+            name = ""
+            try:
+                with open("/sys/class/input/%s/device/name" % os.path.basename(dev), "r", encoding="utf-8") as f:
+                    name = f.read().strip()
+            except OSError:
+                pass
+            joysticks.append({"path": dev, "name": name})
+    except Exception:
+        pass
+
+    return {"midi": midi_list, "audio": audio_list, "joystick": joysticks, "missing": missing}
 
 
 class HubManager:
@@ -284,7 +379,7 @@ class HubManager:
 
     def _load_config(self) -> dict[str, Any]:
         if not os.path.exists(self._config_path):
-            return _deep_default()
+            return validate(FIRST_RUN)
         try:
             with open(self._config_path, "r", encoding="utf-8") as f:
                 raw = json.load(f)

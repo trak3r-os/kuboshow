@@ -92,7 +92,7 @@ class ContentTest(unittest.TestCase):
         store.output({"action": "set", "index": 0, "patch": {"brightness": 0.65}})
         store.update({"blackout": True})
         initial = store.state()
-        self.assertEqual(len(initial["audioPresets"]), 6)
+        self.assertEqual(len(initial["audioPresets"]), 7)
         for preset in initial["audioPresets"]:
             with self.subTest(preset=preset["id"]):
                 state = store.audio_preset(preset["id"])

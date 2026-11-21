@@ -69,6 +69,17 @@ PRESETS = {
             ("beat", "mando3", 0.3, 0.9),
         ),
     },
+    "spectrum_bands": {
+        "name": "Spectrum Bands",
+        "description": "Eight octave bars read the live bands directly. The bass sets the bar gain, the mids glow and the beat shifts the hue.",
+        "shader": "spectrum_bands",
+        "base": {"mando1": 0.6, "mando2": 0.6, "mando3": 0.4, "mando4": 0.0},
+        "bindings": (
+            ("b2", "mando1", 0.5, 1.0),
+            ("b5", "mando3", 0.3, 0.9),
+            ("beat", "mando4", 0.0, 0.6),
+        ),
+    },
 }
 
 

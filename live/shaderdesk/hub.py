@@ -262,28 +262,62 @@ def band_levels(x):
 
 class Beat:
     def __init__(self):
-        self.avg, self.last, self.env, self.ints = 0.0, 0.0, 0.0, deque(maxlen=8)
+        self.avg, self.last, self.env, self.ints = 0.0, -math.inf, 0.0, deque(maxlen=8)
+
+    MAX_INTERVAL = 2.0  # a longer gap is a pause or a new song, not a beat (< 30 BPM)
 
     def feed(self, bass, now):
         self.avg = self.avg * 0.93 + bass * 0.07
         if bass > self.avg * 1.5 + 0.02 and now - self.last > 0.25:
-            if self.last:
-                self.ints.append(now - self.last)
+            if self.last > -math.inf:
+                gap = now - self.last
+                if gap > self.MAX_INTERVAL:
+                    self.ints.clear()  # restart tempo estimation after a pause
+                else:
+                    self.ints.append(gap)
             self.last, self.env = now, 1.0
         self.env *= 0.88
         bpm = 60.0 / (sum(self.ints) / len(self.ints)) if self.ints else 0.0
         return self.env, clamp01((bpm - 60) / 120.0)
 
 
+def choose_capture(listing):
+    """Pick an ALSA capture device from `arecord -l` text for the "auto" setting.
+
+    Prefers a real audio interface over HDMI/video-capture dongles (MS2109...), falls
+    back to the first capture card, and returns None when there is none.
+    """
+    cards = []
+    for line in listing.splitlines():
+        m = re.match(r"card\s+(\d+):\s+(\S+)\s+\[([^\]]*)\],\s+device\s+(\d+):", line.strip())
+        if m:
+            cards.append((m.group(1), m.group(2) + " " + m.group(3), m.group(4)))
+    if not cards:
+        return None
+    for card, name, dev in cards:
+        if not re.search(r"ms2109|hdmi|video|capture|camera|cam", name, re.I):
+            return "plughw:%s,%s" % (card, dev)
+    return "plughw:%s,%s" % (cards[0][0], cards[0][2])
+
+
+def _audio_cmd(dev):
+    if dev == "auto":
+        try:
+            listing = subprocess.run(["arecord", "-l"], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            listing = ""
+        dev = choose_capture(listing) or "default"
+    return ["arecord", "-q", "-f", "S16_LE", "-r", str(SR), "-c", "1", "-t", "raw"] + \
+           ([] if dev in ("default", "", None) else ["-D", dev])
+
+
 def audio_thread(sender, dev, pcm_socket=None):
-    cmd = ["arecord", "-q", "-f", "S16_LE", "-r", str(SR), "-c", "1", "-t", "raw"] + \
-          ([] if dev in ("default", "", None) else ["-D", dev])
     peak, smooth, beat = 0.05, {}, Beat()
     bank, tracker = BandBank(SR), BandTracker(8)
     publisher = PcmPublisher(pcm_socket) if pcm_socket else None
     while True:
         try:
-            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            p = subprocess.Popen(_audio_cmd(dev), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             while True:
                 raw = p.stdout.read(BLOCK * SAMPLE_BYTES)
                 if len(raw) < BLOCK * SAMPLE_BYTES:
