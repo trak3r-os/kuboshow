@@ -6,10 +6,11 @@
   const cl = App.clamp;
   const pct = v => Math.round(v * 100) + '%';
   const dec = v => v.toFixed(2);
-  const PAD = 18, ASPECT = 16 / 9, CORNER_MAX = 0.3, WARP_MAX = 0.5, WARP_MIN_N = 3, WARP_MAX_N = 9;
+  const PAD = 18, DEFAULT_ASPECT = 16 / 9, CORNER_MAX = 0.3, WARP_MAX = 0.5, WARP_MIN_N = 3, WARP_MAX_N = 9;
 
   let sel = 0, local = null, editUntil = 0;
   let cv, ctx, cw = 0, ch = 0, chips, pane, ovInput, btnAdd, btnDel;
+  let aspect = DEFAULT_ASPECT;
   let outs = [], drag = null;
   const render = {};
   const ctl = [];            // controles que se sincronizan con la salida seleccionada
@@ -230,7 +231,7 @@
     if (!cv) return;
     const w = cv.parentElement.clientWidth; if (!w) return;
     const dpr = window.devicePixelRatio || 1;
-    cw = w - PAD * 2; ch = cw / ASPECT;
+    cw = w - PAD * 2; ch = cw / aspect;
     const H = ch + PAD * 2;
     cv.style.height = H + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
@@ -487,7 +488,11 @@
       const sig = outs.map(o => o.name + (o.enabled ? 1 : 0)).join('|');
       if (sig !== render.sig) { render.sig = sig; buildChips(); }
       if (!drag) syncAll();
-      if (!cw) resize(); else draw();
+      const { canvasWidth, canvasHeight } = state.performance || {};
+      const nextAspect = canvasWidth && canvasHeight ? canvasWidth / canvasHeight : DEFAULT_ASPECT;
+      const aspectChanged = nextAspect !== aspect;
+      aspect = nextAspect;
+      if (!cw || aspectChanged) resize(); else draw();
     },
   });
 })();

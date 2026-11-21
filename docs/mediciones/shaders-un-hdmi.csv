@@ -1,0 +1,443 @@
+id,título,autor,licencia,Shadertoy,fps_minimo
+001_sin_st_346c64334448,001 sin,kakaxizhhgjh,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4ld3DH,30.001
+011_soft_min_st_6c6c7433444e,011 soft min,kakaxizhhgjh,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/llt3DN,30.000
+02_simple_shapes_st_57744b585268,02 Simple Shapes,waffles,CC0-1.0,https://www.shadertoy.com/view/WtKXRh,30.001
+1d_cubic_bezier_st_586432587a31,1D Cubic Bezier,demofox,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Xd2Xz1,30.000
+1d_cubic_trig_spline_st_4d736a537a79,1D Cubic Trig Spline,demofox,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MsjSzy,30.001
+1d_linear_uniform_b_spline_ii_st_6c6c6653524e,1D Linear Uniform B-Spline II,demofox,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/llfSRN,30.001
+1d_quadratic_dual_interpolation_st_577458535237,1D Quadratic Dual Interpolation,paniq,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WtXSR7,25.111
+1d_quadratic_trig_spline_st_6c646a58524b,1D Quadratic Trig Spline,demofox,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ldjXRK,30.001
+20170719_st_4d6432424457,20170719,RitonAndRoll,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Md2BDW,30.001
+20170804_st_4d7353425747,20170804,RitonAndRoll,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MsSBWG,30.000
+2d_amoebas_st_376432334452,2D amoebas,mrange,CC0-1.0,https://www.shadertoy.com/view/7d23DR,30.001
+2d_rounded_rectangle_st_577464534473,2D Rounded Rectangle,amine_sebastian,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WtdSDs,30.001
+2d_rounded_rectangular_outline_st_37747358524e,2D rounded rectangular outline,Rabbid76,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/7tsXRN,30.001
+2ddrawtest_1_st_587466535238,2dDrawTest_1,gcorallo,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XtfSR8,30.001
+3ary_balls_2_st_6c746a424452,3ary balls 2,VJSpackOMat,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ltjBDR,30.000
+3d_coordinate_frame_st_4d7342665777,3D coordinate frame,etale_cohomology,MIT,https://www.shadertoy.com/view/MsBfWw,30.001
+6_sensatron_countdown_sequence_st_587432537a6d,6 Sensatron Countdown Sequence,evilzug,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Xt2Szm,30.001
+7_sensatron_countdown_sequence_st_346c6a537a6d,7 Sensatron Countdown Sequence,evilzug,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4ljSzm,29.997
+8_sensatron_countdown_sequence_st_586c6a537a6d,8 Sensatron Countdown Sequence,evilzug,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XljSzm,30.001
+9_sensatron_countdown_sequence_st_587458585758,9 Sensatron Countdown Sequence,evilzug,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XtXXWX,30.001
+2d_wave_st_336458797a37,??? 2D Wave,rockyvon,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3dXyz7,30.001
+liliilli_camera_test_st_777453477a57,[liliilli] Camera Test,liliilli,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wtSGzW,30.001
+sh17a_matrix_rain_st_6c646a425731,[SH17A] Matrix rain,reinder,CC-BY-NC-SA-4.0,https://www.shadertoy.com/view/ldjBW1,30.000
+sh2014_cellular_st_587332474464,[SH2014] Cellular,vug,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Xs2GDd,30.000
+sig2014_total_noob_st_58646c534473,[SIG2014] - Total Noob,dynamite,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XdlSDs,29.187
+a_night_sky_with_movable_noise_st_577356664479,A night sky with movable noise,rrrr,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WsVfDy,30.001
+a_quine_st_6c6c63794432,A quine,reinder,CC-BY-NC-SA-4.0,https://www.shadertoy.com/view/llcyD2,30.001
+a_smaller_quine_st_4d6c4763527a,A smaller quine,reinder,CC-BY-NC-SA-4.0,https://www.shadertoy.com/view/MlGcRz,30.000
+abstract_artwork_zzart,Abstract Artwork Zzart,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+abstract_painting_noise,Abstract Painting Noise,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+alemanha_st_586c63635773,Alemanha,leandroa,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XlccWs,30.001
+aliasing_jittered_sampli,Aliasing Jittered Sampli,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.996
+angle_visualization_atan_fix_st_4e6c6a537a56,Angle visualization - atan fix,xintrea,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/NljSzV,30.001
+animated_random_grid_sin,Animated Random Grid Sin,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.999
+another_noise_st_587463335242,Another Noise,aiekick,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Xtc3RB,30.001
+anti_aliased_ellipse_st_66744733577a,Anti-aliased ellipse,rpmalon,MIT,https://www.shadertoy.com/view/ftG3Wz,30.000
+antialiased_line_st_57646c584434,antialiased line,santaclos,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WdlXD4,30.001
+arrecife_fotonico,Arrecife Fotonico,Equipo de KuboShow Live,MIT,,30.001
+aurora_de_tinta,Aurora De Tinta,Equipo de KuboShow Live,MIT,,30.001
+axe_dynamic_blade_effect,Axe Dynamic Blade Effect,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+bandeira_lithuania_dancando_st_747332537a6d,Bandeira lithuania dançando,xicomano,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ts2Szm,30.001
+basic_3d_to_1d_hash_st_587364424466,Basic 3D-to-1D Hash,TEttinger,CC0-1.0,https://www.shadertoy.com/view/XsdBDf,29.997
+basic_camera_3d_st_577363794466,Basic Camera 3D,ferrazrx,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WscyDf,29.996
+basic_fractal_recursive,Basic Fractal Recursive,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.999
+basic_shader_test_1_st_666474334442,basic shader test 1,ayanamy,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/fdt3DB,30.001
+basics_geometry_st_337332534464,Basics - Geometry,trevorleake,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3s2SDd,29.999
+bezier_signed_distance_st_6c7458534442,Bezier - Signed Distance,ajs15822,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ltXSDB,30.001
+black_curved_lines_st_747374667a66,black curved lines,lousisx,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tstfzf,29.998
+blackbody_radiation_st_6c6c73474442,Blackbody Radiation,Razaekel,CC-BY-3.0,https://www.shadertoy.com/view/llsGDB,30.001
+blackredpixelsgradientrotation_st_6c736c635758,BlackRedPixelsGradientRotation,nikitazu,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/lslcWX,29.998
+blue_fractal_kaleidoscop,Blue Fractal Kaleidoscop,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+boat_sea_time_color_dist,Boat Sea Time Color Dist,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+bouncing_ball_sine_wave,Bouncing Ball Sine Wave,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+box_interaction_st_4e6466335748,Box - interaction,Bushra,MIT,https://www.shadertoy.com/view/Ndf3WH,30.000
+bricks_01_st_667464535748,Bricks-01,xlat,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ftdSWH,29.997
+bubble_drops_st_776c64795766,bubble drops,Shellderr,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wldyWf,29.999
+bubble_gum_texture_blobs,Bubble Gum Texture Blobs,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+bezier_curve_st_377333334448,Bézier Curve,wylm,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/7s33DH,30.000
+camera_simulator_in_shader_st_33643363524e,Camera Simulator in Shader,yonng,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3d3cRN,30.001
+celestial_tunnel_swirl,Celestial Tunnel Swirl,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+checkerboard_gradient_mo,Checkerboard Gradient Mo,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.998
+checkerboard_scales_move,Checkerboard Scales Move,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.997
+checkerboard_strobe_grid,Checkerboard Strobe Grid,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+cheese_firsttoy_st_377432535752,cheese_FirstToy,lokichen,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/7t2SWR,30.001
+cintas_de_luz,Cintas De Luz,Equipo de KuboShow Live,MIT,,30.001
+circle_drawing_st_6c7373667a72,Circle Drawing,Thejokemachine,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/lssfzr,29.999
+circle_grid_chromatic_di,Circle Grid Chromatic Di,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+circle_grid_sine_pattern,Circle Grid Sine Pattern,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+circular_grid_rotated_sq,Circular Grid Rotated Sq,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.998
+circular_pattern_distanc,Circular Pattern Distanc,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.999
+circular_radial_pattern,Circular Radial Pattern,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+cj_reduced_iq_s_ellipse_st_34745366527a,CJ - reduced IQ's Ellipse,chrisjj,MIT,https://www.shadertoy.com/view/4tSfRz,30.001
+cloud_pattern_perlin_noi,Cloud Pattern Perlin Noi,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+color_gradient_position,Color Gradient Position,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+color_gradient_sin_smoot,Color Gradient Sin Smoot,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+color_mixing_st_6c6c56585257,Color Mixing,Heavybrush,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/llVXRW,30.001
+color_space_smoothstep_y,Color Space Smoothstep Y,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.999
+color_transitions_st_58646a425257,Color Transitions,ghoofman,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XdjBRW,30.001
+colorful_donut_st_667356587a52,Colorful donut,renansales,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/fsVXzR,30.000
+colorful_dynamic_ditheri,Colorful Dynamic Ditheri,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.996
+colorful_line_sine_time,Colorful Line Sine Time,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+colorful_road_sine_time,Colorful Road Sine Time,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+colorful_sine_opacity,Colorful Sine Opacity,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+colorful_textured_fracta,Colorful Textured Fracta,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+colorful_tunnel_time,Colorful Tunnel Time,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+complex_function_plot,Complex Function Plot,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+complex_plot_ray_march,Complex Plot Ray March,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+concentric_wobble_mouse,Concentric Wobble Mouse,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+contrast_speed_illusion_st_4d746642444e,Contrast speed illusion,reinder,CC-BY-NC-SA-4.0,https://www.shadertoy.com/view/MtfBDN,29.998
+converging_circles_glare,Converging Circles Glare,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+cosine_aliasing_mouse,Cosine Aliasing Mouse,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+cosine_grid_log_modulate,Cosine Grid Log Modulate,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+creation_by_silexars,Creation By Silexars,https://www.shadertoy.com/user/Danguafer,Shadertoy license (CC-BY-NC-SA 3.0),https://www.shadertoy.com/view/XsXXDn,30.001
+cristal_de_fase,Cristal De Fase,Equipo de KuboShow Live,MIT,,30.001
+cross_of_light_st_586c56425757,Cross of Light,GabrieleGiuseppini,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XlVBWW,30.001
+cross_of_light_2_st_577432637a7a,Cross of Light 2,GabrieleGiuseppini,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Wt2czz,30.001
+cs230_st_57736a585247,Cs230,doyounglee,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WsjXRG,30.000
+cube_plane_st_346c47665757,Cube & Plane,paulo69,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4lGfWW,29.998
+cubic_bezier_curve_st_73746c477a73,Cubic Bézier curve,HalbFettKaese,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/stlGzs,29.997
+curious_reflection_st_4d6474335232,Curious Reflection,jt,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Mdt3R2,30.001
+curvature_space_mouse,Curvature Space Mouse,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+d_cubic_lattice_slice,D Cubic Lattice Slice,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.999
+d_metaball_mandelbrot,D Metaball Mandelbrot,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.998
+d_object_color_opacity,D Object Color Opacity,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,27.696
+day_1_uniforms_st_4d7464424473,Day 1: Uniforms,sdesai,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MtdBDs,30.001
+de_burn_in_st_346c66534434,De-Burn-In,RavenWorks,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4lfSD4,30.001
+demoscene_plasma_sine,Demoscene Plasma Sine,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+diamond_cmyk_zigzag,Diamond Cmyk Zigzag,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.999
+disco_lights_tunnel,Disco Lights Tunnel,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+disk_tortion_st_57746c337a53,Disk-tortion,tpfto,MIT,https://www.shadertoy.com/view/Wtl3zS,30.000
+distance_line_gradient,Distance Line Gradient,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+distorted_angular_effect,Distorted Angular Effect,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.998
+distorted_spinning_stars_st_57747466526e,Distorted Spinning Stars,gaboose,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WttfRn,29.998
+distorted_wavy_bars_time,Distorted Wavy Bars Time,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+dithering_filter_image,Dithering Filter Image,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+dizzying_perspective_gra,Dizzying Perspective Gra,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+dolphin_blur_swim,Dolphin Blur Swim,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+donut_aliasing_artifact,Donut Aliasing Artifact,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+dot_screensaver_st_776c4b337a63,Dot screensaver,sbrown2,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wlK3zc,30.001
+dots_with_mask_st_74646c795732,Dots with mask,nicolaecodreanu,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tdlyW2,30.001
+dumbcolorcube_st_33645342527a,DumbColorCube,webbgamers,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3dSBRz,30.001
+dunes_pattern_sine,Dunes Pattern Sine,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+dynamic_fractal_pattern,Dynamic Fractal Pattern,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+dynamic_plasma_sinusoida,Dynamic Plasma Sinusoida,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.322
+dynamic_textured_pattern,Dynamic Textured Pattern,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+endless_trippy_checkerbo,Endless Trippy Checkerbo,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.997
+escamas_de_cobre,Escamas De Cobre,Equipo de KuboShow Live,MIT,,30.001
+esfera_alambre_ortografica,Esfera Alambre Ortografica,kuboshow,MIT,,30.001
+facetsofunreality_st_74336c475237,FacetsOfUnreality,Chromaney,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/t3lGR7,30.001
+fake_pit_parallax_offset,Fake Pit Parallax Offset,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+fast_growing_circle_st_4d6c42795277,Fast Growing Circle,Jaxi,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MlByRw,29.999
+fiery_spiral_sine_mod,Fiery Spiral Sine Mod,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+fire_fire_st_33747447526c,fire fire,changjiu,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3ttGRl,30.001
+fireflicker_st_346c42534444,FireFlicker,jherico,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4lBSDD,30.001
+five_pointed_st_4e6c4253577a,Five-pointed,shihao,MIT,https://www.shadertoy.com/view/NlBSWz,30.001
+five_pointed_star_polar_form_st_337473334453,"Five-pointed star, polar form",tpfto,MIT,https://www.shadertoy.com/view/3ts3DS,30.001
+fl_ow_st_336c6a477a64,Fl_ow,klk,CC-BY-4.0,https://www.shadertoy.com/view/3ljGzd,30.001
+floating_bubbles_mask_st_58745666527a,floating bubbles mask,perebalsach,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XtVfRz,30.001
+floating_sandbox_rain_st_336464537a34,Floating Sandbox Rain,GabrieleGiuseppini,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3ddSz4,30.001
+flow_of_cells_st_4d6c73475758,Flow of cells,sben,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MlsGWX,30.001
+forever_loading_st_73746a58447a,Forever Loading.,dreamraster,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/stjXDz,30.000
+forma_bbaej,Forma Bbaej,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+fractal_hanging_vines,Fractal Hanging Vines,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+funny_rain_st_776c56425252,Funny rain,rabbitator,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wlVBRR,30.001
+fuzzy_set_hue_st_4d7379665731,Fuzzy Set: Hue,ptrgags,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MsyfW1,30.001
+fuzzy_walls_st_346447587a77,Fuzzy Walls,innovati,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4dGXzw,30.001
+gauge_physics_centripeta,Gauge Physics Centripeta,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+gingham_kaleidoscope_til,Gingham Kaleidoscope Til,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.185
+gold_noise_rain_gradatio,Gold Noise Rain Gradatio,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.190
+gradient_blinds_rotating,Gradient Blinds Rotating,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+gradient_nan_black_bars,Gradient Nan Black Bars,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+gradient_palette_fractal,Gradient Palette Fractal,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+graphic_bands_shaking_fr,Graphic Bands Shaking Fr,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+graprog_ilas_st_4d6c42664468,graprog_ilas,ilaschino,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MlBfDh,30.001
+graprog_ilas_act3_st_4d746a425263,graprog_ilas_act3,ilaschino,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MtjBRc,29.996
+green_scanner_st_4d6c56535257,Green Scanner,Heavybrush,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MlVSRW,30.001
+grid_palette_zoom_time,Grid Palette Zoom Time,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+grid_position_effect,Grid Position Effect,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+grid_runner_lights,Grid Runner Lights,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+grid_shifting_opacity,Grid Shifting Opacity,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+guine_melies_tjd05_st_747342474464,Guiné-Melies-TJD05,guigames,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tsBGDd,30.001
+gyroid_sine_cosine_gradi,Gyroid Sine Cosine Gradi,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+hair_on_screen_2_st_777456634477,hair on screen 2,FabriceNeyret2,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wtVcDw,29.999
+harassment_st_4d7333337a4d,Harassment,twbmsp,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Ms33zM,30.000
+hcl_sweep_st_6c736a637a79,HCL Sweep,ccorcos,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/lsjczy,30.001
+hearbeat_st_336432667a52,HearBeat,Castor,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3d2fzR,30.001
+heart_thing_st_746442335763,heart thing,theepicsnail,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tdB3Wc,30.001
+helical_pattern_d_time,Helical Pattern D Time,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.999
+helios_workshop_results_st_577364797a58,Helios - Workshop Results,BackwardsCap,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WsdyzX,29.999
+hello_2_color_fade_hdd_st_58644b334444,Hello-2 Color Fade HDD,Hanley,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XdK3DD,29.994
+helloworldcine_st_666c7333526a,HelloWorldCine,adamgoodapp,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/fls3Rj,29.998
+hex_grid_custom_convert,Hex Grid Custom Convert,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+hexagonal_world_fractal,Hexagonal World Fractal,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+hjyshadertest01_st_347356585777,hjyShaderTest01,hongjeongyun,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4sVXWw,30.001
+hsl_sweep_st_6c736a797a79,HSL Sweep,ccorcos,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/lsjyzy,30.001
+hyperpolygon_smooth_anim,Hyperpolygon Smooth Anim,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.996
+hypnotic_spiral_constant,Hypnotic Spiral Constant,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+hypnotic_swirl_time_dist,Hypnotic Swirl Time Dist,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+hypnotic_waves_st_58746a79444b,Hypnotic Waves,AzazelN28,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XtjyDK,29.999
+incoming_taunt_st_576c32795768,incoming taunt,RomaNPE,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Wl2yWh,30.001
+incremental_tiling_patte,Incremental Tiling Patte,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+inflating_squircle_st_346c53335256,inflating squircle,binnie,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4lS3RV,30.001
+interaction_of_colors_st_33736c795734,Interaction of colors,rrrzzz,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3slyW4,30.000
+interaction_with_user_mouse_st_777373424472,interaction with user (mouse),elmtili,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wssBDr,30.001
+interactive_mouse_lines,Interactive Mouse Lines,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+interference_pattern_st_747458475766,Interference Pattern,tpfto,MIT,https://www.shadertoy.com/view/ttXGWf,30.001
+interp_st_336c53477a68,interp,theepicsnail,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3lSGzh,30.001
+it_s_a_ball_st_6c746653576a,It's a ball,Trippler,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ltfSWj,30.001
+joeys_thanksgiving_pants,Joeys Thanksgiving Pants,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+julia_bad_st_747347474468,Julia bad,minecire,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tsGGDh,30.001
+kaleidoscope_random_rota,Kaleidoscope Random Rota,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+kaleidoscope_rotate_warp,Kaleidoscope Rotate Warp,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+kaleidoscope_time_distan,Kaleidoscope Time Distan,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.998
+kaleidoscope_tunnel_dist,Kaleidoscope Tunnel Dist,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+laika_st_6c646a634433,Laika,lennyjpg,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ldjcD3,30.000
+laser_beam_trig_circles,Laser Beam Trig Circles,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+lerp_and_optimized_shapes_st_746458585258,Lerp and Optimized Shapes,TheMurrMan,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tdXXRX,30.001
+light_cycle_arena_grid_st_576c6c665253,Light Cycle Arena Grid,km,MIT,https://www.shadertoy.com/view/WllfRS,30.001
+linear_gradient_with_rotation_st_4d743258444b,Linear Gradient with Rotation,smack0007,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Mt2XDK,29.999
+linear_motion_st_346c4b797a64,Linear motion,ABizard,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4lKyzd,30.001
+lines_are_too_hard_st_777456634456,lines are too hard,aliser,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wtVcDV,30.001
+linesegment_st_6c6c42535774,LineSegment,jt,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/llBSWt,30.001
+liquid_tunnel_hello_worl,Liquid Tunnel Hello Worl,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+lluvia_digital,Lluvia Digital,Equipo de KuboShow Live,MIT,,30.001
+lotr_random_movement_col,Lotr Random Movement Col,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.997
+mandelbrot_distortion_co,Mandelbrot Distortion Co,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+mandelbrot_swirling_colo,Mandelbrot Swirling Colo,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.997
+marea_de_mercurio,Marea De Mercurio,Equipo de KuboShow Live,MIT,,30.001
+masking_with_fract_st_337358797a58,Masking with fract,nicolaecodreanu,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3sXyzX,30.001
+math_flags_st_4d747458526c,Math_Flags,PlauM,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MttXRl,30.001
+matrix_rain_200_char_st_586463477a72,Matrix rain < 200 char,reinder,CC-BY-NC-SA-4.0,https://www.shadertoy.com/view/XdcGzr,30.001
+mcg_ellipse_st_777373535258,MCG: Ellipse,tale3d,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wssSRX,30.001
+mcg_parametric_vs_implicit_st_74646653526a,MCG: parametric vs implicit,tale3d,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tdfSRj,30.001
+melting_lines_random_gra,Melting Lines Random Gra,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+metart_00_st_577458425773,metart_00,mebemory,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WtXBWs,30.001
+meteor_shower_texture_st_74644b424433,Meteor shower texture,hohserg,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tdKBD3,29.999
+mg_circles_st_33746a534463,mg circles,mwgooding,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3tjSDc,30.001
+moire_circulos,Moire Circulos,kuboshow,MIT,,30.001
+moire_grid_sine,Moire Grid Sine,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+monet_water_lily_triangl,Monet Water Lily Triangl,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+monitor_reaction_time_st_586442425257,Monitor reaction time,Death,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XdBBRW,30.000
+motion_mosaic_perlin_sin,Motion Mosaic Perlin Sin,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.998
+multiple_blobs_scene,Multiple Blobs Scene,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+naive_spiral_palette_edg,Naive Spiral Palette Edg,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+negative_light_st_736c6453526a,negative light,Mots_Doux,CC0-1.0,https://www.shadertoy.com/view/sldSRj,29.997
+neon_heart_battle_scene,Neon Heart Battle Scene,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+never_ending_gradient_scroll_st_337364667a6c,Never ending gradient scroll,farious,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3sdfzl,30.001
+night_sky_stars_moon,Night Sky Stars Moon,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+noise_function_st_58744b33447a,Noise function,ChuckNorris,CC0-1.0,https://www.shadertoy.com/view/XtK3Dz,29.999
+noisehashtest_st_777442635774,NoiseHashTest,Mario8664,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wtBcWt,29.997
+noisy_grid_deformation_st_777366587a48,Noisy grid deformation,Simplyfire,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wsfXzH,26.995
+one_liner_rgb_hsv_converters_st_747374634458,One-liner RGB+HSV Converters,kowbell,CC0-1.0,https://www.shadertoy.com/view/tstcDX,29.999
+pacman_ghost_sin_perlin,Pacman Ghost Sin Perlin,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+paisaje_synthwave,Paisaje Synthwave,kuboshow,MIT,,30.001
+palette_sandbox_st_776c79477a68,Palette Sandbox,Eggy42,MIT,https://www.shadertoy.com/view/wlyGzh,29.997
+palette_sinusoidal_opaci,Palette Sinusoidal Opaci,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+particle_like_st_577342585247,Particle like,flyingrub,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WsBXRG,30.001
+pattern01152018_st_34746a664477,pattern01152018,edapx,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4tjfDw,30.000
+peace_symbol_gradient_ro,Peace Symbol Gradient Ro,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.996
+perfect_pistons_example_1_st_337433424432,Perfect Pistons Example 1,blackle,CC0-1.0,https://www.shadertoy.com/view/3t3BD2,30.000
+perlin_noise_fractal_pat,Perlin Noise Fractal Pat,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+pink_bullet_st_34735366447a,Pink Bullet,Torumu106,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4sSfDz,29.999
+pixel_color_shift_1_st_336c79637a74,Pixel Color Shift 1,dagelf,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3lyczt,30.000
+pixel_patterns_st_6c644b587a31,Pixel Patterns,innovati,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ldKXz1,30.000
+plasma_clasico,Plasma Clasico,kuboshow,MIT,,30.001
+plasma_grid_deinterlace,Plasma Grid Deinterlace,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+plasma_sinusoidal_oscill,Plasma Sinusoidal Oscill,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+point_cloud_quadtrees,Point Cloud Quadtrees,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.996
+portal_sinusoidal_gradie,Portal Sinusoidal Gradie,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+pride_sometimes_st_736c32477a77,Pride Sometimes,dmzmd,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/sl2Gzw,30.000
+procedural_grid_noise,Procedural Grid Noise,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.999
+procedural_rounded_edged_quad_st_6c646653446a,Procedural Rounded Edged Quad,ShadyBen,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ldfSDj,30.000
+psychedelic_acid_tunnel,Psychedelic Acid Tunnel,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+psychedelic_truchet_maze,Psychedelic Truchet Maze,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+pulsating_ring_st_746c6a535747,pulsating ring,raistm,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tljSWG,30.000
+pulsing_sphere_ray_march,Pulsing Sphere Ray March,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+rainbow_baby_st_346c64425242,rainbow baby,shi,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4ldBRB,29.999
+rainbow_draw_180_chars_st_34746a47526d,Rainbow Draw - 180 chars,GregRostami,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4tjGRm,30.000
+rainbow_rings_saturation,Rainbow Rings Saturation,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+raindrop_simulation_st_666c6c335272,raindrop simulation,yunhai,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/fll3Rr,29.999
+random_color_fractal_hue,Random Color Fractal Hue,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+random_diagonal_stripes,Random Diagonal Stripes,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+random_grid_time_sine,Random Grid Time Sine,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+random_peak_line_generator_st_667363335272,Random peak line generator,xintrea,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/fsc3Rr,30.000
+ray_cast_cube_st_4e733233524b,Ray-Cast Cube,jt,CC0-1.0,https://www.shadertoy.com/view/Ns23RK,30.000
+raytracer_basic_light_st_33737942576d,raytracer_basic_light,Commander_Asdasd,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3syBWm,29.998
+realistic_road_vanishing,Realistic Road Vanishing,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+red_gradient_st_6c6474634432,Red Gradient,GuntherRox,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ldtcD2,30.000
+refraccion_circuitos,Refraccion Circuitos,kuboshow,MIT,,30.001
+refractive_sphere_sunset,Refractive Sphere Sunset,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+rgb_strobe_st_347453665263,RGB strobe,vladstorm,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4tSfRc,30.000
+rgb_worm_st_6c6456637a64,RGB WORM,Thomas_nathan21,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ldVczd,29.997
+rosace_3c_st_4d7333537a42,rosace 3c,FabriceNeyret2,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Ms3SzB,30.000
+rotate_checkerboard_sine,Rotate Checkerboard Sine,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+rotate_color_d_space,Rotate Color D Space,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+rotating_zooming_checker,Rotating Zooming Checker,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+rotozoomer_tablero,Rotozoomer Tablero,kuboshow,MIT,,30.001
+rubiks_cube_scroll_mix,Rubiks Cube Scroll Mix,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.999
+rusflag_st_34733353446a,rusFlag,skpuralsk,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4s3SDj,30.000
+s_t_a_r_s_st_347358664466,s/t/a/r/s,DJDoomz,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4sXfDf,30.000
+scanline_loading_screen_st_746c56425279,Scanline Loading Screen,warptarium,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tlVBRy,30.000
+screw_and_square_st_776447667a44,Screw and Square,IWBTShyGuy,CC-BY-4.0,https://www.shadertoy.com/view/wdGfzD,30.000
+scrolling_through_1_z_st_6c7473665242,Scrolling through 1/z,DrLuke,CC-BY-4.0,https://www.shadertoy.com/view/ltsfRB,30.000
+sdf_visualizer_st_4d734b535268,SDF Visualizer,daseyb,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MsKSRh,30.000
+seascape_documented_st_6c6c73584432,Seascape Documented,bteitler,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/llsXD2,30.000
+seizure_machine_st_586c6a334433,Seizure Machine,jackdavenport,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Xlj3D3,30.000
+sekundnik_st_337373337a32,Sekundnik,tomaszborsukowski,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3ss3z2,30.000
+shad3r_st_336c33584472,shad3r,xvart,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3l3XDr,29.997
+shader_color_test_01_st_746c58587a4d,Shader Color Test #01,sillylab,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tlXXzM,29.996
+shader_night_changes_over_time_st_346c6358446c,Shader night - changes over time,inantop,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4lcXDl,29.998
+shader_test_01_st_577473585234,Shader Test #01,sillylab,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WtsXR4,30.000
+shadertoy_7lvcdw_st_376c56634477,Shadertoy 7lVcDw,Behzod,MIT,https://www.shadertoy.com/view/7lVcDw,30.000
+shadertoy_7sgbzw_st_377347427a77,Shadertoy 7sGBzw,gehtsiegarnixan,MIT,https://www.shadertoy.com/view/7sGBzw,29.997
+shadertoy_cldszf_st_636c64537a66,Shadertoy cldSzf,iq,MIT,https://www.shadertoy.com/view/cldSzf,30.000
+shadertoy_cs2yzg_st_637332797a47,Shadertoy cs2yzG,iq,MIT,https://www.shadertoy.com/view/cs2yzG,30.000
+shadertoy_csscrl_st_63737363526c,Shadertoy csscRl,pizzahollandaise,MIT,https://www.shadertoy.com/view/csscRl,30.000
+shadertoy_ctfcw4_st_637466635734,Shadertoy ctfcW4,SnoopethDuckDuck,CC0-1.0,https://www.shadertoy.com/view/ctfcW4,30.000
+shadertoy_ddlgd8_st_44646c474438,Shadertoy DdlGD8,iq,MIT,https://www.shadertoy.com/view/DdlGD8,30.000
+shadertoy_ddsxzw_st_446453587a57,Shadertoy DdSXzW,fishy,MIT,https://www.shadertoy.com/view/DdSXzW,29.999
+shadertoy_ddx3wh_st_646458335748,Shadertoy ddX3WH,iq,MIT,https://www.shadertoy.com/view/ddX3WH,30.000
+shadertoy_dldxrf_st_446c64585266,Shadertoy DldXRf,iq,MIT,https://www.shadertoy.com/view/DldXRf,30.000
+shadertoy_dldywn_st_646c6479574e,Shadertoy dldyWN,lf94,MIT,https://www.shadertoy.com/view/dldyWN,29.998
+shadertoy_dljcdg_st_446c6a634447,Shadertoy DljcDG,iq,MIT,https://www.shadertoy.com/view/DljcDG,29.998
+shadertoy_dslcwb_st_44736c635742,Shadertoy DslcWB,pizzahollandaise,MIT,https://www.shadertoy.com/view/DslcWB,30.001
+shadertoy_dss3w8_st_447373335738,Shadertoy Dss3W8,iq,MIT,https://www.shadertoy.com/view/Dss3W8,30.000
+shadertoy_dt2ydk_st_64743279444b,Shadertoy dt2yDK,iq,MIT,https://www.shadertoy.com/view/dt2yDK,30.000
+shadertoy_dt2yrv_st_447432795256,Shadertoy Dt2yRV,iY0Yi,MIT,https://www.shadertoy.com/view/Dt2yRV,30.000
+shadertoy_dtf3dl_st_44746633446c,Shadertoy Dtf3Dl,iq,MIT,https://www.shadertoy.com/view/Dtf3Dl,30.000
+shadertoy_fddfrn_st_66646466526e,Shadertoy fddfRn,gehtsiegarnixan,MIT,https://www.shadertoy.com/view/fddfRn,29.997
+shadertoy_fdkcwd_st_66644b635764,Shadertoy fdKcWd,gehtsiegarnixan,MIT,https://www.shadertoy.com/view/fdKcWd,30.000
+shadertoy_fslywn_st_66736c79574e,Shadertoy fslyWN,iq,MIT,https://www.shadertoy.com/view/fslyWN,30.001
+shadertoy_ftcyw8_st_667463795738,Shadertoy ftcyW8,iq,MIT,https://www.shadertoy.com/view/ftcyW8,30.000
+shadertoy_ftvxrc_st_667456585263,Shadertoy ftVXRc,iq,MIT,https://www.shadertoy.com/view/ftVXRc,30.000
+shadertoy_mdx3wh_st_6d6458335748,Shadertoy mdX3WH,iq,MIT,https://www.shadertoy.com/view/mdX3WH,29.997
+shadertoy_ndfbdl_st_4e646642446c,Shadertoy NdfBDl,jackakers13,CC0-1.0,https://www.shadertoy.com/view/NdfBDl,30.000
+shadertoy_ndyywy_st_4e6479795779,Shadertoy NdyyWy,gehtsiegarnixan,MIT,https://www.shadertoy.com/view/NdyyWy,30.000
+shadertoy_nt3ydh_st_4e7433794448,Shadertoy Nt3yDH,iq,MIT,https://www.shadertoy.com/view/Nt3yDH,30.001
+shadertoy_sdkcwt_st_73644b635774,Shadertoy sdKcWt,gehtsiegarnixan,MIT,https://www.shadertoy.com/view/sdKcWt,30.001
+shadertoy_sscbrj_st_73736342526a,Shadertoy sscBRj,mrange,CC0-1.0,https://www.shadertoy.com/view/sscBRj,30.000
+shadertoy_ssdbws_st_737364425753,Shadertoy ssdBWS,mrange,CC0-1.0,https://www.shadertoy.com/view/ssdBWS,27.690
+shadertoy_sskfrw_st_73734b665277,Shadertoy ssKfRw,gehtsiegarnixan,MIT,https://www.shadertoy.com/view/ssKfRw,30.000
+shadertoy_sstfzm_st_737374667a4d,Shadertoy sstfzM,mrange,CC0-1.0,https://www.shadertoy.com/view/sstfzM,30.001
+shutters_101_chars_st_77644247577a,shutters (101 chars),FabriceNeyret2,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wdBGWz,30.000
+sierpinski_checkerboard,Sierpinski Checkerboard,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.002
+sierpinski_triangle_patt,Sierpinski Triangle Patt,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+sierpinski_5x5_carpet_fork_fuzz_st_33746642444d,Sierpinski-5x5 Carpet-fork-fuzz,alvarobyrne,CC-BY-SA-3.0,https://www.shadertoy.com/view/3tfBDM,30.001
+signed_distance_arc_segm,Signed Distance Arc Segm,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+signed_distance_hinge,Signed Distance Hinge,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+simple_3d_ball_st_33736642526a,simple 3d ball,betseyliu,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3sfBRj,30.001
+simple_3d_raytrace_st_747366637a6e,simple 3d raytrace,loni852,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tsfczn,30.000
+simple_circles_and_rects_st_4d6456667a64,Simple circles and rects,ma77os,MIT,https://www.shadertoy.com/view/MdVfzd,30.000
+simple_hash_stars_st_576c74587a48,Simple hash stars,rabbitator,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/WltXzH,30.000
+simple_hexagonal_truchet_pattern_st_577453794457,Simple hexagonal truchet pattern,mrange,CC0-1.0,https://www.shadertoy.com/view/WtSyDW,29.999
+simple_isosurface_blob_st_347347665779,Simple isosurface / blob,ma77os,MIT,https://www.shadertoy.com/view/4sGfWy,30.000
+simple_perlin_night_sky_stars_st_337379664463,Simple perlin night sky stars,tyron,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3syfDc,30.000
+simple_plotter_st_666453335747,simple plotter,boysx,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/fdS3WG,30.000
+simple_polygons_st_4d734747574b,Simple Polygons,sillsm,MIT,https://www.shadertoy.com/view/MsGGWK,30.000
+simple_sin_wave_st_336474425742,simple sin wave,biboulette59,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3dtBWB,30.001
+simple_spiral_fractal,Simple Spiral Fractal,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+simple_star_field_st_6c7363337a34,Simple star field,bjarkeck,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/lsc3z4,30.000
+simplestdrawer_st_586c74794437,SimplestDrawer,dmitrico,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XltyD7,29.998
+sin_mod_polar_pattern,Sin Mod Polar Pattern,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+sin_visualization_st_33746c534437,Sin visualization,DDave,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3tlSD7,30.001
+sine_moire_patterns_st_737364535737,sine moire patterns,izutionix,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ssdSW7,30.000
+sine_wave_using_ml_st_776473587a66,Sine wave (using ML),baldand,CC-BY-SA-4.0,https://www.shadertoy.com/view/wdsXzf,30.000
+sine_wave_using_ml_v2_st_776466537a6c,Sine wave (using ML) v2,baldand,CC-BY-SA-4.0,https://www.shadertoy.com/view/wdfSzl,30.000
+sinusoidal_wave_cosine,Sinusoidal Wave Cosine,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+slovak_republic_flag_gra,Slovak Republic Flag Gra,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.997
+smooth_gradation_with_falloff_st_776c6358574d,Smooth gradation with falloff,saki7,CC0-1.0,https://www.shadertoy.com/view/wlcXWM,30.000
+smooth_gradient_sine_tim,Smooth Gradient Sine Tim,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.003
+smoothstep_hue_cycle_st_73644253447a,smoothstep hue cycle,RavenWorks,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/sdBSDz,30.000
+snake_deform_st_577432475268,Snake deform,eliemichel,MIT,https://www.shadertoy.com/view/Wt2GRh,30.000
+solid_colors_st_587466335734,Solid Colors,Xonatron,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Xtf3W4,30.000
+sphere_shadow_no_raytrac,Sphere Shadow No Raytrac,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+spinning_star_rotation_s,Spinning Star Rotation S,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+spinning_triangle_distor,Spinning Triangle Distor,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.997
+spiral_st_58736a534468,Spiral .,ChuckNorris,CC0-1.0,https://www.shadertoy.com/view/XsjSDh,29.997
+spiral_blocky_background,Spiral Blocky Background,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+spiral_color_fractal_sha,Spiral Color Fractal Sha,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.995
+spiral_colors_opacity_ti,Spiral Colors Opacity Ti,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+spiral_gradient_angle_le,Spiral Gradient Angle Le,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.998
+spiral_moving_center_col,Spiral Moving Center Col,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+spiral_trigonometric_mat,Spiral Trigonometric Mat,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+spirograph_plotter_st_346c32535763,Spirograph Plotter,Flyguy,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4l2SWc,29.998
+spotlighttest_st_4d643333526e,SpotlightTest,NylonGamer_,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Md33Rn,30.001
+sprialmove_babyversion_st_58747342576c,SprialMove_BabyVersion,PaperColor,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/XtsBWl,30.001
+square_circle_construction_st_777332425257,Square + Circle Construction,blackle,CC0-1.0,https://www.shadertoy.com/view/ws2BRW,30.001
+square_circle_sdf_st_33736c42446c,Square + Circle SDF,blackle,CC0-1.0,https://www.shadertoy.com/view/3slBDl,29.998
+square_pattern_fractal_t,Square Pattern Fractal T,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+square_warp_sdf_transiti,Square Warp Sdf Transiti,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+squishy_mouse_toy,Squishy Mouse Toy,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+standing_wave_atan,Standing Wave Atan,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+star_field_4_regolfed_311_ch_st_336c6a795774,star field 4 regolfed (311 ch),FabriceNeyret2,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3ljyWt,30.001
+star_layers_st_4d6c74587a37,Star layers,gigatron,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MltXz7,30.001
+starfield_grid_test_st_747358587a48,starfield grid test,Fab48,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tsXXzH,30.001
+starfield_test_1_st_77644b425268,Starfield Test 1,notchris,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wdKBRh,30.001
+starfield02_st_4d6453585264,StarField02,xaot88,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MdSXRd,29.997
+starry_night_gradient,Starry Night Gradient,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.997
+stars_with_no_for_loops_st_667363477a32,Stars with no for loops,TestCoder,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/fscGz2,30.001
+starzzzz_st_776c6a634444,starzzzz,notchris,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wljcDD,29.998
+steep_waves_st_4e646c584437,Steep Waves,lmno,MIT,https://www.shadertoy.com/view/NdlXD7,30.001
+stereographic_map_projec,Stereographic Map Projec,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+stolen_iq_metaballs_st_34737366524d,Stolen iq Metaballs,evilliam,MIT,https://www.shadertoy.com/view/4ssfRM,30.001
+stretchy_rainbow_st_336c6a335279,Stretchy Rainbow,cdgiessen,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3lj3Ry,30.001
+stripes_sine_smoothstep,Stripes Sine Smoothstep,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+study_perlin_noise_st_776466534458,study perlin noise,jfwf,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/wdfSDX,30.001
+sunrise_desert_wavy_anti,Sunrise Desert Wavy Anti,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+swirling_colorful_patter,Swirling Colorful Patter,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+swirling_forked_shapes,Swirling Forked Shapes,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,27.690
+swirling_value_noise_rot,Swirling Value Noise Rot,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+swirly_radial_mobius,Swirly Radial Mobius,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+symmetric_smooth_staircase_st_337347535757,Symmetric Smooth Staircase,grinist,MIT,https://www.shadertoy.com/view/3sGSWW,30.001
+terrain_height_normal_gr,Terrain Height Normal Gr,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+tether_blur_effect_st_58646658524e,Tether: Blur Effect,jonobr1,CC0-1.0,https://www.shadertoy.com/view/XdfXRN,29.998
+the_simplest_3d_theartofcode_st_337466795272,The simplest 3D TheArtOfCode,stradiotto,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3tfyRr,29.994
+the_worm_of_france_st_4d7356637a64,The Worm of France,Thomas_nathan21,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/MsVczd,29.999
+theyaremanycolors_1_black_st_336c7366444e,theyaremanycolors 1 - black,thefox231,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3lsfDN,30.000
+throbbing_circle_st_6c6442534468,Throbbing circle,s1mn,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ldBSDh,30.001
+tile_mosaic_morph_colors,Tile Mosaic Morph Colors,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+tiled_squares_opacity_ti,Tiled Squares Opacity Ti,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+topographical_fractal_si,Topographical Fractal Si,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+triangular_grid_d_simple,Triangular Grid D Simple,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+triangular_tiling_spiral,Triangular Tiling Spiral,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.997
+trippy_grid_sine_wave,Trippy Grid Sine Wave,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+tropicalwaves_st_346c73425237,TropicalWaves,kvick,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4lsBR7,30.001
+try1_st_666432585231,Try1,Chidebe,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/fd2XR1,30.001
+tunel_anillos_poligonales,Tunel Anillos Poligonales,kuboshow,MIT,,30.001
+tunnel_effect_bananas,Tunnel Effect Bananas,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+tunnel_love_dentistry,Tunnel Love Dentistry,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+two_color_caleidoscope,Two Color Caleidoscope,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+uniforms_workshop_2021_st_4e734b47576d,Uniforms - Workshop 2021,phathiipo,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/NsKGWm,30.001
+uv_rotation_matrix_sine,Uv Rotation Matrix Sine,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+vector_gradient_time,Vector Gradient Time,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+vector_quaternion_ops,Vector Quaternion Ops,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.998
+vector_rotate_cosine_tim,Vector Rotate Cosine Tim,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+very_sleepy_2_st_6c6c58587a37,very sleepy 2,spencersalazar,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/llXXz7,30.001
+visual_enhancer_st_746c66794466,Visual Enhancer,scry,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/tlfyDf,30.001
+voronoi_diagram_pavleeto_edition_st_747453334479,Voronoi Diagram Pavleeto edition,pavleeto,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/ttS3Dy,29.997
+voronoi_pixel_time_fract,Voronoi Pixel Time Fract,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+wacky_spiral_hsb_distanc,Wacky Spiral Hsb Distanc,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+warp_factor_st_34746347526e,Warp Factor,jameswilddev,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4tcGRn,30.001
+warped_sine_fractal_anim,Warped Sine Fractal Anim,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+watercolor_random_brush,Watercolor Random Brush,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.991
+watercolor_sine_rotate,Watercolor Sine Rotate,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.193
+watery_wave_sine_pattern,Watery Wave Sine Pattern,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+wave_effect_polar_colors,Wave Effect Polar Colors,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+wave_effect_sine_matrix,Wave Effect Sine Matrix,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.997
+wave_pattern_gradient,Wave Pattern Gradient,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+wavelength_color_conversion_st_4d7332585274,Wavelength color conversion,BeRo,CC0-1.0,https://www.shadertoy.com/view/Ms2XRt,30.001
+waves_fluid_patterns,Waves Fluid Patterns,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+wavy_pattern_sine_mix,Wavy Pattern Sine Mix,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.999
+wavy_sea_sine_resolution,Wavy Sea Sine Resolution,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,29.997
+wavyline_st_6c7432634452,WavyLine,nhoughto,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/lt2cDR,30.001
+wedge_st_6c7356475768,Wedge,sillsm,MIT,https://www.shadertoy.com/view/lsVGWh,30.001
+weird_tv_effect_thing_st_33645866576e,Weird TV effect thing,LowSpecCorgi,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/3dXfWn,30.001
+wolf_3d_st_346463535232,wolf 3D,Natthan,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/4dcSR2,30.000
+worbley_noise_time_mix,Worbley Noise Time Mix,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001
+worley_noise_1d_st_666c66335753,Worley noise 1D __,Envy24,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/flf3WS,30.001
+worm_with_white_st_6c7356637a64,WORM WITH WHITE,Thomas_nathan21,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/lsVczd,30.001
+xor_pattern_test_st_4e6433335234,xor pattern test,hikiko,CC-BY-NC-SA-3.0,https://www.shadertoy.com/view/Nd33R4,30.001
+yin_yang_rotating_circle,Yin Yang Rotating Circle,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.000
+zig_zag_spinner_stairs,Zig Zag Spinner Stairs,Shadertoy (autor no incluido en el dataset),CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada),,30.001

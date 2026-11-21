@@ -3,6 +3,8 @@ canales, cache de imagenes, encaje cover/contain, decodificacion de video (PyAV/
 estan), degradacion sin decodificador, Plan de pasadas con un GL falso y parametros ch0..ch3 del
 modelo. La verificacion numerica con GLES real esta en tools/glchannels.py.
 Ejecutar: python3 -m unittest -q test_decks_texture   (en live/shaderdesk)."""
+import hashlib
+import json
 import os
 import shutil
 import tempfile
@@ -10,6 +12,7 @@ import threading
 import time
 import types
 import unittest
+from pathlib import Path
 
 import catalog
 import decks
@@ -159,6 +162,29 @@ class PruebasAssetsYOpciones(unittest.TestCase):
 
 
 class PruebasScanYBiblioteca(unittest.TestCase):
+
+    def test_biblioteca_drm_exige_cadencia_y_fuente_medida(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = ("// Título: Prueba rápida\n" + PruebasAnalisis.MAIN).encode()
+            checksum = hashlib.sha256(source).hexdigest()
+            for ident in ("rapido", "lento", "editado", "sin_medida", "solo_una_salida"):
+                (root / (ident + ".glsl")).write_bytes(source)
+            (root / "drm_720p60.json").write_text(json.dumps({
+                "fps_minimo": 25,
+                "dual_gpu": {"max_ms_p95": 35},
+                "shaders": {
+                    "rapido": {"fps_min": 25, "sha256": checksum, "dual_ms_p95": 34},
+                    "lento": {"fps_min": 24.9, "sha256": checksum},
+                    "editado": {"fps_min": 30, "sha256": "otra fuente"},
+                    "solo_una_salida": {"fps_min": 30, "sha256": checksum, "dual_ms_p95": 39},
+                },
+            }))
+            entries = catalog.biblioteca_drm(root)
+            self.assertEqual([(e["id"], e["title"], e["drm_fps"]) for e in entries],
+                             [("rapido", "Prueba rápida", 25), ("solo_una_salida", "Prueba rápida", 30)])
+            entries = catalog.biblioteca_drm(root, dual=True)
+            self.assertEqual([(e["id"], e["dual_gpu_ms"]) for e in entries], [("rapido", 34)])
 
     def test_cabecera_autor_y_licencia(self):
         with tempfile.TemporaryDirectory() as tmp:

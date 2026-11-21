@@ -1,10 +1,13 @@
 import os
 import signal
 import threading
+from contextlib import contextmanager
 from ctypes import byref
+from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
 from types import SimpleNamespace
+from typing import Callable
 
 from shaderbang import lib as sb
 from shaderbang.input import Input
@@ -12,8 +15,22 @@ from shaderbang.input import Input
 import decks
 from output_gl import FRAGMENTO_SALIDA, FRAGMENTO_SALIDA_WARP, OutputPass  # noqa: F401 (reexportados)
 from quality import DEFAULT_QUALITY, Governor
+from scene_gl import SceneFade
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
+
+
+@dataclass
+class Projection:
+    index: int
+    bind: Callable[[], None] | None
+    output: OutputPass
+    fade: SceneFade | None = None
+
+    def select(self):
+        if self.bind is not None:
+            self.bind()
+
 
 class Renderer(Input):
 
@@ -46,7 +63,6 @@ class Renderer(Input):
         self._preview = getattr(store, "preview", None)
         self._preview_capture = None
         self._scene_revision = self._scene_fade_id = 0
-        self._scene_fade = None
         self._output = None
 
     def _ensure_gl(self):
@@ -70,15 +86,22 @@ class Renderer(Input):
         self._gl = gl
         return gl
 
-    def init(self, width, height):
+    def init(self, width, height, surfaces=None, canvas_size=None):
         self._width = width
         self._height = height
+        self._canvas_width, self._canvas_height = canvas_size or (width, height)
         GL = self._ensure_gl()
         self._vao = GL.glGenVertexArrays(1)
         GL.glBindVertexArray(self._vao)
         self._output = OutputPass(GL, width, height, self._vao)
+        if surfaces is None:
+            self._projections = [Projection(self.output_index, None, self._output)]
+        else:
+            self._projections = [Projection(i, bind, self._output if position == 0 else
+                                           OutputPass(GL, width, height, self._vao))
+                                 for position, (i, bind) in enumerate(surfaces)]
         # Los decks crean sus FBO y sus fuentes de forma perezosa (la primera vez que se ven).
-        self._decks = decks.Decks(GL, width, height)
+        self._decks = decks.Decks(GL, self._canvas_width, self._canvas_height)
         self._initialized = True
 
     def _publicar_estado(self):
@@ -110,15 +133,16 @@ class Renderer(Input):
         self._scene_revision = revision
 
         if transition is None and self._scene_fade_id:
-            self._scene_fade.release()
+            for projection in self._projections:
+                projection.fade.release()
             self._scene_fade_id = 0
         if transition is not None and not snapshot.get("blackout"):
             self._draw_transition(snapshot, transition, time)
         else:
             self._draw(snapshot, time)
 
-        self._output.finish(snapshot)
         if self._preview is not None and self._preview.enabled:
+            self._projections[0].select()
             self._preview.capture(frame, self._read_preview)
 
     def _quality(self, snapshot, start):
@@ -126,8 +150,8 @@ class Renderer(Input):
         governor.configure(snapshot.get("quality", DEFAULT_QUALITY))
         updated = governor.record(start)
         profile = governor.profile
-        width = max(1, round(self._width * profile.scale))
-        height = max(1, round(self._height * profile.scale))
+        width = max(1, round(self._canvas_width * profile.scale))
+        height = max(1, round(self._canvas_height * profile.scale))
         if (width, height, profile.msaa) != (self._decks.ancho, self._decks.alto, self._decks.msaa):
             previous = self._decks
             self._decks = decks.Decks(self._gl, width, height, msaa=profile.msaa)
@@ -138,33 +162,26 @@ class Renderer(Input):
             self._profile_key = key
             self._report_performance({
                 "width": width, "height": height, "mode": mode, "msaa": profile.msaa,
+                "canvasWidth": self._canvas_width, "canvasHeight": self._canvas_height,
                 "textDepth": profile.text_depth, **(governor.stats or {"fps": None, "ms": None}),
             })
         if profile.text_depth != 1 and "depth" in snapshot:
             snapshot["depth"] = max(.02, snapshot["depth"] * profile.text_depth)
 
     def _draw_transition(self, snapshot, transition, time):
-        if self._scene_fade is None:
-            from scene_gl import SceneFade
-            self._scene_fade = SceneFade(self._gl, self._width, self._height, self._vao)
-        fade = self._scene_fade
         if self._scene_fade_id != transition["id"]:
             previous = dict(transition["from"], outputs=snapshot.get("outputs"), _sceneCutShader=True)
             if self._governor.profile.text_depth != 1 and "depth" in previous:
                 previous["depth"] = max(.02, previous["depth"] * self._governor.profile.text_depth)
-            def draw_previous():
-                self._draw(previous, time, publish=False)
-                interrupted = transition.get("interrupted")
-                if interrupted and interrupted[0] == self._scene_fade_id:
-                    fade.overlay(1.0 - interrupted[1])
-
-            fade.freeze(draw_previous)
+            interrupted = transition.get("interrupted")
+            previous_alpha = 1.0 - interrupted[1] if interrupted and interrupted[0] == self._scene_fade_id else None
+            self._draw(previous, time, freeze=True, alpha=previous_alpha)
             self._scene_fade_id = transition["id"]
-        self._draw(snapshot, time)
-        fade.overlay(1.0 - transition["progress"])
+        self._draw(snapshot, time, alpha=1.0 - transition["progress"])
 
-    def _draw(self, snapshot, time, publish=True):
+    def _draw(self, snapshot, time, *, freeze=False, alpha=None):
         GL = self._gl
+        self._projections[0].select()
         blackout = bool(snapshot.get("blackout", False))
         GL.glBindVertexArray(self._vao)
 
@@ -175,11 +192,37 @@ class Renderer(Input):
             modo = 3
         else:
             resultado = self._decks.renderizar(snapshot, self._time, time, self._frame, self._vao)
-            if publish:
+            if not freeze:
                 self._publicar_estado()
             modo = {"A": 0, "B": 1, "AB": 2}[resultado.modo]
 
-        self._output.draw(snapshot, resultado, modo, self._frame, self.output_index)
+        for projection in self._projections:
+            projection.select()
+            self._draw_projection(projection, snapshot, resultado, modo, freeze, alpha)
+
+    def _draw_projection(self, projection, snapshot, resultado, modo, freeze, alpha):
+        outputs = snapshot.get("outputs", ())
+        if projection.bind is not None and (projection.index >= len(outputs)
+                                            or not outputs[projection.index]["enabled"]):
+            snapshot = dict(snapshot, blackout=True)
+            alpha = None
+        output = projection.output
+        if not freeze:
+            output.draw(snapshot, resultado, modo, self._frame, projection.index)
+            if alpha is not None:
+                projection.fade.overlay(alpha)
+            output.finish(snapshot)
+            return
+
+        if projection.fade is None:
+            projection.fade = SceneFade(self._gl, self._width, self._height, self._vao)
+
+        def draw_previous():
+            output.draw(snapshot, resultado, modo, self._frame, projection.index)
+            if alpha is not None:
+                projection.fade.overlay(alpha)
+
+        projection.fade.freeze(draw_previous)
 
     def _read_preview(self):
         if self._preview_capture is None:
@@ -188,7 +231,30 @@ class Renderer(Input):
         return self._preview_capture.read(self._width, self._height)
 
 
+@contextmanager
+def _entrada_drm():
+    if os.isatty(0):
+        yield
+        return
+
+    # Shaderbang se detiene si select() marca stdin como legible, incluido /dev/null.
+    original = os.dup(0)
+    reader, writer = os.pipe()
+    try:
+        os.dup2(reader, 0)
+        yield
+    finally:
+        os.dup2(original, 0)
+        for fd in (original, reader, writer):
+            os.close(fd)
+
+
 def run(store, args):
+    with _entrada_drm():
+        _run_drm(store, args)
+
+
+def _run_drm(store, args):
     from shaderbang import options
 
     observer = Renderer(

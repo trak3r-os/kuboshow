@@ -197,7 +197,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
 
     def _serve_shaders(self) -> None:
         try:
-            entries = catalog.scan(SHADERS_DIR)
+            entries = catalog.biblioteca_drm(SHADERS_DIR, dual=getattr(self.server, "dual_drm", False))
         except Exception:
             self.send_error(500, "Internal Server Error")
             return
@@ -214,6 +214,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 if (THUMBS_DIR / (e["id"] + ".jpg")).is_file() else None,
                 "url": e["url"],
                 "cost": e["cost"],
+                "drm_fps": e["drm_fps"],
+                "dual_gpu_ms": e.get("dual_gpu_ms"),
                 "controls": e.get("controls", {}),
                 "uses_channels": e["uses_channels"],
                 "runnable": True,
@@ -239,6 +241,8 @@ def _run_headless(httpd: ThreadingHTTPServer) -> None:
 def _run_gui(store: Store, args: argparse.Namespace) -> None:
     if args.mesa:
         from mesa import run
+    elif args.dual_drm:
+        from dual_drm import run
     else:
         from renderer import run
     try:
@@ -278,6 +282,8 @@ def main() -> None:
     display = parser.add_mutually_exclusive_group()
     display.add_argument("--headless", action="store_true")
     display.add_argument("--mesa", action="store_true", help="render EGL sin pantalla ni DRM")
+    display.add_argument("--dual-drm", action="store_true",
+                         help="renderiza dos proyectores HDMI en una Pi con SDL2/KMSDRM")
     display.add_argument("--bench", nargs="?", const=60, type=int, metavar="N",
                          help="mide N fotogramas por caso sin pantalla ni servidor")
     parser.add_argument("--host", default="127.0.0.1")
@@ -286,6 +292,8 @@ def main() -> None:
     parser.add_argument("--connector", type=int)
     parser.add_argument("--output", type=int, default=0)
     parser.add_argument("--mode", default="1280x720")
+    parser.add_argument("--projection-scale", type=float,
+                        help="escala de las pasadas de geometría en --dual-drm (por defecto 0.67)")
     parser.add_argument("--refresh", type=int)
     parser.add_argument("--frames", type=int)
     parser.add_argument("--shader", type=Path, default=None)
@@ -298,6 +306,10 @@ def main() -> None:
     parser.add_argument("--gpio", default=None, metavar="N,N,...", help="activa pulsadores GPIO (BCM) en el hub")
     parser.add_argument("--simulate", action="store_true", help="fuentes simuladas (ensayo sin hardware)")
     args = parser.parse_args()
+    if args.dual_drm and (args.connector is not None or args.output != 0):
+        parser.error("--dual-drm usa las salidas 0 y 1, sin --connector ni --output")
+    if args.projection_scale is not None and (not args.dual_drm or not 0 < args.projection_scale <= 1):
+        parser.error("--projection-scale requiere --dual-drm y un valor mayor que 0 y menor o igual que 1")
 
     if args.shader is None:
         args.shader = os.path.join(os.path.dirname(__file__), "neon.glsl")
@@ -311,6 +323,7 @@ def main() -> None:
     store = Store(data=str(data_dir), media=media)
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.store = store
+    httpd.dual_drm = args.dual_drm
     httpd.access = load_access(args.host, data_dir, args.token_file)
 
     # Hub de entradas (MIDI/audio/OSC/GPIO): su config vive en <data>/hub/hub.json y se gestiona desde la web.

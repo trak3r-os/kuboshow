@@ -43,6 +43,31 @@ class ContentTest(unittest.TestCase):
             self.assertEqual(doc["license"], "MIT")
             self.assertTrue(doc["author"])
 
+    def test_presets_de_audio_reaccionan_con_el_timeline_parado_y_conservan_la_proyeccion(self):
+        entries = {e["id"]: e for e in catalog.scan(ROOT / "shaders")}
+        store = Store()
+        store.output({"action": "set", "index": 0, "patch": {"brightness": 0.65}})
+        store.update({"blackout": True})
+        initial = store.state()
+        self.assertEqual(len(initial["audioPresets"]), 3)
+        for preset in initial["audioPresets"]:
+            with self.subTest(preset=preset["id"]):
+                state = store.audio_preset(preset["id"])
+                self.assertTrue(catalog.runnable(entries[state["shader"]]))
+                self.assertEqual(state["show"]["outputs"], initial["show"]["outputs"])
+                self.assertEqual(state["show"]["quality"], initial["show"]["quality"])
+                self.assertTrue(state["values"]["blackout"])
+                self.assertFalse(state["playing"])
+                for binding in state["show"]["bindings"]:
+                    self.assertTrue(binding["source"].startswith("audio."))
+                    self.assertNotEqual(binding["low"], binding["high"])
+                    for value, endpoint in ((0.0, "low"), (1.0, "high")):
+                        store.input({"source": binding["source"], "value": value})
+                        self.assertAlmostEqual(store.snapshot()[binding["param"]], binding[endpoint])
+                undone = store.history({"action": "undo"})
+                self.assertEqual(undone["show"], initial["show"])
+                self.assertEqual(undone["shader"], initial["shader"])
+
     def test_fuentes_de_texto_y_nuevas_opciones(self):
         self.assertEqual(model.PARAMS["font"]["options"][:2], ["sans", "serif"])
         self.assertIn("pixel", model.PARAMS["font"]["options"])

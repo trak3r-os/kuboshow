@@ -17,6 +17,7 @@ class Store:
     def output(self, p): self._c("output", p)
     def input(self, p): return self._c("input", p)
     def demo(self, n): return self._c("demo", n)
+    def audio_preset(self, ident): return self._c("audio-preset", ident)
     def set_triggers(self, r): return self._c("triggers", r)
     def import_video_project(self, i): return self._c("escaletas", i)
     def history(self, p): return self._c("history", p)
@@ -39,7 +40,7 @@ class Pruebas(unittest.TestCase):
     def test_rutas_registradas(self):
         esperadas = {"/api/update", "/api/transport", "/api/input", "/api/configure", "/api/project", "/api/shader",
                      "/api/output", "/api/demo", "/api/hub", "/api/triggers", "/api/escaletas", "/api/history",
-                     "/api/quality", "/api/tempo", "/api/scene", "/api/preview", "/api/record"}
+                     "/api/quality", "/api/tempo", "/api/scene", "/api/preview", "/api/record", "/api/audio-preset"}
         self.assertEqual(set(RUTAS_POST), esperadas)
 
     def test_ejecutar(self):
@@ -75,6 +76,8 @@ class Pruebas(unittest.TestCase):
         s = srv()
         self.assertEqual(RUTAS_POST["/api/demo"](s, {"name": "x"}), {"r": "demo"}); self.assertEqual(s.store.calls, [("demo", "x")])
         self.assertEqual(RUTAS_POST["/api/escaletas"](s, {"id": "i"}), {"r": "escaletas"})
+        self.assertEqual(RUTAS_POST["/api/audio-preset"](s, {"id": "aurora"}), {"r": "audio-preset"})
+        self.assertEqual(s.store.calls[-1], ("audio-preset", "aurora"))
 
     def test_triggers(self):
         s = srv()

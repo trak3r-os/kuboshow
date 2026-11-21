@@ -77,7 +77,10 @@ def main():
     ap.add_argument("--shader-python", default=sys.executable)
     ap.add_argument("--data", default="data")
     ap.add_argument("--token-file", type=Path, help="fichero 0600 compartido por el selector y las mesas")
-    ap.add_argument("--headless", action="store_true")
+    displays = ap.add_mutually_exclusive_group()
+    displays.add_argument("--headless", action="store_true")
+    displays.add_argument("--dual-drm", action="store_true",
+                          help="usa dos HDMI de la misma Pi para el perfil Shader Desk")
     ap.add_argument("--start", choices=["video", "shader"], default="shader")
     ap.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub del shader desk (se guarda y se cambia desde la web)")
     ap.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO", help="hub.py con entrada de audio ALSA")
@@ -110,6 +113,8 @@ def main():
                        "--video-data", os.path.abspath(args.data)]
                 if args.headless:
                     cmd.append("--headless")
+                elif args.dual_drm:
+                    cmd.append("--dual-drm")
                 # el hub (MIDI/audio/OSC/GPIO) lo gestiona desk.py y se configura desde la web (panel Dispositivos)
                 if args.midi is not None: cmd += ["--midi"] + ([args.midi] if args.midi else [])
                 if args.audio is not None: cmd += ["--audio", args.audio]

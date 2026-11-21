@@ -101,6 +101,25 @@
       const demosBox = App.el('div', { class: `${P}-demos` });
       demosSec.append(demosH, demosBox);
 
+      const audioPresets = App.el('div', { class: `${P}-sec` },
+        App.el('h2', {}, 'Presets de audio'),
+        App.el('p', { class: `${P}-note` }, 'Selecciona una entrada de audio o activa Ensayo en Dispositivos.'));
+      const audioPresetList = App.el('div', { class: `${P}-plist` });
+      for (const preset of App.state.audioPresets || []) {
+        const apply = App.el('button', {
+          class: 'btn sm',
+          'aria-label': 'Cargar ' + preset.name,
+          onclick: async () => {
+            if (!confirm('¿Cargar «' + preset.name + '»? Se reemplazará el show actual.')) return;
+            if (await App.post('/api/audio-preset', { id: preset.id })) App.toast('Preset cargado · ' + preset.name, 'ok');
+          }
+        }, 'Cargar');
+        audioPresetList.append(App.el('div', { class: `${P}-prow` },
+          App.el('div', {}, App.el('div', { class: `${P}-title` }, preset.name),
+            App.el('div', { class: `${P}-author` }, preset.description)), apply));
+      }
+      audioPresets.append(audioPresetList);
+
       /* ---------- PROYECTOS ---------- */
       const projSec = App.el('div', { class: `${P}-sec` });
       const projH = App.el('h2', {}, 'Proyectos');
@@ -164,7 +183,7 @@
       ioBar.append(dlBtn, fileInput);
       ioSec.append(ioH, ioBar);
 
-      wrap.append(shadersSec, demosSec, App.videoLibrary(), projSec, ioSec);
+      wrap.append(audioPresets, shadersSec, demosSec, App.videoLibrary(), projSec, ioSec);
       root.append(wrap);
 
       /* ---------- estado local del panel ---------- */
@@ -262,6 +281,13 @@
           const chips = App.el('div', { class: `${P}-chips` });
           const c = COST[s.cost] || ['warn', s.cost || '?'];
           chips.append(App.el('span', { class: `chip ${c[0]}` }, c[1]));
+          if (Number.isFinite(s.dual_gpu_ms)) {
+            const ms = s.dual_gpu_ms.toLocaleString('es', { maximumFractionDigits: 1 });
+            chips.append(App.el('span', { class: 'chip ok', title: 'Dos pasadas de proyección en GPU, con malla y solape' }, `${ms} ms GPU`));
+          } else if (Number.isFinite(s.drm_fps)) {
+            const fps = s.drm_fps.toLocaleString('es', { maximumFractionDigits: 1 });
+            chips.append(App.el('span', { class: 'chip ok', title: 'Mínimo medido en la Pi 4 a 720p' }, `${fps} fps`));
+          }
           if (s.uses_channels) chips.append(App.el('span', { class: 'chip acc' }, 'canales'));
           if (!runnable) chips.append(App.el('span', { class: 'chip bad' }, 'NO ejecutable'));
           if (s.license_note) chips.append(App.el('span', { class: 'chip' }, s.license_note));

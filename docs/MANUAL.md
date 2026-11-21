@@ -100,6 +100,12 @@ La Biblioteca muestra una captura de Mesa y la licencia de cada shader. Para vol
 LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/tools/make_thumbnails.py
 ```
 
+## Presets de audio
+
+En **Dispositivos**, activa **Audio**, selecciona la entrada ALSA y pulsa **Aplicar y reiniciar**. Para probar sin una fuente conectada, activa **Ensayo**. En **Biblioteca → Presets de audio** elige **Aurora** (bandas de luz), **Pulso 3D** (forma que se expande al compás) u **Osciloscopio** (trazo Lissajous). La reacción empieza al recibir señal, con el timeline parado o en marcha.
+
+Cargar un preset sustituye el show abierto y conserva la configuración de proyección y rendimiento. Ajusta sus rangos en **Entradas** y guarda el resultado como proyecto desde la Biblioteca. Al recuperar ese proyecto, lanza su cue en **Escenas** para cargar su shader.
+
 ## Demos originales
 
 En la Biblioteca, **Espectro de apertura**, **Marea y cristal**, **Trama de cobre** y **Cenit nocturno** arrancan con el primer cue y cambian entre tres escenas al ritmo del reloj interno. Incluyen una capa de objeto, texto 3D e imagen. El pad MIDI de nota 36, canal 1, lleva al cue de texto en el pulso siguiente.
@@ -154,6 +160,20 @@ Para arrancar únicamente este perfil, detén la mesa de vídeo y ejecuta `"$HOM
 - **USB MIDI.** El puente acepta CC1 para tono, CC2 para velocidad y nota 60 para disparar un texto. [Conectar MIDI](../live/inputs/README.md)
 - **Interfaz de audio USB.** Selecciona su entrada ALSA para modular un shader con el nivel RMS de la música. El puente admite también un pulsador GPIO y permite ensayar los mensajes desde la consola. [Audio y GPIO](../live/inputs/README.md)
 
+### Grabar la proyección con audio
+
+Para grabar el HDMI que recibe el proyector, usa una capturadora con paso HDMI o un divisor HDMI y envía una copia a la capturadora del ordenador de grabación. Si la música entra por una interfaz USB de la Pi, envía también una copia de la mezcla desde el mezclador al ordenador de grabación. En OBS añade la capturadora como fuente de vídeo y la mezcla como fuente de audio de la misma escena. Así se graban ambas señales en un archivo mientras la Pi proyecta. La grabación del Timeline guarda movimientos de mandos. [Fuentes de vídeo en OBS](https://obsproject.com/kb/video-capture-sources), [Fuentes de audio en OBS](https://obsproject.com/kb/audio-sources)
+
+La Pi 4 tiene un codificador H.264 por hardware con un máximo nominal de 1080p30. Este comando comprueba el codificador de FFmpeg a 720p30 y deja un archivo de prueba con vídeo y audio sintéticos. En la Pi del proyecto funcionó con MPEG-TS. [Especificaciones de Raspberry Pi 4](https://www.raspberrypi.com/products/raspberry-pi-4-model-b/specifications/), [Codificación con FFmpeg y V4L2](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-010033-WP-1-H.264%20encoding%20performance%20on%20Raspberry%20Pi%205_series%20computers.pdf)
+
+```bash
+ffmpeg -filter_threads 1 \
+  -f lavfi -i testsrc2=size=1280x720:rate=30 \
+  -f lavfi -i sine=frequency=440:sample_rate=48000 \
+  -t 3 -map 0:v:0 -map 1:a:0 \
+  -c:v h264_v4l2m2m -pix_fmt yuv420p -b:v 4M -c:a aac -b:a 160k -f mpegts prueba.ts
+```
+
 ### Selector para el evento
 
 Con las dependencias de los dos perfiles instaladas, ejecuta desde `live/`:
@@ -182,7 +202,23 @@ La interfaz (`http://IP:8090`) tiene siete paneles. **Mesa**: parámetros, trans
 - **Grabar movimientos de mandos (Timeline).** Con el timeline en marcha (play), pulsa **⏺ Grabar**, mueve deslizadores o mandos MIDI/OSC enlazados y pulsa **⏹ Parar grabación**: cada parámetro tocado se convierte en una pista con claves simplificadas (se descartan las que la interpolación lineal reproduce con error menor de 0,005 y nunca pasa de 256 claves por pista; los valores no numéricos, como enumerados y booleanos, se guardan como escalones). Si grabas sobre una pista que ya existe, solo se sustituye el tramo grabado y se respeta el resto. El selector junto al botón cuantiza los tiempos a una rejilla (1/16, 1/8, pulso, 1/2 o compás) según el BPM del reloj musical; sin reloj activo o con «Sin rejilla» se conservan los tiempos reales. La grabación se descarta si se cancela con `POST /api/record {"action":"cancel"}`, y se puede deshacer con el historial. Si el bucle da la vuelta durante la grabación, se descartan las muestras anteriores a la vuelta y el tramo grabado llega hasta el final. API: `POST /api/record` con `{"action":"start","params":["hue"]}` (`params` opcional), `{"action":"stop","grid":1}` o `{"action":"cancel"}`; el estado devuelve `recording`. Todavía no hay marcadores, bucle de región, copiar/pegar claves ni suavizado.
 - **MIDI simulado (sin controlador).** `python3 live/shaderdesk/tools/midi_sim.py --puerto 14:0 --demo` inyecta faders (CC1/7 y CC1/1), pads del canal 10 (notas 36-38) y pitch bend en `Midi Through` con `aplaymidi`; también `--cc CANAL:CC:VALOR` y `--nota CANAL:NOTA:VEL`, y `--lista` muestra los puertos de escritura. Con `hub.py --midi 14:0` (o el panel *Dispositivos* con ese puerto) llega por la misma ruta que un UA-25 real. `test_midi_sim.py` lo comprueba de extremo a extremo y se salta si no hay ALSA.
 - **Retroalimentación MIDI y OSC (hub.py a mano).** Con `--midi-out PUERTO_AMIDI` (el puerto sale de `amidi -l`, p. ej. `hw:1,0,0`) el valor de cada parámetro enlazado a una fuente `midi.cc`, `midi.note` o `midi.pitch` vuelve al controlador: enciende su LED o mueve su fader motorizado cuando el parámetro cambia desde la interfaz, una escena o un LFO. Con `--osc-out HOST:PUERTO` se emite por UDP un mensaje `/kuboshow/<parámetro>` (flotante 0..1; `.` pasa a `/`, p. ej. `/kuboshow/outputs/0/opacity`) por cada parámetro enlazado a una fuente MIDI u OSC. El hub consulta `/api/state` cada 0,1 s y solo envía los cambios; lo que el propio controlador acaba de mandar no se le devuelve, para que un fader motorizado no entre en bucle. Para activar un LED de nota, enlaza el parámetro (booleano o enumerado) a `midi.note.CH.N`: 1 = nota encendida, 0 = nota apagada. Este modo todavía no está en el panel *Dispositivos* ni en `hub.json`: se lanza a mano.
-- **Multiproyector.** Cada salida tiene `region` (la parte del lienzo que cubre, y hacia abajo), `crop` (margen negro de pantalla), `blend` (rampa de solape por borde), `blendGamma`, `blendPower`, `gamma`, `brightness`, `corners` (desplazamiento de TL, TR, BR, BL), `warp` (malla de deformación opcional) y carta de ajuste. El keystone es un parámetro global (`keystone`, de −0,6 a 0,6). *Repartir en fila* y *Auto-solape* calculan regiones y rampas; el solape de dos proyectores suma la unidad con una región uniforme. Cada Pi renderiza una sola salida: `desk.py --output N` elige la N-ésima de la lista (empieza en 0).
+- **Multiproyector.** Cada salida tiene región, recorte, rampa de solape, gamma, brillo, esquinas, malla y carta de ajuste. *Repartir en fila* y *Auto-solape* calculan regiones y rampas. `desk.py --output N` selecciona una salida y `--dual-drm` usa las salidas 0 y 1 con los dos HDMI de una Pi.
+
+### Dos proyectores en la misma Pi
+
+Con las salidas DRM libres y los dos HDMI conectados, usa el entorno de la Mesa y SDL2 con soporte KMSDRM (`libsdl2-2.0-0` en Raspberry Pi OS).
+
+```bash
+~/kuboshow-shader/bin/python live/shaderdesk/desk.py --dual-drm --mode 1280x720 \
+  --device /dev/dri/by-path/platform-gpu-card --host 0.0.0.0 \
+  --data "$HOME/kuboshow-data/shows" --video-data "$HOME/kuboshow-data"
+```
+
+Los dos proyectores deben anunciar el mismo modo y frecuencia. En un proyecto nuevo, la Mesa abre dos regiones en fila con un 10 % de solape. Ajusta cada proyector en **Proyección**. El monitor web muestra la salida 0.
+
+La escena se dibuja una vez. En el perfil inicial a 720p, el lienzo se renderiza a 1216 × 360. Cada proyector aplica su geometría y solape a 858 × 482 y amplía el resultado a 1280 × 720. `--projection-scale 1` aumenta la resolución de las pasadas de proyección. La Biblioteca dual presenta shaders con un percentil 95 de hasta 35 ms en la prueba de dos salidas EGL, con la escala inicial, malla 9 × 9 y solape. La medición cubre el render y el escalado en la Pi. Queda por comprobar la presentación simultánea con dos proyectores físicos.
+
+### Parámetros de proyección
 - **Demos** en `demos/`: `apertura`, `audio_reactivo`, `midi_live` y `dos_proyectores`. `make_demos.py`, `make_textures.py` y `make_models.py` regeneran demos, texturas y objetos OBJ de `assets/`.
 
 ### Enlaces por salida
@@ -280,7 +316,7 @@ En este PC, la rueda x86_64 de Shaderbang 0.1.0 falló al importar por el símbo
 
 **Pendiente o limitado:**
 
-- Queda pendiente probar la salida DRM/KMS y medir el rendimiento en la Pi 4. Los shaders pesados pueden quedar por debajo de 25 fps a 640 × 360.
+- La salida DRM/KMS de un HDMI se probó a 1280 × 720 y 60 Hz en la Pi 4. Los shaders pesados pueden quedar por debajo de 25 fps. La Biblioteca muestra el resultado del perfil activo. [Medición del catálogo](../README.md#shaders-y-licencias).
 - Decks, texturas, buffers, vídeo, objetos 3D y texto 3D funcionan en el renderizador y se comprobaron en Mesa con pruebas de píxeles, pero no se ha medido su coste en la Pi 4: varias pasadas, el MSAA del objeto 3D, un vídeo decodificado por CPU o un texto largo pueden bajar de 25 fps. La capturadora V4L2 como vídeo o canal sí se midió en la Pi 4 con una MS2109: unos 24 fps y de 7 a 10 ms por fotograma.
 - En Chromium móvil se comprobó el cambio de decks, modelo y canal, la edición del título, la profundidad por teclado, la creación de un disparador y el modo Directo.
 - El texto 3D admite DejaVu Sans Bold y Serif Bold mediante el selector **Tipografía**. Ambas fuentes admiten ASCII, Latin-1 y `€`. Cualquier otro carácter se muestra como espacio.
@@ -289,4 +325,4 @@ En este PC, la rueda x86_64 de Shaderbang 0.1.0 falló al importar por el símbo
 - La continuidad del negro y del degradado con dos proyectores físicos queda pendiente de comprobar en sala.
 - MIDI (`aseqdump`, `amidi`) y audio (`arecord`) no se han probado con hardware real (el MIDI sí de extremo a extremo con el simulador y `Midi Through`, sin la electrónica del controlador); la retroalimentación MIDI se ha probado solo con salidas simuladas y la OSC de extremo a extremo por UDP en local.
 - `peer.py` (sincronía entre Pis) no está conectado a `desk.py`.
-- El servicio systemd y el panel *Dispositivos* se probaron aquí (API, validación, apagado sin procesos huérfanos y capturas en Chromium), pero el instalador ya se ejecutó en la Pi (el servicio arranca con el sistema y la web del selector responde en el puerto 8079), pero sin monitor el escritorio de shaders termina con «no connected connector»: el acceso a DRM/KMS desde el servicio sigue sin comprobar con una pantalla conectada.
+- El selector instalado en la Pi responde en el puerto 8079. Shader Desk mantiene abierta la entrada de Shaderbang durante el render DRM cuando el proceso arranca con `/dev/null` como entrada, como sucede en systemd.

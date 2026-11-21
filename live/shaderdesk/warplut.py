@@ -67,6 +67,9 @@ class WarpLut:
         self.ancho = int(ancho)
         self.alto = int(alto)
 
+        prev_texture = decks_gl._entero(gl.glGetIntegerv(gl.GL_TEXTURE_BINDING_2D))
+        prev_draw = decks_gl._entero(gl.glGetIntegerv(gl.GL_FRAMEBUFFER_BINDING))
+        prev_read = decks_gl._entero(gl.glGetIntegerv(gl.GL_READ_FRAMEBUFFER_BINDING))
         tex = gl.glGenTextures(1)
         tex = int(tex)
         gl.glBindTexture(gl.GL_TEXTURE_2D, tex)
@@ -76,7 +79,7 @@ class WarpLut:
         gl.glTexParameteri(gl.GL_TEXTURE_2D, gl.GL_TEXTURE_MAG_FILTER, gl.GL_LINEAR)
         gl.glTexParameteri(gl.GL_TEXTURE_2D, gl.GL_TEXTURE_WRAP_S, gl.GL_CLAMP_TO_EDGE)
         gl.glTexParameteri(gl.GL_TEXTURE_2D, gl.GL_TEXTURE_WRAP_T, gl.GL_CLAMP_TO_EDGE)
-        gl.glBindTexture(gl.GL_TEXTURE_2D, 0)
+        gl.glBindTexture(gl.GL_TEXTURE_2D, prev_texture)
         self.texture = tex
 
         fbo = gl.glGenFramebuffers(1)
@@ -85,11 +88,12 @@ class WarpLut:
         gl.glFramebufferTexture2D(gl.GL_FRAMEBUFFER, gl.GL_COLOR_ATTACHMENT0,
                                   gl.GL_TEXTURE_2D, tex, 0)
         estado = gl.glCheckFramebufferStatus(gl.GL_FRAMEBUFFER)
+        gl.glBindFramebuffer(gl.GL_DRAW_FRAMEBUFFER, prev_draw)
+        gl.glBindFramebuffer(gl.GL_READ_FRAMEBUFFER, prev_read)
         if estado != gl.GL_FRAMEBUFFER_COMPLETE:
             decks_gl._borrar(gl, "Framebuffers", fbo)
             decks_gl._borrar(gl, "Textures", tex)
             raise RuntimeError("FBO incompleto (0x%x)" % int(estado))
-        gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, 0)
         self.fbo = fbo
 
         self.programa = None

@@ -103,6 +103,11 @@ def demo(server, payload):
     return server.store.demo(payload.get("name"))
 
 
+@ruta_post("/api/audio-preset")
+def audio_preset(server, payload):
+    return server.store.audio_preset(payload.get("id"))
+
+
 @ruta_post("/api/escaletas")
 def escaletas(server, payload):
     return server.store.import_video_project(payload.get("id"))
@@ -150,7 +155,7 @@ def shader(server, payload):
     shader_id = payload["id"]
     if not isinstance(shader_id, str) or not re.fullmatch(r"[a-z0-9_]+", shader_id):
         raise ValueError("id debe ser una cadena de letras minúsculas, cifras y guiones bajos")
-    entry = next((e for e in catalog.scan(SHADERS_DIR) if e["id"] == shader_id), None)
+    entry = next(iter(catalog.scan(SHADERS_DIR, shader_ids={shader_id})), None)
     if entry is None:
         raise HttpError(404, f"shader «{shader_id}» no está en el catálogo")
     if not catalog.runnable(entry):

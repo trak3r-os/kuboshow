@@ -9,6 +9,7 @@ import unicodedata
 from itertools import chain
 from threading import RLock
 
+import audio_presets
 from history import EditHistory, document_edit
 import recorder
 from preview import Preview
@@ -215,6 +216,7 @@ class Store:
             "shader": self._shader,
             "inputs": self._recent_inputs(),
             "demos": self._demo_names(),
+            "audioPresets": audio_presets.list_presets(),
             "render": copy.deepcopy(self._render),
             "performance": dict(self._performance) if self._performance else None,
             "preview": self.preview.status(),
@@ -705,16 +707,27 @@ class Store:
                 path = os.path.join(base, "demos", name + ".json")
             with open(path, "r", encoding="utf-8") as f:
                 raw = json.load(f)
-            self._doc = validate(raw)
-            self._scenes.reset()
-            self._position = 0.0
-            self._playing = False
-            self._overrides = {}
+            return self._load_show(raw)
 
-            self._sync_triggers()
-            if self._doc["cues"]:
-                self._scene_command({"action": "launch", "index": 0})
-            return self._state()
+    @document_edit()
+    def audio_preset(self, ident):
+        with self._lock:
+            doc = audio_presets.show_document(ident)
+            doc["outputs"] = self._doc["outputs"]
+            doc["quality"] = self._doc["quality"]
+            doc["bindings"].extend(b for b in self._doc["bindings"] if b["param"].startswith("outputs."))
+            return self._load_show(doc)
+
+    def _load_show(self, raw):
+        self._doc = validate(raw)
+        self._scenes.reset()
+        self._position = 0.0
+        self._playing = False
+        self._overrides = {}
+        self._sync_triggers()
+        if self._doc["cues"]:
+            self._scene_command({"action": "launch", "index": 0})
+        return self._state()
 
     def _rule_duration(self, rule_id):
         for r in self._doc["triggers"]:
