@@ -22,7 +22,8 @@ DEMOSCENE = ("kefrens_bars", "shadebobs", "voxel_landscape", "mode7_floor", "sin
              "sine_scroller_wobble", "infinite_zoom_tunnel", "starfield_3d", "fire_demoscene", "juliaset_morph",
              "twisting_cube_ribbon", "checker_rotozoom_tunnel", "metaball_lava",
              "copper_bars", "plasma_cycle", "rubber_cube", "glenz_vector", "dot_tunnel", "moire_circles",
-             "vector_star", "tunnel_rings")
+             "vector_star", "tunnel_rings",
+             "rotozoomer", "twister", "starfield_warp", "bump_light", "raycaster_corridor", "shadebob_cross")
 
 
 class ContentTest(unittest.TestCase):
