@@ -97,7 +97,7 @@ The seven original post-processing effects applied to the same frozen scene (the
 - **Extruded 3D text** from the title (up to 24 characters) with adjustable depth, automatically fitted to the screen. Twelve typefaces, including several demoscene and arcade styles (OFL).
 - **Event triggers.** Rules that, on a condition over any source (edge, threshold or every N pulses), change a parameter, the shader, the image, the object or the text.
 - **Links and learn mode.** Any source can be linked to any numeric parameter, with an editable low-high range.
-- **Audio presets.** Aurora, Pulso 3D and Oscilloscope react to live audio from the Library. [Set up the input](docs/MANUAL.md#audio-presets)
+- **Audio presets.** Aurora, Pulso 3D, Oscilloscope, Warp Drive, Twister Bands and Bob Pulse react to live audio from the Library. [Set up the input](docs/MANUAL.md#audio-presets)
 - **Timeline.** Tracks with linear or step keyframes; controller moves can be recorded to tracks with optional BPM quantization.
 - **Scenes and cues.** Save the visible configuration as a scene, with a fade, and organize a cue list triggered by pads, buttons, MIDI or audio. Demos start with their first cue.
 - **Live mode.** Locks the editing panels during the event. The master blackout, transport and deck controls stay at hand, with keyboard shortcuts and 30 undo and redo steps.
@@ -184,6 +184,7 @@ journalctl -u kuboshow -f                               # logs
 | `midi.pitch.CHANNEL` | Pitch wheel |
 | `audio.rms`, `audio.level` | Signal level |
 | `audio.bass`, `audio.mid`, `audio.high` | Energy per band |
+| `audio.b1` … `audio.b8` | Eight octave bands, 40 Hz to 10 kHz, auto-gained and smoothed |
 | `audio.beat`, `audio.bpm` | Detected beat and tempo |
 | `osc.<path>` | OSC messages over UDP |
 | `gpio.N` | Button on BCM pin N |

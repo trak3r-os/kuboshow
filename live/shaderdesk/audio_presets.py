@@ -36,6 +36,39 @@ PRESETS = {
             ("rms", "level", 0.18, 0.95),
         ),
     },
+    "warp_drive": {
+        "name": "Warp Drive",
+        "description": "Bass band drives the warp speed, upper mids stretch the streaks and the beat flashes the colour.",
+        "shader": "starfield_warp",
+        "base": {"mando1": 0.3, "mando2": 0.4, "mando3": 0.6, "mando4": 0.2},
+        "bindings": (
+            ("b2", "mando1", 0.3, 1.0),
+            ("b5", "mando2", 0.4, 0.95),
+            ("beat", "mando4", 0.2, 0.9),
+        ),
+    },
+    "twister_bands": {
+        "name": "Twister Bands",
+        "description": "Low mids twist the bar, high mids spin it and the treble band widens it.",
+        "shader": "twister",
+        "base": {"mando1": 0.3, "mando2": 0.3, "mando3": 0.4, "mando4": 0.0},
+        "bindings": (
+            ("b3", "mando1", 0.3, 1.0),
+            ("b6", "mando2", 0.3, 0.95),
+            ("b8", "mando3", 0.4, 0.9),
+        ),
+    },
+    "bob_pulse": {
+        "name": "Bob Pulse",
+        "description": "The bass band speeds the ribbon, the mids lengthen the trail and the beat swells the bobs.",
+        "shader": "shadebob_cross",
+        "base": {"mando1": 0.3, "mando2": 0.5, "mando3": 0.3, "mando4": 0.1},
+        "bindings": (
+            ("b1", "mando1", 0.3, 1.0),
+            ("b4", "mando2", 0.5, 0.95),
+            ("beat", "mando3", 0.3, 0.9),
+        ),
+    },
 }
 
 

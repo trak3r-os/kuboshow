@@ -33,6 +33,27 @@ class TestSources(unittest.TestCase):
         self.assertAlmostEqual(s.state()["values"]["mando1"], 0.75, places=3)
 
 
+class TestAudioPresets(unittest.TestCase):
+    def test_every_preset_loads_and_drives_its_knobs(self):
+        import audio_presets
+        for ident in audio_presets.PRESETS:
+            with self.subTest(preset=ident):
+                store = Store(clock=time.monotonic)
+                store.audio_preset(ident)
+                doc = audio_presets.PRESETS[ident]
+                for source, param, low, high in doc["bindings"]:
+                    self.assertTrue(source_ok("audio." + source))
+                    store.input({"source": "audio." + source, "value": 1.0})
+                    self.assertAlmostEqual(store.state()["values"][param], high, places=2)
+                    store.input({"source": "audio." + source, "value": 0.0})
+                    self.assertAlmostEqual(store.state()["values"][param], low, places=2)
+
+    def test_band_presets_exist(self):
+        import audio_presets
+        for ident in ("warp_drive", "twister_bands", "bob_pulse"):
+            self.assertIn(ident, audio_presets.PRESETS)
+
+
 class TestBatchRoute(unittest.TestCase):
     def setUp(self):
         self.srv = Srv(Store(clock=time.monotonic))
