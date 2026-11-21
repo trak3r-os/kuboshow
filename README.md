@@ -189,6 +189,20 @@ journalctl -u kuboshow -f                               # logs
 | `audio.beat`, `audio.bpm` | Detected beat and tempo |
 | `osc.<path>` | OSC messages over UDP |
 | `gpio.N` | Button on BCM pin N |
+| `pad.a.N`, `pad.b.N` | Gamepad axis N (0–15) or button N (0–31), USB or Bluetooth (`hub.py --joystick`) |
+| `dmx.N` | Channel N (1–512) of an Art-Net or sACN universe (`hub.py --artnet U` / `--sacn U`) |
+| `adc.N` | Knob or fader N (0–3) wired to an ADS1115 over I2C (`hub.py --adc`) |
+
+### More ways to control parameters from a Pi
+
+| Controller | How it connects | Notes |
+|---|---|---|
+| BLE MIDI controller (Bluetooth) | Pair with `bluetoothctl`; BlueZ exposes it as an ALSA MIDI port, then run `hub.py --midi` | Needs a BlueZ build with MIDI support (or BlueALSA built with `--enable-midi`); check `aconnect -l` |
+| USB MIDI knobs, pads, faders | Plug in, `hub.py --midi` | A Raspberry Pi Pico running CircuitPython or an Arduino with USB MIDI turns any pot or encoder into this |
+| Bluetooth or USB gamepad | Pair with `bluetoothctl`, then `hub.py --joystick` | Uses the kernel joystick API (`/dev/input/js*`), no extra packages; reconnects by itself |
+| Phone or tablet apps (TouchOSC, Sensors2OSC, GyrOSC) | OSC over Wi-Fi to `hub.py --osc 9000` | Motion sensors arrive as `osc.accelerometer.x` and similar; browsers block motion sensors on plain HTTP, so use an OSC app |
+| Lighting desk, QLC+, Resolume, Chamsys | Art-Net or sACN to `hub.py --artnet 0` / `--sacn 1` | One universe per hub flag; only changed channels are sent |
+| Potentiometers and faders wired to the Pi | ADS1115 on I2C, `hub.py --adc` | Enable I2C in `raspi-config`; the ADS1115 sits at address 0x48 (`--adc 1:0x49` for others). Not yet tested on real hardware |
 
 ## Shaders and licenses
 

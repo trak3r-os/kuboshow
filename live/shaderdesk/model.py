@@ -275,7 +275,7 @@ def _int_part(p, lo, hi):
 
 
 def source_ok(s):
-    """Fuentes de entrada válidas: midi.cc|note.CH.N, midi.pitch.CH, audio.X, osc.ruta, gpio.N."""
+    """Valid input sources: midi.cc|note.CH.N, midi.pitch.CH, audio.X, osc.path, gpio.N, pad.a|b.N, dmx.N, adc.N."""
     if not isinstance(s, str) or len(s) > 48:
         return False
     parts = s.split(".")
@@ -287,6 +287,13 @@ def source_ok(s):
         return len(parts) == 2 and parts[1] in _AUDIO_SOURCES
     if parts[0] == "gpio":
         return len(parts) == 2 and _int_part(parts[1], 0, 53)
+    if parts[0] == "pad":  # gamepad: pad.a.N axes 0..15, pad.b.N buttons 0..31
+        return len(parts) == 3 and ((parts[1] == "a" and _int_part(parts[2], 0, 15))
+                                    or (parts[1] == "b" and _int_part(parts[2], 0, 31)))
+    if parts[0] == "dmx":  # Art-Net / sACN channel 1..512
+        return len(parts) == 2 and _int_part(parts[1], 1, 512)
+    if parts[0] == "adc":  # analog knobs/faders through an I2C ADC (ADS1115: 0..3)
+        return len(parts) == 2 and _int_part(parts[1], 0, 7)
     if parts[0] == "midi":
         if len(parts) == 4 and parts[1] in ("cc", "note"):
             return _int_part(parts[2], 1, 16) and _int_part(parts[3], 0, 127)

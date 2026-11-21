@@ -11,6 +11,9 @@ Fuentes que publica (todas normalizadas 0..1):
   audio.b1..b8                                     (ocho bandas de octava 40 Hz..10 kHz, auto-ganancia por banda)
   osc.ruta.con.puntos                              (UDP, primer argumento numérico)
   gpio.N                                           (--gpio N[,N..] vía pinctrl/raspi-gpio)
+  pad.a.0..15  pad.b.0..31                         (--joystick: USB/Bluetooth gamepad, joystick API)
+  dmx.1..512                                       (--artnet U / --sacn U: lighting desks, Resolume, QLC+)
+  adc.0..3                                         (--adc: ADS1115 pots/faders over I2C, stdlib only)
 
 Retroalimentación (opcional): con --midi-out PUERTO_AMIDI el valor de cada parámetro enlazado a
 midi.cc|note|pitch vuelve al controlador (LED o fader motorizado); con --osc-out HOST:PUERTO se
@@ -25,6 +28,8 @@ from model import source_ok  # única fuente de verdad de nombres válidos
 from audio_bands import BandBank, BandTracker
 from audio_pcm import BLOCK, PcmPublisher, RATE as SR, SAMPLE_BYTES
 import feedback
+import adc_ads1115
+import inputs_extra
 
 try:
     import numpy as np
@@ -405,6 +410,12 @@ def main():
     ap.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO")
     ap.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP")
     ap.add_argument("--gpio", default=None, metavar="N,N,...")
+    ap.add_argument("--joystick", nargs="?", const="", default=None, metavar="/dev/input/jsN",
+                    help="USB or Bluetooth gamepad via the joystick API -> pad.a.N / pad.b.N (default: first js device)")
+    ap.add_argument("--artnet", type=int, default=None, metavar="UNIVERSE", help="listen for Art-Net (UDP 6454) -> dmx.1..512")
+    ap.add_argument("--sacn", type=int, default=None, metavar="UNIVERSE", help="listen for sACN / E1.31 (UDP 5568) -> dmx.1..512")
+    ap.add_argument("--adc", nargs="?", const="1:0x48", default=None, metavar="BUS:ADDR",
+                    help="ADS1115 knobs/faders over I2C (default 1:0x48) -> adc.0..3")
     ap.add_argument("--midi-out", default=None, metavar="PUERTO_AMIDI", help="devuelve parámetros enlazados al controlador (amidi -l)")
     ap.add_argument("--osc-out", default=None, metavar="HOST:PUERTO", help="emite /kuboshow/<parametro> por UDP")
     ap.add_argument("--simulate", action="store_true")
@@ -420,6 +431,15 @@ def main():
     if a.audio is not None: jobs.append((audio_thread, (s, a.audio, a.pcm_socket)))
     if a.osc: jobs.append((osc_thread, (s, a.osc)))
     if a.gpio: jobs.append((gpio_thread, (s, [int(p) for p in a.gpio.split(",")])))
+    if a.joystick is not None: jobs.append((inputs_extra.joystick_thread, (s, a.joystick or None)))
+    if a.artnet is not None: jobs.append((inputs_extra.dmx_thread, (s, "artnet", a.artnet)))
+    if a.sacn is not None: jobs.append((inputs_extra.dmx_thread, (s, "sacn", a.sacn)))
+    if a.adc is not None:
+        bus, _, addr = a.adc.partition(":")
+        try:
+            jobs.append((adc_ads1115.ads_thread, (s, int(bus), int(addr or "0x48", 0))))
+        except ValueError:
+            ap.error("--adc expects BUS:ADDR, e.g. 1:0x48")
     midi_out = feedback.MidiOut(a.midi_out) if a.midi_out else None
     osc_out = None
     if a.osc_out:
@@ -430,7 +450,7 @@ def main():
     if midi_out or osc_out:
         jobs.append((feedback_thread, (s, midi_out, osc_out)))
     if not jobs:
-        ap.error("elige alguna fuente: --midi --audio --osc --gpio --simulate")
+        ap.error("pick a source: --midi --audio --osc --gpio --joystick --artnet --sacn --adc --simulate")
     for f, args in jobs:
         threading.Thread(target=f, args=args, daemon=True).start()
     print("hub -> %s  (%s)" % (s.url, ", ".join(f.__name__.replace("_thread", "") for f, _ in jobs)), flush=True)
