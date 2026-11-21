@@ -40,6 +40,30 @@ class TestAudioPresets(unittest.TestCase):
             self.assertIn(ident, audio_presets.PRESETS)
 
 
+class TestBandUniforms(unittest.TestCase):
+    def test_sources_o1_o8(self):
+        for i in range(1, 9):
+            self.assertTrue(source_ok("audio.o%d" % i))
+        for bad in ("audio.o0", "audio.o9", "audio.o01"):
+            self.assertFalse(source_ok(bad))
+
+    def test_snapshot_exposes_bands_and_onsets_and_they_expire(self):
+        now = [100.0]
+        s = Store(clock=lambda: now[0])
+        snap = s.snapshot()
+        self.assertEqual([snap["iBand%d" % i] for i in range(1, 9)], [0.0] * 8)
+        s.input({"source": "audio.b3", "value": 0.6})
+        s.input({"source": "audio.o5", "value": 0.9})
+        snap = s.snapshot()
+        self.assertAlmostEqual(snap["iBand3"], 0.6)
+        self.assertAlmostEqual(snap["iOnset5"], 0.9)
+        self.assertEqual(snap["iBand1"], 0.0)
+        now[0] += s.BAND_WINDOW + 0.1
+        snap = s.snapshot()
+        self.assertEqual(snap["iBand3"], 0.0)
+        self.assertEqual(snap["iOnset5"], 0.0)
+
+
 class TestBatchRoute(unittest.TestCase):
     def setUp(self):
         self.srv = Srv(Store(clock=time.monotonic))

@@ -25,6 +25,22 @@ uniform float mando2;
 uniform float mando3;
 uniform float mando4;
 uniform bool blackout;
+uniform float iBand1;
+uniform float iBand2;
+uniform float iBand3;
+uniform float iBand4;
+uniform float iBand5;
+uniform float iBand6;
+uniform float iBand7;
+uniform float iBand8;
+uniform float iOnset1;
+uniform float iOnset2;
+uniform float iOnset3;
+uniform float iOnset4;
+uniform float iOnset5;
+uniform float iOnset6;
+uniform float iOnset7;
+uniform float iOnset8;
 
 out vec4 fragColor;
 

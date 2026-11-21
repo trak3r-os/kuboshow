@@ -263,7 +263,8 @@ def _checked_value(key, value, spec):
 
 
 # b1..b8: octave bands 40 Hz .. 10 kHz (audio_bands.EDGES), each auto-gained to 0..1
-_AUDIO_SOURCES = ("rms", "level", "bass", "mid", "high", "beat", "bpm") + tuple("b%d" % i for i in range(1, 9))
+_AUDIO_SOURCES = ("rms", "level", "bass", "mid", "high", "beat", "bpm") + tuple("b%d" % i for i in range(1, 9)) \
+    + tuple("o%d" % i for i in range(1, 9))
 _OSC_RE = re.compile(r"^osc\.[a-z0-9_]{1,24}(\.[a-z0-9_]{1,24}){0,2}$")
 
 

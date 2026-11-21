@@ -294,8 +294,10 @@ def audio_thread(sender, dev, pcm_socket=None):
                     smooth[k] = v if v > smooth.get(k, 0) else smooth.get(k, 0) * 0.8 + v * 0.2
                     sender.push("audio." + k, smooth[k])
                 now = time.time()
-                for i, v in enumerate(tracker.feed(bank.process(x), now)[0], 1):
+                smoothed, onsets = tracker.feed(bank.process(x), now)
+                for i, (v, o) in enumerate(zip(smoothed, onsets), 1):
                     sender.push("audio.b%d" % i, v)
+                    sender.push("audio.o%d" % i, o)
                 env, bpm = beat.feed(vals["bass"], now)
                 sender.push("audio.beat", env)
                 sender.push("audio.bpm", bpm)
@@ -326,7 +328,8 @@ def simulate_thread(sender):
                      "audio.high": 0.5 + 0.5 * math.sin(t * 3.1), "audio.rms": 0.4 + 0.3 * math.sin(t * 0.7) + beat * 0.3,
                      "audio.beat": beat, "midi.cc.1.1": 0.5 + 0.5 * math.sin(t * 0.5),
                      "midi.cc.1.2": 0.5 + 0.5 * math.sin(t * 0.8 + 1), "osc.fader1": 0.5 + 0.5 * math.cos(t * 1.1),
-                     **{"audio.b%d" % i: 0.5 + 0.5 * math.sin(t * (0.6 + 0.35 * i) + i) for i in range(1, 9)}}.items():
+                     **{"audio.b%d" % i: 0.5 + 0.5 * math.sin(t * (0.6 + 0.35 * i) + i) for i in range(1, 9)},
+                     **{"audio.o%d" % i: max(0.0, math.sin(t * (0.6 + 0.35 * i) + i)) ** 6 for i in range(1, 9)}}.items():
             sender.push(k, v)
         time.sleep(0.04)
 

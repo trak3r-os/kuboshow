@@ -77,7 +77,8 @@ class TestShow(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             s.update({"mix": 0.5, "gamma": 0})
-        self.assertEqual(s.snapshot(), {**s.state()["values"], "shader": s.state()["shader"], "outputs": s.state()["show"]["outputs"]})
+        snap = {k: v for k, v in s.snapshot().items() if not k.startswith(("iBand", "iOnset"))}
+        self.assertEqual(snap, {**s.state()["values"], "shader": s.state()["shader"], "outputs": s.state()["show"]["outputs"]})
 
     def test_project_roundtrip_and_validation(self):
         with tempfile.TemporaryDirectory() as tmpdir:

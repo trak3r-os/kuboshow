@@ -185,6 +185,7 @@ journalctl -u kuboshow -f                               # logs
 | `audio.rms`, `audio.level` | Signal level |
 | `audio.bass`, `audio.mid`, `audio.high` | Energy per band |
 | `audio.b1` … `audio.b8` | Eight octave bands, 40 Hz to 10 kHz, auto-gained and smoothed |
+| `audio.o1` … `audio.o8` | Onset envelope of each octave band (jumps to 1 on a hit, then decays) |
 | `audio.beat`, `audio.bpm` | Detected beat and tempo |
 | `osc.<path>` | OSC messages over UDP |
 | `gpio.N` | Button on BCM pin N |

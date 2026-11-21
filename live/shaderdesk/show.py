@@ -270,6 +270,7 @@ class Store:
             self._tick_tempo()
             snap = self._effective(self._current_position())
             snap["shader"] = self._shader
+            self._add_band_uniforms(snap)
             if self._doc["quality"] != DEFAULT_QUALITY:
                 snap["quality"] = dict(self._doc["quality"])
             snap["outputs"] = self._effective_outputs()
@@ -281,6 +282,16 @@ class Store:
                 snap["sceneTransition"] = transition
             self._resolve_clip(snap)
             return snap
+
+    BAND_WINDOW = 1.0   # seconds without audio before the band uniforms fall back to 0
+
+    def _add_band_uniforms(self, snap):
+        """iBand1..8 (smoothed octave bands) and iOnset1..8 (onset envelopes) for shaders."""
+        now = self._clock()
+        for i in range(1, 9):
+            for prefix, name in (("b", "iBand"), ("o", "iOnset")):
+                seen = self._seen.get("audio.%s%d" % (prefix, i))
+                snap["%s%d" % (name, i)] = seen[0] if seen and now - seen[1] <= self.BAND_WINDOW else 0.0
 
     def _resolve_clip(self, values):
         clip = values.get("clip")
