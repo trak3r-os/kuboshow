@@ -635,6 +635,25 @@ class PruebasVideo(unittest.TestCase):
             self.assertLess(t, 0.8 + 0.05)
         self.assertEqual(vistos, sorted(vistos))
 
+    def test_origen_fuera_de_la_region_o_al_final_no_mata_el_video(self):
+        d = self.abrir(lado=160).iniciar()
+        d.esperar(1, timeout=10.0)
+        dur = d.duracion or 2.0
+        d.reposicionar(origen=dur * 0.9, region=(0.1, 0.4))   # past the region end: used to find 0 frames
+        self.assertAlmostEqual(d.origen, 0.1)
+        self.assertTrue(self._drenar(d, d.epoca), "no llegaron fotogramas")
+        self.assertIsNone(d.error)
+        d.reposicionar(origen=dur, region=None)               # vpos = 1.0
+        self.assertEqual(d.origen, 0.0)
+        self.assertTrue(self._drenar(d, d.epoca), "no llegaron fotogramas")
+        self.assertIsNone(d.error)
+
+    def test_tiempo_medio_con_origen_antes_de_la_region(self):
+        d = self.abrir(lado=160)
+        d.region, d.origen = (0.5, 2.0), 0.1
+        self.assertAlmostEqual(d.tiempo_medio(0.0), 0.1)
+        self.assertAlmostEqual(d.tiempo_medio(2.0), 0.6)      # 0.1 + 2.0 wraps past 2.0 to 0.5 + 0.1
+
     def test_reposicionar_descarta_la_cola_vieja(self):
         d = self.abrir(lado=160, cola=4).iniciar()
         d.esperar(4, timeout=10.0)
@@ -1236,6 +1255,20 @@ class PruebasControlVideo(unittest.TestCase):
     def test_region_demasiado_corta_se_ignora(self):
         self.paso()
         self.assertEqual(self.paso(vin=0.5, vout=0.505), [])   # 0.05 s < REGION_MIN
+
+    def test_nan_y_basura_no_provocan_saltos(self):
+        nan = float("nan")
+        for i in range(5):
+            self.paso(vpos=nan, vin=nan, vout="x", vhold=None)
+        self.assertEqual(self.v.dec.llamadas, [])             # NaN != NaN used to jump every 0.12 s
+
+    def test_clave_con_nan_usa_los_defectos(self):
+        nan = float("nan")
+        modo, col, kp = dt.clave_uniformes({"key": "chroma", "key_hue": nan, "key_tol": nan,
+                                            "key_soft": nan, "key_spill": nan})
+        self.assertEqual(modo, dt.KEY_CHROMA)
+        self.assertEqual(kp[:3], (0.15, 0.1, 0.5))
+        self.assertTrue(all(c == c for c in col))             # NaN hue used to raise in int()
 
     def test_vrestart_vuelve_al_inicio_de_la_region(self):
         self.paso()

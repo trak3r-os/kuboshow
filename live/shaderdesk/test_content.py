@@ -18,7 +18,9 @@ DEMOS = ("espectro_de_apertura", "marea_y_cristal", "trama_de_cobre", "cenit_noc
 DEMOSCENE = ("kefrens_bars", "shadebobs", "voxel_landscape", "mode7_floor", "sine_dot_wave", "dot_sphere",
              "lens_blob", "bump_plasma", "flag_wave", "water_ripples", "equalizer_bars", "voronoi_cells",
              "sine_scroller_wobble", "infinite_zoom_tunnel", "starfield_3d", "fire_demoscene", "juliaset_morph",
-             "twisting_cube_ribbon", "checker_rotozoom_tunnel", "metaball_lava")
+             "twisting_cube_ribbon", "checker_rotozoom_tunnel", "metaball_lava",
+             "copper_bars", "plasma_cycle", "rubber_cube", "glenz_vector", "dot_tunnel", "moire_circles",
+             "vector_star", "tunnel_rings")
 
 
 class ContentTest(unittest.TestCase):

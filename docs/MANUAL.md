@@ -304,7 +304,7 @@ The ramps share canvas coordinates to compare extremes and blend. The chart foll
 - `mask`: B's alpha cuts out deck A, so A only shows where B is opaque.
 - `maskluma`: B's brightness cuts out A, so it works with any shader or video as a mask.
 
-The alpha blends use premultiplied alpha. A deck with no alpha (a plain shader or image) is opaque, so `over` with it simply covers A.
+Every deck outputs straight (non-premultiplied) colour plus alpha, and the alpha blends weight by that alpha. A deck with no alpha (a plain shader or image) is opaque, so `over` with it simply covers A.
 
 **Sprites.** The `sprite` deck plays a looping sprite sheet from `assets/sprites/`. The `sprite` parameter picks the sheet. 33 ship with the project: DJs, footballers, a goalkeeper, a skater, a presenter and a meeting table, dancers, a guitarist, a singer, a robot, and looping effects (flame, lightning, confetti, rings, a disco ball, a vinyl record…). Set `blend = over` to place one on top of the other deck, or `blend = mask` to use it as a moving mask. The sprite parameters control playback (`loop`, `pingpong`, or `hold`), speed, scale, offset, horizontal flip, and frame blending.
 
@@ -333,7 +333,7 @@ Chroma distance is measured in the Cb/Cr plane, so brightness changes in the bac
 
 **Effects on a capture.** A USB capture is also available to any shader as a channel (`//! iChannel0 = video:captura0`), so shaders can process the live image. To use the capture as a mask, set the deck to `live`, enable `key`, and use `blend = mask` or `over`. [Capture setup](../live/CAPTURA.md)
 
-**Demoscene shaders.** The Library includes 20 classic demoscene effects: `kefrens_bars`, `shadebobs`, `voxel_landscape`, `mode7_floor`, `sine_dot_wave`, `dot_sphere`, `lens_blob`, `bump_plasma`, `flag_wave`, `water_ripples`, `equalizer_bars`, `voronoi_cells`, `sine_scroller_wobble`, `infinite_zoom_tunnel`, `starfield_3d`, `fire_demoscene`, `juliaset_morph`, `twisting_cube_ribbon`, `checker_rotozoom_tunnel`, and `metaball_lava`. Each is original, MIT licensed, and exposes four knobs (`mando1..4`) whose labels are declared in the shader header with `// Mando: N = label`.
+**Demoscene shaders.** The Library includes 28 classic demoscene effects: `kefrens_bars`, `shadebobs`, `voxel_landscape`, `mode7_floor`, `sine_dot_wave`, `dot_sphere`, `lens_blob`, `bump_plasma`, `flag_wave`, `water_ripples`, `equalizer_bars`, `voronoi_cells`, `sine_scroller_wobble`, `infinite_zoom_tunnel`, `starfield_3d`, `fire_demoscene`, `juliaset_morph`, `twisting_cube_ribbon`, `checker_rotozoom_tunnel`, `metaball_lava`, `copper_bars`, `plasma_cycle`, `rubber_cube`, `glenz_vector`, `dot_tunnel`, `moire_circles`, `vector_star`, and `tunnel_rings`. Each is original, MIT licensed, and exposes four knobs (`mando1..4`) whose labels are declared in the shader header with `// Mando: N = label`.
 
 ### Automatic startup (systemd)
 

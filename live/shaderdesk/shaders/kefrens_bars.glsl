@@ -2,47 +2,64 @@
 // Autor: kuboshow
 // Licencia: MIT
 // Mando: 1 = wave frequency
-// Mando: 2 = speed
+// Mando: 2 = animation speed
 // Mando: 3 = ribbon width
-// Mando: 4 = palette shift
-// Descripcion: Twisting colour ribbons formed by overlapping vertical stripes
+// Mando: 4 = palette hue
+// Descripcion: Classic demoscene Kefrens bars where each scanline draws a vertical stripe whose x follows summed sines, building twisting coloured ribbons.
 
-const float PI = 3.14159265359;
+const float PI = 3.14159265;
 
-vec3 palette(float t) {
-    t = mix(0.0, 2.0, mando4);
-    vec3 a = vec3(0.5, 0.5, 0.5);
-    vec3 b = vec3(0.5, 0.5, 0.5);
-    vec3 c = vec3(1.0, 1.0, 1.0);
-    vec3 d = vec3(0.263, 0.416, 0.557);
-    return a + b*cos(6.28318*(c*t+d));
+vec3 palette(float t, float hueShift) {
+    float h = fract(t + hueShift);
+    vec3 c = vec3(
+        0.5 + 0.5 * cos(2.0 * PI * (h + 0.00)),
+        0.5 + 0.5 * cos(2.0 * PI * (h + 0.33)),
+        0.5 + 0.5 * cos(2.0 * PI * (h + 0.66))
+    );
+    return c;
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = fragCoord / iResolution.xy;
-    vec2 p = uv * 2.0 - 1.0;
-    p.x *= iResolution.x / iResolution.y;
+    float y = uv.y;
+    float x = uv.x;
 
-    float time = iTime * mix(0.1, 2.0, mando2);
-    float freq = mix(0.5, 4.0, mando1);
-    float width = mix(0.01, 0.1, mando3);
+    // Knobs mapped to sensible ranges
+    float freq  = mix(1.5, 6.0, mando1);   // wave frequency
+    float speed = mix(0.3, 2.0, mando2);   // animation speed
+    float width = mix(0.02, 0.14, mando3); // ribbon width
+    float hue   = mix(0.0, 1.0, mando4);   // palette hue shift
 
-    float y = fragCoord.y / iResolution.y;
-    float x = 0.0;
+    float t = iTime * speed;
 
-    // Sum of sines for the line position
-    for (int i = 1; i <= 8; i++) {
-        float fi = float(i);
-        x += sin(fi * y * 10.0 + time * fi * 0.5) * (1.0 / fi);
-    }
+    // Sum of sines over scanline y -> x position of the stripe
+    float wave =
+        sin(y * freq * PI + t * 1.3) * 0.35 +
+        sin(y * freq * 0.5 * PI - t * 0.9 + 1.7) * 0.25 +
+        sin(y * freq * 1.7 * PI + t * 2.1 + 3.1) * 0.15;
 
-    x = 0.5 + 0.5 * x * freq;
-    x = fract(x);
+    float center = 0.5 + wave;
 
-    // Draw the line
-    float d = abs(p.x - x) / width;
-    d = smoothstep(0.0, 1.0, d);
+    // Distance from stripe center along x
+    float d = abs(x - center);
 
-    vec3 col = palette(y + time * 0.1);
-    fragColor = vec4(col * d, 1.0);
+    // Stripe profile: soft edges, bright core
+    float stripe = smoothstep(width, width * 0.35, d);
+    stripe *= 0.85 + 0.15 * sin(y * 40.0 + t * 3.0);
+
+    // Colour varies along y and with hue knob
+    vec3 col = palette(y * 1.2 + t * 0.4, hue);
+    col *= stripe;
+
+    // Subtle background glow so overlapping ribbons accumulate
+    float bg = 0.06 + 0.04 * sin(y * 6.0 + t);
+    vec3 bgCol = palette(y * 0.5 + hue, hue) * bg;
+
+    vec3 finalCol = col + bgCol;
+
+    // Slight vignette for projection
+    float vig = smoothstep(1.2, 0.2, length(uv - 0.5));
+    finalCol *= 0.85 + 0.15 * vig;
+
+    fragColor = vec4(finalCol, 1.0);
 }

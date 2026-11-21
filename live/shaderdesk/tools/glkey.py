@@ -112,6 +112,12 @@ def main():
     texes.clear()
     mk = shot(green, key="chroma", blend="mask")
     report(corner(mk).max() <= 3 and square(mk).max() > 20, "mask: deck A only through the subject")
+    half = green.copy()
+    half[110:250, 220:420, 3] = 128                     # a 50 % translucent red subject on the green screen
+    texes.clear()
+    hk = shot(half, key="chroma")
+    want = 0.5 * np.array([255, 0, 0]) + 0.5 * square(a).astype(float)
+    report(np.abs(square(hk).astype(float) - want).max() <= 6, "chroma: the source's own alpha still counts")
     gldecks.guardar("key_checks.png", off, ck, inv, mk)
     print("images:", os.path.join(args.out, "key_checks.png"))
     print("result:", "all passed" if not failures else "%d failed" % len(failures))

@@ -571,11 +571,15 @@ class DecodificadorVideo:
             return
         with self._cv:
             self.region = tuple(region) if region else None
-            self.origen = max(0.0, float(origen))
+            lo, hi = self.region if self.region else (0.0, self.duracion)
+            origen = max(0.0, float(origen))
+            if hi and origen >= hi:
+                origen = lo                   # past the end there are no frames: wrap to the loop start
+            self.origen = origen
             self.epoca += 1
             self._cola.clear()
             self._cv.notify_all()
-        proc = self._proc
+            proc = self._proc                 # read under the lock: later it could be the new epoch's process
         if proc is not None:
             try:
                 proc.kill()
@@ -587,7 +591,8 @@ class DecodificadorVideo:
         lo, hi = self.region if self.region else (0.0, self.duracion)
         if not hi or hi <= lo:
             return self.origen + pts
-        return lo + ((self.origen - lo) + pts) % (hi - lo)
+        p = self.origen + pts
+        return p if p < hi else lo + (p - hi) % (hi - lo)       # the first pass may start before `lo`
 
     def _cancelado(self):
         return self._parar or self._epoca_prod != self.epoca
@@ -885,21 +890,20 @@ void main() {
     float a = keymode == 0 ? 1.0 : 0.0;
     if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) {
         vec4 t = texture(img, uv);
-        c = t.rgb * t.a;
+        vec3 s = t.rgb;                    // key on the straight colour, not on the premultiplied one
+        float k = 1.0;
         if (keymode == 1) {
             // distance in the CbCr plane: independent of brightness, so shadows on the screen still key
-            float d = distance(cbcr(c), cbcr(keycol));
-            a = smoothstep(keyp.x, keyp.x + max(keyp.y, 1e-4), d);
+            float d = distance(cbcr(s), cbcr(keycol));
+            k = smoothstep(keyp.x, keyp.x + max(keyp.y, 1e-4), d);
             float near = 1.0 - smoothstep(keyp.x, keyp.x + 0.3, d);
-            c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), keyp.z * near);   // spill: pull the tint out
+            s = mix(s, vec3(dot(s, vec3(0.299, 0.587, 0.114))), keyp.z * near);   // spill: pull the tint out
         } else if (keymode == 2) {
-            float l = dot(c, vec3(0.299, 0.587, 0.114));
-            a = smoothstep(keyp.x, keyp.x + max(keyp.y, 1e-4), l);                // dark goes transparent
-        } else {
-            a = t.a;
+            k = smoothstep(keyp.x, keyp.x + max(keyp.y, 1e-4), dot(s, vec3(0.299, 0.587, 0.114)));   // dark goes transparent
         }
-        if (keymode != 0 && keyp.w > 0.5) a = 1.0 - a;
-        if (keymode != 0) c *= a;                                                 // premultiplied
+        if (keymode != 0 && keyp.w > 0.5) k = 1.0 - k;
+        a = k * t.a;                       // the source's own alpha still counts
+        c = s;                             // straight colour + alpha, like every deck (the compositor weights by alpha)
     }
     fragColor = vec4(c, a);
 }
@@ -924,9 +928,10 @@ def clave_uniformes(params):
 
     def num(k, defecto, lo, hi):
         try:
-            return min(max(float(params.get(k, defecto)), lo), hi)
+            x = float(params.get(k, defecto))
         except (TypeError, ValueError):
             return defecto
+        return min(max(x, lo), hi) if x == x else defecto        # NaN would reach int() / the GPU
     return (modo, _hsv_rgb(num("key_hue", 0.333, 0.0, 1.0), 1.0, 1.0),
             (num("key_tol", 0.15, 0.0, 1.0), num("key_soft", 0.1, 0.0, 1.0),
              num("key_spill", 0.5, 0.0, 1.0), 1.0 if params.get("key_invert") else 0.0))
@@ -1116,12 +1121,17 @@ class LiveDeck(_DeckPantalla):
         dur = dec.duracion
         if getattr(dec, "vivo", False) or not dur or not hasattr(dec, "reposicionar"):
             return
-        vin = min(max(float(params.get("vin", 0.0)), 0.0), 1.0)
-        vout = min(max(float(params.get("vout", 1.0)), 0.0), 1.0)
+        def frac(k, defecto):
+            try:
+                x = float(params.get(k, defecto))
+            except (TypeError, ValueError):
+                return defecto
+            return min(max(x, 0.0), 1.0) if x == x else defecto     # NaN != NaN would jump every frame
+        vin, vout = frac("vin", 0.0), frac("vout", 1.0)
         region = (vin * dur, vout * dur) if (vout - vin) * dur >= self.REGION_MIN else None
         if region is not None and vin <= 0.0 and vout >= 1.0:
             region = None
-        vpos = min(max(float(params.get("vpos", 0.0)), 0.0), 1.0)
+        vpos = frac("vpos", 0.0)
         restart = bool(params.get("vrestart", False))
         if self._vpos is None:                       # primera lectura: solo se recuerda
             self._vpos = vpos

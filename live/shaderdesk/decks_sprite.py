@@ -113,16 +113,17 @@ class SpriteDeck(_DeckPantalla):
         meta = catalog.listar_sprites().get(nombre)
         if meta is None:
             raise FileNotFoundError("no such sprite: %r" % nombre)
-        from PIL import Image
-        import numpy as np
+        from PIL import Image, ImageChops    # Pillow only: the Pi has no numpy
         with Image.open(meta["png"]) as im:
             im = im.convert("RGBA")
             w, h = im.size
             if w > MAX_SHEET_PX or h > MAX_SHEET_PX:
                 raise ValueError("sprite sheet %dx%d is too big" % (w, h))
-            arr = np.asarray(im, dtype=np.float32)
-        arr[..., :3] *= arr[..., 3:4] / 255.0                      # premultiply: clean filtered edges
-        data = np.ascontiguousarray(np.rint(arr)[::-1].astype(np.uint8)).tobytes()
+            r, g, b, a = im.split()
+            # premultiply (clean filtered edges) and flip to GL's bottom-up row order
+            im = Image.merge("RGBA", (ImageChops.multiply(r, a), ImageChops.multiply(g, a),
+                                      ImageChops.multiply(b, a), a)).transpose(Image.FLIP_TOP_BOTTOM)
+        data = im.tobytes()
         tex = subir_rgba(self.gl, data, w, h, "lineal", "sujeto")
         self._hoja = (nombre, tex, meta)
         return self._hoja
