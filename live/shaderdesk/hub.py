@@ -20,6 +20,7 @@ from collections import deque
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import source_ok  # única fuente de verdad de nombres válidos
+from audio_pcm import BLOCK, PcmPublisher, RATE as SR, SAMPLE_BYTES
 import feedback
 
 try:
@@ -206,7 +207,6 @@ def osc_thread(sender, port):
 
 
 # ---------------- Audio (arecord) ----------------
-SR, BLOCK = 22050, 1024
 BANDS = {"bass": (30, 160), "mid": (160, 2000), "high": (2000, 9000)}
 
 
@@ -246,17 +246,20 @@ class Beat:
         return self.env, clamp01((bpm - 60) / 120.0)
 
 
-def audio_thread(sender, dev):
+def audio_thread(sender, dev, pcm_socket=None):
     cmd = ["arecord", "-q", "-f", "S16_LE", "-r", str(SR), "-c", "1", "-t", "raw"] + \
           ([] if dev in ("default", "", None) else ["-D", dev])
     peak, smooth, beat = 0.05, {}, Beat()
+    publisher = PcmPublisher(pcm_socket) if pcm_socket else None
     while True:
         try:
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             while True:
-                raw = p.stdout.read(BLOCK * 2)
-                if not raw or len(raw) < BLOCK * 2:
+                raw = p.stdout.read(BLOCK * SAMPLE_BYTES)
+                if len(raw) < BLOCK * SAMPLE_BYTES:
                     break
+                if publisher is not None:
+                    publisher.send(raw)
                 x = [v / 32768.0 for v in struct.unpack("<%dh" % BLOCK, raw)]
                 rms = math.sqrt(sum(v * v for v in x) / BLOCK)
                 lv = band_levels(x)
@@ -373,6 +376,7 @@ def main():
     ap.add_argument("--midi-out", default=None, metavar="PUERTO_AMIDI", help="devuelve parámetros enlazados al controlador (amidi -l)")
     ap.add_argument("--osc-out", default=None, metavar="HOST:PUERTO", help="emite /kuboshow/<parametro> por UDP")
     ap.add_argument("--simulate", action="store_true")
+    ap.add_argument("--pcm-socket", help="Local socket for sharing captured PCM with the A/V output")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
@@ -381,7 +385,7 @@ def main():
     jobs = []
     if a.simulate: jobs.append((simulate_thread, (s,)))
     if a.midi is not None: jobs.append((midi_thread, (s, a.midi or None)))
-    if a.audio is not None: jobs.append((audio_thread, (s, a.audio)))
+    if a.audio is not None: jobs.append((audio_thread, (s, a.audio, a.pcm_socket)))
     if a.osc: jobs.append((osc_thread, (s, a.osc)))
     if a.gpio: jobs.append((gpio_thread, (s, [int(p) for p in a.gpio.split(",")])))
     midi_out = feedback.MidiOut(a.midi_out) if a.midi_out else None

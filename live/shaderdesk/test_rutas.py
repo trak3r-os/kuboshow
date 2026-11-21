@@ -40,7 +40,8 @@ class Pruebas(unittest.TestCase):
     def test_rutas_registradas(self):
         esperadas = {"/api/update", "/api/transport", "/api/input", "/api/configure", "/api/project", "/api/shader",
                      "/api/output", "/api/demo", "/api/hub", "/api/triggers", "/api/escaletas", "/api/history",
-                     "/api/quality", "/api/tempo", "/api/scene", "/api/preview", "/api/record", "/api/audio-preset"}
+                     "/api/quality", "/api/tempo", "/api/scene", "/api/preview", "/api/record", "/api/audio-preset",
+                     "/api/av-output"}
         self.assertEqual(set(RUTAS_POST), esperadas)
 
     def test_ejecutar(self):

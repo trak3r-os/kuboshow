@@ -12,11 +12,13 @@ class PreviewCapture:
         self.w, self.h = 0, 0
         self._buffer = None
 
-    def read(self, width, height):
+    def read(self, width, height, size=None):
         """Devuelve (w,h,bottom_up_RGBA_bytes) desde el framebuffer actual."""
         gl = self.gl
-        scale = min(1, 320 / width, 180 / height)
-        w, h = max(1, int(width * scale)), max(1, int(height * scale))
+        if size is None:
+            scale = min(1, 320 / width, 180 / height)
+            size = (max(1, int(width * scale)), max(1, int(height * scale)))
+        w, h = size
         draw_fbo = _entero(gl.glGetIntegerv(gl.GL_DRAW_FRAMEBUFFER_BINDING))
         read_fbo = _entero(gl.glGetIntegerv(gl.GL_READ_FRAMEBUFFER_BINDING))
         texture = _entero(gl.glGetIntegerv(gl.GL_TEXTURE_BINDING_2D))

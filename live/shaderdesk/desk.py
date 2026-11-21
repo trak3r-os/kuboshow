@@ -17,6 +17,7 @@ from urllib.parse import unquote
 import catalog
 import hubctl
 import rutas
+from av_output import AVOutput
 from operator_access import OperatorMixin, load_access
 from show import Store
 from video_library import ClipLibrary
@@ -41,6 +42,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._serve_preview()
         elif self.path == "/api/state":
             self._serve_state()
+        elif self.path == "/api/av-output":
+            self._serve_av_output()
         elif self.path == "/api/escaletas":
             media = self.server.store.media
             self._send_json(200, media.catalog() if media else {"projects": [], "clips": []})
@@ -127,6 +130,14 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._send_json(200, hubctl.detect() if detect else mgr.status())
         except Exception:
             self._send_json(500, {"error": "internal error"})
+
+    def _serve_av_output(self) -> None:
+        output = getattr(self.server.store, "av_output", None)
+        if output is None:
+            self._send_json(200, {"available": False, "phase": "idle"})
+            return
+        audio = self.server.hubctl.config["audio"]["enabled"]
+        self._send_json(200, dict(output.status(), audioAvailable=audio))
 
     def _serve_html(self) -> None:
         html_path = os.path.join(os.path.dirname(__file__), "desk.html")
@@ -298,6 +309,8 @@ def main() -> None:
     parser.add_argument("--frames", type=int)
     parser.add_argument("--shader", type=Path, default=None)
     parser.add_argument("--data", type=Path, default=None)
+    parser.add_argument("--recording-dir", type=Path, default=os.environ.get("KUBOSHOW_RECORDING_DIR"),
+                        help="Existing output directory, including a mounted SMB share")
     parser.add_argument("--video-data", type=Path, help="directorio compartido de escaletas y MP4")
     parser.add_argument("--token-file", type=Path, help="fichero 0600 con el token de operador")
     parser.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub (aseqdump); se guarda en <data>/hub/hub.json")
@@ -321,6 +334,8 @@ def main() -> None:
     data_dir = args.data if args.data is not None else Path.home() / "kuboshow-desk"
     media = ClipLibrary(args.video_data or data_dir)
     store = Store(data=str(data_dir), media=media)
+    store.av_output = AVOutput(args.recording_dir or data_dir / "recordings",
+                               create_directory=args.recording_dir is None)
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.store = store
     httpd.dual_drm = args.dual_drm
@@ -331,7 +346,7 @@ def main() -> None:
     here = os.path.dirname(os.path.abspath(__file__))
     host = "127.0.0.1" if args.host in ("0.0.0.0", "") else args.host
     mgr = hubctl.HubManager(str(data_dir / "hub"), f"http://{host}:{httpd.server_port}", os.path.join(here, "hub.py"), sys.executable,
-                            operator_token=httpd.access.token)
+                            operator_token=httpd.access.token, pcm_socket=store.av_output.pcm_socket)
     httpd.hubctl = mgr
     _seed_hub(mgr, args)
 
@@ -351,6 +366,7 @@ def main() -> None:
                 httpd.shutdown()
                 server_thread.join()
     finally:
+        store.av_output.close()
         mgr.stop()
         store.preview.close()
 

@@ -48,7 +48,7 @@
 
   let root, fields, controls = {}, shaders = [], lastSignature = '';
 
-  let preview, cues, tapTempo, quality, performance, history;
+  let preview, cues, tapTempo, quality, performance, history, avOutput;
 
   function initPreview(root) {
     const toggle = App.el('button', {
@@ -124,6 +124,8 @@
     history = App.historyControls();
     root.append(App.el('div', { class: 'mesa-tools' }, transport, cues.root, tapTempo.root));
     initPreview(root);
+    avOutput = App.avOutput();
+    root.append(avOutput.root);
 
     // Shader selector
     const shaderSelect = App.el('select', { class: 'shader-select edit-only', 'aria-label': 'Shader', onchange: (e) => App.shader(e.target.value) });
@@ -138,6 +140,7 @@
 
   const render = (state) => {
     renderPreview(state);
+    avOutput.render();
     cues.render(state);
     tapTempo.render(state);
     quality.render(state);

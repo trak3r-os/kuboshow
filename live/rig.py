@@ -76,6 +76,7 @@ def main():
     ap.add_argument("--port", type=int, default=8079)
     ap.add_argument("--shader-python", default=sys.executable)
     ap.add_argument("--data", default="data")
+    ap.add_argument("--recording-dir", type=Path, help="Existing Shader Desk recording directory")
     ap.add_argument("--token-file", type=Path, help="fichero 0600 compartido por el selector y las mesas")
     displays = ap.add_mutually_exclusive_group()
     displays.add_argument("--headless", action="store_true")
@@ -121,6 +122,8 @@ def main():
                 if args.osc is not None: cmd += ["--osc", str(args.osc)]
                 if args.gpio: cmd += ["--gpio", args.gpio]
                 if args.simulate: cmd.append("--simulate")
+                if args.recording_dir is not None:
+                    cmd.extend(("--recording-dir", str(args.recording_dir.absolute())))
                 url = f"http://{host}:8090/"
             if access.enabled:
                 cmd += ["--token-file", str(access.path)]

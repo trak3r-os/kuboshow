@@ -39,6 +39,8 @@ Some existing files still contain Spanish (the [manual](docs/MANUAL.md), some co
 
 KuboShow Live is a VJ desk controlled from a phone. The **unified desk** mixes GLSL shaders, 3D objects, 3D text, MP4 clips and scenes on the same OpenGL ES output. It imports existing running orders (setlists) from the Library and organizes their scenes into cues. The classic running order is still available in the selector for HDMI capture and for installations that use mpv.
 
+Shader Desk can record the generated projection with its live audio input to a local or mounted SMB folder and send the same feed over UDP. [Recording and streaming](docs/MANUAL.md#record-the-projection-with-audio)
+
 Operator access on the LAN protects editing and projection control.
 
 The full usage and installation guide is in the [manual](docs/MANUAL.md).

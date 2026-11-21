@@ -62,6 +62,8 @@ class Renderer(Input):
         self._report_performance = getattr(store, "set_performance", None)
         self._preview = getattr(store, "preview", None)
         self._preview_capture = None
+        self._av_output = getattr(store, "av_output", None)
+        self._av_capture = None
         self._scene_revision = self._scene_fade_id = 0
         self._output = None
 
@@ -103,6 +105,8 @@ class Renderer(Input):
         # Los decks crean sus FBO y sus fuentes de forma perezosa (la primera vez que se ven).
         self._decks = decks.Decks(GL, self._canvas_width, self._canvas_height)
         self._initialized = True
+        if self._av_output is not None:
+            self._av_output.set_source(width, height, self._projections[0].index)
 
     def _publicar_estado(self):
         """Pasa al Store el estado real de los decks (/api/state) solo cuando cambia."""
@@ -144,6 +148,11 @@ class Renderer(Input):
         if self._preview is not None and self._preview.enabled:
             self._projections[0].select()
             self._preview.capture(frame, self._read_preview)
+        if self._av_output is not None:
+            capturing = self._av_output.capture(self._read_av_frame)
+            if not capturing and self._av_capture is not None:
+                self._av_capture.release()
+                self._av_capture = None
 
     def _quality(self, snapshot, start):
         governor = self._governor
@@ -229,6 +238,14 @@ class Renderer(Input):
             from preview_gl import PreviewCapture
             self._preview_capture = PreviewCapture(self._gl)
         return self._preview_capture.read(self._width, self._height)
+
+    def _read_av_frame(self, size):
+        if self._av_capture is None:
+            from preview_gl import PreviewCapture
+            self._av_capture = PreviewCapture(self._gl)
+        self._projections[0].select()
+        _, _, pixels = self._av_capture.read(self._width, self._height, size)
+        return pixels
 
 
 @contextmanager

@@ -129,6 +129,19 @@ def preview(server, payload):
     return server.store.state()
 
 
+@ruta_post("/api/av-output")
+def av_output(server, payload):
+    output = getattr(server.store, "av_output", None)
+    if output is None:
+        raise HttpError(503, "A/V output is unavailable.")
+    action = payload.get("action")
+    if action == "start":
+        return output.start(payload, audio_enabled=server.hubctl.config["audio"]["enabled"])
+    if action == "stop":
+        return output.stop()
+    raise ValueError("Choose start or stop.")
+
+
 @ruta_post("/api/hub")
 def hub(server, payload):
     mgr = getattr(server, "hubctl", None)

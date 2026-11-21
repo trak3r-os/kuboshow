@@ -162,16 +162,39 @@ To start this profile only, stop the video desk and run `"$HOME/kuboshow-shader/
 
 ### Record the projection with audio
 
-To record the HDMI received by the projector, use a capture device with HDMI pass-through or an HDMI splitter and send a copy to the recording computer's capture device. If the music enters via a Pi's USB interface, also send a copy of the mix from the mixer to the recording computer. In OBS, add the capture device as a video source and the mix as an audio source for the same scene. This way, both signals are recorded to a file while the Pi projects. The Timeline recording saves joystick movements. [Video sources in OBS](https://obsproject.com/kb/video-capture-sources), [Audio sources in OBS](https://obsproject.com/kb/audio-sources)
+Install `ffmpeg` on the machine running Shader Desk. Enable the ALSA input in **Devices**, then open **Record / stream** on the main desk. Choose **Record to file**, **Stream over UDP**, or both. **Include input audio** uses the same input as the audio-reactive controls. Start at 360p and use 720p if the show has enough rendering headroom.
 
-The Pi 4 has a hardware H.264 encoder with a nominal maximum of 1080p30. This command checks the FFmpeg encoder at 720p30 and leaves a test file with synthetic video and audio. On the project Pi, it worked with MPEG-TS. [Raspberry Pi 4 specifications](https://www.raspberrypi.com/products/raspberry-pi-4-model-b/specifications/), [Encoding with FFmpeg and V4L2](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-010033-WP-1-H.264%20encoding%20performance%20on%20Raspberry%20Pi%205_series%20computers.pdf)
+The result is H.264 video at 25 fps with optional AAC audio. The audio hub captures mono PCM at 22.05 kHz. Capture uses the selected projector output or the first output in dual-HDMI mode. It includes the projection geometry, fades, effects and blackout. If the renderer produces fewer than 25 fps, the encoder repeats the latest available frame. **Auto** uses the Pi 4's V4L2 hardware encoder on BCM2711 systems and `libx264` on other systems. [Encoding with FFmpeg and V4L2](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-010033-WP-1-H.264%20encoding%20performance%20on%20Raspberry%20Pi%205_series%20computers.pdf)
+
+In a short Pi 4 EGL rehearsal at 640 × 360 with Aurora, render time rose from 27.0 ms to 35.4 ms at the 95th percentile with capture enabled. The recording contained 25 fps H.264 video and the synthetic AAC audio, with zero audio underruns. A separate 720p25 hardware encoder test sent synthetic video and audio over UDP from the Pi to another computer on the LAN.
+
+#### Save to another computer over Samba
+
+Mount the SMB share on the Pi, for example at `/mnt/kuboshow`. Create `recordings` inside the share and grant the account running Shader Desk write access. Start `desk.py` or `rig.py` with `--recording-dir /mnt/kuboshow/recordings`. A systemd service can set `Environment=KUBOSHOW_RECORDING_DIR=/mnt/kuboshow/recordings` in a service drop-in. The mounting system handles credentials. A custom path must already exist. With the default settings the desk creates `recordings` under its data directory. [Linux SMB/CIFS mounts](https://docs.kernel.org/6.6/admin-guide/cifs/usage.html)
+
+The generated `.ts` file appears in the share during recording. To make an MP4 after stopping, run `ffmpeg -i recording.ts -c copy recording.mp4` on either machine.
+
+#### Watch or record the UDP stream from another computer
+
+Enter the receiving computer's IP address and UDP port, for example `5000`, then open the stream on that computer using FFplay or VLC. In VLC, open network address `udp://@:5000`. To save the stream on the receiver, run the FFmpeg command instead. Run one receiver per port and allow inbound UDP on that port on the local network. [FFmpeg UDP input and output](https://ffmpeg.org/ffmpeg-protocols.html#udp)
+
+```bash
+ffplay 'udp://0.0.0.0:5000?fifo_size=8192&overrun_nonfatal=1'
+ffmpeg -i 'udp://0.0.0.0:5000?fifo_size=8192&overrun_nonfatal=1' -c copy received.ts
+```
+
+The Timeline recorder captures control movements. You can also capture the physical HDMI signal and mixer feed on a separate computer with OBS. [Video sources in OBS](https://obsproject.com/kb/video-capture-sources), [Audio sources in OBS](https://obsproject.com/kb/audio-sources)
+
+#### Check the Pi 4 encoder with synthetic inputs
+
+The Pi 4's H.264 encoder is rated up to 1080p30. This command tests the encoder at 720p30 with synthetic video and audio. [Raspberry Pi 4 specifications](https://www.raspberrypi.com/products/raspberry-pi-4-model-b/specifications/)
 
 ```bash
 ffmpeg -filter_threads 1 \
   -f lavfi -i testsrc2=size=1280x720:rate=30 \
   -f lavfi -i sine=frequency=440:sample_rate=48000 \
   -t 3 -map 0:v:0 -map 1:a:0 \
-  -c:v h264_v4l2m2m -pix_fmt yuv420p -b:v 4M -c:a aac -b:a 160k -f mpegts prueba.ts
+  -c:v h264_v4l2m2m -pix_fmt yuv420p -b:v 4M -c:a aac -b:a 160k -f mpegts test.ts
 ```
 
 ### Event selector
@@ -273,29 +296,6 @@ The ramps share canvas coordinates to compare extremes and blend. The chart foll
 - **3D text.** With a deck in `text`, the title (`text`, up to 24 characters) is drawn extruded, with `depth` from 0.02 to 1.0 and the same object controls. It is only scaled to fit the screen, and the mesh is recalculated only when the text or depth changes. While a deck is `text`, the plain title in the corner is hidden to avoid duplication.
 - **Triggers.** The *Triggers* panel creates up to 64 rules with a source, a condition (`rise`, `fall`, `above`, or `below` a threshold of 0 to 1, or `every` N rises), and an action: set a parameter (`set`), change shader, show or hide deck A or B, choose object, image, or text. Each rule supports `cooldown` and `duration` (the action is reversed after that time), both from 0 to 60 s.
 
-### Automatic startup (systemd)
-
-To have the Pi start the selector without a terminal, after creating the Shaderbang environment:
-
-```bash
-bash live/deploy/install.sh                       # initial shader profile; --start video, --data DIR, --venv DIR
-journalctl -u kuboshow -f                          # logs
-bash live/deploy/install.sh --uninstall           # removes the service
-```
-
-Installs and enables `kuboshow.service` (uses `sudo` internally), adds the user to the `video`, `render`, `audio`, `input`, and `gpio` groups if needed, and leaves the selector at `http://IP:8079`. If it adds groups, reboot the Pi once. Everything else (profile, devices, running orders) is managed from the web.
-
-### Tests and state
-
-```bash
-cd live/shaderdesk && python3 -m unittest -q test_show     # model, transport, links, outputs
-cd live/shaderdesk && python3 -m unittest -q test_hubctl   # hub management and device detection
-cd live && python3 -m unittest -q test_live
-python3 live/shaderdesk/tools/glcheck.py live/shaderdesk/shaders/creation_by_silexars.glsl   # compiles renderer and shader in OpenGL ES (Mesa)
-python3 live/shaderdesk/tools/glrender.py                                     # measures the blend sum with a uniform shader
-cd live/shaderdesk && python3 tools/gldecks.py --solo b,c,d,e                 # decks A/B and mix
-cd live/shaderdesk && python3 tools/globject.py && python3 tools/glchannels.py && python3 tools/gltext.py   # 3D object, channels, and 3D text
-cd live/shaderdesk && LIBGL_ALWAYS_SOFTWARE=1 python3 tools/glproyeccion.py     # homography, keystone, and deformation mesh
 ### Masks, sprites and keying
 
 **Alpha blends.** Besides `normal`, `add`, `screen`, and `multiply`, the `blend` parameter accepts:
@@ -335,6 +335,29 @@ Chroma distance is measured in the Cb/Cr plane, so brightness changes in the bac
 
 **Demoscene shaders.** The Library includes 20 classic demoscene effects: `kefrens_bars`, `shadebobs`, `voxel_landscape`, `mode7_floor`, `sine_dot_wave`, `dot_sphere`, `lens_blob`, `bump_plasma`, `flag_wave`, `water_ripples`, `equalizer_bars`, `voronoi_cells`, `sine_scroller_wobble`, `infinite_zoom_tunnel`, `starfield_3d`, `fire_demoscene`, `juliaset_morph`, `twisting_cube_ribbon`, `checker_rotozoom_tunnel`, and `metaball_lava`. Each is original, MIT licensed, and exposes four knobs (`mando1..4`) whose labels are declared in the shader header with `// Mando: N = label`.
 
+### Automatic startup (systemd)
+
+To have the Pi start the selector without a terminal, after creating the Shaderbang environment:
+
+```bash
+bash live/deploy/install.sh                       # initial shader profile; --start video, --data DIR, --venv DIR
+journalctl -u kuboshow -f                          # logs
+bash live/deploy/install.sh --uninstall           # removes the service
+```
+
+Installs and enables `kuboshow.service` (uses `sudo` internally), adds the user to the `video`, `render`, `audio`, `input`, and `gpio` groups if needed, and leaves the selector at `http://IP:8079`. If it adds groups, reboot the Pi once. Everything else (profile, devices, running orders) is managed from the web.
+
+### Tests and state
+
+```bash
+cd live/shaderdesk && python3 -m unittest -q test_show     # model, transport, links, outputs
+cd live/shaderdesk && python3 -m unittest -q test_hubctl   # hub management and device detection
+cd live && python3 -m unittest -q test_live
+python3 live/shaderdesk/tools/glcheck.py live/shaderdesk/shaders/creation_by_silexars.glsl   # compiles renderer and shader in OpenGL ES (Mesa)
+python3 live/shaderdesk/tools/glrender.py                                     # measures the blend sum with a uniform shader
+cd live/shaderdesk && python3 tools/gldecks.py --solo b,c,d,e                 # decks A/B and mix
+cd live/shaderdesk && python3 tools/globject.py && python3 tools/glchannels.py && python3 tools/gltext.py   # 3D object, channels, and 3D text
+cd live/shaderdesk && LIBGL_ALWAYS_SOFTWARE=1 python3 tools/glproyeccion.py     # homography, keystone, and deformation mesh
 cd live/shaderdesk && python3 -m unittest discover -q                         # all tests without GPU
 ```
 

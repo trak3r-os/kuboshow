@@ -260,12 +260,14 @@ class HubManager:
         python: Optional[str] = None,
         popen: Optional[Callable[..., Any]] = None,
         operator_token: Optional[str] = None,
+        pcm_socket: Optional[str] = None,
     ) -> None:
         self.data_dir = data_dir
         self.url = url
         self.hub_path = hub_path
         self.python = python
         self._operator_token = operator_token
+        self._pcm_socket = pcm_socket
         self._popen = popen if popen is not None else subprocess.Popen
 
         os.makedirs(self.data_dir, exist_ok=True)
@@ -333,6 +335,8 @@ class HubManager:
             cmd = build_cmd(self._config, self.hub_path, self.url, self.python)
             if cmd is None:
                 return
+            if self._pcm_socket:
+                cmd.extend(("--pcm-socket", self._pcm_socket))
             try:
                 options = {}
                 if self._operator_token:
