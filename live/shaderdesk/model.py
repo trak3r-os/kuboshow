@@ -65,7 +65,7 @@ PARAMS["blackout"] = _bool("Apagado", "Global", False)
 PARAMS["text"] = _text("Título", "Global", "KuboShow", 64)
 
 # --- Deck A / Deck B (enum decks) ---
-_DECK_OPTIONS = ["neon", "texture", "object", "text", "grid", "live"]
+_DECK_OPTIONS = ["neon", "texture", "object", "text", "grid", "live", "sprite"]
 for _deck in ("A", "B"):
     PARAMS["deck" + _deck] = _enum(
         "Deck " + _deck, "Decks", "neon" if _deck == "A" else "object", _DECK_OPTIONS
@@ -122,13 +122,38 @@ PARAMS["image"] = _enum(
 PARAMS["video"] = _enum("Video", "Imagen y video", _VIDEOS[0], _VIDEOS)
 PARAMS["clip"] = _text("Clip MP4 de la biblioteca", "Imagen y video", "", 128)
 PARAMS["fit"] = _enum("Encaje", "Imagen y video", "cover", ["cover", "contain"])
+PARAMS["vin"] = _num("Loop in", "Imagen y video", 0.0, 0.0, 1.0, 0.001)
+PARAMS["vout"] = _num("Loop out", "Imagen y video", 1.0, 0.0, 1.0, 0.001)
+PARAMS["vpos"] = _num("Jump to", "Imagen y video", 0.0, 0.0, 1.0, 0.001)
+PARAMS["vrestart"] = _bool("Restart loop", "Imagen y video", False)
+PARAMS["vhold"] = _bool("Freeze", "Imagen y video", False)
+# Keying for the image / video / USB capture decks: the keyed deck gets alpha, so it works
+# with the Over / Mask blends (a chroma-keyed webcam over a shader, a luma-key as a matte...).
+PARAMS["key"] = _enum("Key", "Imagen y video", "off", ["off", "chroma", "luma"])
+PARAMS["key_hue"] = _num("Key colour (hue)", "Imagen y video", 0.333, 0.0, 1.0, 0.001)
+PARAMS["key_tol"] = _num("Key tolerance", "Imagen y video", 0.15, 0.0, 1.0, 0.005)
+PARAMS["key_soft"] = _num("Key softness", "Imagen y video", 0.1, 0.0, 1.0, 0.005)
+PARAMS["key_spill"] = _num("Spill suppression", "Imagen y video", 0.5, 0.0, 1.0, 0.01)
+PARAMS["key_invert"] = _bool("Invert key", "Imagen y video", False)
 for _i in range(4):
     PARAMS["ch%d" % _i] = _enum("iChannel%d" % _i, "Canales", "auto", _catalog.opciones_canal())
+
+# --- Animated alpha sprites (decks_sprite.py): sheets from assets/sprites ---
+_SPRITES = _catalog.nombres_sprite() or ["none"]
+PARAMS["sprite"] = _enum("Sprite", "Sprite", _SPRITES[0], _SPRITES)
+PARAMS["sprite_play"] = _enum("Playback", "Sprite", "loop", ["loop", "pingpong", "hold"])
+PARAMS["sprite_speed"] = _num("Speed", "Sprite", 1.0, -4.0, 4.0, 0.01)
+PARAMS["sprite_pos"] = _num("Position (hold)", "Sprite", 0.0, 0.0, 1.0, 0.005)
+PARAMS["sprite_scale"] = _num("Scale", "Sprite", 0.8, 0.1, 2.0, 0.01)
+PARAMS["sprite_x"] = _num("Offset X", "Sprite", 0.0, -1.0, 1.0, 0.01)
+PARAMS["sprite_y"] = _num("Offset Y", "Sprite", 0.0, -1.0, 1.0, 0.01)
+PARAMS["sprite_flip"] = _bool("Flip horizontally", "Sprite", False)
+PARAMS["sprite_smooth"] = _num("Frame blending", "Sprite", 1.0, 0.0, 1.0, 0.01)
 
 # --- Mixing / blending ---
 PARAMS["mix"] = _num("Mezcla", "Mezcla", 0.0, 0.0, 1.0, 0.01)
 PARAMS["blend"] = _enum(
-    "Mezclado", "Mezcla", "normal", ["normal", "add", "screen", "multiply"]
+    "Mezclado", "Mezcla", "normal", ["normal", "add", "screen", "multiply", "over", "mask", "maskluma"]
 )
 
 # --- Transform (rotation, scale, position) ---
@@ -167,10 +192,11 @@ for _live in ("hue", "speed", "level", "mando1", "mando2", "mando3", "mando4", "
     PARAMS[_live]["live"] = True
 
 _deck_labels = dict(neon="Shader", texture="Imagen", object="Objeto 3D",
-                    text="Texto 3D", grid="Rejilla", live="Vídeo")
+                    text="Texto 3D", grid="Rejilla", live="Vídeo", sprite="Sprite")
 for _deck in ("deckA", "deckB"):
     PARAMS[_deck]["option_labels"] = _deck_labels
-PARAMS["blend"]["option_labels"] = dict(normal="Normal", add="Suma", screen="Trama", multiply="Multiplicar")
+PARAMS["blend"]["option_labels"] = dict(normal="Normal", add="Suma", screen="Trama", multiply="Multiplicar",
+                                         over="Over (alpha)", mask="Mask (alpha)", maskluma="Mask (luma)")
 
 # ---------------------------------------------------------------------------
 # Value validation

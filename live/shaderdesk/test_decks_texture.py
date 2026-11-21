@@ -593,6 +593,55 @@ class PruebasVideo(unittest.TestCase):
         self.assertEqual(d.vueltas, 1)
         self.assertGreater(d.decodificados, 10)
 
+    def _drenar(self, d, epoca, n=3, timeout=10.0):
+        """Los primeros `n` fotogramas (pts) de la epoca `epoca`."""
+        out, limite = [], time.monotonic() + timeout
+        while len(out) < n and time.monotonic() < limite:
+            fr = d.tomar_primero(epoca) if not out else d.tomar(1e9)
+            if fr is not None:
+                out.append(fr[0])
+            else:
+                time.sleep(0.005)
+        return out
+
+    def test_reposicionar_salta_y_reinicia_los_pts(self):
+        d = self.abrir(lado=160).iniciar()
+        d.esperar(1, timeout=10.0)
+        dur = d.duracion or 2.0
+        d.reposicionar(origen=0.5, region=None)
+        self.assertEqual(d.epoca, 1)
+        pts = self._drenar(d, 1)
+        self.assertTrue(pts, "no llegaron fotogramas tras el salto")
+        self.assertLess(pts[0], 0.2)                          # los pts de la epoca nueva empiezan en 0
+        self.assertAlmostEqual(d.tiempo_medio(pts[0]), 0.5, delta=0.15)
+        self.assertGreater(dur, 0.5)
+
+    def test_region_hace_bucle_dentro_de_a_b(self):
+        d = self.abrir(lado=160).iniciar()
+        d.esperar(1, timeout=10.0)
+        d.reposicionar(origen=0.4, region=(0.4, 0.8))
+        vistos, limite = [], time.monotonic() + 15.0
+        pos = 0.0
+        while d.vueltas < 2 and time.monotonic() < limite:
+            fr = d.tomar_primero(d.epoca) if not vistos else d.tomar(pos)
+            if fr is not None:
+                vistos.append(fr[0])
+                pos = fr[0] + 0.05
+            time.sleep(0.0005)
+        self.assertGreaterEqual(d.vueltas, 2)
+        for pts in vistos:
+            t = d.tiempo_medio(pts)
+            self.assertGreaterEqual(t, 0.4 - 0.05)
+            self.assertLess(t, 0.8 + 0.05)
+        self.assertEqual(vistos, sorted(vistos))
+
+    def test_reposicionar_descarta_la_cola_vieja(self):
+        d = self.abrir(lado=160, cola=4).iniciar()
+        d.esperar(4, timeout=10.0)
+        d.reposicionar(origen=0.0, region=None)
+        self.assertTrue(d.cola_vacia() or d.epoca == 1)
+        self.assertIsNone(d.tomar_primero(0))                # la epoca vieja ya no se sirve
+
     def test_cerrar_para_el_hilo(self):
         d = self.abrir(lado=160).iniciar()
         d.esperar(1, timeout=10.0)
@@ -1117,6 +1166,135 @@ class PruebasModeloCanales(unittest.TestCase):
     def test_deck_a_texture_y_live_son_fuentes_validas(self):
         self.assertEqual(model.checked("deckA", "texture"), "texture")
         self.assertEqual(model.checked("deckB", "live"), "live")
+
+
+class FalsoDecodificador:
+    """Lo justo de DecodificadorVideo para probar LiveDeck._controlar."""
+    vivo = False
+
+    def __init__(self, duracion=10.0):
+        self.duracion = duracion
+        self.error = None
+        self.llamadas = []
+
+    def reposicionar(self, origen=0.0, region=None):
+        self.llamadas.append((origen, region))
+
+
+class FalsoCanal:
+    def __init__(self, duracion=10.0, tiempo=3.0):
+        self.dec = FalsoDecodificador(duracion)
+        self.tiempo = tiempo
+        self.pausa = False
+
+
+class PruebasControlVideo(unittest.TestCase):
+
+    def setUp(self):
+        self.deck = dt.LiveDeck.__new__(dt.LiveDeck)
+        self.deck._reiniciar_control()
+        self.v = FalsoCanal()
+        self.t = 0.0
+
+    def paso(self, **params):
+        self.t += 1.0                                         # siempre fuera del limite de ritmo
+        self.deck._controlar(self.v, params, self.t)
+        return self.v.dec.llamadas
+
+    def test_por_defecto_no_toca_el_decodificador(self):
+        self.assertEqual(self.paso(), [])
+        self.assertEqual(self.paso(vin=0.0, vout=1.0, vpos=0.0), [])
+
+    def test_vpos_salta_a_la_fraccion_de_la_duracion(self):
+        self.paso(vpos=0.0)                                   # primera lectura: solo se recuerda
+        self.assertEqual(self.paso(vpos=0.25), [(2.5, None)])
+        self.assertEqual(self.paso(vpos=0.25), [(2.5, None)])  # sin cambios: no repite
+
+    def test_region_y_origen(self):
+        self.paso()
+        llam = self.paso(vin=0.2, vout=0.6)
+        self.assertEqual(len(llam), 1)
+        origen, region = llam[0]
+        self.assertAlmostEqual(region[0], 2.0)
+        self.assertAlmostEqual(region[1], 6.0)
+        self.assertAlmostEqual(origen, 3.0)                   # estaba dentro (3.0 s): sigue donde estaba
+
+    def test_region_fuera_empieza_en_in(self):
+        self.v.tiempo = 8.0
+        self.paso()
+        origen, region = self.paso(vin=0.2, vout=0.6)[0]
+        self.assertAlmostEqual(origen, 2.0)
+
+    def test_quitar_la_region_sigue_desde_donde_estaba(self):
+        self.paso()
+        self.paso(vin=0.2, vout=0.6)
+        self.v.tiempo = 4.0
+        origen, region = self.paso(vin=0.0, vout=1.0)[-1]
+        self.assertIsNone(region)
+        self.assertEqual(origen, 4.0)
+
+    def test_region_demasiado_corta_se_ignora(self):
+        self.paso()
+        self.assertEqual(self.paso(vin=0.5, vout=0.505), [])   # 0.05 s < REGION_MIN
+
+    def test_vrestart_vuelve_al_inicio_de_la_region(self):
+        self.paso()
+        self.paso(vin=0.2, vout=0.6)
+        n = len(self.v.dec.llamadas)
+        llam = self.paso(vin=0.2, vout=0.6, vrestart=True)
+        self.assertEqual(len(llam), n + 1)
+        self.assertAlmostEqual(llam[-1][0], 2.0)
+        self.assertEqual(len(self.paso(vin=0.2, vout=0.6, vrestart=True)), n + 1)   # flanco, no nivel
+
+    def test_limite_de_ritmo_difiere_el_salto(self):
+        self.paso()
+        self.deck._salto = self.t                             # acaba de saltar
+        self.deck._controlar(self.v, {"vpos": 0.5}, self.t + 0.01)
+        self.assertEqual(self.v.dec.llamadas, [])             # demasiado pronto
+        self.deck._controlar(self.v, {"vpos": 0.5}, self.t + 0.5)
+        self.assertEqual(self.v.dec.llamadas, [(5.0, None)])  # se aplica luego, no se pierde
+
+    def test_vhold_pausa_el_canal(self):
+        self.paso(vhold=True)
+        self.assertTrue(self.v.pausa)
+        self.paso(vhold=False)
+        self.assertFalse(self.v.pausa)
+
+    def test_sin_duracion_o_en_directo_no_hace_nada(self):
+        self.v.dec.duracion = 0.0
+        self.assertEqual(self.paso(vpos=0.0), [])
+        self.assertEqual(self.paso(vpos=0.7), [])
+        self.v.dec.duracion, self.v.dec.vivo = 10.0, True
+        self.assertEqual(self.paso(vpos=0.9), [])
+
+    def test_los_parametros_estan_en_el_modelo(self):
+        import model
+        for k in ("vin", "vout", "vpos", "vrestart", "vhold"):
+            self.assertIn(k, model.PARAMS)
+        self.assertEqual(model.PARAMS["vout"]["default"], 1.0)
+
+
+class PruebasClaveUniformes(unittest.TestCase):
+    def test_defaults_are_off_and_opaque(self):
+        modo, col, p = dt.clave_uniformes({})
+        self.assertEqual(modo, dt.KEY_OFF)
+        self.assertEqual(p, (0.15, 0.1, 0.5, 0.0))
+
+    def test_modes_and_invert(self):
+        self.assertEqual(dt.clave_uniformes({"key": "chroma"})[0], dt.KEY_CHROMA)
+        self.assertEqual(dt.clave_uniformes({"key": "luma"})[0], dt.KEY_LUMA)
+        self.assertEqual(dt.clave_uniformes({"key": "bogus"})[0], dt.KEY_OFF)
+        self.assertEqual(dt.clave_uniformes({"key": "luma", "key_invert": True})[2][3], 1.0)
+
+    def test_values_are_clamped_and_bad_input_falls_back(self):
+        _, _, p = dt.clave_uniformes({"key_tol": 5, "key_soft": -1, "key_spill": "x"})
+        self.assertEqual(p[:3], (1.0, 0.0, 0.5))
+
+    def test_hue_picks_the_key_colour(self):
+        green = dt.clave_uniformes({"key_hue": 0.333})[1]
+        self.assertGreater(green[1], max(green[0], green[2]))
+        blue = dt.clave_uniformes({"key_hue": 0.667})[1]
+        self.assertGreater(blue[2], max(blue[0], blue[1]))
 
 
 if __name__ == "__main__":

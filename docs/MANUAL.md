@@ -266,9 +266,9 @@ The ramps share canvas coordinates to compare extremes and blend. The chart foll
 
 ### Decks A/B, textures, 3D objects, and 3D text
 
-- **Decks.** *Deck A* and *Deck B* each choose a source: `neon` (the active shader), `texture` (image or video), `object` (3D object), `text` (3D text), `grid` (procedural grid in perspective), and `live` (reserved for live video, no source yet: draws a discrete marker). `mix` goes from 0 (only A) to 1 (only B), and `blend` chooses `normal`, `add`, `screen`, or `multiply`. All are normal parameters, so they can be linked to MIDI or audio and automated in the *Timeline*.
+- **Decks.** *Deck A* and *Deck B* each choose a source: `neon` (the active shader), `texture` (image or video), `object` (3D object), `text` (3D text), `grid` (procedural grid in perspective), and `live` (a USB capture; draws a discrete marker when there is none), and `sprite` (an animated alpha sprite sheet). `mix` goes from 0 (only A) to 1 (only B), and `blend` chooses `normal`, `add`, `screen`, `multiply`, or one of the alpha blends described in [Masks, sprites and keying](#masks-sprites-and-keying). All are normal parameters, so they can be linked to MIDI or audio and automated in the *Timeline*.
 - **Image and video.** The parameters `image`, `video`, and `fit` (`cover` or `contain`) come from what's in `assets/` at startup. Images are reduced to 1024 px max and saved in a 64 MB cache; video is decoded in a separate thread (PyAV or `ffmpeg`).
-- **Textures, buffers, and video as a channel.** A shader declares its passes and channels with directives `//!`, for example `//! pass A` and `//! iChannel0 = buffer:A filter=linear edge=clamp`, or `//! iChannel0 = texture:circuitos filter=mipmap edge=repeat`. A buffer can read itself to make feedback. The parameters `ch0` to `ch3` replace the final pass's channels (`auto` leaves what the shader declares). Examples: `eco_cromatico.glsl` and `refraccion_circuitos.glsl`. A USB HDMI capture appears as video `capture0` (`capture1`, etc.): use it in a *live* deck (`video = capture0`) or as a channel (`ch0 = video:capture0`). It is detected at startup and needs ffmpeg; see `live/CAPTURA.md`.
+- **Textures, buffers, and video as a channel.** A shader declares its passes and channels with directives `//!`, for example `//! pass A` and `//! iChannel0 = buffer:A filter=linear edge=clamp`, or `//! iChannel0 = texture:circuitos filter=mipmap edge=repeat`. A buffer can read itself to make feedback. The parameters `ch0` to `ch3` replace the final pass's channels (`auto` leaves what the shader declares). Examples: `eco_cromatico.glsl` and `refraccion_circuitos.glsl`. A USB HDMI capture appears as video `captura0` (`captura1`, etc.): use it in a *live* deck (`video = captura0`) or as a channel (`ch0 = video:captura0`). It is detected at startup and needs ffmpeg; see `live/CAPTURA.md`.
 - **3D object.** `model` chooses between `beveled_cube`, `icosphere`, `prism`, `supershape`, `terrain`, `torus`, and `trefoil_knot` (the OBJs from `assets/models/`, regenerable with `make_models.py`) and `material` between `weave`, `cobre`, `cian`, `holograma`, and `cromo`. Also: X/Y/Z rotation, `scale`, `posX`/`posY`, `spin` (auto-rotation), `pulse` (scale hit with exponential decay, meant to be linked to `audio.beat`), and `luz` (azimuth).
 - **3D text.** With a deck in `text`, the title (`text`, up to 24 characters) is drawn extruded, with `depth` from 0.02 to 1.0 and the same object controls. It is only scaled to fit the screen, and the mesh is recalculated only when the text or depth changes. While a deck is `text`, the plain title in the corner is hidden to avoid duplication.
 - **Triggers.** The *Triggers* panel creates up to 64 rules with a source, a condition (`rise`, `fall`, `above`, or `below` a threshold of 0 to 1, or `every` N rises), and an action: set a parameter (`set`), change shader, show or hide deck A or B, choose object, image, or text. Each rule supports `cooldown` and `duration` (the action is reversed after that time), both from 0 to 60 s.
@@ -296,6 +296,45 @@ python3 live/shaderdesk/tools/glrender.py                                     # 
 cd live/shaderdesk && python3 tools/gldecks.py --solo b,c,d,e                 # decks A/B and mix
 cd live/shaderdesk && python3 tools/globject.py && python3 tools/glchannels.py && python3 tools/gltext.py   # 3D object, channels, and 3D text
 cd live/shaderdesk && LIBGL_ALWAYS_SOFTWARE=1 python3 tools/glproyeccion.py     # homography, keystone, and deformation mesh
+### Masks, sprites and keying
+
+**Alpha blends.** Besides `normal`, `add`, `screen`, and `multiply`, the `blend` parameter accepts:
+
+- `over`: deck B is composited over deck A using B's own alpha (sprites, keyed video, keyed images).
+- `mask`: B's alpha cuts out deck A, so A only shows where B is opaque.
+- `maskluma`: B's brightness cuts out A, so it works with any shader or video as a mask.
+
+The alpha blends use premultiplied alpha. A deck with no alpha (a plain shader or image) is opaque, so `over` with it simply covers A.
+
+**Sprites.** The `sprite` deck plays a looping sprite sheet from `assets/sprites/`. The `sprite` parameter picks the sheet. 33 ship with the project: DJs, footballers, a goalkeeper, a skater, a presenter and a meeting table, dancers, a guitarist, a singer, a robot, and looping effects (flame, lightning, confetti, rings, a disco ball, a vinyl record…). Set `blend = over` to place one on top of the other deck, or `blend = mask` to use it as a moving mask. The sprite parameters control playback (`loop`, `pingpong`, or `hold`), speed, scale, offset, horizontal flip, and frame blending.
+
+To add your own, write `sprite_gens/<id>.py` and run `python3 make_sprites.py --only <id>`. A generator defines `TITLE`, `TAGS`, `CELL` (64 to 512 px), `FRAMES` (4 to 64), `FPS`, and `draw(t)`, which returns a `CELL × CELL` RGBA Pillow image for `t` in `[0, 1)`. `draw(0)` and `draw(1)` must match so the loop is seamless. The script validates the frames, packs them into a grid of at most 2048 px per side, and writes `<id>.png` plus a `<id>.json` sidecar. `make_sprites.py --check` validates without writing.
+
+**Video loops and cue points.** These parameters apply to `texture` decks that show a video. Positions are fractions of the clip's duration, from 0 to 1.
+
+| Parameter | Effect |
+|---|---|
+| `vin`, `vout` | Loop region. Playback loops between the two points. The default 0 to 1 loops the whole file. |
+| `vpos` | Jump to this position whenever the value changes. |
+| `vrestart` | Jump back to `vin` on each rising edge. |
+| `vhold` | Freeze on the current frame. |
+
+Because they are normal parameters, link them to a MIDI fader, or use a trigger with the `set` action. For example, a trigger on `midi.note.1.36` with `set vpos 0.5` makes that pad a hot cue at the middle of the clip. Jumps are rate-limited to one every 0.12 s, and a jump that arrives sooner is deferred, not lost. A live capture cannot be repositioned.
+
+**Keying.** Images, videos, and USB captures (`live` decks) can be keyed, so they carry alpha and work with `over` and `mask`:
+
+- `key`: `off` (opaque, the default), `chroma`, or `luma`.
+- `key_hue`: the colour to remove in chroma mode (0.333 is green, 0.667 is blue).
+- `key_tol`, `key_soft`: how far from the key colour (or brightness) is removed, and how soft the edge is.
+- `key_spill`: how much of the key colour is removed from the remaining edge pixels.
+- `key_invert`: keep the keyed area instead of removing it.
+
+Chroma distance is measured in the Cb/Cr plane, so brightness changes in the backdrop do not matter much. Luma mode keys on brightness, which suits white or black backdrops.
+
+**Effects on a capture.** A USB capture is also available to any shader as a channel (`//! iChannel0 = video:captura0`), so shaders can process the live image. To use the capture as a mask, set the deck to `live`, enable `key`, and use `blend = mask` or `over`. [Capture setup](../live/CAPTURA.md)
+
+**Demoscene shaders.** The Library includes 20 classic demoscene effects: `kefrens_bars`, `shadebobs`, `voxel_landscape`, `mode7_floor`, `sine_dot_wave`, `dot_sphere`, `lens_blob`, `bump_plasma`, `flag_wave`, `water_ripples`, `equalizer_bars`, `voronoi_cells`, `sine_scroller_wobble`, `infinite_zoom_tunnel`, `starfield_3d`, `fire_demoscene`, `juliaset_morph`, `twisting_cube_ribbon`, `checker_rotozoom_tunnel`, and `metaball_lava`. Each is original, MIT licensed, and exposes four knobs (`mando1..4`) whose labels are declared in the shader header with `// Mando: N = label`.
+
 cd live/shaderdesk && python3 -m unittest discover -q                         # all tests without GPU
 ```
 

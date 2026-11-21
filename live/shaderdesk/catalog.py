@@ -115,6 +115,53 @@ def ruta_asset(tipo: str, nombre: str, assets_dir: Optional[str] = None) -> Opti
     return listar_assets(assets_dir).get(tipo, {}).get(nombre)
 
 
+SPRITES_SUBDIR = 'sprites'
+
+
+def _sprite_meta(raw: Dict) -> Optional[Dict]:
+    """Validated sidecar of a sprite sheet (see make_sprites.py), or None if it is malformed."""
+    try:
+        cols, rows, frames, cell = (int(raw[k]) for k in ('cols', 'rows', 'frames', 'cell'))
+        fps = float(raw['fps'])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (1 <= cols <= 16 and 1 <= rows <= 16 and 1 <= frames <= cols * rows and 1.0 <= fps <= 60.0
+            and 16 <= cell <= 1024 and cols * cell <= 4096 and rows * cell <= 4096):
+        return None
+    tags = [t for t in raw.get('tags', []) if isinstance(t, str)][:16]
+    title = raw.get('title')
+    return {'cols': cols, 'rows': rows, 'frames': frames, 'cell': cell, 'fps': fps, 'tags': tags,
+            'title': title if isinstance(title, str) and title else None}
+
+
+def listar_sprites(assets_dir: Optional[str] = None) -> Dict[str, Dict]:
+    """{name: {"png": path, cols, rows, frames, cell, fps, tags, title}} for every assets/sprites/<name>.png
+    that has a valid <name>.json next to it. Animated RGBA sprite sheets: cells row-major, top-left first."""
+    d = os.path.join(assets_dir or ASSETS_DIR, SPRITES_SUBDIR)
+    res = {}
+    try:
+        ficheros = sorted(os.listdir(d))
+    except OSError:
+        return res
+    for f in ficheros:
+        base, e = os.path.splitext(f)
+        if e.lower() != '.png' or not _NOMBRE_RE.fullmatch(base):
+            continue
+        try:
+            with open(os.path.join(d, base + '.json')) as fh:
+                meta = _sprite_meta(json.load(fh))
+        except (OSError, ValueError):
+            continue
+        if meta is not None:
+            meta['png'] = os.path.join(d, f)
+            res[base] = meta
+    return res
+
+
+def nombres_sprite(assets_dir: Optional[str] = None) -> List[str]:
+    return list(listar_sprites(assets_dir))
+
+
 # Capturadoras V4L2 (UVC): se usan como un video mas con el nombre `captura<N>` (= /dev/video<N>).
 CAPTURA_RE = re.compile(r'captura([0-9]{1,2})')
 SYSFS_V4L = '/sys/class/video4linux'

@@ -152,7 +152,12 @@ vec3 componer(vec2 uv) {
     if (deckModo == 1) return texture(deckB, uv).rgb;
     if (deckModo != 2) return vec3(0.0);
     vec3 a = texture(deckA, uv).rgb;
-    vec3 b = texture(deckB, uv).rgb;
+    vec4 bt = texture(deckB, uv);
+    vec3 b = bt.rgb;
+    // Alpha-aware modes: B is a cutout (alpha) laid over or cutting A; mix is B's opacity.
+    if (deckBlend == 4) return mix(a, b, bt.a * deckMix);
+    if (deckBlend == 5) return a * mix(1.0, bt.a, deckMix);
+    if (deckBlend == 6) return a * mix(1.0, dot(b, vec3(0.299, 0.587, 0.114)), deckMix);
     vec3 base = mix(a, b, deckMix);
     vec3 op = base;
     if (deckBlend == 1) op = a + b;

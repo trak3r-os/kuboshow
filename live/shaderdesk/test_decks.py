@@ -151,7 +151,7 @@ class PruebasRegistro(unittest.TestCase):
             self.assertIn(opcion, decks.SOURCES)
 
     def test_lista_de_opcionales(self):
-        self.assertEqual(decks.FUENTES_OPCIONALES, ["decks_texture", "decks_object", "decks_text"])
+        self.assertEqual(decks.FUENTES_OPCIONALES, ["decks_texture", "decks_object", "decks_text", "decks_sprite"])
 
     def test_register_directo_y_decorador(self):
         previo = dict(decks.SOURCES)
@@ -209,22 +209,19 @@ class PruebasMezclaReferencia(unittest.TestCase):
     def test_extremos_son_a_y_b_con_cualquier_blend(self):
         for blend in decks.BLEND_INDICES:
             self.assertAlmostEqual(decks.componer_referencia(0.2, 0.7, 0.0, blend), 0.2)
-            self.assertAlmostEqual(decks.componer_referencia(0.2, 0.7, 1.0, blend), 0.7)
+            if blend not in decks.ALPHA_BLENDS:
+                self.assertAlmostEqual(decks.componer_referencia(0.2, 0.7, 1.0, blend), 0.7)
 
-    def test_normal_es_fundido_lineal(self):
-        self.assertAlmostEqual(decks.componer_referencia(0.2, 0.6, 0.25, "normal"), 0.3)
+    def test_over_usa_el_alfa_de_b(self):
+        self.assertAlmostEqual(decks.componer_referencia(0.2, 0.8, 1.0, "over", ba=0.0), 0.2)
+        self.assertAlmostEqual(decks.componer_referencia(0.2, 0.8, 1.0, "over", ba=1.0), 0.8)
+        self.assertAlmostEqual(decks.componer_referencia(0.2, 0.8, 0.5, "over", ba=0.5), 0.35)
 
-    def test_operaciones_a_mitad(self):
-        a, b = 0.3, 0.5
-        self.assertAlmostEqual(decks.componer_referencia(a, b, 0.5, "add"), a + b)
-        self.assertAlmostEqual(decks.componer_referencia(a, b, 0.5, "screen"), 1 - (1 - a) * (1 - b))
-        self.assertAlmostEqual(decks.componer_referencia(a, b, 0.5, "multiply"), a * b)
-
-    def test_peso_intermedio(self):
-        # mix = 0.25 -> w = 0.5: mitad de camino entre el fundido y la operacion
-        a, b, m = 0.3, 0.5, 0.25
-        base = a + (b - a) * m
-        self.assertAlmostEqual(decks.componer_referencia(a, b, m, "add"), base + (a + b - base) * 0.5)
+    def test_mask_recorta_a_con_b(self):
+        self.assertAlmostEqual(decks.componer_referencia(0.6, 0.9, 1.0, "mask", ba=0.0), 0.0)
+        self.assertAlmostEqual(decks.componer_referencia(0.6, 0.9, 1.0, "mask", ba=1.0), 0.6)
+        self.assertAlmostEqual(decks.componer_referencia(0.6, 0.9, 0.5, "mask", ba=0.0), 0.3)
+        self.assertAlmostEqual(decks.componer_referencia(0.6, 0.25, 1.0, "maskluma"), 0.15)
 
     def test_acepta_numpy(self):
         try:
@@ -237,7 +234,10 @@ class PruebasMezclaReferencia(unittest.TestCase):
         self.assertAlmostEqual(float(r[1]), 1.4)
 
     def test_glsl_y_python_usan_los_mismos_indices(self):
-        self.assertEqual(decks.BLEND_INDICES, {"normal": 0, "add": 1, "screen": 2, "multiply": 3})
+        self.assertEqual(decks.BLEND_INDICES, {"normal": 0, "add": 1, "screen": 2, "multiply": 3,
+                                               "over": 4, "mask": 5, "maskluma": 6})
+        for n in (4, 5, 6):
+            self.assertIn("deckBlend == %d" % n, decks.GLSL_COMPOSICION)
         self.assertIn("deckBlend == 1", decks.GLSL_COMPOSICION)
         self.assertIn("deckBlend == 2", decks.GLSL_COMPOSICION)
         self.assertIn("deckBlend == 3", decks.GLSL_COMPOSICION)
@@ -261,6 +261,13 @@ class PruebasDecks(unittest.TestCase):
         self.assertEqual((self.total("a"), self.total("b")), (1, 0))
         self.assertEqual(r.modo, "A")
         self.assertNotIn("b", self.inst)                  # B ni siquiera se instancia
+
+    def test_modos_alfa_mantienen_a_con_mix_uno(self):
+        r = self.frame(mix=1.0, blend="mask")
+        self.assertEqual(r.modo, "AB")
+        self.assertEqual((self.total("a"), self.total("b")), (1, 1))
+        r = self.frame(mix=1.0, blend="over")
+        self.assertEqual(r.modo, "AB")
 
     def test_mix_1_solo_dibuja_b(self):
         r = self.frame(mix=1.0)

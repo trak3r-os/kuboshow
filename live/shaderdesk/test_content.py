@@ -15,7 +15,23 @@ SHADERS = (
 DEMOS = ("espectro_de_apertura", "marea_y_cristal", "trama_de_cobre", "cenit_nocturno")
 
 
+DEMOSCENE = ("kefrens_bars", "shadebobs", "voxel_landscape", "mode7_floor", "sine_dot_wave", "dot_sphere",
+             "lens_blob", "bump_plasma", "flag_wave", "water_ripples", "equalizer_bars", "voronoi_cells",
+             "sine_scroller_wobble", "infinite_zoom_tunnel", "starfield_3d", "fire_demoscene", "juliaset_morph",
+             "twisting_cube_ribbon", "checker_rotozoom_tunnel", "metaball_lava")
+
+
 class ContentTest(unittest.TestCase):
+    def test_demoscene_shaders_have_attribution_and_four_knobs(self):
+        entries = {e["id"]: e for e in catalog.scan(ROOT / "shaders")}
+        for ident in DEMOSCENE:
+            with self.subTest(shader=ident):
+                e = entries[ident]
+                self.assertTrue(catalog.runnable(e))
+                self.assertEqual(e["license_note"], "MIT")
+                self.assertTrue(e["author"])
+                self.assertEqual(sorted(e["controls"]), ["mando1", "mando2", "mando3", "mando4"])
+
     def test_shaders_propios_baratos_con_atribucion(self):
         entries = {e["id"]: e for e in catalog.scan(ROOT / "shaders")}
         for ident in SHADERS:

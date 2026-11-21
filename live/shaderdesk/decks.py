@@ -457,12 +457,20 @@ del _nombre
 # Mezcla de A y B
 # ---------------------------------------------------------------------------
 
-BLEND_INDICES = {"normal": 0, "add": 1, "screen": 2, "multiply": 3}
+BLEND_INDICES = {"normal": 0, "add": 1, "screen": 2, "multiply": 3, "over": 4, "mask": 5, "maskluma": 6}
+ALPHA_BLENDS = frozenset(("over", "mask", "maskluma"))   # keep A on screen even at mix = 1
 
 # Fragmento GLSL que renderer.py incrusta en la pasada de salida. deckModo: 0 solo A, 1 solo B,
 # 2 mezcla de A y B, 3 nada (negro). Mismo calculo que componer_referencia().
-def componer_referencia(a, b, mix, blend="normal"):
-    """Misma formula que GLSL_COMPOSICION; a y b pueden ser floats o arrays de numpy."""
+def componer_referencia(a, b, mix, blend="normal", ba=1.0):
+    """Misma formula que GLSL_COMPOSICION; a y b pueden ser floats o arrays de numpy. `ba` es el
+    alfa de B (solo lo usan los modos over/mask); para maskluma, b es la luminancia de B."""
+    if blend == "over":
+        return a + (b - a) * (ba * mix)
+    if blend == "mask":
+        return a * (1.0 + (ba - 1.0) * mix)
+    if blend == "maskluma":
+        return a * (1.0 + (b - 1.0) * mix)
     base = a + (b - a) * mix
     if blend == "add":
         op = a + b
@@ -600,6 +608,8 @@ class Decks:
             modo = "B"
         else:
             modo = "AB"
+        if blend in ALPHA_BLENDS and mix > self.EPS:
+            modo = "AB"         # B is a cutout over/through A: A must stay rendered even at mix = 1
         if modo == "AB" and nombre_a == nombre_b and idx == 0:
             modo = "A"          # el fundido de una imagen consigo misma es esa imagen
 
@@ -747,7 +757,7 @@ def _fnum(v):
 # Fuentes opcionales de otros modulos (una linea por modulo nuevo)
 # ---------------------------------------------------------------------------
 
-FUENTES_OPCIONALES = ["decks_texture", "decks_object", "decks_text"]
+FUENTES_OPCIONALES = ["decks_texture", "decks_object", "decks_text", "decks_sprite"]
 
 
 def cargar_opcionales(modulos=None):

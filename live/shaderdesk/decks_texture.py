@@ -510,6 +510,10 @@ class DecodificadorVideo:
         self.decodificados = 0
         self.terminado = False
         self._base = 0.0
+        self.region = None                    # (a, b) en segundos del archivo; None = archivo entero
+        self.origen = 0.0                     # donde empieza la primera pasada de esta epoca
+        self.epoca = 0                        # sube con cada reposicionar(): las colas no se mezclan
+        self._epoca_prod = 0
         self._cv = threading.Condition()
         self._cola = collections.deque()
         self._parar = False
@@ -550,6 +554,44 @@ class DecodificadorVideo:
                 self._cv.notify_all()
             return ultimo
 
+    def tomar_primero(self, epoca):
+        """El fotograma mas antiguo de la cola de `epoca` (para sincronizar el reloj tras un salto)."""
+        with self._cv:
+            if epoca != self.epoca or not self._cola:
+                return None
+            fr = self._cola.popleft()
+            self._cv.notify_all()
+            return fr
+
+    def reposicionar(self, origen=0.0, region=None):
+        """Salta a `origen` (segundos del archivo) y hace bucle sobre `region` = (a, b) o sobre
+        el archivo entero si es None. Los pts vuelven a empezar en 0 en la epoca nueva. No hace
+        nada con una capturadora."""
+        if self.vivo:
+            return
+        with self._cv:
+            self.region = tuple(region) if region else None
+            self.origen = max(0.0, float(origen))
+            self.epoca += 1
+            self._cola.clear()
+            self._cv.notify_all()
+        proc = self._proc
+        if proc is not None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+
+    def tiempo_medio(self, pts):
+        """Posicion en el archivo (segundos) del fotograma de la epoca actual con ese pts."""
+        lo, hi = self.region if self.region else (0.0, self.duracion)
+        if not hi or hi <= lo:
+            return self.origen + pts
+        return lo + ((self.origen - lo) + pts) % (hi - lo)
+
+    def _cancelado(self):
+        return self._parar or self._epoca_prod != self.epoca
+
     def cola_vacia(self):
         with self._cv:
             return not self._cola
@@ -566,12 +608,14 @@ class DecodificadorVideo:
             return len(self._cola) >= n
 
     # --- productor (hilo propio) ---
-    def _publicar(self, pts, datos):
+    def _publicar(self, pts, datos, epoca=None):
         with self._cv:
-            while len(self._cola) >= self.cola_max and not self._parar:
+            while len(self._cola) >= self.cola_max and not self._parar and (epoca is None or epoca == self.epoca):
                 self._cv.wait(0.05)
             if self._parar:
                 return False
+            if epoca is not None and epoca != self.epoca:
+                return False                  # fotograma de una epoca vieja: se descarta
             self._cola.append((pts, datos))
             self.decodificados += 1
             self._cv.notify_all()
@@ -609,23 +653,38 @@ class DecodificadorVideo:
             return self._bucle_vivo()
         try:
             fotogramas = self._fotogramas_av if self.backend == "av" else self._fotogramas_ffmpeg
-            while not self._parar:
-                ultimo, n = 0.0, 0
-                for t, datos in fotogramas():
-                    if not self._publicar(self._base + t, datos):
+            seguir = True
+            while seguir and not self._parar:
+                with self._cv:
+                    epoca, region, inicio = self.epoca, self.region, self.origen
+                self._epoca_prod = epoca
+                self._base = 0.0
+                while not self._parar and epoca == self.epoca:
+                    lo, hi = region if region else (0.0, None)
+                    ultimo, n = inicio, 0
+                    for t, datos in fotogramas(inicio, hi):
+                        if not self._publicar(self._base + max(0.0, t - inicio), datos, epoca):
+                            break
+                        ultimo, n = t, n + 1
+                    if self._parar:
                         return
-                    ultimo, n = t, n + 1
-                if self._parar:
-                    return
-                if n == 0:
-                    raise RuntimeError("el video no tiene fotogramas")
-                dur = ultimo + 1.0 / self.fps
-                if not self._medida:
-                    self.duracion, self._medida = dur, True
-                self._base += self.duracion
-                self.vueltas += 1
-                if not self.bucle:
-                    break
+                    if epoca != self.epoca:
+                        break                 # salto: empieza otra epoca
+                    if n == 0:
+                        raise RuntimeError("el video no tiene fotogramas")
+                    if hi is not None:
+                        final = hi
+                    else:
+                        final = ultimo + 1.0 / self.fps
+                        if inicio <= 0.0 and not self._medida:
+                            self.duracion, self._medida = final, True
+                        final = self.duracion if self.duracion and self.duracion > inicio else final
+                    self._base += max(final - inicio, 1.0 / self.fps)
+                    self.vueltas += 1
+                    inicio = lo
+                    if not self.bucle:
+                        seguir = False
+                        break
         except Exception as e:
             if not self._parar:
                 self.error = "%s: %s" % (type(e).__name__, e)
@@ -635,34 +694,45 @@ class DecodificadorVideo:
                 self.terminado = True
                 self._cv.notify_all()
 
-    def _fotogramas_av(self):
+    def _fotogramas_av(self, inicio=0.0, fin=None):
+        """(t, bytes) con t = segundos del archivo, desde `inicio` y hasta `fin` (exclusivo)."""
         import av
         import numpy as np
         with av.open(self.ruta) as c:
             s = c.streams.video[0]
             ini = float(s.start_time * s.time_base) if s.start_time is not None and s.time_base else 0.0
+            if inicio > 0.05:
+                try:
+                    c.seek(int((inicio + ini) / s.time_base), stream=s, backward=True)
+                except Exception:
+                    pass                      # sin salto: se descarta hasta llegar
             for i, fr in enumerate(c.decode(s)):
-                if self._parar:
+                if self._cancelado():
+                    return
+                t = max(0.0, float(fr.time) - ini) if fr.time is not None else i / self.fps
+                if t < inicio - 0.5 / self.fps:
+                    continue                  # lleva hasta el punto pedido desde el fotograma clave
+                if fin is not None and t >= fin:
                     return
                 arr = fr.to_ndarray(width=self.ancho, height=self.alto, format="rgba")
-                t = float(fr.time) - ini if fr.time is not None else i / self.fps
-                yield max(0.0, t), np.ascontiguousarray(arr[::-1]).tobytes()
+                yield t, np.ascontiguousarray(arr[::-1]).tobytes()
 
-    def _fotogramas_ffmpeg(self):
+    def _fotogramas_ffmpeg(self, inicio=0.0, fin=None):
         n = self.ancho * self.alto * 4
         if self.vivo:
             entrada = ["-fflags", "nobuffer", "-flags", "low_delay", "-f", "v4l2", "-input_format", "mjpeg",
                        "-video_size", "%dx%d" % (CAPTURA_W, CAPTURA_H), "-framerate", "%g" % CAPTURA_FPS,
                        "-i", self.ruta[len(PREFIJO_V4L2):]]
         else:
-            entrada = ["-i", self.ruta]
-        cmd = ["ffmpeg", "-v", "error", "-nostdin"] + entrada + ["-an",
+            entrada = (["-ss", "%.3f" % inicio] if inicio > 0.0 else []) + ["-i", self.ruta]
+        limite = ["-t", "%.3f" % max(0.04, fin - inicio)] if fin is not None and not self.vivo else []
+        cmd = ["ffmpeg", "-v", "error", "-nostdin"] + entrada + limite + ["-an",
                "-vf", "scale=%d:%d:flags=bilinear,vflip" % (self.ancho, self.alto),
                "-pix_fmt", "rgba", "-f", "rawvideo", "-"]
         self._proc = proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         try:
             i = 0
-            while not self._parar:
+            while not self._cancelado():
                 buf = proc.stdout.read(n)
                 while buf is not None and 0 < len(buf) < n:     # lectura parcial de la tuberia
                     mas = proc.stdout.read(n - len(buf))
@@ -671,7 +741,7 @@ class DecodificadorVideo:
                     buf += mas
                 if not buf or len(buf) < n:
                     return
-                yield i / self.fps, buf
+                yield inicio + i / self.fps, buf
                 i += 1
         finally:
             try:
@@ -727,13 +797,16 @@ class VideoCanal:
         self.dec.iniciar()
         self._t0 = None
         self._ultimo = None
+        self._ep = 0                # epoca del decodificador cuyo reloj seguimos
+        self._primero = False       # tras un salto: el reloj se alinea con el primer fotograma
+        self.pausa = False          # congela el reloj (vhold)
         self.pts = 0.0              # pts del fotograma mostrado
         self.mostrados = 0
 
     @property
     def tiempo(self):
-        d = self.dec.duracion
-        return self.pts % d if d else self.pts
+        """Posicion en el archivo del fotograma mostrado (segundos)."""
+        return self.dec.tiempo_medio(self.pts)
 
     def actualizar(self, ahora):
         """Sube el fotograma que toca (si hay uno nuevo). True si cambio la textura."""
@@ -741,8 +814,21 @@ class VideoCanal:
         if self._t0 is None:
             self._t0 = ahora
             self._ultimo = ahora
-        pos = float("inf") if getattr(self.dec, "vivo", False) else ahora - self._t0     # en directo: siempre el ultimo
-        fr = self.dec.tomar(pos)
+        ep = getattr(self.dec, "epoca", 0)
+        if ep != self._ep:                                # salto o cambio de region: reloj nuevo
+            self._ep, self._primero = ep, True
+            self._t0 = self._ultimo = ahora
+            self.pts = 0.0
+        if self.pausa and not self._primero:
+            self._t0 += ahora - self._ultimo              # reloj congelado
+        if self._primero:
+            fr = self.dec.tomar_primero(ep)
+            if fr is not None:
+                self._primero = False
+                self._t0 = ahora - (0.0 if self.pausa else fr[0])
+        else:
+            pos = float("inf") if getattr(self.dec, "vivo", False) else ahora - self._t0     # en directo: siempre el ultimo
+            fr = self.dec.tomar(pos)
         if fr is None:
             if self.dec.cola_vacia() and not self.dec.terminado:
                 self._t0 += ahora - self._ultimo          # el decodificador va por detras: reloj en pausa
@@ -786,17 +872,64 @@ precision highp sampler2D;
 uniform highp sampler2D img;
 uniform vec3 iResolution;
 uniform vec2 tam;
+uniform int keymode;       // 0 off (opaque), 1 chroma key, 2 luma key
+uniform vec3 keycol;       // key colour (chroma)
+uniform vec4 keyp;         // x tolerance, y softness, z spill suppression, w invert (0/1)
 out vec4 fragColor;
+vec2 cbcr(vec3 c) {
+    return vec2(-0.169 * c.r - 0.331 * c.g + 0.5 * c.b, 0.5 * c.r - 0.419 * c.g - 0.081 * c.b);
+}
 void main() {
     vec2 uv = (gl_FragCoord.xy - 0.5 * (iResolution.xy - tam)) / tam;
     vec3 c = vec3(0.0);
+    float a = keymode == 0 ? 1.0 : 0.0;
     if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) {
         vec4 t = texture(img, uv);
         c = t.rgb * t.a;
+        if (keymode == 1) {
+            // distance in the CbCr plane: independent of brightness, so shadows on the screen still key
+            float d = distance(cbcr(c), cbcr(keycol));
+            a = smoothstep(keyp.x, keyp.x + max(keyp.y, 1e-4), d);
+            float near = 1.0 - smoothstep(keyp.x, keyp.x + 0.3, d);
+            c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), keyp.z * near);   // spill: pull the tint out
+        } else if (keymode == 2) {
+            float l = dot(c, vec3(0.299, 0.587, 0.114));
+            a = smoothstep(keyp.x, keyp.x + max(keyp.y, 1e-4), l);                // dark goes transparent
+        } else {
+            a = t.a;
+        }
+        if (keymode != 0 && keyp.w > 0.5) a = 1.0 - a;
+        if (keymode != 0) c *= a;                                                 // premultiplied
     }
-    fragColor = vec4(c, 1.0);
+    fragColor = vec4(c, a);
 }
 """
+
+KEY_OFF, KEY_CHROMA, KEY_LUMA = 0, 1, 2
+_KEY_MODOS = {"off": KEY_OFF, "chroma": KEY_CHROMA, "luma": KEY_LUMA}
+
+
+def _hsv_rgb(h, s, v):
+    h = (h % 1.0) * 6.0
+    i = int(h)
+    f = h - i
+    p, q, t = v * (1 - s), v * (1 - s * f), v * (1 - s * (1 - f))
+    return [(v, t, p), (q, v, p), (p, v, t), (p, q, v), (t, p, v), (v, p, q)][i % 6]
+
+
+def clave_uniformes(params):
+    """(modo, (r, g, b), (tolerancia, suavidad, spill, invertir)) de los params key* del deck.
+    Sin `key` (o `off`) el deck sale opaco, como siempre."""
+    modo = _KEY_MODOS.get(str(params.get("key", "off")), KEY_OFF)
+
+    def num(k, defecto, lo, hi):
+        try:
+            return min(max(float(params.get(k, defecto)), lo), hi)
+        except (TypeError, ValueError):
+            return defecto
+    return (modo, _hsv_rgb(num("key_hue", 0.333, 0.0, 1.0), 1.0, 1.0),
+            (num("key_tol", 0.15, 0.0, 1.0), num("key_soft", 0.1, 0.0, 1.0),
+             num("key_spill", 0.5, 0.0, 1.0), 1.0 if params.get("key_invert") else 0.0))
 
 
 class _DeckPantalla(decks.DeckSource):
@@ -811,7 +944,7 @@ class _DeckPantalla(decks.DeckSource):
         self.ancho, self.alto = w, h
         usar_gl(gl)
         self._prog = decks.compilar_programa(gl, decks.VERTICE_PANTALLA, FS_AJUSTE)
-        self._loc = {n: gl.glGetUniformLocation(self._prog, n) for n in ("img", "iResolution", "tam")}
+        self._loc = {n: gl.glGetUniformLocation(self._prog, n) for n in ("img", "iResolution", "tam", "keymode", "keycol", "keyp")}
         self._marcador = None
         self._error = None
         self._aviso_log = None
@@ -840,8 +973,9 @@ class _DeckPantalla(decks.DeckSource):
             self._marcador.init(self.gl, self.ancho, self.alto)
         self._marcador.render(ctx)
 
-    def _dibujar(self, ctx, tex, iw, ih, ajuste):
+    def _dibujar(self, ctx, tex, iw, ih, ajuste, params=None):
         gl = self.gl
+        modo, col, kp = clave_uniformes(params or {})
         tw, th = encajar(iw, ih, ctx.ancho, ctx.alto, ajuste)
         gl.glUseProgram(self._prog)
         gl.glActiveTexture(_k(gl, "GL_TEXTURE0"))
@@ -849,6 +983,9 @@ class _DeckPantalla(decks.DeckSource):
         gl.glUniform1i(self._loc["img"], 0)
         gl.glUniform3f(self._loc["iResolution"], float(ctx.ancho), float(ctx.alto), 1.0)
         gl.glUniform2f(self._loc["tam"], tw, th)
+        gl.glUniform1i(self._loc["keymode"], modo)
+        gl.glUniform3f(self._loc["keycol"], *col)
+        gl.glUniform4f(self._loc["keyp"], *kp)
         ctx.dibujar()
         gl.glBindTexture(_k(gl, "GL_TEXTURE_2D"), 0)
 
@@ -885,7 +1022,7 @@ class TextureDeck(_DeckPantalla):
             return None
         self._error = self._aviso_log = None
         self._imagen = (nombre, img.ancho, img.alto)
-        self._dibujar(ctx, img.tex, img.ancho, img.alto, self._ajuste(params))
+        self._dibujar(ctx, img.tex, img.ancho, img.alto, self._ajuste(params), params)
         return None
 
     def estado(self):
@@ -909,6 +1046,13 @@ class LiveDeck(_DeckPantalla):
         self._pedido = None
         self._aviso = None
         self._reintento = 0.0
+        self._reiniciar_control()
+
+    def _reiniciar_control(self):
+        self._region = None          # (a, b) en segundos aplicado al decodificador
+        self._vpos = None            # ultimo vpos visto (None: aun no)
+        self._vrestart = False
+        self._salto = -1e9           # instante del ultimo reposicionar (limite de ritmo)
 
     def release(self):
         if getattr(self, "_video", None) is not None:
@@ -926,6 +1070,7 @@ class LiveDeck(_DeckPantalla):
         self._pedido = pedido
         try:
             self._video = VideoCanal(self.gl, nombre or None, ruta=ruta)
+            self._reiniciar_control()
             self._aviso = self._error = self._aviso_log = None
         except SinDecodificador as e:
             self._aviso = str(e)
@@ -952,11 +1097,53 @@ class LiveDeck(_DeckPantalla):
         if v is None:
             self._dibujar_marcador(ctx)
             return None
+        self._controlar(v, params, ctx.ahora)
         v.actualizar(ctx.tiempo if clip else ctx.ahora)
         if v.dec.error:
             self._falla("video: " + v.dec.error)
-        self._dibujar(ctx, v.tex, v.ancho, v.alto, self._ajuste(params))
+        self._dibujar(ctx, v.tex, v.ancho, v.alto, self._ajuste(params), params)
         return None
+
+    SALTO_MIN = 0.12                 # s entre reposicionados: un CC rapido no reinicia el decodificador cada fotograma
+    REGION_MIN = 0.1                 # s: una region mas corta se ignora (se reproduce el archivo entero)
+
+    def _controlar(self, v, params, ahora):
+        """Bucle de region (vin..vout), salto (vpos), reinicio (vrestart) y pausa (vhold)
+        sobre el video. Fracciones de la duracion: un CC de MIDI (0..1) las cubre enteras.
+        Sin tocar nada el video hace bucle de archivo entero como siempre."""
+        dec = v.dec
+        v.pausa = bool(params.get("vhold", False))
+        dur = dec.duracion
+        if getattr(dec, "vivo", False) or not dur or not hasattr(dec, "reposicionar"):
+            return
+        vin = min(max(float(params.get("vin", 0.0)), 0.0), 1.0)
+        vout = min(max(float(params.get("vout", 1.0)), 0.0), 1.0)
+        region = (vin * dur, vout * dur) if (vout - vin) * dur >= self.REGION_MIN else None
+        if region is not None and vin <= 0.0 and vout >= 1.0:
+            region = None
+        vpos = min(max(float(params.get("vpos", 0.0)), 0.0), 1.0)
+        restart = bool(params.get("vrestart", False))
+        if self._vpos is None:                       # primera lectura: solo se recuerda
+            self._vpos = vpos
+        origen = None
+        if restart and not self._vrestart:
+            origen = region[0] if region else 0.0
+        elif vpos != self._vpos:
+            origen = vpos * dur
+        elif region != self._region:
+            if region is None:
+                origen = v.tiempo                    # sin region: sigue desde donde estaba
+            else:
+                t = v.tiempo
+                origen = t if region[0] <= t < region[1] else region[0]
+        if origen is None:
+            self._vrestart = restart
+            return
+        if ahora - self._salto < self.SALTO_MIN:
+            return                                   # se aplica en un fotograma posterior
+        self._salto = ahora
+        self._vpos, self._vrestart, self._region = vpos, restart, region
+        dec.reposicionar(origen, region)
 
     def estado(self):
         info = self._video.estado() if self._video else {}

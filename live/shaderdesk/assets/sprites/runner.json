@@ -1,0 +1,14 @@
+{
+ "cell": 256,
+ "cols": 4,
+ "fps": 12.0,
+ "frames": 16,
+ "rows": 4,
+ "tags": [
+  "motion",
+  "neon",
+  "vector",
+  "cyclic"
+ ],
+ "title": "Neon Jogger"
+}
