@@ -24,20 +24,14 @@ vec2 proj(vec3 p) {
 // We build an octahedron from 8 triangular faces; each face is drawn as a filled triangle
 // using barycentric-style inside test in projected 2D.
 float triFill(vec2 uv, vec2 a, vec2 b, vec2 c) {
-    vec2 ab = b - a;
-    vec2 ac = c - a;
-    vec2 ap = uv - a;
-    float d1 = ab.x * ap.y - ab.y * ap.x;
-    float d2 = ac.x * ap.y - ac.y * ap.x;
-    // inside if signs consistent
-    float s1 = step(0.0, d1);
-    float s2 = step(0.0, d2);
-    // use cross products with edges
-    vec2 bc = c - b;
-    vec2 bp = uv - b;
-    float d3 = bc.x * bp.y - bc.y * bp.x;
-    float s3 = step(0.0, d3);
-    return s1 * s2 * s3;
+    // Inside when the point lies on the same side of all three edges (either winding).
+    vec2 ab = b - a, bc = c - b, ca = a - c;
+    float d1 = ab.x * (uv.y - a.y) - ab.y * (uv.x - a.x);
+    float d2 = bc.x * (uv.y - b.y) - bc.y * (uv.x - b.x);
+    float d3 = ca.x * (uv.y - c.y) - ca.y * (uv.x - c.x);
+    float pos = step(0.0, d1) * step(0.0, d2) * step(0.0, d3);
+    float neg = step(0.0, -d1) * step(0.0, -d2) * step(0.0, -d3);
+    return max(pos, neg);
 }
 
 // Edge glow: distance to segment
@@ -50,6 +44,9 @@ float segDist(vec2 p, vec2 a, vec2 b) {
 
 // Draw one octahedron: returns additive colour contribution
 vec3 octa(vec2 uv, float ang, float scale, float hue, float bright) {
+    // Every vertex lies within `scale` of the origin and the edge glow reaches 0.012 beyond it,
+    // so pixels outside this circle contribute nothing: skip the per-face work.
+    if (length(uv) > scale + 0.015) return vec3(0.0);
     // Octahedron vertices in 3D: (±1,0,0),(0,±1,0),(0,0,±1)
     vec3 v[6];
     v[0] = vec3( 1.0, 0.0, 0.0);
@@ -101,16 +98,16 @@ vec3 octa(vec2 uv, float ang, float scale, float hue, float bright) {
         vec3 fc = vec3(0.5 + 0.5 * cos(h * 6.2831),
                        0.5 + 0.5 * cos(h * 6.2831 + 2.094),
                        0.5 + 0.5 * cos(h * 6.2831 + 4.188));
-        col += fc * fill * bright;
+        col += fc * fill * bright * 0.42;
 
         // edges
-        edgeGlow += (1.0 - smoothstep(0.0, 0.035, segDist(uv, a, b)));
-        edgeGlow += (1.0 - smoothstep(0.0, 0.035, segDist(uv, b, c)));
-        edgeGlow += (1.0 - smoothstep(0.0, 0.035, segDist(uv, c, a)));
+        edgeGlow += (1.0 - smoothstep(0.0, 0.012, segDist(uv, a, b)));
+        edgeGlow += (1.0 - smoothstep(0.0, 0.012, segDist(uv, b, c)));
+        edgeGlow += (1.0 - smoothstep(0.0, 0.012, segDist(uv, c, a)));
     }
 
     // bright edges
-    vec3 edgeCol = vec3(1.0, 0.95, 0.8) * edgeGlow * bright * 1.4;
+    vec3 edgeCol = vec3(1.0, 0.95, 0.8) * edgeGlow * bright * 0.55;
     return col + edgeCol;
 }
 
