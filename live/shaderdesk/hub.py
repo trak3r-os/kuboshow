@@ -8,6 +8,7 @@
 Fuentes que publica (todas normalizadas 0..1):
   midi.cc.CH.N  midi.note.CH.N  midi.pitch.CH      (aseqdump, ALSA)
   audio.rms|level|bass|mid|high|beat|bpm           (arecord, FFT por bandas)
+  audio.b1..b8                                     (ocho bandas de octava 40 Hz..10 kHz, auto-ganancia por banda)
   osc.ruta.con.puntos                              (UDP, primer argumento numérico)
   gpio.N                                           (--gpio N[,N..] vía pinctrl/raspi-gpio)
 
@@ -15,11 +16,13 @@ Retroalimentación (opcional): con --midi-out PUERTO_AMIDI el valor de cada par�
 midi.cc|note|pitch vuelve al controlador (LED o fader motorizado); con --osc-out HOST:PUERTO se
 emite /kuboshow/<parametro> (0..1) por UDP para luces u otro software.
 """
+import urllib.error
 import argparse, json, math, os, re, socket, struct, subprocess, sys, threading, time, urllib.request
 from collections import deque
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import source_ok  # única fuente de verdad de nombres válidos
+from audio_bands import BandBank, BandTracker
 from audio_pcm import BLOCK, PcmPublisher, RATE as SR, SAMPLE_BYTES
 import feedback
 
@@ -45,7 +48,7 @@ class Sender:
         token = os.environ.pop("KUBOSHOW_OPERATOR_TOKEN", "")
         if token:
             self.headers["Authorization"] = "Bearer " + token
-        self.eps, self.sent, self.pending = eps, {}, {}
+        self.eps, self.sent, self.pending, self.batch = eps, {}, {}, True
         self.lock, self.stop, self.errors = threading.Lock(), False, 0
         threading.Thread(target=self._run, daemon=True).start()
 
@@ -62,15 +65,36 @@ class Sender:
                 batch = [(k, v) for k, v in self.pending.items()
                          if k not in self.sent or abs(self.sent[k] - v) > self.eps]
                 self.pending.clear()
-            for k, v in batch:
-                try:
-                    req = urllib.request.Request(self.url, json.dumps({"source": k, "value": v}).encode(),
-                                                 self.headers)
-                    urllib.request.urlopen(req, timeout=0.5).read()
-                    self.sent[k] = v
-                except Exception:
+            for i in range(0, len(batch), 64):  # one request per chunk keeps us under the desk rate limit
+                chunk = batch[i:i + 64]
+                if not self._post(chunk):
                     self.errors += 1
             time.sleep(0.02)
+
+    def _post(self, chunk):
+        """Send a chunk as one batch; fall back to single events if the desk predates /api/input batches."""
+        if self.batch:
+            body = {"events": [{"source": k, "value": v} for k, v in chunk]}
+            try:
+                urllib.request.urlopen(urllib.request.Request(self.url, json.dumps(body).encode(), self.headers),
+                                       timeout=1.0).read()
+                self.sent.update(chunk)
+                return True
+            except urllib.error.HTTPError as e:
+                if e.code != 400:
+                    return False
+                self.batch = False  # older desk: "source must be ..." -> use one event per request
+            except Exception:
+                return False
+        ok = True
+        for k, v in chunk:
+            try:
+                req = urllib.request.Request(self.url, json.dumps({"source": k, "value": v}).encode(), self.headers)
+                urllib.request.urlopen(req, timeout=0.5).read()
+                self.sent[k] = v
+            except Exception:
+                ok = False
+        return ok
 
 
 # ---------------- MIDI (aseqdump) ----------------
@@ -250,6 +274,7 @@ def audio_thread(sender, dev, pcm_socket=None):
     cmd = ["arecord", "-q", "-f", "S16_LE", "-r", str(SR), "-c", "1", "-t", "raw"] + \
           ([] if dev in ("default", "", None) else ["-D", dev])
     peak, smooth, beat = 0.05, {}, Beat()
+    bank, tracker = BandBank(SR), BandTracker(8)
     publisher = PcmPublisher(pcm_socket) if pcm_socket else None
     while True:
         try:
@@ -268,7 +293,10 @@ def audio_thread(sender, dev, pcm_socket=None):
                 for k, v in vals.items():  # ataque rápido, caída suave
                     smooth[k] = v if v > smooth.get(k, 0) else smooth.get(k, 0) * 0.8 + v * 0.2
                     sender.push("audio." + k, smooth[k])
-                env, bpm = beat.feed(vals["bass"], time.time())
+                now = time.time()
+                for i, v in enumerate(tracker.feed(bank.process(x), now)[0], 1):
+                    sender.push("audio.b%d" % i, v)
+                env, bpm = beat.feed(vals["bass"], now)
                 sender.push("audio.beat", env)
                 sender.push("audio.bpm", bpm)
         except Exception:
@@ -297,7 +325,8 @@ def simulate_thread(sender):
         for k, v in {"audio.bass": beat, "audio.mid": 0.5 + 0.4 * math.sin(t * 1.3),
                      "audio.high": 0.5 + 0.5 * math.sin(t * 3.1), "audio.rms": 0.4 + 0.3 * math.sin(t * 0.7) + beat * 0.3,
                      "audio.beat": beat, "midi.cc.1.1": 0.5 + 0.5 * math.sin(t * 0.5),
-                     "midi.cc.1.2": 0.5 + 0.5 * math.sin(t * 0.8 + 1), "osc.fader1": 0.5 + 0.5 * math.cos(t * 1.1)}.items():
+                     "midi.cc.1.2": 0.5 + 0.5 * math.sin(t * 0.8 + 1), "osc.fader1": 0.5 + 0.5 * math.cos(t * 1.1),
+                     **{"audio.b%d" % i: 0.5 + 0.5 * math.sin(t * (0.6 + 0.35 * i) + i) for i in range(1, 9)}}.items():
             sender.push(k, v)
         time.sleep(0.04)
 

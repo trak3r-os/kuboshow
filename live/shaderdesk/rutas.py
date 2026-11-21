@@ -68,9 +68,27 @@ def output(server, payload):
     return server.store.state()
 
 
+MAX_BATCH = 64
+
+
 @ruta_post("/api/input")
 def input_(server, payload):
-    return server.store.input(payload)
+    """One event {"source","value"}, or a batch {"events": [event, ...]} (one request, one rate-limit hit)."""
+    if not (isinstance(payload, dict) and "events" in payload):
+        return server.store.input(payload)
+    events = payload["events"]
+    if not isinstance(events, list) or not 0 < len(events) <= MAX_BATCH:
+        raise ValueError("events must be a list of 1..%d events" % MAX_BATCH)
+    applied = 0
+    for event in events:
+        try:
+            server.store.input(event)
+            applied += 1
+        except ValueError:
+            pass  # a bad event never blocks the rest of the batch
+    if not applied:
+        raise ValueError("no valid events")
+    return {"ok": True, "applied": applied, "rejected": len(events) - applied}
 
 
 @ruta_post("/api/history")
