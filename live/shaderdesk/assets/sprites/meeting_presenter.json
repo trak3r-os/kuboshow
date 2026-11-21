@@ -5,10 +5,11 @@
  "frames": 16,
  "rows": 4,
  "tags": [
-  "person",
   "business",
+  "presenter",
+  "flipchart",
   "chart",
-  "animation"
+  "vj"
  ],
- "title": "Presenter with Chart"
+ "title": "Presenter at flipchart"
 }

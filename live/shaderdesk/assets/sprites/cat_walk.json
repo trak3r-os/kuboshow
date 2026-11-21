@@ -5,9 +5,11 @@
  "frames": 16,
  "rows": 4,
  "tags": [
-  "animal",
+  "cat",
   "walk",
-  "neon"
+  "neon",
+  "sprite",
+  "loop"
  ],
- "title": "Walking Cat"
+ "title": "Neon cat walk cycle"
 }

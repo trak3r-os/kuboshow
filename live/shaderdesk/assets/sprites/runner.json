@@ -5,10 +5,11 @@
  "frames": 16,
  "rows": 4,
  "tags": [
-  "motion",
+  "jogger",
+  "run",
   "neon",
-  "vector",
-  "cyclic"
+  "cutout",
+  "vj"
  ],
- "title": "Neon Jogger"
+ "title": "Neon jogger run cycle"
 }

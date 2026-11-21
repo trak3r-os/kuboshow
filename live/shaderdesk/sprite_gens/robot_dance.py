@@ -2,88 +2,212 @@ import math
 import random
 from PIL import Image, ImageDraw
 
-TITLE = "Dancing Robot"
-TAGS = ["robot", "dance", "neon", "vector"]
+TITLE = "Boxy robot dancing"
+TAGS = ["robot", "dance", "neon", "cutout", "vj"]
 CELL = 256
 FRAMES = 16
 FPS = 12
+
+RNG = random.Random(7)
+
+# Palette
+CYAN   = (0, 230, 255)
+MAGENTA= (255, 60, 200)
+AMBER  = (255, 180, 40)
+LIME   = (140, 255, 80)
+WHITE  = (255, 255, 255)
+
+def dark(c):
+    return (int(c[0]*0.18), int(c[1]*0.18), int(c[2]*0.18))
+
+def light(c):
+    return (min(255, int(c[0]*1.15 + 40)), min(255, int(c[1]*1.15 + 40)), min(255, int(c[2]*1.15 + 40)))
+
+def shade(c):
+    return (int(c[0]*0.55), int(c[1]*0.55), int(c[2]*0.55))
 
 def draw(t):
     S = CELL * 2
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     P = lambda x, y: (x * S, y * S)
-    rnd = random.Random(7)
 
-    # Robot body
-    body_color = (0, 255, 255, 255)  # Cyan
-    head_color = (255, 0, 255, 255)  # Magenta
-    arm_color = (255, 255, 0, 255)   # Amber
-    leg_color = (0, 255, 0, 255)     # Lime
+    # Periodic quantities
+    bob   = math.sin(2 * math.pi * t)            # body bob
+    sway  = math.sin(2 * math.pi * t + 0.6)      # torso sway
+    blink = 0.5 + 0.5 * math.sin(2 * math.pi * 3 * t)  # antenna light
+    stepL = math.sin(2 * math.pi * t)            # left leg phase
+    stepR = math.sin(2 * math.pi * t + math.pi)  # right leg phase (opposite)
+    armL  = math.sin(2 * math.pi * t + 0.4)
+    armR  = math.sin(2 * math.pi * t + math.pi + 0.4)
 
-    # Body (centered, boxy)
-    body_width = 0.4
-    body_height = 0.6
-    body_x = 0.5 - body_width/2
-    body_y = 0.5 - body_height/2
-    d.rounded_rectangle([*P(body_x, body_y), *P(body_x + body_width, body_y + body_height)], radius=0.05*S, fill=body_color)
+    # Center of body
+    cx = 0.5
+    cy = 0.55 + 0.03 * bob
 
-    # Head (top of body)
-    head_size = 0.2
-    head_x = 0.5 - head_size/2
-    head_y = body_y - head_size * 1.2
-    d.ellipse([*P(head_x, head_y), *P(head_x + head_size, head_y + head_size)], fill=head_color)
+    # ---------- LEGS (behind torso) ----------
+    def leg(phase, side):
+        hip_x = cx + side * 0.09
+        hip_y = cy + 0.16
+        # upper leg angle
+        a1 = math.pi / 2 + 0.35 * phase
+        knee_x = hip_x + 0.10 * math.cos(a1)
+        knee_y = hip_y + 0.10 * math.sin(a1)
+        # lower leg angle
+        a2 = math.pi / 2 - 0.25 * phase
+        foot_x = knee_x + 0.10 * math.cos(a2)
+        foot_y = knee_y + 0.10 * math.sin(a2)
+        # outline
+        d.line([P(hip_x, hip_y), P(knee_x, knee_y)], fill=dark(CYAN), width=int(0.055*S))
+        d.line([P(knee_x, knee_y), P(foot_x, foot_y)], fill=dark(CYAN), width=int(0.055*S))
+        # base
+        d.line([P(hip_x, hip_y), P(knee_x, knee_y)], fill=CYAN, width=int(0.045*S))
+        d.line([P(knee_x, knee_y), P(foot_x, foot_y)], fill=CYAN, width=int(0.045*S))
+        # highlight
+        d.line([P(hip_x - 0.01, hip_y - 0.01), P(knee_x - 0.01, knee_y - 0.01)], fill=light(CYAN), width=int(0.015*S))
+        # joints
+        d.ellipse([*P(knee_x-0.035, knee_y-0.035), *P(knee_x+0.035, knee_y+0.035)], fill=dark(CYAN))
+        d.ellipse([*P(knee_x-0.025, knee_y-0.025), *P(knee_x+0.025, knee_y+0.025)], fill=CYAN)
+        # foot
+        fx = foot_x + 0.02 * side
+        fy = foot_y + 0.02
+        d.ellipse([*P(fx-0.055, fy-0.03), *P(fx+0.055, fy+0.03)], fill=dark(AMBER))
+        d.ellipse([*P(fx-0.045, fy-0.025), *P(fx+0.045, fy+0.025)], fill=AMBER)
+        d.ellipse([*P(fx-0.03, fy-0.02), *P(fx+0.02, fy+0.01)], fill=light(AMBER))
 
-    # Antenna (blinking light)
-    antenna_length = 0.15
-    antenna_x = 0.5
-    antenna_y = head_y - antenna_length
-    d.line([*P(antenna_x, head_y), *P(antenna_x, antenna_y)], fill=body_color, width=int(0.02*S), joint="curve")
+    leg(stepL, -1)
+    leg(stepR, 1)
 
-    # Blinking light (pulsing)
-    light_size = 0.05 + 0.03 * math.sin(2 * math.pi * 3 * t)
-    light_color = (255, 255, 255, int(255 * (0.5 + 0.5 * math.sin(2 * math.pi * 2 * t))))
-    d.ellipse([*P(antenna_x - light_size/2, antenna_y - light_size/2),
-               *P(antenna_x + light_size/2, antenna_y + light_size/2)], fill=light_color)
+    # ---------- TORSO ----------
+    tw = 0.16
+    th = 0.22
+    tx = cx + 0.02 * sway
+    ty = cy
+    # outline polygon
+    torso_pts = [
+        P(tx - tw, ty - th),
+        P(tx + tw, ty - th),
+        P(tx + tw * 0.9, ty + th),
+        P(tx - tw * 0.9, ty + th),
+    ]
+    d.polygon(torso_pts, fill=dark(MAGENTA))
+    # base
+    torso_pts2 = [
+        P(tx - tw*0.92, ty - th*0.92),
+        P(tx + tw*0.92, ty - th*0.92),
+        P(tx + tw*0.82, ty + th*0.92),
+        P(tx - tw*0.82, ty + th*0.92),
+    ]
+    d.polygon(torso_pts2, fill=MAGENTA)
+    # highlight (upper-left)
+    hl = [
+        P(tx - tw*0.85, ty - th*0.85),
+        P(tx - tw*0.3, ty - th*0.85),
+        P(tx - tw*0.25, ty + th*0.2),
+        P(tx - tw*0.75, ty + th*0.2),
+    ]
+    d.polygon(hl, fill=light(MAGENTA))
+    # shade (lower-right)
+    sh = [
+        P(tx + tw*0.3, ty - th*0.5),
+        P(tx + tw*0.85, ty - th*0.5),
+        P(tx + tw*0.75, ty + th*0.85),
+        P(tx + tw*0.25, ty + th*0.85),
+    ]
+    d.polygon(sh, fill=shade(MAGENTA))
+    # belt stripe
+    d.line([P(tx - tw*0.8, ty + 0.02), P(tx + tw*0.8, ty + 0.02)], fill=dark(AMBER), width=int(0.03*S))
+    d.line([P(tx - tw*0.75, ty + 0.02), P(tx + tw*0.75, ty + 0.02)], fill=AMBER, width=int(0.018*S))
 
-    # Arms (alternating poses)
-    arm_length = 0.3
-    arm_width = 0.03
-    shoulder_y = body_y + body_height * 0.3
-    elbow_angle = math.pi/2 + 0.5 * math.sin(2 * math.pi * t)
+    # ---------- ARMS ----------
+    def arm(phase, side):
+        sh_x = cx + side * (tw + 0.02)
+        sh_y = cy - th * 0.5
+        # upper arm: right angle bend
+        a1 = math.pi / 2 + side * 0.5 + 0.6 * phase
+        elbow_x = sh_x + side * 0.12 * math.cos(a1)
+        elbow_y = sh_y + 0.12 * math.sin(a1)
+        # lower arm
+        a2 = a1 + side * 0.9 + 0.4 * phase
+        hand_x = elbow_x + side * 0.10 * math.cos(a2)
+        hand_y = elbow_y + 0.10 * math.sin(a2)
+        # outline
+        d.line([P(sh_x, sh_y), P(elbow_x, elbow_y)], fill=dark(LIME), width=int(0.055*S))
+        d.line([P(elbow_x, elbow_y), P(hand_x, hand_y)], fill=dark(LIME), width=int(0.055*S))
+        # base
+        d.line([P(sh_x, sh_y), P(elbow_x, elbow_y)], fill=LIME, width=int(0.045*S))
+        d.line([P(elbow_x, elbow_y), P(hand_x, hand_y)], fill=LIME, width=int(0.045*S))
+        # highlight
+        d.line([P(sh_x - 0.01, sh_y - 0.01), P(elbow_x - 0.01, elbow_y - 0.01)], fill=light(LIME), width=int(0.015*S))
+        # joint
+        d.ellipse([*P(elbow_x-0.035, elbow_y-0.035), *P(elbow_x+0.035, elbow_y+0.035)], fill=dark(LIME))
+        d.ellipse([*P(elbow_x-0.025, elbow_y-0.025), *P(elbow_x+0.025, elbow_y+0.025)], fill=LIME)
+        # hand
+        d.ellipse([*P(hand_x-0.045, hand_y-0.04), *P(hand_x+0.045, hand_y+0.04)], fill=dark(WHITE))
+        d.ellipse([*P(hand_x-0.035, hand_y-0.03), *P(hand_x+0.035, hand_y+0.03)], fill=WHITE)
+        d.ellipse([*P(hand_x-0.02, hand_y-0.02), *P(hand_x+0.015, hand_y+0.01)], fill=light(WHITE))
 
-    # Left arm
-    left_shoulder_x = body_x - arm_width/2
-    left_elbow_x = left_shoulder_x + arm_length * math.cos(elbow_angle)
-    left_elbow_y = shoulder_y + arm_length * math.sin(elbow_angle)
-    d.line([*P(left_shoulder_x, shoulder_y), *P(left_elbow_x, left_elbow_y)], fill=arm_color, width=int(arm_width*S), joint="curve")
+    arm(armL, -1)
+    arm(armR, 1)
 
-    # Right arm (opposite pose)
-    right_shoulder_x = body_x + body_width + arm_width/2
-    right_elbow_x = right_shoulder_x - arm_length * math.cos(elbow_angle)
-    right_elbow_y = shoulder_y + arm_length * math.sin(elbow_angle)
-    d.line([*P(right_shoulder_x, shoulder_y), *P(right_elbow_x, right_elbow_y)], fill=arm_color, width=int(arm_width*S), joint="curve")
+    # ---------- HEAD ----------
+    hx = cx + 0.03 * sway
+    hy = cy - th - 0.10 + 0.02 * bob
+    hr = 0.11
+    # outline
+    d.ellipse([*P(hx-hr, hy-hr), *P(hx+hr, hy+hr)], fill=dark(CYAN))
+    # base
+    d.ellipse([*P(hx-hr*0.92, hy-hr*0.92), *P(hx+hr*0.92, hy+hr*0.92)], fill=CYAN)
+    # highlight
+    d.ellipse([*P(hx-hr*0.7, hy-hr*0.7), *P(hx-hr*0.1, hy-hr*0.1)], fill=light(CYAN))
+    # shade
+    d.ellipse([*P(hx+hr*0.2, hy+hr*0.2), *P(hx+hr*0.85, hy+hr*0.85)], fill=shade(CYAN))
+    # visor / eyes
+    d.ellipse([*P(hx-0.06, hy-0.03), *P(hx-0.02, hy+0.02)], fill=dark(WHITE))
+    d.ellipse([*P(hx+0.02, hy-0.03), *P(hx+0.06, hy+0.02)], fill=dark(WHITE))
+    d.ellipse([*P(hx-0.055, hy-0.025), *P(hx-0.025, hy+0.015)], fill=WHITE)
+    d.ellipse([*P(hx+0.025, hy-0.025), *P(hx+0.055, hy+0.015)], fill=WHITE)
+    # mouth
+    d.line([P(hx-0.04, hy+0.05), P(hx+0.04, hy+0.05)], fill=dark(AMBER), width=int(0.012*S))
+    d.line([P(hx-0.035, hy+0.05), P(hx+0.035, hy+0.05)], fill=AMBER, width=int(0.008*S))
 
-    # Legs (stepping)
-    leg_length = 0.3
-    leg_width = 0.04
-    hip_y = body_y + body_height
-    step_offset = 0.1 * math.sin(2 * math.pi * t)
+    # ---------- ANTENNA ----------
+    ax = hx
+    ay = hy - hr
+    tip_x = ax + 0.03 * math.sin(2 * math.pi * t + 1.2)
+    tip_y = ay - 0.10
+    d.line([P(ax, ay), P(tip_x, tip_y)], fill=dark(AMBER), width=int(0.025*S))
+    d.line([P(ax, ay), P(tip_x, tip_y)], fill=AMBER, width=int(0.018*S))
+    # blinking light
+    lr = 0.035 * (0.6 + 0.4 * blink)
+    d.ellipse([*P(tip_x-lr, tip_y-lr), *P(tip_x+lr, tip_y+lr)], fill=dark(MAGENTA))
+    d.ellipse([*P(tip_x-lr*0.8, tip_y-lr*0.8), *P(tip_x+lr*0.8, tip_y+lr*0.8)], fill=MAGENTA)
+    d.ellipse([*P(tip_x-lr*0.4, tip_y-lr*0.4), *P(tip_x+lr*0.4, tip_y+lr*0.4)], fill=light(MAGENTA))
 
-    # Left leg
-    left_hip_x = body_x + body_width * 0.3
-    left_knee_x = left_hip_x + step_offset
-    left_knee_y = hip_y + leg_length * 0.5
-    d.line([*P(left_hip_x, hip_y), *P(left_knee_x, left_knee_y)], fill=leg_color, width=int(leg_width*S), joint="curve")
-
-    # Right leg
-    right_hip_x = body_x + body_width * 0.7
-    right_knee_x = right_hip_x - step_offset
-    right_knee_y = hip_y + leg_length * 0.5
-    d.line([*P(right_hip_x, hip_y), *P(right_knee_x, right_knee_y)], fill=leg_color, width=int(leg_width*S), joint="curve")
-
-    # Highlight rim
-    d.rounded_rectangle([*P(body_x, body_y), *P(body_x + body_width, body_y + body_height)], radius=0.05*S,
-                        outline=(255, 255, 255, 128), width=int(0.02*S))
+    # ---------- SPARKLES (secondary motion) ----------
+    for i in range(5):
+        ang = 2 * math.pi * t + i * 1.3
+        sx = cx + 0.28 * math.cos(ang)
+        sy = cy - 0.15 + 0.18 * math.sin(ang)
+        sr = 0.012 + 0.008 * math.sin(2 * math.pi * t + i)
+        col = [AMBER, MAGENTA, LIME, CYAN, WHITE][i % 5]
+        d.ellipse([*P(sx-sr, sy-sr), *P(sx+sr, sy+sr)], fill=dark(col))
+        d.ellipse([*P(sx-sr*0.7, sy-sr*0.7), *P(sx+sr*0.7, sy+sr*0.7)], fill=col)
 
     return img.resize((CELL, CELL), Image.LANCZOS)
+
+
+# --- margin wrapper: keep the artwork clear of the cell edges ---
+_draw_inner = draw
+_MARGIN_SCALE = 0.86
+
+
+def draw(t):
+    from PIL import Image as _Im
+    img = _draw_inner(t)
+    n = max(1, int(round(img.width * _MARGIN_SCALE)))
+    small = img.resize((n, n), _Im.LANCZOS)
+    out = _Im.new("RGBA", img.size, (0, 0, 0, 0))
+    o = (img.width - n) // 2
+    out.paste(small, (o, o))
+    return out

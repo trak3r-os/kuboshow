@@ -5,11 +5,11 @@
  "frames": 16,
  "rows": 4,
  "tags": [
-  "neon",
+  "vj",
+  "sprite",
+  "video-call",
   "grid",
-  "dancers",
-  "wave",
-  "loop"
+  "neon"
  ],
- "title": "Neon Grid Dancers"
+ "title": "Video call grid"
 }
