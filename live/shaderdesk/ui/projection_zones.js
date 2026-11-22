@@ -33,6 +33,14 @@
     return Math.abs(area) > 1e-12;
   }
 
+  const outlineDefaults = {style: 'solid', width: 3, halo: 0, glow: .55, pulse: 1, speed: .5, length: .18, phase: 0, count: 8};
+  const outlineStyles = [['solid', 'Solid'], ['chase', 'Chase (comet)'], ['draw', 'Draw and erase'],
+    ['dashes', 'Marching dashes'], ['lightning', 'Lightning'], ['echo', 'Echo rings'],
+    ['sparkle', 'Sparkle'], ['rainbow', 'Rainbow']];
+  const outlineFields = {width: ['Line width (px)', .5, 36], halo: ['Halo (px)', 0, 100], glow: ['Halo glow (0–1)', 0, 1],
+    pulse: ['Motion depth (0–1)', 0, 1], speed: ['Speed (loops/s)', -4, 4], length: ['Length (0.02–0.95)', .02, .95],
+    phase: ['Start offset (0–1)', 0, 1], count: ['Count (1–32)', 1, 32]};
+
   window.ProjectionZones = {
     create({update, test, playhead, timelineSettings}) {
       const el = App.el;
@@ -88,7 +96,7 @@
         const zone = selected();
         if (!zone) return;
         const shader = mode.value === 'shader' ? (zone.shader || (shaders[0] && shaders[0].id) || 'neon') : '';
-        setZone({mode: mode.value, shader});
+        setZone({mode: mode.value, shader, outline: mode.value === 'outline' ? (zone.outline || {...outlineDefaults}) : undefined});
       }},
         Object.entries(modes).map(([value, label]) => option(value, label)));
       function numeric(min, max, step, change) {
@@ -101,6 +109,16 @@
       const level = numeric(0, 1, 'any', value => setZone({level: value}));
       const period = numeric(.1, 60, 'any', value => setZone({period: value}));
       const phase = numeric(0, 1, 'any', value => setZone({phase: value}));
+      const setOutline = patch => setZone({outline: {...outlineDefaults, ...selected().outline, ...patch}});
+      const outlineStyle = el('select', {onchange: () => setOutline({style: outlineStyle.value})},
+        outlineStyles.map(([value, label]) => option(value, label)));
+      const outlineInputs = {};
+      const outlineBox = el('div', {class: 'pz-fields'}, field('Outline style', outlineStyle),
+        Object.entries(outlineFields).map(([key, [label, min, max]]) => {
+          const input = numeric(min, max, 'any', value => setOutline({[key]: value}));
+          outlineInputs[key] = input;
+          return field(label, input);
+        }));
       const color = el('input', {type: 'color', onchange: () => setZone({color: color.value})});
       const color2 = el('input', {type: 'color', onchange: () => setZone({color2: color2.value})});
       const primary = field('Color', color), secondary = field('Second color', color2);
@@ -142,7 +160,7 @@
       remove.classList.add('bad');
       const inspector = el('div', {class: 'pz-inspector'},
         el('div', {class: 'pz-fields'}, field('Name', name), field('Content', mode), field('Enabled', on)),
-        shaderField,
+        shaderField, outlineBox,
         el('div', {class: 'pz-fields'}, primary, secondary, brightness), timing, source, keys,
         el('div', {class: 'pz-toolbar'}, insert, removeVertex, el('span', {class: 'sp'}), remove));
       const contourTab = button('Contours', () => view(false));
@@ -417,12 +435,15 @@
         if (!zone) return;
         const values = [[name, zone.name], [mode, zone.mode], [shaderSelect, zone.shader], [level, zone.level], [period, zone.period],
           [phase, zone.phase], [color, zone.color], [color2, zone.color2],
-          ...Object.entries(sourceInputs).map(([key, input]) => [input, zone.source[key]])];
+          ...Object.entries(sourceInputs).map(([key, input]) => [input, zone.source[key]]),
+          [outlineStyle, {...outlineDefaults, ...zone.outline}.style],
+          ...Object.entries(outlineInputs).map(([key, input]) => [input, {...outlineDefaults, ...zone.outline}[key]])];
         for (const [input, value] of values) if (document.activeElement !== input) input.value = value;
         on.checked = zone.enabled;
         const isMask = zone.mode === 'mask';
         const isShader = zone.mode === 'shader';
         shaderField.hidden = !isShader;
+        outlineBox.hidden = zone.mode !== 'outline';
         const shaderZones = zones.filter(z => z.mode === 'shader').length;
         mode.querySelector('option[value=shader]').disabled = !isShader && shaderZones >= shaderLimit;
         source.hidden = !['scene', 'shader'].includes(zone.mode);

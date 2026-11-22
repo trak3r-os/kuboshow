@@ -442,6 +442,21 @@ Zone vertices use coordinates within the physical projector image. The output cr
 
 A **Shader** zone renders the chosen catalogue shader into its own frame and crops it with the zone's source region. The colour field does not apply. At most 4 different shaders can be in use at once, and each one costs a full extra render pass, so on the Pi keep to one or two. Shader zones follow the same blackout as every other zone and ignore the layers.
 
+An **Outline** zone draws only the contour line, in the zone colour, and the style animates it along the perimeter. All distances are in projector pixels, so the line keeps its thickness at any resolution.
+
+| Style | What it does |
+| --- | --- |
+| Solid | Steady line. |
+| Chase | A comet runs around the contour. **Length** sets the tail. |
+| Draw and erase | The contour is drawn from its first vertex with a bright pen tip, held, then wiped away. |
+| Marching dashes | **Count** dashes travel along the line. **Length** is the dash duty. |
+| Lightning | The line jitters like an electric arc. **Width** and **Halo** set how far it strays. |
+| Echo rings | Rings leave the contour and travel inwards. **Halo** is the ring spacing and **Count** the number of rings. |
+| Sparkle | Random sparks flare along the line. **Count** sets how many. |
+| Rainbow | The colour cycles around the perimeter. **Count** sets how many loops. |
+
+**Line width** is the half thickness. **Halo** and **Halo glow** add a soft glow around the line. **Motion depth** 0 turns the animation into a steady line. **Speed** is in loops per second and a negative value runs backwards. **Start offset** shifts the animation, so two contours can run out of step.
+
 For a ready-made 12-second sequence, load **Facade Mapping** from **Library → Demos** and press **Play** in **Zones**. The gable pulses, the wall fades, the door outline comes on partway through, and the two window masks stay dark.
 
 ### Color calibration

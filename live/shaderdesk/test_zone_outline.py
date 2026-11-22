@@ -1,0 +1,46 @@
+import unittest
+
+from projection_zones import validate_zones
+from zone_outline import DEFAULT_OUTLINE, STYLES, outline_arc, validate_outline
+
+SQUARE = [[.2, .2], [.8, .2], [.8, .8], [.2, .8]]
+
+
+class ZoneOutlineTest(unittest.TestCase):
+    def test_defaults_fill_every_setting(self):
+        self.assertEqual(validate_outline({}), DEFAULT_OUTLINE)
+        self.assertEqual(validate_outline({"style": "chase", "width": 5})["width"], 5.0)
+
+    def test_every_style_is_accepted(self):
+        for style in STYLES:
+            self.assertEqual(validate_outline({"style": style})["style"], style)
+
+    def test_rejects_bad_settings(self):
+        for raw in ("chase", {"style": "neon"}, {"width": 0}, {"width": 99}, {"speed": 9}, {"count": 0},
+                    {"halo": "3"}, {"halo": True}, {"unknown": 1}):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                validate_outline(raw)
+
+    def test_outline_field_belongs_to_outline_zones(self):
+        zone, = validate_zones([{"points": SQUARE, "mode": "outline", "outline": {"style": "draw"}}])
+        self.assertEqual(zone["outline"]["style"], "draw")
+        self.assertEqual(validate_zones([{"points": SQUARE, "mode": "outline"}])[0]["outline"], DEFAULT_OUTLINE)
+        self.assertNotIn("outline", validate_zones([{"points": SQUARE, "mode": "color"}])[0])
+        with self.assertRaises(ValueError):
+            validate_zones([{"points": SQUARE, "mode": "color", "outline": {}}])
+        with self.assertRaises(ValueError):
+            validate_zones([{"points": SQUARE, "mode": "outline", "outline": {"style": "x"}}])
+
+    def test_arc_covers_the_perimeter_once(self):
+        arc = outline_arc(SQUARE, 800, 600)
+        starts, fractions = arc[0::2], arc[1::2]
+        self.assertEqual(len(arc), 8)
+        self.assertAlmostEqual(sum(fractions), 1.0)
+        self.assertEqual(starts[0], 0.0)
+        for i in range(3):
+            self.assertAlmostEqual(starts[i] + fractions[i], starts[i + 1])
+        self.assertGreater(fractions[0], fractions[1])  # the top edge is wider than the side
+
+
+if __name__ == "__main__":
+    unittest.main()

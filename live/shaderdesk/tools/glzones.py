@@ -70,11 +70,31 @@ def main():
         renderer.render(3, .12)
         assert pixel(.23, .72) == BLACK
         store.update({"grain": 0})
+        square = [[.2, .2], [.6, .2], [.6, .7], [.2, .7]]
+
+        def show(outline, frame, color="#ffffff"):
+            store.output({"action": "set", "index": 0, "patch": {"testPattern": False, "zones": [
+                {"mode": "outline", "color": color, "points": square, "outline": outline}]}})
+            renderer.render(frame, frame * .04)
+
+        show({"halo": 20, "glow": .5}, 4)
+        assert pixel(.2, .45)[0] >= 250 and pixel(.6, .45)[0] >= 250
+        assert 0 < pixel(.2 - 10 / W, .45)[0] < 250 and pixel(.2 - 60 / W, .45) == BLACK
+        assert pixel(.4, .45) == BLACK
+        # Chase: the comet sits just behind phase .5 (the lower right corner); the far side is dimmed to 12%.
+        show({"style": "chase", "speed": 0, "phase": .5, "length": .3}, 5)
+        assert pixel(.6, .579)[0] >= 150 and 20 <= pixel(.24, .2)[0] <= 40
+        # Draw: phase .2 = the pen is 40% round the contour, so the start is drawn and the far side is not yet.
+        show({"style": "draw", "speed": 0, "phase": .2}, 6)
+        assert pixel(.3, .2)[0] >= 250 and pixel(.2, .6) == BLACK
+        for style in ("dashes", "lightning", "echo", "sparkle", "rainbow"):
+            show({"style": style, "phase": .3}, 7, "#ff8000")
+            assert GL.glGetError() == GL.GL_NO_ERROR, style
         store.output({"action": "set", "index": 0, "patch": {"zones": [], "testPattern": False}})
-        renderer.render(4, .16)
+        renderer.render(8, .32)
         assert abs(pixel(.25, .23)[0] - 64) <= 2
         assert GL.glGetError() == GL.GL_NO_ERROR
-    print("OK polygon clipping, masks, scene region, per-zone shader, brightness, pulse, grid and blackout.")
+    print("OK polygon clipping, masks, scene region, per-zone shader, brightness, pulse, outline styles, grid and blackout.")
 
 
 if __name__ == "__main__":

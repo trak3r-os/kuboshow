@@ -3,13 +3,14 @@
 import re
 
 import proyeccion
+from zone_outline import validate_outline
 from zone_timeline import validate_acts
 
 MAX_ZONES = 16
 MAX_POINTS = 16
 ZONE_MODES = ("scene", "color", "gradient", "pulse", "outline", "mask", "shader")
 _FIELDS = {"name", "mode", "points", "enabled", "color", "color2", "source",
-           "level", "period", "phase", "keys", "shader", "acts"}
+           "level", "period", "phase", "keys", "shader", "acts", "outline"}
 _FULL_SOURCE = {"x": 0, "y": 0, "w": 1, "h": 1}
 _SHADER = re.compile(r"[A-Za-z0-9_\-]{1,64}")
 MAX_SHADER_ZONES = 4
@@ -118,6 +119,9 @@ def validate_zones(zones):
                 raise ValueError("Shader zones need a shader name")
             if mode != "shader" and shader != "":
                 raise ValueError("Only shader zones take a shader name")
+            if mode != "outline" and "outline" in zone:
+                raise ValueError("Only outline zones take outline settings")
+            outline = validate_outline(zone.get("outline", {})) if mode == "outline" else None
             acts = validate_acts(zone.get("acts", []))
             result.append({"name": name.strip(), "mode": mode, "enabled": enabled,
                            "points": _polygon(zone.get("points")), **colors,
@@ -126,6 +130,7 @@ def validate_zones(zones):
                            "period": _number(zone.get("period", 2), "Pulse period", 0.1, 60.0),
                            "phase": _number(zone.get("phase", 0), "Pulse phase"),
                            "shader": shader, "keys": _keyframes(zone.get("keys", [])),
+                           **({"outline": outline} if outline else {}),
                            **({"acts": acts} if acts else {})})
         except ValueError as error:
             raise ValueError(f"Projection zone {index + 1}: {error}") from error

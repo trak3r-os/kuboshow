@@ -8,6 +8,7 @@ import proyeccion
 from effects import active as active_effects
 from projection_zones import MAX_POINTS, ZONE_MODES, zone_geometry
 from zone_media import ACT_GLSL, ZoneMedia
+from zone_outline import DEFAULT_OUTLINE, OUTLINE_GLSL, outline_arc, upload_outline
 
 # Pasada final de salida: muestrea los decks A y B ya renderizados en sus FBO, los mezcla
 # (decks.GLSL_COMPOSICION) y aplica sobre ese resultado recorte, geometria (malla + homografia),
@@ -93,7 +94,8 @@ uniform vec4 zoneSource;
 uniform float zonePulse;
 uniform float zoneLevel;
 uniform int zonePointCount;
-uniform vec2 zonePoints[%d];
+#define ZONE_POINTS_MAX %d
+uniform vec2 zonePoints[ZONE_POINTS_MAX];
 
 bool insideZone(vec2 p) {
     bool inside = false;
@@ -108,20 +110,7 @@ bool insideZone(vec2 p) {
     }
     return inside;
 }
-
-float distanceToOutline(vec2 p) {
-    float nearest = 1e9;
-    vec2 a = (zonePoints[zonePointCount - 1] - p) * iResolution.xy;
-    for (int i = 0; i < zonePointCount; i++) {
-        vec2 b = (zonePoints[i] - p) * iResolution.xy;
-        vec2 edge = b - a;
-        float t = clamp(-dot(a, edge) / max(dot(edge, edge), 1e-8), 0.0, 1.0);
-        nearest = min(nearest, length(a + t * edge));
-        a = b;
-    }
-    return nearest;
-}
-""" % MAX_POINTS + ACT_GLSL
+""" % MAX_POINTS + OUTLINE_GLSL + ACT_GLSL
 
 _SALIDA_CUERPO = decks.GLSL_COMPOSICION + """
 out vec4 fragColor;
@@ -163,7 +152,7 @@ void main() {
     // Geometria, de pantalla a contenido: primero la malla (ajuste fino sobre la pared), luego la
     // homografia exacta de las 4 esquinas + keystone (outH* ya es la inversa; identidad = sin efecto).
 #ifdef ZONES
-    if (!insideZone(su)) discard;
+    if (zoneMode != ZONE_OUTLINE && !insideZone(su)) discard;   // outlines also glow outside the contour
     if (zoneMode == ZONE_MASK) {
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
@@ -239,13 +228,16 @@ void main() {
         } else if (zoneMode == ZONE_PULSE) {
             color.rgb = mix(zoneColor2, zoneColor, zonePulse);
         } else {
-            color.rgb = zoneColor * (1.0 - smoothstep(2.0, 3.0, distanceToOutline(su)));
+            color.rgb = outlineColor(outlinePosition(su), su, zoneColor);
         }
         color.rgb = applyAct(color.rgb, wuv);
 #endif
         color.rgb = calibrarColor(color.rgb, blendUv, mask);
 #ifdef ZONES
         color.rgb *= zoneLevel;
+#endif
+#ifdef ZONES
+        if (zoneMode == ZONE_OUTLINE && max(color.r, max(color.g, color.b)) <= 0.0) discard;   // keep what lies under the glow
 #endif
     }
 
@@ -372,6 +364,7 @@ class OutputPass:
         self._lut, self._lut_clave = None, None     # LUT horneada de la malla (modo "lut") y su malla
         self._zone_key = None
         self._zone_geometry = ()
+        self._zone_arcs = ()
         self._zone_media = None
         self._program, self._uniform_cache = None, {}
         self._usar_variante(False)
@@ -488,6 +481,8 @@ class OutputPass:
                              for zone in zones)
         if geometry_key != self._zone_key:
             self._zone_geometry = tuple(zone_geometry(zone) for zone in zones)
+            self._zone_arcs = tuple(outline_arc(zone["points"], self._width, self._height)
+                                    if zone["mode"] == "outline" else () for zone in zones)
             self._zone_key = geometry_key
         ordered = sorted(range(len(zones)), key=lambda index: zones[index]["mode"] == "mask")
         GL.glEnable(GL.GL_SCISSOR_TEST)
@@ -498,10 +493,12 @@ class OutputPass:
                 if not zone["enabled"]:
                     continue
                 left, top, right, bottom = bounds
-                x0 = math.floor(left * self._width)
-                x1 = math.ceil(right * self._width)
-                y0 = math.floor(top * self._height)
-                y1 = math.ceil(bottom * self._height)
+                style = zone.get("outline", DEFAULT_OUTLINE) if zone["mode"] == "outline" else None
+                reach = math.ceil(style["width"] + style["halo"]) + 2 if style else 0
+                x0 = max(0, math.floor(left * self._width) - reach)
+                x1 = min(self._width, math.ceil(right * self._width) + reach)
+                y0 = max(0, math.floor(top * self._height) - reach)
+                y1 = min(self._height, math.ceil(bottom * self._height) + reach)
                 GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
                 GL.glUniform1i(self._loc("zoneMode"), ZONE_MODES.index(zone["mode"]))
                 points = zone["points"]
@@ -522,6 +519,9 @@ class OutputPass:
                         GL.glBindTexture(GL.GL_TEXTURE_2D, (textures or {}).get(zone["shader"], 0))
                         GL.glUniform1i(self._loc("zoneTex"), 5)
                         GL.glActiveTexture(GL.GL_TEXTURE0)
+                    if style:
+                        GL.glUniform2fv(self._loc("zoneArc"), len(points), self._zone_arcs[index])
+                        upload_outline(GL, self._loc, style, position)
                     if zone["mode"] == "pulse":
                         cycles = position / zone["period"] + zone["phase"]
                         GL.glUniform1f(self._loc("zonePulse"), 0.5 - 0.5 * math.cos(math.tau * cycles))
