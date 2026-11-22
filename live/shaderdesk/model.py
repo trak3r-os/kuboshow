@@ -9,6 +9,7 @@ from event_settings import validate_event
 from binding_response import normalize_response
 from layers import validate_layers
 from morph import validate_morph
+from performance_model import control_spec, validate_performance
 from tempo import PHRASE_BARS
 
 # ---------------------------------------------------------------------------
@@ -502,7 +503,7 @@ def _validate_binding(b, index, output_specs):
         raise ValueError("binding %d invalid source: %r" % (index, b["source"]))
 
     param = b["param"]
-    spec = (PARAMS.get(param) or output_specs.get(param)) if isinstance(param, str) else None
+    spec = (PARAMS.get(param) or output_specs.get(param) or control_spec(param, PARAMS)) if isinstance(param, str) else None
     if spec is None:
         raise ValueError("binding %d unknown param: %r" % (index, param))
     if param == "blackout":
@@ -536,7 +537,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers", "launchpad"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers", "launchpad", "performance"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -637,6 +638,7 @@ def validate(doc):
 
     return {
         **credits,
+        **({"performance": validate_performance(doc["performance"], PARAMS, checked)} if "performance" in doc else {}),
         **({"morph": validate_morph(PARAMS, doc["morph"])} if "morph" in doc else {}),
         **({"layers": validate_layers(doc["layers"], checked)} if "layers" in doc else {}),
         **({"song": normalize_song(doc["song"])} if "song" in doc else {}),

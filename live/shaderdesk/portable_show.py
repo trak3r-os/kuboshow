@@ -105,6 +105,11 @@ def _collect_clip_names(doc: dict) -> list[str]:
             if layer.get("source") == "live" and isinstance(clip, str) and clip:
                 names.add(clip)
 
+    for pad in (doc.get("performance") or {}).get("pads", []):
+        clip = pad.get("clip")
+        if isinstance(clip, str) and clip:
+            names.add(clip)
+
     for track in doc.get("tracks", []) or []:
         if track.get("param") == "clip":
             for key in track.get("keys", []) or []:

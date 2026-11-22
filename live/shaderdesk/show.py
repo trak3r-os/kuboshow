@@ -21,6 +21,8 @@ from installation import EventInstaller
 from launchpad import PadMap, default_config as default_launchpad
 import recorder
 from preview import Preview
+from performance_runtime import PerformanceRuntime
+from show_performance import ShowPerformance
 from stage_preview import StagedPreview
 from song_timeline import merge_takes
 from quality import DEFAULT_QUALITY, validate_quality
@@ -61,7 +63,7 @@ def _scene_looks(items):
     return [{k: v for k, v in item.items() if k != "bindings"} for item in items]
 
 
-class Store:
+class Store(ShowPerformance):
     def __init__(self, data=None, clock=time.monotonic, media=None):
         self._lock = RLock()
         self._data = data
@@ -91,6 +93,10 @@ class Store:
         self.stage_preview = StagedPreview()
         self._scenes = SceneBank(clock, _validate_base)
         self._tempo = Tempo(clock)
+        self._musical = PerformanceRuntime()
+        self._arrangement_values = {}
+        self._arrangement_seek = True
+        self._arrangement_epoch = None
         self._timecode = TimecodeFollower(clock)
         self._tempo_sources = {}
         self._tempo_overrides = {}
@@ -113,6 +119,7 @@ class Store:
     def _sync_triggers(self):
         self._sync_installation()
         self._tempo.configure(self._doc["tempo"])
+        self._tempo.set_meter(self._bar_length())
         self._timecode.configure(self._doc["tempo"]["timecode"])
         self._tempo_overrides = {key: value for key, value in self._tempo_overrides.items() if key in PARAMS}
         self._triggers.configure(self._doc["triggers"])
@@ -220,6 +227,8 @@ class Store:
             v = _interpolate(track["keys"], position)
             if v is not None:
                 vals[track["param"]] = v
+        vals.update(self._arrangement_values)
+        vals.update((key, value) for key, value in self._macro_targets().items() if key in PARAMS)
         vals.update((key, value) for key, value in self._overrides.items() if key in PARAMS)
         if self._tempo_overrides:
             vals.update((key, value) for key, value in self._tempo_overrides.items() if key in PARAMS)
@@ -267,7 +276,7 @@ class Store:
         return values
 
     def _current_position(self):
-        if not self._playing:
+        if self._follows_midi() or not self._playing:
             return self._position
         elapsed = self._clock() - self._anchor
         dur = self._doc["duration"]
@@ -294,6 +303,7 @@ class Store:
             if revision is not None:
                 position = self._current_position()
                 self._doc, self._shader = revision
+                self._reset_musical()
                 self._position = min(position, self._doc["duration"])
                 if self._playing:
                     self._anchor = self._clock() - self._position
@@ -357,6 +367,7 @@ class Store:
             "audioPresets": audio_presets.list_presets(),
             "render": copy.deepcopy(self._render),
             "performance": dict(self._performance) if self._performance else None,
+            "musical": self._musical_state(pos),
             "preview": self.preview.status(),
             "stagedPreview": self.stage_preview.status(staged_revision),
             "scene": scene,
@@ -426,7 +437,7 @@ class Store:
             snap.update({"left": 0, "right": 0, "top": 0, "bottom": 0,
                          "cropStart": 0, "cropEnd": 1, "keystone": 0, "gamma": 1})
             self._resolve_clip(snap)
-            self._resolve_layers(snap, scene.get("layers", self._doc.get("layers")))
+            self._resolve_layers(snap, self._layer_modulation(scene.get("layers", self._doc.get("layers"))))
             self._add_band_uniforms(snap)
             return revision, snap
 
@@ -439,11 +450,12 @@ class Store:
 
     def snapshot(self):
         with self._lock:
-            position = self._current_position()
             self._triggers.tick()
             self._tick_tempo()
+            position = self._current_position()
             self._tick_installation()
             self._tick_song(position)
+            self._tick_arrangement(position)
             self._tick_event_fallback(position)
             snap = self._effective(position)
             snap["shader"] = self._shader
@@ -458,8 +470,8 @@ class Store:
                 self._resolve_clip(transition["from"])
                 self._resolve_layers(transition["from"], transition["from"].get("_layers"))
                 snap["sceneTransition"] = transition
+            self._snapshot_musical(snap)
             self._resolve_clip(snap)
-            self._resolve_layers(snap, self._layer_stack())
             return snap
 
     BAND_WINDOW = 1.0   # seconds without audio before the band uniforms fall back to 0
@@ -640,6 +652,7 @@ class Store:
         with self._lock:
             self._triggers.tick()
             self._tick_tempo()
+            self._tick_arrangement(self._current_position())
             return self._state()
 
     @document_edit(
@@ -733,20 +746,20 @@ class Store:
             self._seen.pop(removed, None)
             self._triggers.feed(removed, 0.)
         previous, self._tempo_sources = self._tempo_sources, sources
-        beat = self._tempo.status()["beat"] if bars else 0
         for offset in range(max(0, beats - 64), beats):
             self._triggers.on_beat()
             self._triggers.feed("clock.beat", 0.)
             self._triggers.feed("clock.beat", 1.)
-            if bars and (beat - beats + offset + 1) % 4 == 0:
-                self._triggers.feed("clock.bar", 0.)
-                self._triggers.feed("clock.bar", 1.)
+        for _ in range(min(64, max(0, bars))):
+            self._triggers.feed("clock.bar", 0.)
+            self._triggers.feed("clock.bar", 1.)
         for source, value in sources.items():
             last = previous.get(source)
             if (source == "clock.beat" and beats) or (source == "clock.bar" and bars):
                 last = 1.
             if last != value:
                 self._triggers.feed(source, value)
+        self._advance_musical(bool(sources.get("clock.running")))
 
     @document_edit()
     def tempo(self, cmd):
@@ -843,6 +856,8 @@ class Store:
             if not isinstance(cmd, dict):
                 raise ValueError("cmd must be a dict")
             action = cmd.get("action")
+            if action in ("seek", "stop"):
+                self._arrangement_seek = True
             if action == "play":
                 if self._playing:
                     return self._state()
@@ -901,7 +916,9 @@ class Store:
             pos = self._current_position()
             playing = self._playing
             blackout = self._blackout
+            previous = self._doc.get("performance") or {}
             self._doc = new_doc
+            self._reconfigure_musical(previous)
             self._overrides = {}
             self._blackout = blackout
             self._song_key = None
@@ -917,7 +934,7 @@ class Store:
 
     def _capture(self, param, value):
         rec = self._rec
-        if rec is None or not self._playing:
+        if rec is None or not self._playing or param not in PARAMS:
             return
         if rec["params"] is not None and param not in rec["params"]:
             return
@@ -1024,10 +1041,14 @@ class Store:
     def _scene_command(self, cmd):
         current = self._effective(self._current_position())
         layers = self._layer_stack()
-        if layers is not None:
+        action = cmd.get("action") if isinstance(cmd, dict) else None
+        if action in ("launch", "next", "previous", "take"):
+            self._snapshot_musical(current)
+        elif layers is not None:
             current["_layers"] = copy.deepcopy(layers)
         scene = self._scenes.command(cmd, self._doc, self._shader, current)
         if scene is not None:
+            self._musical.clip_play.clear()
             self._shader = scene["shader"]
             self._live_layers = scene.get("layers")
             self._release_morph()
@@ -1102,6 +1123,7 @@ class Store:
                         raw = json.load(f)
                     self._doc = validate(raw)
                 self._scenes.reset()
+                self._reset_musical()
                 self._live_layers = None
                 self._release_morph()
                 self._position = 0.0
@@ -1277,6 +1299,7 @@ class Store:
 
     def _load_show(self, raw):
         self._doc = validate(raw)
+        self._reset_musical()
         self._live_layers = None
         self._release_morph()
         self._scenes.reset()

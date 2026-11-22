@@ -30,7 +30,7 @@
     const out = [];
     for (const k of Object.keys(sc)) { if (k === 'blackout') continue; const t = sc[k].type; if (t === 'number' || t === 'enum' || t === 'bool') out.push(k); }
     if (os) for (const k of Object.keys(os)) { const t = os[k].type; if (t === 'number' || t === 'enum' || t === 'bool') out.push(k); }
-    return out;
+    return out.concat(Object.keys(App.state?.musical?.bindingSchema || {}));
   }
 
   function fillSelect(sel, params, current) {

@@ -86,10 +86,23 @@ class Tempo:
         self._link_peers = 0
         self._silent_beat = None
         self._midi = MidiClock()
+        self.bar_length = 4.0
+        self._reported_bar = 0
+        self.epoch = 0
 
     @property
     def enabled(self):
         return self.config["enabled"]
+
+    @property
+    def musical_position(self):
+        return self._phase
+
+    def set_meter(self, bar_length):
+        if self.bar_length != bar_length:
+            self.bar_length = bar_length
+            self._reported_bar = math.floor(self._phase / bar_length + 1e-9)
+            self.epoch += 1
 
     def _link_active(self):
         return self.enabled and self.config["mode"] == "link"
@@ -120,13 +133,15 @@ class Tempo:
             return
         self._integrate(self._clock())
         if not cfg["enabled"] or not self.enabled:
-            self._phase, self._reported = 0.0, 0
+            self._phase, self._reported, self._reported_bar = 0.0, 0, 0
+            self.epoch += 1
         if not (cfg["enabled"] and cfg["mode"] == "link"):
             self._link_locked = False
             self._link_until = 0.0
             self._silent_beat = None
         if self.config["mode"] != cfg["mode"] and "midi" in (self.config["mode"], cfg["mode"]):
-            self._phase, self._reported = 0.0, 0
+            self._phase, self._reported, self._reported_bar = 0.0, 0, 0
+            self.epoch += 1
         self.config = cfg
         if cfg["mode"] == "midi" and cfg["enabled"]:
             self._sync_midi_phase(resync=True)
@@ -145,6 +160,7 @@ class Tempo:
             )))
         self.config = dict(self.config, enabled=True, mode="manual", bpm=bpm)
         self._phase = float(max(self._reported, round(self._phase)))
+        self.epoch += 1
         self._link_locked = False
         self._link_until = 0.0
         self._silent_beat = None
@@ -174,6 +190,8 @@ class Tempo:
             self._phase = beat
             self._reported = math.floor(beat + 1e-9)
             self._silent_beat = self._reported
+            self._reported_bar = math.floor(beat / self.bar_length + 1e-9)
+            self.epoch += 1
         else:
             predicted = self._phase + (now - self._last) * self._link_bpm / 60
             error = beat - predicted
@@ -181,6 +199,8 @@ class Tempo:
                 self._phase = beat
                 self._reported = math.floor(beat + 1e-9)
                 self._silent_beat = self._reported
+                self._reported_bar = math.floor(beat / self.bar_length + 1e-9)
+                self.epoch += 1
             else:
                 self._phase = max(beat, float(self._reported))
         self._link_bpm = float(bpm)
@@ -201,7 +221,9 @@ class Tempo:
         self._phase = self._midi.phase
         if resync:
             self._reported = math.floor(self._phase)
+            self._reported_bar = math.floor(self._phase / self.bar_length + 1e-9)
             self._silent_beat = self._reported
+            self.epoch += 1
 
     def advance(self):
         if not self.enabled:
@@ -211,12 +233,17 @@ class Tempo:
         beat = math.floor(self._phase + 1e-9)
         running = self.config["mode"] != "midi" or self._midi.running(now)
         pulse = running and beat > 0 and self._phase - beat < .12 and beat != self._silent_beat
-        sources = {"clock.beat": float(pulse), "clock.bar": float(pulse and beat % 4 == 0)}
+        bar = math.floor(self._phase / self.bar_length + 1e-9)
+        bar_pulse = running and bar != 0 and self._phase - bar * self.bar_length < .12
+        if self._silent_beat == beat:
+            bar_pulse = False
+        sources = {"clock.beat": float(pulse), "clock.bar": float(bar_pulse)}
         sources["clock.running"] = float(running)
         bpm = self._bpm(now)
         sources["clock.bpm"] = max(0.0, min(1.0, (bpm - 40) / 200))
         for bars in PHRASE_BARS:
-            sources[f"clock.phase.{bars}"] = self._phase % (4 * bars) / (4 * bars)
+            length = self.bar_length * bars
+            sources[f"clock.phase.{bars}"] = self._phase % length / length
         for lfo in self.config["lfos"]:
             cycle, phase = divmod(self._phase / lfo["beats"], 1)
             wave = lfo["wave"]
@@ -231,7 +258,8 @@ class Tempo:
                 value = (seed ^ (seed >> 16)) / 0xffffffff
             sources["lfo." + str(lfo["id"])] = value
         previous, self._reported = self._reported, beat
-        return beat - previous, beat // 4 - previous // 4, sources
+        previous_bar, self._reported_bar = self._reported_bar, bar
+        return beat - previous, bar - previous_bar, sources
 
     def _bpm(self, now):
         if self.config["mode"] == "midi" and self._midi.bpm is not None:
@@ -265,6 +293,6 @@ class Tempo:
                            "midiPort": self._midi.port, "midiBpm": self._midi.bpm}
         phase = self._phase - math.floor(self._phase) if self.enabled else 0.0
         return {"enabled": self.enabled, "mode": self.config["mode"], "bpm": bpm,
-                "beat": self._reported, "bar": self._reported // 4,
+                "beat": self._reported, "bar": self._reported_bar,
                 "source": source, "lock": lock, "phase": phase,
                 "peers": self._link_peers if self._link_locked else 0, **midi_status}

@@ -60,6 +60,7 @@ const App = (() => {
   A.project = (action, name) => A.post('/api/project', { action, name });
   A.demo = name => A.post('/api/demo', { name });
   A.triggers = rules => A.post('/api/triggers', { rules });
+  A.launchpad = config => A.post('/api/launchpad', { config });
   A.input = (source, value) => A.post('/api/input', { source, value });
   A.show = () => JSON.parse(JSON.stringify(A.state.show));   // copia editable del documento
   A.bindingFor = param => (A.state.show.bindings || []).find(b => b.param === param) || null;
@@ -68,7 +69,7 @@ const App = (() => {
   A.spec = param => {
     if (A.schema && A.schema[param]) return A.schema[param];
     if (A.outputSchema && A.outputSchema[param]) return A.outputSchema[param];
-    return null;
+    return A.state?.musical?.bindingSchema?.[param] || null;
   };
 
   /* ---- aprender: el próximo source que cambie en state.inputs ---- */

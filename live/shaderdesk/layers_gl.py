@@ -92,6 +92,7 @@ class LayerCompositor:
         base_params = dict(params)
         base_params.pop("_layers", None)
         base_params.pop("_clip_path", None)
+        base_params.pop("_musical_clip", None)
 
         self._ensure_blend()
         vao_id = self._ensure_vao(vao)
@@ -133,6 +134,8 @@ class LayerCompositor:
                 lp.update(layer.get("params", {}))
                 if "_clip_path" in layer:
                     lp["_clip_path"] = layer["_clip_path"]
+                if "_musical_clip" in layer:
+                    lp["_musical_clip"] = layer["_musical_clip"]
                 if layer.get("source") == "particles":
                     lp["deckA"] = "neon"
                     lp["shader"] = "layer_particles"

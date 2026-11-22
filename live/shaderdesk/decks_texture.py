@@ -890,7 +890,7 @@ class VideoCanal:
         """Posicion en el archivo del fotograma mostrado (segundos)."""
         return self.dec.tiempo_medio(self.pts)
 
-    def actualizar(self, ahora):
+    def actualizar(self, ahora, *, position=None):
         """Sube el fotograma que toca (si hay uno nuevo). True si cambio la textura."""
         gl = self.gl
         if self._t0 is None:
@@ -903,7 +903,11 @@ class VideoCanal:
             self.pts = 0.0
         if self.pausa and not self._primero:
             self._t0 += ahora - self._ultimo              # reloj congelado
-        if self._primero:
+        if position is not None:
+            fr = self.dec.tomar(position)
+            if fr is not None:
+                self._primero = False
+        elif self._primero:
             fr = self.dec.tomar_primero(ep)
             if fr is not None:
                 self._primero = False
@@ -912,7 +916,7 @@ class VideoCanal:
             pos = float("inf") if getattr(self.dec, "vivo", False) else ahora - self._t0     # en directo: siempre el ultimo
             fr = self.dec.tomar(pos)
         if fr is None:
-            if self.dec.cola_vacia() and not self.dec.terminado:
+            if position is None and self.dec.cola_vacia() and not self.dec.terminado:
                 self._t0 += ahora - self._ultimo          # el decodificador va por detras: reloj en pausa
             self._ultimo = ahora
             if self._motion is not None and (self._motion_t is None or ahora - self._motion_t > 0.8):
@@ -1142,6 +1146,7 @@ class LiveDeck(_DeckPantalla):
         self._reiniciar_control()
 
     def _reiniciar_control(self):
+        self._sync_video = None
         self._region = None          # (a, b) en segundos aplicado al decodificador
         self._vpos = None            # ultimo vpos visto (None: aun no)
         self._vrestart = False
@@ -1190,12 +1195,61 @@ class LiveDeck(_DeckPantalla):
         if v is None:
             self._dibujar_marcador(ctx)
             return None
-        self._controlar(v, params, ctx.ahora)
-        v.actualizar(ctx.tiempo if clip else ctx.ahora)
+        if not self._play_musical(v, ctx):
+            if self._sync_video is not None:
+                v.dec.reposicionar(v.tiempo, None)
+                self._reiniciar_control()
+            self._controlar(v, params, ctx.ahora)
+            v.actualizar(ctx.tiempo if clip else ctx.ahora)
         if v.dec.error:
             self._falla("video: " + v.dec.error)
         self._dibujar(ctx, v.tex, v.ancho, v.alto, self._ajuste(params), params)
         return None
+
+    def _play_musical(self, video, ctx):
+        """Advance a managed clip against beat time rather than the render clock."""
+        pad = ctx.params.get("_musical_clip")
+        decoder = video.dec
+        if not pad or not decoder.duracion or getattr(decoder, "vivo", False):
+            return False
+        duration = decoder.duracion
+        start, end = pad["vin"] * duration, pad["vout"] * duration
+        minimum = 1.0 / max(decoder.fps, 1)
+        if end - start < minimum:
+            start, end = 0.0, duration
+        span = end - start
+        beats = pad["beats"] if pad["clockEnabled"] else 0.0
+        beat = pad["beat"]
+        repeat = pad["stutter"] if pad["clockEnabled"] else None
+        key = (pad["revision"], beats, tuple(repeat.values()) if repeat else None, start, end)
+        state = self._sync_video
+        video.pausa = bool(ctx.params.get("vhold", False))
+        scale = span / beats if beats else 60 / pad["bpm"]
+        if state is None or state["key"] != key or (beats or repeat) and beat < state["beat"]:
+            region = (start, end)
+            if repeat:
+                window = min(span, max(minimum, repeat["beats"] * scale))
+                point = start + repeat["start"] * scale % span if beats else video.tiempo
+                point = min(end - window, max(start, point))
+                region = (point, point + window)
+                origin = point + max(0.0, beat - repeat["start"]) * scale % window
+            elif beats:
+                origin = start + beat * scale % span
+            else:
+                origin = min(end, max(start, video.tiempo)) if state and state["key"][0] == key[0] else start
+            decoder.reposicionar(origin, region)
+            state = self._sync_video = {"key": key, "origin": beat, "beat": beat, "position": 0.0}
+        if beats or repeat:
+            if not video.pausa:
+                if repeat and not beats:
+                    state["position"] += max(0.0, beat - state["beat"]) * scale
+                else:
+                    state["position"] = max(0.0, (beat - state["origin"]) * scale)
+            video.actualizar(ctx.ahora, position=state["position"])
+        else:
+            video.actualizar(ctx.ahora)
+        state["beat"] = beat
+        return True
 
     SALTO_MIN = 0.12                 # s entre reposicionados: un CC rapido no reinicia el decodificador cada fotograma
     REGION_MIN = 0.1                 # s: una region mas corta se ignora (se reproduce el archivo entero)

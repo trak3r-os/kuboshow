@@ -97,7 +97,7 @@ App.panel({
     const S = {
       loaded: false, loading: false, applying: false, dirty: false,
       status: null, detect: null,
-      cfg: { simulate:false, midi:{enabled:false,port:''}, audio:{enabled:false,device:'default'}, osc:{enabled:false,port:9000}, gpio:{enabled:false,pins:[]}, joystick:{enabled:false,path:''}, artnet:{enabled:false,universe:0}, sacn:{enabled:false,universe:1}, adc:{enabled:false,bus:1,addr:72} },
+      cfg: { simulate:false, midi:{enabled:false,port:'',out:''}, audio:{enabled:false,device:'default'}, osc:{enabled:false,port:9000}, gpio:{enabled:false,pins:[]}, joystick:{enabled:false,path:''}, artnet:{enabled:false,universe:0}, sacn:{enabled:false,universe:1}, adc:{enabled:false,bus:1,addr:72} },
       refs: {},
     };
 
@@ -112,7 +112,7 @@ App.panel({
       for (const k of ['midi', 'audio', 'osc', 'gpio', 'joystick', 'artnet', 'sacn', 'adc']) {
         const x = a[k] || {}, y = b[k] || {};
         if (!!x.enabled !== !!y.enabled) return false;
-        if (k === 'midi' && normPort(x.port) !== normPort(y.port)) return false;
+        if (k === 'midi' && (normPort(x.port) !== normPort(y.port) || String(x.out || '') !== String(y.out || ''))) return false;
         if (k === 'audio' && norm(x.device) !== norm(y.device)) return false;
         if (k === 'osc' && parseInt(x.port, 10) !== parseInt(y.port, 10)) return false;
         if (k === 'joystick' && String(x.path || '') !== String(y.path || '')) return false;
@@ -127,7 +127,7 @@ App.panel({
       const r = S.refs;
       return {
         simulate: !!r.simulate.checked,
-        midi: { enabled: !!r.midi.checked, port: normPort(r.midiPort.value) },
+        midi: { enabled: !!r.midi.checked, port: normPort(r.midiPort.value), out: r.midiOut.value || '' },
         audio: { enabled: !!r.audio.checked, device: norm(r.audioDevice.value) || 'default' },
         osc: { enabled: !!r.osc.checked, port: parseInt(r.oscPort.value, 10) },
         gpio: { enabled: !!r.gpio.checked, pins: normPins(r.gpioPins.value.split(',')) },
@@ -183,6 +183,17 @@ App.panel({
         msel.appendChild(App.el('option', { value: mp }, `(no detectado) ${mp}`));
       }
       msel.value = mp;
+
+      // MIDI out (LED feedback, e.g. Launchpad): independent of the input switch
+      const mo = String(c.midi.out || '');
+      const osel = r.midiOut;
+      osel.innerHTML = '';
+      osel.appendChild(App.el('option', { value: '' }, 'Sin salida'));
+      (S.detect?.midiOut || []).forEach((p) => osel.appendChild(App.el('option', { value: p.port }, p.name ? `${p.name} · ${p.port}` : p.port)));
+      if (mo && !(S.detect?.midiOut || []).some((p) => p.port === mo)) {
+        osel.appendChild(App.el('option', { value: mo }, `(no detectado) ${mo}`));
+      }
+      osel.value = mo;
 
       // Audio select
       const ad = norm(c.audio.device);
@@ -423,8 +434,13 @@ App.panel({
       App.el('div', { class: 'dv-field' },
         App.el('label', { class: 'dv-label' }, 'Puerto'),
         App.el('select', { class: 'dv-select', onchange: () => setDirty(true) })),
-      missingNote('midi', 'Falta aseqdump'));
-    S.refs.midiPort = midiCard.querySelector('.dv-select');
+      missingNote('midi', 'Falta aseqdump'),
+      App.el('div', { class: 'dv-field' },
+        App.el('label', { class: 'dv-label' }, 'Salida (LEDs)'),
+        App.el('select', { class: 'dv-select dv-select-out', onchange: () => setDirty(true) }),
+        App.el('div', { class: 'dv-dev-desc' }, 'Puerto amidi que recibe los colores de los pads. El Launchpad Mini MK3 muestra dos puertos: prueba el segundo si los LEDs no responden.')));
+    S.refs.midiPort = midiCard.querySelector('.dv-dev-body .dv-select');
+    S.refs.midiOut = midiCard.querySelector('.dv-select-out');
     S.refs.midiMissing = midiCard.querySelector('.dv-missing');
 
     // --- Audio ---

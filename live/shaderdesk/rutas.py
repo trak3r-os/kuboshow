@@ -121,6 +121,11 @@ def tempo(server, payload):
     return server.store.tempo(payload)
 
 
+@ruta_post("/api/performance")
+def musical(server, payload):
+    return server.store.musical(payload)
+
+
 @ruta_post("/api/midi-clock")
 def midi_clock(server, payload):
     return server.store.midi_clock(payload)

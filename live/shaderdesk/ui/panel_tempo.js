@@ -92,8 +92,9 @@
     const { tempo } = state;
     const tc = state.timecode;
     const tcLabel = tc.enabled ? `Timecode ${tc.lock}${tc.seconds != null ? ` @ ${Number(tc.seconds.toFixed(2))}s` : ''}` : 'Timecode off';
+    const phase = state.musical?.phase ?? tempo.beat;
     const parts = tempo.enabled
-      ? [bpmLabel(tempo), `Bar ${tempo.bar + 1}, beat ${(tempo.beat % 4 + 4) % 4 + 1}`]
+      ? [bpmLabel(tempo), App.music ? App.music.location(Math.max(0, phase), state) : `Bar ${tempo.bar + 1}`]
       : ['Clock off'];
     if (tempo.mode === 'link') parts.push(`Ableton Link ${tempo.lock}`);
     if (tempo.enabled && tempo.mode === 'midi') {

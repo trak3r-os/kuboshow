@@ -1,5 +1,16 @@
 (() => {
-  const command = (action, values = {}) => App.post('/api/scene', { action, ...values });
+  const command = (action, values = {}) => {
+    const grid = App.music?.config(App.state).grid || 'off';
+    if (grid !== 'off') {
+      if (action === 'take') return App.music.queue('take', values, grid);
+      if (action === 'launch') return App.music.queue('scene', values, grid);
+      if (action === 'next' || action === 'previous') {
+        const index = (App.state.scene.cue ?? -1) + (action === 'next' ? 1 : -1);
+        return App.music.queue('scene', { index }, grid);
+      }
+    }
+    return App.post('/api/scene', { action, ...values });
+  };
   const button = (text, action, attrs = {}) =>
     App.el('button', { type: 'button', class: 'btn', onclick: action, ...attrs }, text);
 
@@ -119,6 +130,8 @@
         const fade = staged.fade === 0 ? 'Cut' : `${staged.fade} s`;
         stagedLabel = `Staged: ${cueNum} · ${staged.name} · ${fade}`;
       }
+      const queued = state.musical?.pending.find(item => item.kind === 'take' || item.kind === 'scene');
+      if (queued) stagedLabel += ' · Queued for ' + App.music.location(queued.at, state);
       if (stagedStatus.textContent !== stagedLabel) stagedStatus.textContent = stagedLabel;
     }
 
