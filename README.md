@@ -160,7 +160,7 @@ live/
 │   ├── installation.py, camera_motion.py   unattended installations and camera motion
 │   ├── confidence.html     guest confidence display
 │   ├── ui/             interface panels
-│   ├── shaders/        517 shaders (cited Shadertoy ones, imported batches under CC BY-NC-SA and KuboShow originals)
+│   ├── shaders/        579 shaders (cited Shadertoy ones, imported batches under CC BY-NC-SA and KuboShow originals)
 │   ├── demos/, assets/ demos, textures, video, OBJ objects and the 3D text font
 │   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext and glproyeccion (checks on Mesa)
 └── deploy/             installer and systemd service template
@@ -239,6 +239,8 @@ See the two Library lists: [One HDMI at 25 fps or more](docs/mediciones/shaders-
 The new import keeps the title, author, original link and license in each `.glsl`. It comes from the [Shaders21k archive](https://github.com/mbaradad/shaders21k), [Shadereval-inputs](https://huggingface.co/datasets/Vipitis/Shadereval-inputs) and the collections by [Reinder Nijhoff](https://github.com/reindernijhoff/shadertoy) and [Chromaney](https://github.com/Chromaney/ShaderToys). Shaders under CC BY-NC-SA licenses are for non-commercial use only. [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 The previous batch of 190 shaders, from `seanmemery/shader_dataset`, keeps its origin header and its four controls (`mando1..4`).
+
+A second batch of 60 shaders, also from `seanmemery/shader_dataset`, follows the same rules: origin header, four controls (`mando1..4`), CC BY-NC-SA 3.0 (the Shadertoy default) and private research use only. They were selected from 43,482 candidates, compile under Mesa and cost at most about 14 ms at 640x360 (and 30 ms at 800x600) on the Raspberry Pi 4 (V3D), measured with `tools/medir_lote.py`. They are not yet listed in `drm_720p60.json`, so the desk Library does not show them until they are measured at 1280x720.
 
 KuboShow's original shaders keep their declared licenses. `eco_cromatico` uses feedback buffers and `refraccion_circuitos` shows textures as a channel. The original backgrounds are used in demos with tempo and cues.
 
