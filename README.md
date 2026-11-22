@@ -51,7 +51,7 @@ The full usage and installation guide is in the [manual](docs/MANUAL.md).
   </tr>
   <tr>
     <td width="50%"><img src="docs/img/dispositivos.png" alt="Devices panel: MIDI, audio, OSC and GPIO"><br><b>Devices.</b> MIDI, audio, OSC and GPIO are enabled and configured from the web, without touching the terminal.</td>
-    <td width="50%"><img src="docs/img/biblioteca.png" alt="Library panel: shaders and demos"><br><b>Library.</b> Eighteen shaders with real thumbnails and visible licenses. Eight demos ready to launch.</td>
+    <td width="50%"><img src="docs/img/biblioteca.png" alt="Library panel: shaders and demos"><br><b>Library.</b> Shaders with real thumbnails and visible licenses, measured on the Pi, and 22 demos ready to launch.</td>
   </tr>
 </table>
 
@@ -254,19 +254,24 @@ The same test grid rendered with Mesa in six configurations. The bottom row corr
 
 Project in development. What has been verified and what has not:
 
-**Verified in development (PC with Mesa):** 829 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), compilation of the eighteen shaders, rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
+**Verified in development (PC with Mesa):** 829 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
+
+**Verified on the Raspberry Pi 4:**
+
+- DRM/KMS output over HDMI at 1280 × 720 and 60 Hz. The Library only lists shaders that held 25 fps there: 442 measured, the rest kept so saved projects still open.
+- The `kuboshow` systemd service starts the selector, the desk and the device hub on boot. The hub starts by itself with MIDI, ALSA audio (it picks the USB interface, not the HDMI capture card), OSC on port 9000 and the gamepad, and keeps that setup in `hub.json`.
+- Staged preview at 640 × 360, offscreen, with the HDMI service running: median frame time 33.3 ms live, 32.9 ms previewing and 33.9 ms previewing while recording; p95 33.5, 36.2 and 60.2 ms. *Take* completed during recording. This covers one light shader and one output.
+- Audio capture from the USB interface delivers samples. The warp mesh LUT costs about +0.5 to 0.9 ms over the output shader (neon with a 9 × 9 mesh: 8.2 ms against 18.0 ms for the per-point inverse); with node offsets up to about 0.10 the LUT error is under 0.5 px.
 
 **Pending or limited:**
 
-- Headless EGL rehearsal on the Pi 4. Fifteen of eighteen shaders exceeded 60 fps at 640 × 360. Automatic mode lowered `truchet_trip` to 544 × 306 with MSAA 2. During 30 min of shader and deck changes, the server held an RSS of about 125 MiB. The Library uses the DRM/KMS measurements over HDMI at 720p60 described above.
-- MIDI (`aseqdump`, `amidi`) and audio (`arecord`) have not been tested with real hardware; MIDI feedback (`hub.py --midi-out`) has only been tested with simulated outputs and OSC (`--osc-out`) over local UDP.
-- The systemd installer has not been run, and DRM/KMS access from a service without a graphical session is unchecked.
-- Decks, textures, buffers, 3D objects and 3D text have been tested on Mesa on a PC (image and pixel tests), but their cost on the Pi 4 has not been measured: several passes, MSAA or a long text can drop below 25 fps. Live video input (HDMI or V4L2) as a channel is documented only, not implemented.
-- The deck, object, trigger and channel panels have only been reviewed with Chromium screenshots: their full interactive use has not been tested.
-- The warp mesh and the homography have been checked on Mesa (pixels and unit tests) and in Chromium (drag, keyboard, copy between outputs). On the Pi 4 (headless EGL, 640×360) the mesh is baked into a 64×36 LUT and costs ≈ +0.5–0.9 ms over the output shader (neon with a 9×9 mesh: 8.2 ms versus 18.0 ms for the per-point fixed-point inverse; `truchet_trip`: 50.5 versus 60.7 ms); baking the LUT when the mesh moves costs ≈ 1.1 ms. With node offsets up to ≈ 0.10 the LUT error is under 0.5 px. Without a mesh the light variant is used, identical in cost to the previous one.
-- Black-level compensation and RGB ramps have been checked with pixels on Mesa. Optical continuity with two projectors and performance on the Pi 4 remain to be measured.
-- Synchronization between several Pis is written but not connected to the desk.
-- There is no authentication: anyone who can reach the desk's port can control it. Use it on an isolated event network.
+- **Real signals.** The audio interface has only been captured in silence, so the octave bands, onsets, beat detection and the audio presets have not been heard with music on the Pi. MIDI notes and CCs, the gamepad, Art-Net, sACN and the ADS1115 knobs have not been tested with real devices. MIDI feedback (`--midi-out`) has only been tested with simulated outputs and OSC feedback (`--osc-out`) over local UDP.
+- **Two projectors.** `--dual-drm` is measured on the GPU only (about 26 ms per frame with two 9 × 9 meshes at 720p). The test with two physical projectors, optical continuity of the blend and the black-level and RGB ramps are still to be done; those ramps were checked with pixels on Mesa.
+- **Cost of heavy content on the Pi.** Several passes, MSAA, long 3D text, the 3D object layer, history effects (trail, Feedback Warp, Slit Scan) and multi-pass buffers can drop below 25 fps; only a few have been measured. Live video input (HDMI or V4L2) as a channel is documented but not implemented.
+- **Panels.** The deck, object, trigger, channel, Devices, Event, Song and Scenes panels have been reviewed with Chromium screenshots and unit tests, not with long interactive use on a phone during a real event.
+- **New event features.** Song timeline, export queue, offline render, portable show packages, the Ableton Link and timecode bridges, installation mode and the guest confidence display are covered by unit tests; the bridges and installation fallback have not been exercised against real Link peers, timecode sources or a real signal loss.
+- **Several Pis.** Synchronization between Pis (`peer.py`) is written but not connected to the desk.
+- **Security.** Operator access protects editing and projection control with a token and a 12-hour session, but traffic is plain HTTP and guests can still read the status. Use it on an isolated event network.
 
 ## Credits
 
