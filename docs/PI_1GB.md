@@ -61,6 +61,19 @@ For heavy content, run the output at 640 × 360 (`--mode 640x360`) or set **Perf
 
 The desk reports fps in coarse steps (10, 12, 15, 20, 30), so a single step is within the noise of one sample; the pattern across many steps (most heavy ones up one notch, none clearly down) is the useful signal. Throttle flags stayed `0x0`. `bloom` and `ink_edges` remain the slowest effects.
 
+### Frame rate at 800 × 600
+
+With the 800 × 600 projector the desk runs with `--mode 800x600` (about 0.52 of the pixels of 1280 × 720). Same `pisoak.py` pass, governor `performance`, desk fps as above (coarse steps, order of magnitude only):
+
+| Step | 1280 × 720 | 800 × 600 |
+| --- | --- | --- |
+| Heavy demos (Cénit nocturno, Espectro de apertura, Dos proyectores) | 20 fps | 37.5 |
+| `aberration` | 20 | 34 |
+| `pixel_sort` | not measured | 25 |
+| `bloom`, `ink_edges` | 12 and 10 | 18.8 |
+
+`bloom` and `ink_edges` still sit under the 25 fps target. The service installed on the Pi has no `--mode` yet: to boot at 800 × 600 run `bash ~/kuboshow/live/deploy/install.sh --venv "$HOME/kuboshow-shader" --mode 800x600`. Boot time after the reboot is still not measured.
+
 ## Not tested
 
 These need hardware or conditions this run did not have:

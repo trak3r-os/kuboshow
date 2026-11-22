@@ -3,6 +3,8 @@
 import math
 from collections import namedtuple
 
+from projection_zones import validate_zones
+
 _MAX_OUTPUTS = 4
 _OUTPUT_NAME_MAX = 24
 
@@ -51,7 +53,7 @@ OUTPUT_FIELDS = (
     Field("testPattern", "bool", False, None, None, None, None, None),
 )
 
-OUTPUT_NAMES = frozenset(f.name for f in OUTPUT_FIELDS) | {"warp"}
+OUTPUT_NAMES = frozenset(f.name for f in OUTPUT_FIELDS) | {"warp", "zones"}
 
 
 def _validate_rgb_dict(d, index, field_name, keys, min_val, max_val):
@@ -179,6 +181,9 @@ def validate_output(o, index, validar_warp):
     warp = validar_warp(o.get("warp"), index)
     if warp is not None:
         result["warp"] = warp
+    zones = validate_zones(o.get("zones", []))
+    if zones:
+        result["zones"] = zones
     return result
 
 

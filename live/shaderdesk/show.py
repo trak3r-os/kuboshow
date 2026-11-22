@@ -34,6 +34,7 @@ from model import (OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _default_output,
                    _validate_output, checked, output_binding_schema, source_ok, validate)
 from triggers import Triggers
 from venue_profiles import VenueProfiles
+from zone_timeline import active_act
 
 
 def _interpolate(keys, t):
@@ -75,6 +76,7 @@ class Store(ShowPerformance):
         self._history = EditHistory(clock)
         self._doc = validate({})
         self._position = 0.0
+        self._projection_seek = 0
         self._playing = False
         self._anchor = 0.0
         self._overrides = {}
@@ -464,6 +466,24 @@ class Store(ShowPerformance):
             if self._doc["quality"] != DEFAULT_QUALITY:
                 snap["quality"] = dict(self._doc["quality"])
             snap["outputs"] = self._effective_outputs()
+            for output in snap["outputs"]:
+                for zone in output.get("zones", ()):
+                    snap["_projection_time"] = position
+                    level = _interpolate(zone["keys"], position)
+                    if level is not None:
+                        zone["level"] = level
+                    acts = zone.pop("acts", ())
+                    if not acts or not zone["enabled"] or zone["mode"] == "mask" or snap["blackout"]:
+                        continue
+                    act = active_act(acts, position)
+                    if act is None or act["content"] == "base":
+                        continue
+                    if act["content"] == "video":
+                        path = self.media.resolve(act["media"]) if self.media is not None else None
+                        if path is None:
+                            continue
+                        act.update(path=str(path), seek=self._projection_seek)
+                    zone["_act"] = act
             if self._scenes.revision:
                 snap["sceneRevision"] = self._scenes.revision
             transition = self._scenes.transition()
@@ -893,6 +913,7 @@ class Store(ShowPerformance):
                 self._song_lyric = False
             elif action == "stop":
                 self._position = 0.0
+                self._projection_seek += 1
                 self._playing = False
                 self._overrides = {}
                 self._song_key = None
@@ -905,6 +926,7 @@ class Store(ShowPerformance):
                     raise ValueError("position must be finite")
                 dur = self._doc["duration"]
                 self._position = max(0.0, min(float(pos), dur))
+                self._projection_seek += 1
                 if self._playing:
                     self._anchor = self._clock() - self._position
                 self._overrides = {}
@@ -1312,6 +1334,7 @@ class Store(ShowPerformance):
 
     def _load_show(self, raw):
         self._doc = validate(raw)
+        self._projection_seek += 1
         self._reset_musical()
         self._live_layers = None
         self._release_morph()

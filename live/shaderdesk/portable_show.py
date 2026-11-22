@@ -117,6 +117,12 @@ def _collect_clip_names(doc: dict) -> list[str]:
                 if isinstance(v, str) and v:
                     names.add(v)
 
+    for output in doc.get("outputs", []):
+        for zone in output.get("zones", []):
+            for act in zone.get("acts", []):
+                if act.get("content") == "video" and act.get("media"):
+                    names.add(act["media"])
+
     return sorted(names)
 
 

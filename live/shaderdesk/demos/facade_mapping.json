@@ -1,0 +1,57 @@
+{
+  "name": "Facade Mapping",
+  "duration": 12,
+  "loop": true,
+  "base": {"deckA": "grid", "mix": 0, "text": ""},
+  "outputs": [
+    {
+      "name": "Facade projector",
+      "zones": [
+        {
+          "name": "Wall",
+          "mode": "color",
+          "color": "#ff9a42",
+          "points": [[0.16, 0.40], [0.84, 0.40], [0.84, 0.88], [0.16, 0.88]],
+          "keys": [
+            {"t": 0, "value": 0.20},
+            {"t": 2, "value": 0.90},
+            {"t": 7, "value": 0.90},
+            {"t": 11, "value": 0.20}
+          ]
+        },
+        {
+          "name": "Gable",
+          "mode": "pulse",
+          "color": "#478aff",
+          "color2": "#182c57",
+          "period": 4,
+          "phase": 0.25,
+          "points": [[0.16, 0.40], [0.50, 0.11], [0.84, 0.40]]
+        },
+        {
+          "name": "Door",
+          "mode": "outline",
+          "color": "#76ffd1",
+          "points": [[0.43, 0.88], [0.43, 0.65], [0.50, 0.57], [0.57, 0.65], [0.57, 0.88]],
+          "keys": [
+            {"t": 0, "value": 0, "curve": "hold"},
+            {"t": 3, "value": 0},
+            {"t": 4, "value": 1, "curve": "hold"},
+            {"t": 8, "value": 1},
+            {"t": 10, "value": 0}
+          ]
+        },
+        {
+          "name": "Left window",
+          "mode": "mask",
+          "points": [[0.25, 0.51], [0.36, 0.51], [0.36, 0.68], [0.25, 0.68]]
+        },
+        {
+          "name": "Right window",
+          "mode": "mask",
+          "points": [[0.64, 0.51], [0.75, 0.51], [0.75, 0.68], [0.64, 0.68]]
+        }
+      ]
+    }
+  ]
+}

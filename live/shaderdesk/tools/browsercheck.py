@@ -87,6 +87,7 @@ def main():
         probar_historial_y_biblioteca(page)
         probar_enlaces_de_salida(page)
         probar_calibracion_de_salida(page)
+        test_projection_zones(page)
         assert not errores, errores
         if args.capturas:
             capturar(browser, url, args.capturas)
@@ -100,6 +101,59 @@ def main():
         probar_video(page, url)
         browser.close()
     print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores, Directo, cues, acceso y mezcla de clips")
+
+
+def test_projection_zones(page):
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    assert page.request.post(url + "/api/configure", data={"duration": 8}).ok
+    page.locator('#rail button[aria-label="Proyección"]').click()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    canvas = page.get_by_label("Projector contour editor")
+    expect(canvas).to_be_visible()
+    page.get_by_role("button", name="Project grid").click()
+    expect(page.get_by_role("button", name="Project grid")).to_have_attribute("aria-pressed", "true")
+
+    def draw(button, points):
+        page.get_by_role("button", name=button).click()
+        canvas.scroll_into_view_if_needed()
+        box = canvas.bounding_box()
+        for x, y in points:
+            page.touchscreen.tap(box["x"] + x * box["width"], box["y"] + y * box["height"])
+        page.get_by_role("button", name="Close contour").click()
+
+    draw("Draw zone", [(0.2, 0.7), (0.5, 0.18), (0.8, 0.7)])
+    name = page.get_by_label("Name", exact=True)
+    name.fill("Gable")
+    name.press("Tab")
+    page.get_by_label("Content").select_option("pulse")
+    page.get_by_label("Period (s)").fill("4")
+    page.get_by_label("Period (s)").press("Tab")
+    page.get_by_text("Brightness keyframes", exact=True).click()
+    page.get_by_role("button", name="Add keyframe at playhead").click()
+    level = page.locator(".pz-root").get_by_label("Level", exact=True)
+    level.fill(".4")
+    level.press("Tab")
+    draw("Draw mask", [(0.35, 0.5), (0.45, 0.5), (0.45, 0.6), (0.35, 0.6)])
+    page.wait_for_function("""() => {
+      const zones = App.state.show.outputs[0].zones || [];
+      return zones.length === 2 && zones[0].name === 'Gable' && zones[0].points.length === 3 &&
+        zones[0].mode === 'pulse' && zones[0].period === 4 && zones[0].keys[0]?.value === .4 &&
+        zones[1].mode === 'mask';
+    }""")
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    page.get_by_role("button", name="Gable", exact=True).click()
+    before = page.evaluate("App.state.show.outputs[0].zones[0].points[0][1]")
+    canvas.press("ArrowUp")
+    page.wait_for_function("y => App.state.show.outputs[0].zones[0].points[0][1] < y", arg=before)
+    page.get_by_label("Content").select_option("shader")
+    page.wait_for_function("""() => {
+      const zone = App.state.show.outputs[0].zones[0];
+      return zone.mode === 'shader' && /^[\\w-]+$/.test(zone.shader);
+    }""")
+    expect(page.get_by_label("Shader", exact=True)).to_be_visible()
+    assert page.request.post(url + "/api/configure", data=previous).ok
 
 
 def capturar(browser, url, folder):

@@ -14,6 +14,7 @@ from shaderbang.input import Input
 
 import decks
 from banner_gl import BannerPass
+from zone_shaders import ZoneShaders, shader_names as zone_shader_names
 from output_gl import FRAGMENTO_SALIDA, FRAGMENTO_SALIDA_WARP, OutputPass  # noqa: F401 (reexportados)
 from quality import DEFAULT_QUALITY, Governor
 from scene_gl import SceneFade
@@ -57,6 +58,7 @@ class Renderer(Input):
         self._initialized = False
         self._error = None
         self._decks = None
+        self._zone_shaders = None
         self._estado_decks = None
         self._governor = Governor()
         self._profile_key = None
@@ -199,6 +201,7 @@ class Renderer(Input):
             self._report_performance({
                 "width": width, "height": height, "mode": mode, "msaa": profile.msaa,
                 "canvasWidth": self._canvas_width, "canvasHeight": self._canvas_height,
+                "projectionWidth": self._width, "projectionHeight": self._height,
                 "textDepth": profile.text_depth, **(governor.stats or {"fps": None, "ms": None}),
             })
         if profile.text_depth != 1 and "depth" in snapshot:
@@ -206,7 +209,8 @@ class Renderer(Input):
 
     def _draw_transition(self, snapshot, transition, time):
         if self._scene_fade_id != transition["id"]:
-            previous = dict(transition["from"], outputs=snapshot.get("outputs"), _sceneCutShader=True)
+            previous = dict(transition["from"], outputs=snapshot.get("outputs"), _sceneCutShader=True,
+                            _projection_time=snapshot.get("_projection_time", 0.0))
             if self._governor.profile.text_depth != 1 and "depth" in previous:
                 previous["depth"] = max(.02, previous["depth"] * self._governor.profile.text_depth)
             interrupted = transition.get("interrupted")
@@ -232,6 +236,17 @@ class Renderer(Input):
             if not freeze:
                 self._publicar_estado()
             modo = {"A": 0, "B": 1, "AB": 2}[resultado.modo]
+
+        names = () if blackout else zone_shader_names(snapshot.get("outputs"))
+        if names:
+            if self._zone_shaders is None:
+                self._zone_shaders = ZoneShaders(self._gl)
+            textures = self._zone_shaders.render(names, snapshot, self._decks.ancho, self._decks.alto,
+                                                 self._decks.msaa, self._time, time, self._frame, self._vao)
+            snapshot = dict(snapshot, _zone_textures=textures)
+        elif self._zone_shaders is not None:
+            self._zone_shaders.release()
+            self._zone_shaders = None
 
         for projection in self._projections:
             projection.select()

@@ -431,6 +431,19 @@ Global margins `left/right/top/bottom` are measured within each output's crop. I
 
 ![Projection panel in mesh mode](img/proyeccion-malla.png)
 
+### Projection zones
+
+1. Select the physical output in **Projection** and open **Zones**. Use **Project grid** to see the alignment pattern on that projector.
+2. Select **Draw zone** and tap 3 to 16 points along the surface. Select **Close contour** or tap the first point again. Drag vertices to refine the outline. Nearby vertices snap together to align two surfaces along an edge. Hold Alt to move freely.
+3. Set **Content** to a solid color, gradient, pulse, outline, a region of the current scene, or a **Shader** from the catalogue. Start a cutout with **Draw mask** to keep a window or opening dark. Masks cover lit zones and the space outside all zones stays dark.
+4. Set the show duration in **Timeline**. Use the playhead in **Zones** to pick a time and add a **Brightness keyframe** to the selected zone. **Fade** interpolates to the next keyframe and **Hold** keeps the level until the next keyframe. Pulse also has its own period and phase.
+
+Zone vertices use coordinates within the physical projector image. The output crop, blend, and color controls still apply. Each contour supplies its own geometry in zone mode. A convex four-point contour uses perspective mapping and other contours clip the scene in their bounding box. Use **Source region** to place different parts of the same scene (or of the same shader frame) on adjacent surfaces.
+
+A **Shader** zone renders the chosen catalogue shader into its own frame and crops it with the zone's source region. The colour field does not apply. At most 4 different shaders can be in use at once, and each one costs a full extra render pass, so on the Pi keep to one or two. Shader zones follow the same blackout as every other zone and ignore the layers.
+
+For a ready-made 12-second sequence, load **Facade Mapping** from **Library → Demos** and press **Play** in **Zones**. The gable pulses, the wall fades, the door outline comes on partway through, and the two window masks stay dark.
+
 ### Color calibration
 
 First, set up the geometry and blend edges. In **Projection**, select an output and open **Calibrate color**.

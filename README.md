@@ -51,7 +51,7 @@ The full usage and installation guide is in the [manual](docs/MANUAL.md).
   </tr>
   <tr>
     <td width="50%"><img src="docs/img/dispositivos.png" alt="Devices panel: MIDI, audio, OSC and GPIO"><br><b>Devices.</b> MIDI, audio, OSC and GPIO are enabled and configured from the web, without touching the terminal.</td>
-    <td width="50%"><img src="docs/img/biblioteca.png" alt="Library panel: shaders and demos"><br><b>Library.</b> Shaders with real thumbnails and visible licenses, measured on the Pi, and 22 demos ready to launch.</td>
+    <td width="50%"><img src="docs/img/biblioteca.png" alt="Library panel: shaders and demos"><br><b>Library.</b> Shaders with real thumbnails and visible licenses, measured on the Pi, and 23 demos ready to launch.</td>
   </tr>
 </table>
 
@@ -249,6 +249,8 @@ The renderer builds on [shaderbang](https://github.com/astefanutti/shaderbang), 
 No license has been declared yet for KuboShow Live's own code.
 
 ### Projection geometry
+
+**Projection → Zones** maps multiple closed contours on one projector. Trace a wall, a triangular roof, or an irregular door in the browser, then assign built-in colors and effects, a region of the live scene, or a dark mask. Time each zone with brightness keyframes on the show playhead. Load **Facade Mapping** from **Library → Demos** to see an example. [Zone setup and animation](docs/MANUAL.md#projection-zones)
 
 ![Projection geometry: uncorrected, four corners, keystone, mesh, wall at 30° and wall at 30° with a cylinder](docs/img/proyeccion-geometria.png)
 

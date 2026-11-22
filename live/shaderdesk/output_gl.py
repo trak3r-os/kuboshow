@@ -1,9 +1,13 @@
 """Pasada de salida, rótulo 2D y variantes de posproceso."""
 
 
+import math
+
 import decks
 import proyeccion
 from effects import active as active_effects
+from projection_zones import MAX_POINTS, ZONE_MODES, zone_geometry
+from zone_media import ACT_GLSL, ZoneMedia
 
 # Pasada final de salida: muestrea los decks A y B ya renderizados en sus FBO, los mezcla
 # (decks.GLSL_COMPOSICION) y aplica sobre ese resultado recorte, geometria (malla + homografia),
@@ -78,6 +82,47 @@ vec2 warpInverso(vec2 s) {
 }
 """
 
+_SALIDA_ZONAS = "#define ZONES\n" + "".join(
+    f"#define ZONE_{mode.upper()} {index}\n" for index, mode in enumerate(ZONE_MODES)
+) + """
+uniform int zoneMode;
+uniform sampler2D zoneTex;
+uniform vec3 zoneColor;
+uniform vec3 zoneColor2;
+uniform vec4 zoneSource;
+uniform float zonePulse;
+uniform float zoneLevel;
+uniform int zonePointCount;
+uniform vec2 zonePoints[%d];
+
+bool insideZone(vec2 p) {
+    bool inside = false;
+    vec2 a = zonePoints[zonePointCount - 1];
+    for (int i = 0; i < zonePointCount; i++) {
+        vec2 b = zonePoints[i];
+        if ((a.y > p.y) != (b.y > p.y)) {
+            float x = a.x + (b.x - a.x) * (p.y - a.y) / (b.y - a.y);
+            if (p.x < x) inside = !inside;
+        }
+        a = b;
+    }
+    return inside;
+}
+
+float distanceToOutline(vec2 p) {
+    float nearest = 1e9;
+    vec2 a = (zonePoints[zonePointCount - 1] - p) * iResolution.xy;
+    for (int i = 0; i < zonePointCount; i++) {
+        vec2 b = (zonePoints[i] - p) * iResolution.xy;
+        vec2 edge = b - a;
+        float t = clamp(-dot(a, edge) / max(dot(edge, edge), 1e-8), 0.0, 1.0);
+        nearest = min(nearest, length(a + t * edge));
+        a = b;
+    }
+    return nearest;
+}
+""" % MAX_POINTS + ACT_GLSL
+
 _SALIDA_CUERPO = decks.GLSL_COMPOSICION + """
 out vec4 fragColor;
 
@@ -100,48 +145,81 @@ void main() {
     // Recorte: los margenes (l,r,t,b) quedan negros y el contenido ocupa el resto.
     vec2 csize = vec2(1.0 - outCrop.x - outCrop.y, 1.0 - outCrop.z - outCrop.w);
     if (csize.x <= 0.0 || csize.y <= 0.0) {
+#ifdef ZONES
+        discard;
+#endif
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
     vec2 cuv = (su - outCrop.xz) / csize;
     if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0) {
+#ifdef ZONES
+        discard;
+#endif
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
 
     // Geometria, de pantalla a contenido: primero la malla (ajuste fino sobre la pared), luego la
     // homografia exacta de las 4 esquinas + keystone (outH* ya es la inversa; identidad = sin efecto).
+#ifdef ZONES
+    if (!insideZone(su)) discard;
+    if (zoneMode == ZONE_MASK) {
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
+    vec2 guia = su;
+#else
     vec2 guia = cuv;
+#endif
 #ifdef WARP
     guia = warpInverso(cuv);
 #endif
     vec3 hp = vec3(dot(outHx, vec3(guia, 1.0)), dot(outHy, vec3(guia, 1.0)), dot(outHw, vec3(guia, 1.0)));
+#ifdef ZONES
+    if (abs(hp.z) < 1e-8) discard;
+#else
     if (hp.z <= 1e-4) {                               // al otro lado de la linea de fuga: fuera de la imagen
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
+#endif
     vec2 wuv = hp.xy / hp.z;
+#ifdef ZONES
+    wuv = clamp(wuv, 0.0, 1.0);
+#else
     if (wuv.x < 0.0 || wuv.x > 1.0 || wuv.y < 0.0 || wuv.y > 1.0) {
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
+#endif
 
     // Mascara de solape: smoothstep por borde (l,r,t,b), elevada a blendPower y corregida con 1/blendGamma.
     // Se calcula sobre la coordenada de CONTENIDO (ya corregida la geometria): la rampa sigue a los bordes
     // de la imagen en la pared y la suma de dos proyectores sigue valiendo 1 aunque haya esquinas o malla.
+#ifdef ZONES
+    vec2 blendUv = cuv;
+    vec2 sourceUv = zoneSource.xy + wuv * zoneSource.zw;
+#else
+    vec2 blendUv = wuv;
+    vec2 sourceUv = wuv;
+#endif
     float mask = 1.0;
-    if (outBlend.x > 0.0) mask *= pow(smoothstep(0.0, outBlend.x, wuv.x), outBlendPower);
-    if (outBlend.y > 0.0) mask *= pow(smoothstep(0.0, outBlend.y, 1.0 - wuv.x), outBlendPower);
-    if (outBlend.z > 0.0) mask *= pow(smoothstep(0.0, outBlend.z, wuv.y), outBlendPower);
-    if (outBlend.w > 0.0) mask *= pow(smoothstep(0.0, outBlend.w, 1.0 - wuv.y), outBlendPower);
+    if (outBlend.x > 0.0) mask *= pow(smoothstep(0.0, outBlend.x, blendUv.x), outBlendPower);
+    if (outBlend.y > 0.0) mask *= pow(smoothstep(0.0, outBlend.y, 1.0 - blendUv.x), outBlendPower);
+    if (outBlend.z > 0.0) mask *= pow(smoothstep(0.0, outBlend.z, blendUv.y), outBlendPower);
+    if (outBlend.w > 0.0) mask *= pow(smoothstep(0.0, outBlend.w, 1.0 - blendUv.y), outBlendPower);
     mask = pow(mask, 1.0 / outBlendGamma);
 
     // Region = porcion del lienzo virtual que cubre este proyector (la UI la dibuja sobre el lienzo).
-    vec2 puv = outRegion.xy + wuv * outRegion.zw;     // coordenada de lienzo, y hacia abajo
+    vec2 puv = outRegion.xy + sourceUv * outRegion.zw; // coordenada de lienzo, y hacia abajo
     vec2 guv = vec2(puv.x, 1.0 - puv.y);              // coordenada GL para los decks / titulo
 
     vec4 color = vec4(0.0, 0.0, 0.0, 1.0);
     if (!blackout && outCalibrationPattern == 0) {
+#ifdef ZONES
+        if (zoneMode == ZONE_SCENE) {
+#endif
         color.rgb = componer(guv);                    // mezcla de los decks A y B
 
         // Titulo.
@@ -151,7 +229,24 @@ void main() {
             color.rgb = mix(color.rgb, vec3(1.0), a);
         }
 
-        color.rgb = calibrarColor(color.rgb, wuv, mask);
+#ifdef ZONES
+        } else if (zoneMode == ZONE_COLOR) {
+            color.rgb = zoneColor;
+        } else if (zoneMode == ZONE_GRADIENT) {
+            color.rgb = mix(zoneColor, zoneColor2, wuv.y);
+        } else if (zoneMode == ZONE_SHADER) {
+            color.rgb = texture(zoneTex, vec2(sourceUv.x, 1.0 - sourceUv.y)).rgb;
+        } else if (zoneMode == ZONE_PULSE) {
+            color.rgb = mix(zoneColor2, zoneColor, zonePulse);
+        } else {
+            color.rgb = zoneColor * (1.0 - smoothstep(2.0, 3.0, distanceToOutline(su)));
+        }
+        color.rgb = applyAct(color.rgb, wuv);
+#endif
+        color.rgb = calibrarColor(color.rgb, blendUv, mask);
+#ifdef ZONES
+        color.rgb *= zoneLevel;
+#endif
     }
 
     // Test pattern overlay.
@@ -197,7 +292,7 @@ void main() {
             }
         }
 
-        color.rgb = calibrarColor(chartColor, wuv, mask);
+        color.rgb = calibrarColor(chartColor, blendUv, mask);
     }
 
     fragColor = color;
@@ -225,7 +320,8 @@ def fragmento_salida(warp=False) -> str:
 FRAGMENTO_SALIDA = fragmento_salida(False)
 FRAGMENTO_SALIDA_WARP = fragmento_salida(True)
 FRAGMENTO_SALIDA_WARP_LUT = fragmento_salida("lut")
-_FUENTES = {False: FRAGMENTO_SALIDA, True: FRAGMENTO_SALIDA_WARP, "lut": FRAGMENTO_SALIDA_WARP_LUT}
+_FUENTES = {False: FRAGMENTO_SALIDA, True: FRAGMENTO_SALIDA_WARP, "lut": FRAGMENTO_SALIDA_WARP_LUT,
+            "zones": _SALIDA_CABECERA + _SALIDA_ZONAS + _SALIDA_CUERPO}
 
 # Como se dibuja la malla de deformacion: "lut" (LUT horneada, una lectura por pixel; es lo normal) o True
 # (inversa por punto fijo con uniforms: variante de referencia, 10 ms mas cara en la Pi; la usan las pruebas).
@@ -274,6 +370,9 @@ class OutputPass:
         self._post = None
         self._variantes = {}            # {warp: [programa, cache de uniforms, ultima malla subida]}
         self._lut, self._lut_clave = None, None     # LUT horneada de la malla (modo "lut") y su malla
+        self._zone_key = None
+        self._zone_geometry = ()
+        self._zone_media = None
         self._program, self._uniform_cache = None, {}
         self._usar_variante(False)
         self._text_last = None
@@ -281,11 +380,10 @@ class OutputPass:
         self._text_tex_id = self._build_text_texture()
         self._calibrating = False       # si el output seleccionado esta calibrando en este draw
 
-    def _build_program(self, warp=False):
-        """Programa de la pasada de salida. La variante con malla de deformacion se compila solo
-        la primera vez que un proyector la necesita (el shader Shadertoy vive en `neon`, decks.py)."""
+    def _build_program(self, variant=False):
+        """Compile an output shader on first use."""
         return decks.compilar_programa(self._gl, decks.VERTICE_PANTALLA,
-                                       _FUENTES[warp])
+                                       _FUENTES[variant])
 
     def _usar_variante(self, warp):
         """Variante simple o de malla sin efectos de posproceso (se compila al primer uso)."""
@@ -374,6 +472,67 @@ class OutputPass:
                 GL.glUniform2fv(self._loc("outWarp"), proyeccion.WARP_MAX * proyeccion.WARP_MAX, plano)
                 estado[2] = clave
 
+    def _draw_zones(self, zones, position, blackout, textures=None):
+        """Draw each contour inside its bounding rectangle, with cutouts on top."""
+        GL = self._gl
+        GL.glClearColor(0.0, 0.0, 0.0, 1.0)
+        GL.glClear(GL.GL_COLOR_BUFFER_BIT)
+        if self._zone_media is None and any(zone.get("_act") for zone in zones):
+            self._zone_media = ZoneMedia(GL)
+        if self._zone_media is not None:
+            self._zone_media.retain(() if blackout else zones)
+        if blackout:
+            return
+
+        geometry_key = tuple((zone["mode"] == "mask", tuple(map(tuple, zone["points"])))
+                             for zone in zones)
+        if geometry_key != self._zone_key:
+            self._zone_geometry = tuple(zone_geometry(zone) for zone in zones)
+            self._zone_key = geometry_key
+        ordered = sorted(range(len(zones)), key=lambda index: zones[index]["mode"] == "mask")
+        GL.glEnable(GL.GL_SCISSOR_TEST)
+        try:
+            for index in ordered:
+                zone = zones[index]
+                bounds, inverse = self._zone_geometry[index]
+                if not zone["enabled"]:
+                    continue
+                left, top, right, bottom = bounds
+                x0 = math.floor(left * self._width)
+                x1 = math.ceil(right * self._width)
+                y0 = math.floor(top * self._height)
+                y1 = math.ceil(bottom * self._height)
+                GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
+                GL.glUniform1i(self._loc("zoneMode"), ZONE_MODES.index(zone["mode"]))
+                points = zone["points"]
+                GL.glUniform1i(self._loc("zonePointCount"), len(points))
+                GL.glUniform2fv(self._loc("zonePoints"), len(points),
+                                [coordinate for point in points for coordinate in point])
+                if inverse is not None:
+                    for uniform, row in zip(("outHx", "outHy", "outHw"), inverse):
+                        GL.glUniform3f(self._loc(uniform), *row)
+                    source = zone["source"]
+                    GL.glUniform4f(self._loc("zoneSource"), *(source[key] for key in ("x", "y", "w", "h")))
+                    for uniform, key in (("zoneColor", "color"), ("zoneColor2", "color2")):
+                        rgb = tuple(channel / 255 for channel in bytes.fromhex(zone[key][1:]))
+                        GL.glUniform3f(self._loc(uniform), *rgb)
+                    GL.glUniform1f(self._loc("zoneLevel"), zone["level"])
+                    if zone["mode"] == "shader":
+                        GL.glActiveTexture(GL.GL_TEXTURE5)
+                        GL.glBindTexture(GL.GL_TEXTURE_2D, (textures or {}).get(zone["shader"], 0))
+                        GL.glUniform1i(self._loc("zoneTex"), 5)
+                        GL.glActiveTexture(GL.GL_TEXTURE0)
+                    if zone["mode"] == "pulse":
+                        cycles = position / zone["period"] + zone["phase"]
+                        GL.glUniform1f(self._loc("zonePulse"), 0.5 - 0.5 * math.cos(math.tau * cycles))
+                    if self._zone_media is not None:
+                        aspect = (right - left) * self._width / ((bottom - top) * self._height)
+                        self._zone_media.bind(self._loc, index, zone.get("_act"), aspect, textures,
+                                              self._width / self._height)
+                GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+        finally:
+            GL.glDisable(GL.GL_SCISSOR_TEST)
+
     def draw(self, snapshot, resultado, modo, frame, output_index):
         GL = self._gl
         text = "" if snapshot.get("_layers") else str(snapshot.get("text", ""))[:64]
@@ -394,8 +553,9 @@ class OutputPass:
             if idx < 0 or idx >= len(outputs):
                 idx = 0
             out = outputs[idx]
+        zones = out.get("zones") if out else None
         warp = out.get("warp") if out else None
-        con_warp = MODO_WARP if proyeccion.warp_activo(warp) else False
+        con_warp = MODO_WARP if not zones and proyeccion.warp_activo(warp) else False
 
         # Determinar si el output seleccionado esta calibrando
         calibrating = False
@@ -406,7 +566,7 @@ class OutputPass:
 
         # Si hay carta de calibracion activa, no aplicar efectos de posproceso
         enabled = () if (blackout or calibrating) else active_effects(snapshot)
-        estado = self._output_pass(enabled, con_warp)
+        estado = self._output_pass(enabled, "zones" if zones else con_warp)
         self._program, self._uniform_cache = estado[0], estado[1]
         GL.glUseProgram(self._program)
         GL.glBindVertexArray(self._vao)
@@ -454,7 +614,8 @@ class OutputPass:
             GL.glUniform1i(self._loc("outCalibrationPattern"), _calibration_pattern_value(pattern))
 
             GL.glUniform1f(self._loc("outBrightness"), float(out["brightness"]))
-            self._subir_geometria(estado, corners, float(snapshot.get("keystone", 0.0)), warp, con_warp)
+            if not zones:
+                self._subir_geometria(estado, corners, float(snapshot.get("keystone", 0.0)), warp, con_warp)
             GL.glUniform1i(self._loc("outTestPattern"), 1 if out["testPattern"] else 0)
         else:
             GL.glUniform4f(self._loc("outRegion"), 0.0, 0.0, 1.0, 1.0)
@@ -493,7 +654,13 @@ class OutputPass:
         GL.glUniform2f(self._loc("titleUvMin"), uv_min_x, uv_min_y)
         GL.glUniform2f(self._loc("titleUvMax"), uv_max_x, uv_max_y)
 
-        GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+        if zones:
+            self._draw_zones(zones, snapshot.get("_projection_time", 0.0), blackout or not out["enabled"],
+                             snapshot.get("_zone_textures"))
+        else:
+            if self._zone_media is not None:
+                self._zone_media.retain(())
+            GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
         GL.glBindVertexArray(0)
         GL.glUseProgram(0)
 
@@ -511,6 +678,9 @@ class OutputPass:
 
     def release(self):
         GL = self._gl
+        if self._zone_media is not None:
+            self._zone_media.close()
+            self._zone_media = None
         if self._text_tex_id is not None:
             decks._borrar(GL, "Textures", self._text_tex_id)
             self._text_tex_id = None

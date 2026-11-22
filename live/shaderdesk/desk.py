@@ -56,6 +56,10 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         elif self.path == "/api/escaletas":
             media = self.server.store.media
             self._send_json(200, media.catalog() if media else {"projects": [], "clips": []})
+        elif self.path == "/api/zone-media":
+            media = self.server.store.media
+            self._send_json(200, {"images": list(catalog.listar_assets()["imagenes"]),
+                                  "clips": media.names() if media else []})
         elif self.path == "/api/shaders":
             self._serve_shaders()
         elif self.path.partition("?")[0] == "/api/songs":

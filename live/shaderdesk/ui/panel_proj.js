@@ -11,7 +11,7 @@
   let sel = 0, local = null, editUntil = 0;
   let cv, ctx, cw = 0, ch = 0, chips, pane, ovInput, btnAdd, btnDel;
   let venueSel, venueLoad;
-  let aspect = DEFAULT_ASPECT;
+  let aspect = DEFAULT_ASPECT, projectorAspect = DEFAULT_ASPECT;
   let outs = [], drag = null;
   const render = {};
   const ctl = [];            // controles que se sincronizan con la salida seleccionada
@@ -19,14 +19,24 @@
   let mode = 'corners', selH = null, ks = 0;       // modo de edición, asa seleccionada (teclado) y keystone global
   let colsIn, rowsIn, meshBtn, modeBtns = {}, copyBox, copyLbl, meshInfo;
   let calibSel, calibFinish;
+  let zonesEditor, zonesOpen = false, zonesBtn, canvasBtn, projectorTools, leftCard;
 
   const cur = () => outs[Math.min(sel, outs.length - 1)];
 
   // ---- envío (throttle con cola final) y edición optimista ----
   let pend = {}, timer = null, lastSend = 0;
+  let zoneSends = Promise.resolve();
+  let zoneRequests = 0;
   const flush = () => {
+    clearTimeout(timer);
     timer = null; const todo = pend; pend = {}; lastSend = Date.now();
-    Object.keys(todo).forEach(index => App.output({ action: 'set', index: +index, patch: todo[index] }));
+    Object.keys(todo).forEach(index => {
+      const command = { action: 'set', index: +index, patch: todo[index] };
+      if ('zones' in command.patch) {
+        zoneRequests++;
+        zoneSends = zoneSends.then(() => App.output(command)).finally(() => { zoneRequests--; });
+      } else App.output(command);
+    });
   };
   function edit(patch, index = sel) {
     if (!local) local = JSON.parse(JSON.stringify(outs));
@@ -344,7 +354,21 @@
   }
 
   // ---- selección y sincronía ----
-  function select(i) { sel = i; buildChips(); syncAll(); draw(); }
+  function select(i) {
+    if (i !== sel) zonesEditor.close();
+    sel = i; buildChips(); syncAll(); draw();
+  }
+  function selectView(open) {
+    zonesOpen = open;
+    if (!open) zonesEditor.close();
+    syncAll();
+    if (!open) resize();
+  }
+  function afterZoneEdits(action) {
+    zonesEditor.close();
+    flush();
+    return zoneSends.then(action);
+  }
   function buildChips() {
     chips.replaceChildren(...outs.map((o, i) => App.el('button', {
       class: 'pj-chip' + (i === sel ? ' on' : '') + (o.enabled ? '' : ' off'),
@@ -371,11 +395,19 @@
       if (document.activeElement !== a) a.value = o.corners[k][0].toFixed(3);
       if (document.activeElement !== b) b.value = o.corners[k][1].toFixed(3);
     });
+    canvasBtn.classList.toggle('on', !zonesOpen);
+    zonesBtn.classList.toggle('on', zonesOpen);
+    canvasBtn.setAttribute('aria-pressed', String(!zonesOpen));
+    zonesBtn.setAttribute('aria-pressed', String(zonesOpen));
+    projectorTools.hidden = zonesOpen;
+    leftCard.classList.toggle('pj-zones-open', zonesOpen);
+    zonesEditor.render(o.zones || [], zonesOpen, projectorAspect, o.testPattern);
   }
 
   App.addCSS(`
     .pj{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:16px;align-items:start}
     @media(min-width:1001px){.pj>.card:first-child{position:sticky;top:8px}}   /* el lienzo no se va al editar abajo */
+    .pj>.card.pj-zones-open{position:static}
     @media(max-width:1000px){.pj{grid-template-columns:1fr}}
     .pj-cv{position:relative;width:100%}.pj-cv canvas{display:block;width:100%;touch-action:none;border-radius:10px}
     .pj-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 0}
@@ -396,6 +428,26 @@
     .pj-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
     .pj-row input[type=number]{width:52px;padding:3px 6px}
     .pj-note{color:var(--dim);font-size:11px;margin-top:6px}
+    .pj-views{margin:12px 0}
+    .pz-root[hidden],.pz-root [hidden]{display:none}
+    .pz-toolbar,.pz-list{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+    .pz-frame{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#090d16}
+    .pz-canvas{display:block;width:100%;height:auto;border-radius:10px;touch-action:none}
+    .pz-canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .pz-transport{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:12px 0}
+    .pz-swatch{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+    .pz-inspector{display:grid;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+    .pz-fields{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+    .pz-field{display:grid;gap:4px;color:var(--dim);font-size:12px;min-width:0}
+    .pz-field input[type=number]{width:76px;padding:4px 6px}
+    .pz-field input[type=text]{width:160px;max-width:100%;padding:4px 6px}
+    .pz-field input[type=color]{width:48px;height:28px;padding:1px}
+    .pz-field input[type=checkbox]{width:22px;height:24px;margin:0}
+    .pz-details{border:1px solid var(--line);border-radius:8px;padding:8px}
+    .pz-details summary{color:var(--text);cursor:pointer}
+    .pz-details[open] summary{margin-bottom:8px}
+    .pz-details>.btn{margin:8px 0}
+    .pz-key{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:6px}
   `);
 
   App.panel({
@@ -405,16 +457,36 @@
       cv.addEventListener('keydown', onKey);
       chips = App.el('div', { class: 'row', style: { flexWrap: 'wrap', gap: '6px' } });
       btnAdd = App.el('button', { class: 'btn sm', onclick: () => App.output({ action: 'add' }).then(j => { if (j) { outs = j.show.outputs; select(outs.length - 1); } }) }, '＋ Salida');
-      btnDel = App.el('button', { class: 'btn sm bad', onclick: () => { const i = sel; sel = Math.max(0, i - 1); App.output({ action: 'remove', index: i }); } }, '✕ Quitar');
+      btnDel = App.el('button', { class: 'btn sm bad', onclick: () => {
+        const i = sel;
+        afterZoneEdits(() => App.output({ action: 'remove', index: i })).then(j => {
+          if (j) { local = null; outs = j.show.outputs; select(Math.max(0, i - 1)); }
+        });
+      } }, '✕ Quitar');
       ovInput = App.el('input', { type: 'number', min: 0, max: 45, step: 1, value: 15, style: { width: '58px', padding: '3px 6px' }, title: '% de solape entre proyectores contiguos' });
       const bar = App.el('div', { class: 'pj-bar' }, chips, App.el('span', { class: 'sp' }), btnAdd, btnDel,
-        App.el('button', { class: 'btn sm', onclick: () => App.output({ action: 'reset' }).then(() => { sel = 0; }) }, '↺ Reset'));
+        App.el('button', { class: 'btn sm', onclick: () => afterZoneEdits(() => App.output({ action: 'reset' })).then(j => {
+          if (j) { local = null; outs = j.show.outputs; select(0); }
+        }) }, '↺ Reset'));
       const bar2 = App.el('div', { class: 'pj-bar' },
         App.el('button', { class: 'btn sm', onclick: spread, title: 'Reparte las salidas en fila con el solape indicado y calcula los solapes' }, '⇔ Repartir en fila'),
         ovInput, App.el('span', { class: 'dim', style: { fontSize: '12px' } }, '% solape'),
         App.el('button', { class: 'btn sm', onclick: autoBlend, title: 'Calcula blend l/r/t/b a partir del solape real de las regiones' }, '◐ Auto-solape'));
       const hint = App.el('div', { class: 'pj-hint' }, 'Arrastra el cuerpo para mover la región (Alt: sin imán), el cuadro inferior para escalarla; en modo Esquinas arrastra los círculos (homografía exacta) y en modo Malla los nodos. Con un círculo o nodo marcado, las flechas lo mueven 1 px (Mayús: 10 px).');
-      const left = App.el('div', { class: 'card' }, App.el('div', { class: 'pj-cv' }, cv), bar, bar2, hint);
+      canvasBtn = App.el('button', { class: 'btn sm', type: 'button', onclick: () => selectView(false) }, 'Projector layout');
+      zonesBtn = App.el('button', { class: 'btn sm', type: 'button', onclick: () => selectView(true) }, 'Zones');
+      zonesEditor = ProjectionZones.create({
+        update: zones => { if (!App.live.active) edit({ zones }); },
+        test: () => { if (!App.live.active) { edit({ testPattern: !cur().testPattern }); syncAll(); } },
+        playhead: () => App.state?.position || 0,
+        timelineSettings: patch => afterZoneEdits(async () => {
+          const next = await App.configure({...App.show(), ...patch});
+          if (next) { local = null; outs = next.show.outputs; syncAll(); }
+        }),
+      });
+      projectorTools = App.el('div', {}, App.el('div', { class: 'pj-cv' }, cv), bar2, hint);
+      leftCard = App.el('div', { class: 'card' }, bar,
+        App.el('div', { class: 'pj-seg pj-views' }, canvasBtn, zonesBtn), projectorTools, zonesEditor.el);
 
       nameIn = App.el('input', { type: 'text', maxLength: 24, onchange: () => { const v = nameIn.value.trim(); if (v) { edit({ name: v }); flush(); buildChips(); } } });
       enChk = App.el('input', { type: 'checkbox', onchange: () => { edit({ enabled: enChk.checked }); flush(); buildChips(); } });
@@ -452,12 +524,14 @@
       const venueSave = App.el('button', { class: 'btn sm', onclick: () => {
         const name = venueName.value.trim();
         if (!name) return;
-        App.post('/api/venue', { action: 'save', name }).then(j => { if (j) App.toast('Perfil guardado'); });
+        afterZoneEdits(() => App.post('/api/venue', { action: 'save', name })).then(j => { if (j) App.toast('Perfil guardado'); });
       } }, 'Guardar');
       venueLoad = App.el('button', { class: 'btn sm', onclick: () => {
         const name = venueSel.value;
         if (!name) return;
-        App.post('/api/venue', { action: 'load', name }).then(j => { if (j) App.toast('Perfil cargado'); });
+        afterZoneEdits(() => App.post('/api/venue', { action: 'load', name })).then(j => {
+          if (j) { local = null; outs = j.show.outputs; select(Math.min(sel, outs.length - 1)); App.toast('Perfil cargado'); }
+        });
       } }, 'Cargar');
       const venueGroup = group('Perfiles de venue',
         App.el('div', { class: 'pj-row', style: { marginTop: 0 } }, venueName, venueSave),
@@ -490,7 +564,7 @@
             App.el('span', { class: 'sp' }), copyLbl = App.el('span', { class: 'dim', style: { fontSize: '12px' } }, 'Copiar a'), copyBox = App.el('span', { class: 'pj-row', style: { margin: 0 } })),
           meshInfo = App.el('div', { class: 'pj-note' })));
 
-      pane = App.el('div', { class: 'pj' }, left, right);
+      pane = App.el('div', { class: 'pj' }, leftCard, right);
       root.append(pane);
       cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove);
       cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
@@ -498,12 +572,17 @@
     },
     render(state) {
       const fresh = state.show.outputs || [];
-      if (Date.now() >= editUntil && !drag) { local = null; outs = fresh; ks = +((state.values || {}).keystone || 0); }
+      if (Date.now() >= editUntil && !drag && !zoneRequests) { local = null; outs = fresh; ks = +((state.values || {}).keystone || 0); }
       else if (!local) outs = fresh;
       if (!outs.length) return;
       if (sel >= outs.length) sel = outs.length - 1;
       const sig = outs.map(o => o.name + (o.enabled ? 1 : 0)).join('|');
       if (sig !== render.sig) { render.sig = sig; buildChips(); }
+      const { canvasWidth, canvasHeight, projectionWidth, projectionHeight } = state.performance || {};
+      const nextAspect = canvasWidth && canvasHeight ? canvasWidth / canvasHeight : DEFAULT_ASPECT;
+      const aspectChanged = nextAspect !== aspect;
+      aspect = nextAspect;
+      projectorAspect = projectionWidth && projectionHeight ? projectionWidth / projectionHeight : aspect;
       if (!drag) syncAll();
       const venues = state.venues || [];
       const vsig = venues.join('|');
@@ -516,11 +595,9 @@
       }
       venueSel.onchange = () => { venueLoad.disabled = !venueSel.value; };
       venueLoad.disabled = !venueSel.value;
-      const { canvasWidth, canvasHeight } = state.performance || {};
-      const nextAspect = canvasWidth && canvasHeight ? canvasWidth / canvasHeight : DEFAULT_ASPECT;
-      const aspectChanged = nextAspect !== aspect;
-      aspect = nextAspect;
-      if (!cw || aspectChanged) resize(); else draw();
+      if (!zonesOpen) {
+        if (!cw || aspectChanged) resize(); else draw();
+      }
     },
   });
 })();
