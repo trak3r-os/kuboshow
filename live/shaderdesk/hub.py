@@ -45,6 +45,9 @@ def clamp01(x):
     return max(0.0, min(1.0, v)) if math.isfinite(v) else 0.0
 
 
+KEEPALIVE = 2.0  # seconds between re-sends of an unchanged but still-reporting source
+
+
 class Sender:
     """Cola + hilo HTTP: coalesce por fuente (solo manda el último valor) y descarta cambios <0.4 %."""
     def __init__(self, url, eps=0.004):
@@ -54,6 +57,7 @@ class Sender:
         if token:
             self.headers["Authorization"] = "Bearer " + token
         self.eps, self.sent, self.pending, self.batch = eps, {}, {}, True
+        self.sent_at, self.keepalive = {}, KEEPALIVE
         self.lock, self.stop, self.errors = threading.Lock(), False, 0
         threading.Thread(target=self._run, daemon=True).start()
 
@@ -66,9 +70,13 @@ class Sender:
 
     def _run(self):
         while not self.stop:
+            now = time.monotonic()
             with self.lock:
+                # A source that keeps reporting (audio bands) is re-sent now and then even when unchanged, so the
+                # desk's Inputs list shows a live-but-quiet source instead of letting it age out.
                 batch = [(k, v) for k, v in self.pending.items()
-                         if k not in self.sent or abs(self.sent[k] - v) > self.eps]
+                         if k not in self.sent or abs(self.sent[k] - v) > self.eps
+                         or now - self.sent_at.get(k, 0.0) >= self.keepalive]
                 self.pending.clear()
             for i in range(0, len(batch), 64):  # one request per chunk keeps us under the desk rate limit
                 chunk = batch[i:i + 64]
@@ -84,6 +92,7 @@ class Sender:
                 urllib.request.urlopen(urllib.request.Request(self.url, json.dumps(body).encode(), self.headers),
                                        timeout=1.0).read()
                 self.sent.update(chunk)
+                self.sent_at.update((k, time.monotonic()) for k, _ in chunk)
                 return True
             except urllib.error.HTTPError as e:
                 if e.code != 400:
@@ -97,6 +106,7 @@ class Sender:
                 req = urllib.request.Request(self.url, json.dumps({"source": k, "value": v}).encode(), self.headers)
                 urllib.request.urlopen(req, timeout=0.5).read()
                 self.sent[k] = v
+                self.sent_at[k] = time.monotonic()
             except Exception:
                 ok = False
         return ok
