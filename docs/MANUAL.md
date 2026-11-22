@@ -100,6 +100,14 @@ In **Tempo**, activate the internal clock, choose **Manual** or **Audio** BPM, a
 
 `clock.beat` emits a pulse on each beat and `clock.bar` every four. Configure up to four oscillators (`lfo.1` to `lfo.4`) with sine, triangle, ramp, or held random and their duration in pulses. You can choose them as any source in Inputs and Triggers. **On next pulse** delays an action until the next internal clock pulse.
 
+### MIDI Clock and phrase modulation
+
+Enable the MIDI input in **Devices**, then enable **MIDI Clock** in **Tempo**. Select the sender's MIDI port in Devices if multiple devices are sending clocks. The Tempo panel shows the sender, measured BPM, bar, beat and running status.
+
+**Start** returns the effects clock to the beginning. **Stop** holds the current modulation values. **Continue** resumes from that position. A Song Position Pointer moves the phase to the sender's playhead without emitting beats for the skipped area. If the cable or clock disappears, effects hold their last position. KuboShow's uploaded song and cue transport remain under their own controls.
+
+In **Inputs**, bind `clock.phase.1`, `clock.phase.2`, `clock.phase.4`, `clock.phase.8` or `clock.phase.16` to an effect. Each value ramps from 0 to 1 across that many bars in 4/4 and restarts at the phrase boundary. For example, bind `clock.phase.8` to **Feedback** for a buildup that repeats every eight bars. `clock.bpm` maps 40–240 BPM to 0–1, and `clock.running` is a 0/1 gate. LFOs also follow the chosen clock and accept cycles up to 64 beats.
+
 ## Song rehearsals and events
 
 Open **Song**, upload a track, and use the waveform to seek. Add a timed marker to switch to a saved scene, show a line of lyrics, or both. **Use nearest beat** snaps the time field to a detected candidate. Save the show to keep its track reference and markers. Recording controller moves during playback also captures manual cue takes as song markers. The Desk keeps the uploaded source audio in its song library.
@@ -151,6 +159,8 @@ python live/shaderdesk/desk.py --bench 60 --mode 640x360
 ```
 
 `--bench` creates an EGL pbuffer, warms up each case, and measures the requested frames, including GPU wait times. It prints average, P95, and fps without opening server or hub. It includes the sample video if a decoder is available. On llvmpipe with two threads and 20 frames per case, Neon averaged 72.6 fps, Neon + Object 35.6 fps, Object + Text 29.7 fps, and `truchet_trip` 11.3 fps.
+
+Measured memory, temperature and fps on the 1 GB Pi, and how to repeat the soak test with `tools/pisoak.py`, are in [PI_1GB.md](PI_1GB.md).
 
 ## Library Thumbnails
 

@@ -1,0 +1,52 @@
+# KuboShow on the 1 GB Raspberry Pi 4
+
+What was measured on a real Raspberry Pi 4 with 905 MB of usable RAM, the way it was measured, and what has not been tested. All numbers below come from `live/shaderdesk/tools/pisoak.py` running on the Pi next to the desk.
+
+## Method
+
+The desk ran as the `kuboshow` service would start it: HDMI/DRM output at 1280 × 720, operator token enabled, hub started by the desk, no camera, simulated inputs. `pisoak.py` is standard library only, so it needs nothing installed on the Pi. It drives the desk through its own HTTP API, then samples the desk and hub RSS, system `MemAvailable`, SoC temperature, the firmware throttle flags and the desk's own fps and frame time.
+
+```bash
+python3 live/shaderdesk/tools/pisoak.py --url http://127.0.0.1:8090 \
+    --token-file ~/kuboshow-data/.operator-token --minutes 30 --json soak.json
+```
+
+Phases, in order:
+
+1. Each of the 22 demos, 2 s each.
+2. Each of the 16 post-processing effects at 0.8, over the Neon and Object decks.
+3. The control surfaces: Layers (three layers, staged and applied), XY Morph (four captured corners and 20 moves), the staged preview, and scene save, stage and take.
+4. A timed loop of 30 minutes picking random demos, effects and mixes.
+
+The exit status is 1 if a request fails, the desk disappears or `MemAvailable` falls under `--min-available` (80 MB by default), so the command also works as a pass/fail check after an update.
+
+## Results
+
+| Measure | Result |
+| --- | --- |
+| Desk RSS | 156 MB at the start of the run, 160 MB at the end, 160 MB maximum. No growth trend over 30 minutes. A fresh restart sits at about 115 MB and settles near 155 MB after the demos and effects have been compiled once. |
+| Hub RSS | 27 MB, still alive at the end. |
+| System memory | Minimum `MemAvailable` 507 MB of 905 MB. At the end: 338 MB used, 567 MB available. |
+| Temperature | 47 to 52 °C. Throttle flags `0x0` (no under-voltage, no frequency cap) in every sample. |
+| API errors | None across 22 demos, 16 effects, layers, XY Morph and scenes. |
+| Unit tests on the Pi | 833 tests, OK, 19 skipped (GPU and numpy-dependent ones), 62 s. The same suite on the PC: OK, 15 skipped. |
+
+### Frame rate at 1280 × 720
+
+The fps value is the desk's smoothed window sampled shortly after each switch, so it is noisy and lags the change. Treat it as an order of magnitude, not a benchmark.
+
+- Most demos and effects hold the 25 fps target or sit slightly above it (27 to 30 fps and more in the light ones).
+- Heavy ones fall under it: Cénit nocturno about 19 fps, Espectro de apertura about 16, Dos proyectores about 16, the effects `ink_edges` about 11, `aberration` about 13 and `bloom` about 14.
+- The random loop, which mixes any demo with any effect, mostly ran between 10 and 27 fps.
+
+For heavy content, run the output at 640 × 360 (`--mode 640x360`) or set **Performance** to automatic, which lowers the internal resolution and MSAA to hold 25 fps. The memory results above do not depend on the resolution in a way that matters here: the 1 GB limit was never close.
+
+## Not tested
+
+These need hardware or conditions this run did not have:
+
+- A real audio signal (bands, onsets, beat detection), MIDI notes and clock from a real device, a gamepad, Art-Net, sACN and the ADS1115 knobs.
+- Two physical projectors with `--dual-drm`.
+- A camera: the demos that read it (Glitch Chain, History Remix, Live Camera Remix, Print Lab) show their checker fallback without one, so their camera cost is not in these numbers.
+- Link or timecode peers.
+- A night-long run. The soak is 30 minutes plus the three phases, which shows no memory trend, not that none appears after eight hours.

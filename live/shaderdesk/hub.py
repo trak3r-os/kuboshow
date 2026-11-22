@@ -52,6 +52,8 @@ class Sender:
     """Cola + hilo HTTP: coalesce por fuente (solo manda el último valor) y descarta cambios <0.4 %."""
     def __init__(self, url, eps=0.004):
         self.url = url.rstrip("/") + "/api/input"
+        self.clock_url = url.rstrip("/") + "/api/midi-clock"
+        self.pending_clock = deque(maxlen=256)
         self.headers = {"Content-Type": "application/json"}
         token = os.environ.pop("KUBOSHOW_OPERATOR_TOKEN", "")
         if token:
@@ -68,6 +70,24 @@ class Sender:
         with self.lock:
             self.pending[source] = v
 
+    def push_clock(self, port, kind, value):
+        with self.lock:
+            event = {'port': port, 'kind': kind, 'at': time.monotonic()}
+            if kind == 'position' and value is not None:
+                event['value'] = value
+            self.pending_clock.append(event)
+
+    def _post_clock(self, events):
+        if not events:
+            return True
+        body = json.dumps({'events': events}).encode('utf-8')
+        req = urllib.request.Request(self.clock_url, data=body, headers=self.headers, method='POST')
+        try:
+            with urllib.request.urlopen(req, timeout=0.3) as resp:
+                return resp.status == 200
+        except Exception:
+            return False
+
     def _run(self):
         while not self.stop:
             now = time.monotonic()
@@ -78,6 +98,16 @@ class Sender:
                          if k not in self.sent or abs(self.sent[k] - v) > self.eps
                          or now - self.sent_at.get(k, 0.0) >= self.keepalive]
                 self.pending.clear()
+                clock = list(self.pending_clock)
+                self.pending_clock.clear()
+            if clock and not self._post_clock(clock):
+                self.errors += 1
+                cutoff = time.monotonic() - 2.0
+                with self.lock:
+                    queued = [event for event in clock if event["at"] > cutoff]
+                    room = self.pending_clock.maxlen - len(self.pending_clock)
+                    if room:
+                        self.pending_clock.extendleft(reversed(queued[-room:]))
             for i in range(0, len(batch), 64):  # one request per chunk keeps us under the desk rate limit
                 chunk = batch[i:i + 64]
                 if not self._post(chunk):
@@ -138,6 +168,27 @@ def parse_midi_line(line):
     return None
 
 
+_MIDI_CLOCK_RE = re.compile(
+    r'^\s*(?P<port>[0-9]{1,3}:[0-9]{1,3})\s+'
+    r'(?:Group\s+\d+,\s+)?'
+    r'(?P<kind>Timing clock|Clock|Start|Stop|Continue|Song\s+position\s+pointer)\s*'
+    r'(?:value\s+(?P<value>\d+))?\s*$'
+)
+
+def parse_midi_clock_line(line):
+    match = _MIDI_CLOCK_RE.fullmatch(line)
+    if match is None:
+        return None
+    port, label, raw = match.group("port", "kind", "value")
+    if label.startswith("Song"):
+        if raw is None or len(raw) > 5 or int(raw) >= 16384:
+            return None
+        return port, "position", int(raw)
+    if raw is None:
+        return port, "clock" if label in ("Clock", "Timing clock") else label.lower(), None
+    return None
+
+
 _PUERTO_MIDI = re.compile(r"^\s*(\d+):(\d+)\s{2,}(.+?)\s{2,}(.+?)\s*$")
 _CLIENTES_IGNORADOS = ("System", "Midi Through")
 
@@ -173,6 +224,10 @@ def midi_thread(sender, port=None):
             p = subprocess.Popen(["aseqdump", "-p", puerto],
                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
             for line in p.stdout:
+                clock = parse_midi_clock_line(line)
+                if clock is not None:
+                    sender.push_clock(*clock)
+                    continue
                 ev = parse_midi_line(line)
                 if ev:
                     sender.push(*ev)

@@ -3,8 +3,10 @@
   'use strict';
 
   const P = 'pin'; // prefijo único del panel
-  const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm|[bo][1-8])|clock\.(beat|bar)|lfo\.[1-4]|osc\.[\w\/.-]+|gpio\.\d+|pad\.(a\.(1[0-5]|\d)|b\.(3[01]|[12]?\d))|dmx\.([1-9]\d{0,1}|[1-4]\d\d|50\d|51[0-2])|adc\.[0-7])$/;
+  const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm|[bo][1-8])|clock\.(beat|bar|running|bpm|phase\.(1|2|4|8|16))|lfo\.[1-4]|osc\.[\w\/.-]+|gpio\.\d+|pad\.(a\.(1[0-5]|\d)|b\.(3[01]|[12]?\d))|dmx\.([1-9]\d{0,1}|[1-4]\d\d|50\d|51[0-2])|adc\.[0-7])$/;
   const GROUPS = [
+    { id: 'clock', label: 'Tempo and phrase phase' },
+    { id: 'lfo', label: 'LFO' },
     { id: 'midi', label: 'MIDI' },
     { id: 'audio', label: 'Audio' },
     { id: 'osc', label: 'OSC' },

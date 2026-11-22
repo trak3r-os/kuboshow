@@ -1,10 +1,12 @@
 import math
 from statistics import median
 
+from midi_clock import MidiClock
 from timecode import validate_timecode
 
 VALID_WAVES = {"sine", "triangle", "ramp", "random"}
-VALID_MODES = {"manual", "audio", "link"}
+VALID_MODES = {"manual", "audio", "link", "midi"}
+PHRASE_BARS = (1, 2, 4, 8, 16)
 
 
 def validate_tempo(raw):
@@ -21,7 +23,7 @@ def validate_tempo(raw):
 
     mode = raw.get("mode", "manual")
     if not isinstance(mode, str) or mode not in VALID_MODES:
-        raise ValueError("mode debe ser 'manual', 'audio' o 'link'")
+        raise ValueError("mode must be manual, audio, link, or midi")
 
     bpm = raw.get("bpm", 120)
     if isinstance(bpm, bool) or not isinstance(bpm, (int, float)):
@@ -83,6 +85,7 @@ class Tempo:
         self._link_locked = False
         self._link_peers = 0
         self._silent_beat = None
+        self._midi = MidiClock()
 
     @property
     def enabled(self):
@@ -97,7 +100,7 @@ class Tempo:
             self._silent_beat = None
 
     def _integrate(self, now):
-        if self.enabled and now > self._last:
+        if self.enabled and self.config["mode"] != "midi" and now > self._last:
             manual = self.config["bpm"]
             interval = now - self._last
             audio = 0.0
@@ -122,7 +125,11 @@ class Tempo:
             self._link_locked = False
             self._link_until = 0.0
             self._silent_beat = None
+        if self.config["mode"] != cfg["mode"] and "midi" in (self.config["mode"], cfg["mode"]):
+            self._phase, self._reported = 0.0, 0
         self.config = cfg
+        if cfg["mode"] == "midi" and cfg["enabled"]:
+            self._sync_midi_phase(resync=True)
         self._tap_times.clear()
 
     def tap(self):
@@ -182,14 +189,34 @@ class Tempo:
         self._link_peers = peers
         return True
 
+    def midi_event(self, kind, at, value=None, port="20:0"):
+        previous_port = self._midi.port
+        if not self._midi.event(kind, at, value, port):
+            return False
+        if self.enabled and self.config["mode"] == "midi":
+            self._sync_midi_phase(resync=kind in ("start", "position") or port != previous_port)
+        return True
+
+    def _sync_midi_phase(self, *, resync):
+        self._phase = self._midi.phase
+        if resync:
+            self._reported = math.floor(self._phase)
+            self._silent_beat = self._reported
+
     def advance(self):
         if not self.enabled:
             return 0, 0, {}
         now = self._clock()
         self._integrate(now)
         beat = math.floor(self._phase + 1e-9)
-        pulse = beat > 0 and self._phase - beat < .12 and beat != self._silent_beat
+        running = self.config["mode"] != "midi" or self._midi.running(now)
+        pulse = running and beat > 0 and self._phase - beat < .12 and beat != self._silent_beat
         sources = {"clock.beat": float(pulse), "clock.bar": float(pulse and beat % 4 == 0)}
+        sources["clock.running"] = float(running)
+        bpm = self._bpm(now)
+        sources["clock.bpm"] = max(0.0, min(1.0, (bpm - 40) / 200))
+        for bars in PHRASE_BARS:
+            sources[f"clock.phase.{bars}"] = self._phase % (4 * bars) / (4 * bars)
         for lfo in self.config["lfos"]:
             cycle, phase = divmod(self._phase / lfo["beats"], 1)
             wave = lfo["wave"]
@@ -206,16 +233,23 @@ class Tempo:
         previous, self._reported = self._reported, beat
         return beat - previous, beat // 4 - previous // 4, sources
 
+    def _bpm(self, now):
+        if self.config["mode"] == "midi" and self._midi.bpm is not None:
+            return self._midi.bpm
+        if self.config["mode"] == "audio" and now < self._audio_until:
+            return self._audio_bpm
+        if self._link_locked:
+            return self._link_bpm
+        return self.config["bpm"]
+
     def status(self):
         now = self._clock()
         self._check_link_lost(now)
-        bpm = self.config["bpm"]
+        bpm = self._bpm(now)
         source = "manual"
         if self.config["mode"] == "audio" and now < self._audio_until:
-            bpm = self._audio_bpm
             source = "audio"
         if self._link_locked:
-            bpm = self._link_bpm
             source = "link"
         if not self._link_active():
             lock = "off"
@@ -223,8 +257,14 @@ class Tempo:
             lock = "lost" if self._link_until else "waiting"
         else:
             lock = "locked"
+        midi_status = {}
+        if self.config["mode"] == "midi":
+            source = "midi"
+            lock = self._midi.lock(now) if self.enabled else "off"
+            midi_status = {"running": self.enabled and self._midi.running(now),
+                           "midiPort": self._midi.port, "midiBpm": self._midi.bpm}
         phase = self._phase - math.floor(self._phase) if self.enabled else 0.0
         return {"enabled": self.enabled, "mode": self.config["mode"], "bpm": bpm,
                 "beat": self._reported, "bar": self._reported // 4,
                 "source": source, "lock": lock, "phase": phase,
-                "peers": self._link_peers if self._link_locked else 0}
+                "peers": self._link_peers if self._link_locked else 0, **midi_status}

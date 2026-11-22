@@ -3,6 +3,7 @@
 import copy
 import json
 import os
+import re
 import tempfile
 import time
 from datetime import datetime
@@ -15,6 +16,7 @@ from event_settings import rundown_status
 from history import EditHistory, document_edit
 from layers import validate_layers
 from morph import interpolate_morph, point, validate_morph
+from midi_clock import MIDI_EVENTS
 from installation import EventInstaller
 import recorder
 from preview import Preview
@@ -759,6 +761,45 @@ class Store:
                 raise ValueError("Comando de tempo desconocido")
             self._tick_tempo()
             return self._state()
+
+    def midi_clock(self, payload):
+        """Accept an ordered batch from the local MIDI hub using its monotonic clock."""
+        if not isinstance(payload, dict) or set(payload) != {"events"}:
+            raise ValueError("Expected a batch of MIDI clock events.")
+        events = payload["events"]
+        if not isinstance(events, list) or not 1 <= len(events) <= 256:
+            raise ValueError("MIDI clock batches must contain 1–256 events.")
+        parsed = []
+        for event in events:
+            if not isinstance(event, dict):
+                raise ValueError("Each MIDI clock event must be an object.")
+            kind, at, port = event.get("kind"), event.get("at"), event.get("port")
+            if kind not in MIDI_EVENTS or not isinstance(port, str) or not re.fullmatch(r"[0-9]{1,3}:[0-9]{1,3}", port):
+                raise ValueError("Invalid MIDI clock event or port.")
+            if isinstance(at, bool) or not isinstance(at, (int, float)) or not 0 <= at <= 1e12:
+                raise ValueError("MIDI clock event time must be a finite monotonic timestamp.")
+            value = event.get("value")
+            if kind == "position":
+                if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < 16384:
+                    raise ValueError("MIDI Song Position Pointer must be 0–16383.")
+            elif value is not None:
+                raise ValueError("Only a Song Position Pointer carries a position value.")
+            if parsed and at < parsed[-1][1]:
+                raise ValueError("MIDI clock events must be in timestamp order.")
+            parsed.append((kind, at, value, port))
+
+        with self._lock:
+            now = self._clock()
+            count = 0
+            for kind, at, value, port in parsed:
+                if not now - 2 <= at <= now + .1:
+                    continue
+                if kind != "clock" and self._tempo.config["mode"] == "midi":
+                    self._tick_tempo()
+                count += self._tempo.midi_event(kind, at, value, port)
+            if count and self._tempo.config["mode"] == "midi":
+                self._tick_tempo()
+            return {"ok": True, "applied": count}
 
     def link(self, sample):
         """Apply an external tempo sample. Samples never create history entries."""

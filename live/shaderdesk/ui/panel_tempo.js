@@ -3,7 +3,11 @@
   const options = entries => entries.map(([value, label]) => App.el('option', { value }, label));
   const field = (label, control) => App.el('label', {}, label, control);
   const tap = () => App.post('/api/tempo', { action: 'tap' });
-  const bpmLabel = tempo => tempo.enabled ? `${Number(tempo.bpm.toFixed(1))} BPM` : '';
+  const bpmLabel = tempo => {
+    if (!tempo.enabled) return '';
+    if (tempo.mode === 'midi' && tempo.midiBpm == null) return 'Waiting for BPM';
+    return `${Number(tempo.bpm.toFixed(1))} BPM`;
+  };
 
   App.addCSS(`
     .tempo-panel { max-width: 680px; margin: 0 auto; }
@@ -35,7 +39,7 @@
 
   function init(root) {
     enabled = App.el('input', { type: 'checkbox' });
-    mode = App.el('select', {}, options([['manual', 'Manual'], ['audio', 'Audio'], ['link', 'Link']]));
+    mode = App.el('select', {}, options([['manual', 'Manual'], ['audio', 'Audio'], ['link', 'Link'], ['midi', 'MIDI Clock']]));
     bpm = App.el('input', { type: 'number', min: 40, max: 240, step: 'any', required: true });
     readout = App.el('p', { class: 'tempo-reading' });
     timecodeEnabled = App.el('input', { type: 'checkbox' });
@@ -46,12 +50,14 @@
       beats: App.el('input', { type: 'number', min: .125, max: 64, step: 'any', value: 1, required: true })
     }));
     const form = App.el('form', { class: 'tempo-form', onsubmit: submit },
-      field('Reloj interno', enabled), field('Fuente de BPM', mode), field('BPM manual', bpm),
+      field('Enable clock', enabled), field('Clock source', mode), field('Manual BPM', bpm),
+      App.el('p', { class: 'dim tempo-midi-note' },
+        'For MIDI Clock, enable the MIDI input in Devices. In Inputs, bind a clock phase to an effect for a cycle of 1, 2, 4, 8 or 16 bars.'),
       field('Timecode activo', timecodeEnabled), field('Offset timecode (s)', timecodeOffset),
       ...lfos.map(({ id, wave, beats }) => App.el('div', { class: 'tempo-lfo' },
-        field(`Forma LFO ${id}`, wave), field('Pulsos', beats))),
+        field(`LFO ${id} wave`, wave), field('Beats per cycle', beats))),
       App.el('div', { class: 'tempo-actions' },
-        App.el('button', { class: 'btn pri', type: 'submit' }, 'Aplicar tempo'),
+        App.el('button', { class: 'btn pri', type: 'submit' }, 'Apply tempo'),
         App.el('button', { class: 'btn', type: 'button', onclick: tap }, 'Tap tempo')));
     root.append(App.el('section', { class: 'card tempo-panel' }, readout, form));
   }
@@ -86,7 +92,16 @@
     const { tempo } = state;
     const tc = state.timecode;
     const tcLabel = tc.enabled ? `Timecode ${tc.lock}${tc.seconds != null ? ` @ ${Number(tc.seconds.toFixed(2))}s` : ''}` : 'Timecode off';
-    const label = tempo.enabled ? `${bpmLabel(tempo)} · Compás ${tempo.bar + 1}, pulso ${tempo.beat % 4 + 1} · ${tcLabel}${tempo.mode === 'link' ? ` · Ableton Link ${tempo.lock}` : ''}` : `Reloj apagado · ${tcLabel}${tempo.mode === 'link' ? ` · Ableton Link ${tempo.lock}` : ''}`;
+    const parts = tempo.enabled
+      ? [bpmLabel(tempo), `Bar ${tempo.bar + 1}, beat ${(tempo.beat % 4 + 4) % 4 + 1}`]
+      : ['Clock off'];
+    if (tempo.mode === 'link') parts.push(`Ableton Link ${tempo.lock}`);
+    if (tempo.enabled && tempo.mode === 'midi') {
+      const device = tempo.midiPort ? ` ${tempo.midiPort}` : '';
+      parts.push(`MIDI${device} ${tempo.lock}`, tempo.running ? 'Running' : 'Stopped');
+    }
+    parts.push(tcLabel);
+    const label = parts.join(' · ');
     if (readout.textContent !== label) readout.textContent = label;
   }
 

@@ -258,7 +258,7 @@ The same test grid rendered with Mesa in six configurations. The bottom row corr
 
 Project in development. What has been verified and what has not:
 
-**Verified in development (PC with Mesa):** 829 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
+**Verified in development (PC with Mesa):** 833 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
 
 **Verified on the Raspberry Pi 4:**
 
@@ -266,6 +266,8 @@ Project in development. What has been verified and what has not:
 - The `kuboshow` systemd service starts the selector, the desk and the device hub on boot. The hub starts by itself with MIDI, ALSA audio (it picks the USB interface, not the HDMI capture card), OSC on port 9000 and the gamepad, and keeps that setup in `hub.json`.
 - Staged preview at 640 × 360, offscreen, with the HDMI service running: median frame time 33.3 ms live, 32.9 ms previewing and 33.9 ms previewing while recording; p95 33.5, 36.2 and 60.2 ms. *Take* completed during recording. This covers one light shader and one output.
 - Audio capture from the USB interface delivers samples. The warp mesh LUT costs about +0.5 to 0.9 ms over the output shader (neon with a 9 × 9 mesh: 8.2 ms against 18.0 ms for the per-point inverse); with node offsets up to about 0.10 the LUT error is under 0.5 px.
+
+- A 30-minute soak at 1280 × 720 with all 22 demos, sixteen effects, Layers, XY Morph and scenes: desk RSS 156 to 160 MB with no growth, at least 507 MB of the 905 MB free, 47 to 52 °C, no throttling, no API errors, and the 833 unit tests pass on the Pi. Several heavy demos and effects fall under 25 fps at 720p. See [docs/PI_1GB.md](docs/PI_1GB.md).
 
 **Pending or limited:**
 

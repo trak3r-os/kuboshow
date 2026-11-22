@@ -9,6 +9,7 @@ from event_settings import validate_event
 from binding_response import normalize_response
 from layers import validate_layers
 from morph import validate_morph
+from tempo import PHRASE_BARS
 
 # ---------------------------------------------------------------------------
 # Parameter specifications
@@ -271,6 +272,7 @@ def _checked_value(key, value, spec):
 # b1..b8: octave bands 40 Hz .. 10 kHz (audio_bands.EDGES), each auto-gained to 0..1
 _AUDIO_SOURCES = ("rms", "level", "bass", "mid", "high", "beat", "bpm") + tuple("b%d" % i for i in range(1, 9)) \
     + tuple("o%d" % i for i in range(1, 9))
+_PHRASE_LENGTHS = frozenset(map(str, PHRASE_BARS))
 _OSC_RE = re.compile(r"^osc\.[a-z0-9_]{1,24}(\.[a-z0-9_]{1,24}){0,2}$")
 
 
@@ -286,7 +288,9 @@ def source_ok(s):
         return False
     parts = s.split(".")
     if parts[0] == "clock":
-        return s in ("clock.beat", "clock.bar")
+        return (s in ("clock.beat", "clock.bar", "clock.running", "clock.bpm")
+                or (len(parts) == 3 and parts[1] == "phase"
+                    and parts[2] in _PHRASE_LENGTHS))
     if parts[0] == "lfo":
         return len(parts) == 2 and parts[1] in ("1", "2", "3", "4")
     if parts[0] == "audio":

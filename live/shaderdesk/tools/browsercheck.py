@@ -255,12 +255,12 @@ def probar_escenas(page):
 
 def probar_tempo(page):
     page.get_by_role("button", name="Tempo", exact=True).click()
-    enabled = page.get_by_label("Reloj interno")
+    enabled = page.get_by_label("Enable clock")
     enabled.check()
-    bpm = page.get_by_label("BPM manual")
+    bpm = page.get_by_label("Manual BPM")
     bpm.fill("108")
-    page.get_by_label("Forma LFO 1").select_option("triangle")
-    page.get_by_role("button", name="Aplicar tempo").click()
+    page.get_by_label("LFO 1 wave").select_option("triangle")
+    page.get_by_role("button", name="Apply tempo").click()
     page.wait_for_function("App.state.show.tempo.lfos[0]?.wave === 'triangle'")
     assert estado(page)["show"]["tempo"]["bpm"] == 108
     page.wait_for_function("'lfo.1' in App.state.inputs")

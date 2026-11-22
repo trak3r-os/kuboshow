@@ -41,7 +41,7 @@ class Pruebas(unittest.TestCase):
         esperadas = {"/api/update", "/api/transport", "/api/input", "/api/configure", "/api/project", "/api/shader",
                      "/api/output", "/api/demo", "/api/hub", "/api/triggers", "/api/escaletas", "/api/history",
                      "/api/quality", "/api/tempo", "/api/scene", "/api/morph", "/api/layers", "/api/preview", "/api/record", "/api/audio-preset",
-                     "/api/av-output", "/api/venue", "/api/link", "/api/timecode", "/api/exports", "/api/demo-stage"}
+                     "/api/av-output", "/api/venue", "/api/link", "/api/midi-clock", "/api/timecode", "/api/exports", "/api/demo-stage"}
         self.assertEqual(set(RUTAS_POST), esperadas)
 
     def test_ejecutar(self):
