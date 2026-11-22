@@ -524,9 +524,28 @@ App.panel({
     S.refs.dirty = dirtyEl;
     S.refs.apply = actions.querySelector('.btn.pri');
 
+    // --- connection info (addresses that open this desk, and the on-screen banner) ---
+    const netInput = App.el('input', { type: 'checkbox', onchange: () => {
+      App.post('/api/banner', { visible: netInput.checked });
+    } });
+    const netUrls = App.el('div', { class: 'dv-note' });
+    const netCard = App.el('div', { class: 'dv-dev on' },
+      App.el('div', { class: 'dv-dev-head' },
+        App.el('div', { class: 'dv-dev-ico' }, '🌐'),
+        App.el('div', { class: 'dv-dev-txt' },
+          App.el('div', { class: 'dv-dev-name' }, 'Connection'),
+          App.el('div', { class: 'dv-dev-desc' }, 'Addresses that open this desk. The switch shows them over the output.')),
+        App.el('label', { class: 'dv-switch' }, netInput,
+          App.el('span', { class: 'dv-track' }), App.el('span', { class: 'dv-knob' }))),
+      netUrls);
+    S.refs.netInput = netInput;
+    S.refs.netUrls = netUrls;
+    S.netSig = '';
+
     // --- montar ---
     root.appendChild(App.el('div', { class: 'dv-wrap' },
       statusCard,
+      netCard,
       App.el('div', { class: 'dv-sec' }, 'Dispositivos de entrada'),
       App.el('div', { class: 'dv-devs' }, midiCard, audioCard, oscCard, joyCard, artnetCard, sacnCard, adcCard, gpioCard, simCard),
       actions));
@@ -560,5 +579,18 @@ App.panel({
     if (!S) return;
     S.start();
     S.tick();
+    const net = App.state && App.state.network;
+    if (net) {
+      const sig = JSON.stringify(net);
+      if (sig !== S.netSig) {
+        S.netSig = sig;
+        S.refs.netInput.checked = !!(net.banner && net.banner.visible);
+        S.refs.netUrls.textContent = '';
+        const urls = net.urls || [];
+        if (!urls.length) S.refs.netUrls.textContent = 'No network address found.';
+        urls.forEach(u => S.refs.netUrls.appendChild(
+          App.el('div', {}, App.el('b', {}, u.kind + ' '), u.url)));
+      }
+    }
   }
 });

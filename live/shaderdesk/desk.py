@@ -19,6 +19,7 @@ import catalog
 import hubctl
 import rutas
 from av_output import AVOutput
+from netinfo import Banner, NetInfo
 from export_jobs import ExportJobs
 from operator_access import OperatorMixin, load_access
 from show import Store
@@ -533,6 +534,8 @@ def main() -> None:
                          help="mide N fotogramas por caso sin pantalla ni servidor")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8090)
+    parser.add_argument("--banner", type=float, default=90.0, metavar="SECONDS",
+                        help="show the desk URLs over the output for this long after start (0: hidden until switched on)")
     parser.add_argument("--device", type=Path)
     parser.add_argument("--connector", type=int)
     parser.add_argument("--output", type=int, default=0)
@@ -569,6 +572,8 @@ def main() -> None:
     data_dir = args.data if args.data is not None else Path.home() / "kuboshow-desk"
     media = ClipLibrary(args.video_data or data_dir)
     store = Store(data=str(data_dir), media=media)
+    store.netinfo = NetInfo(args.port)
+    store.banner = Banner(args.banner)
     store.songs = SongLibrary(Path(args.video_data or data_dir) / "songs")
     store.av_output = AVOutput(args.recording_dir or data_dir / "recordings",
                                create_directory=args.recording_dir is None)

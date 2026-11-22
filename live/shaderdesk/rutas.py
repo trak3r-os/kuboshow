@@ -186,6 +186,17 @@ def launchpad(server, payload):
     return server.store.set_launchpad(payload["config"])
 
 
+@ruta_post("/api/banner")
+def banner(server, payload):
+    visible = payload.get("visible")
+    if type(visible) is not bool:
+        raise HttpError(400, "visible must be a boolean")
+    try:
+        return {"banner": server.store.set_banner(visible)}
+    except ValueError as error:
+        raise HttpError(409, str(error))
+
+
 @ruta_post("/api/preview")
 def preview(server, payload):
     enabled = payload.get("enabled")

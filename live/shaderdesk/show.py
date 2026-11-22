@@ -379,6 +379,7 @@ class Store(ShowPerformance):
             "triggerState": self._trigger_state(),
             "triggerError": self._trigger_error,
             "launchpad": {"leds": self._pads.leds(), "lit": self._pads.lit(), "init": self._pads.init_hex()},
+            "network": self._network_state(),
             "recording": self._recording_state(pos),
             "venues": self._venues.list(),
             "confidence": self.confidence(),
@@ -647,6 +648,18 @@ class Store(ShowPerformance):
             self.configure(doc)
             self._scene_command({"action": "launch", "index": 0})
             return dict(self._state(), skippedCapture=skipped)
+
+    def _network_state(self):
+        netinfo, banner = getattr(self, "netinfo", None), getattr(self, "banner", None)
+        return {"urls": netinfo.snapshot()["urls"] if netinfo else [],
+                "banner": banner.state() if banner else {"visible": False}}
+
+    def set_banner(self, visible):
+        banner = getattr(self, "banner", None)
+        if banner is None:
+            raise ValueError("the connection banner is not available")
+        banner.set(visible)
+        return banner.state()
 
     def state(self):
         with self._lock:

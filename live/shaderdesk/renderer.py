@@ -13,6 +13,7 @@ from shaderbang import lib as sb
 from shaderbang.input import Input
 
 import decks
+from banner_gl import BannerPass
 from output_gl import FRAGMENTO_SALIDA, FRAGMENTO_SALIDA_WARP, OutputPass  # noqa: F401 (reexportados)
 from quality import DEFAULT_QUALITY, Governor
 from scene_gl import SceneFade
@@ -66,6 +67,9 @@ class Renderer(Input):
         self._stage_capture = None
         self._stage_revision = None
         self._av_output = getattr(store, "av_output", None)
+        self._banner = getattr(store, "banner", None)
+        self._netinfo = getattr(store, "netinfo", None)
+        self._banner_pass = None
         self._av_capture = None
         self._scene_revision = self._scene_fade_id = 0
         self._output = None
@@ -240,6 +244,8 @@ class Renderer(Input):
             output.draw(snapshot, resultado, modo, self._frame, projection.index)
             if alpha is not None:
                 projection.fade.overlay(alpha)
+            if projection is self._projections[0]:
+                self._draw_banner()
             output.finish(snapshot)
             return
 
@@ -252,6 +258,17 @@ class Renderer(Input):
                 projection.fade.overlay(alpha)
 
         projection.fade.freeze(draw_previous)
+
+    def _draw_banner(self):
+        if self._banner is None or self._netinfo is None or not self._banner.visible():
+            return
+        if self._banner_pass is None:
+            self._banner_pass = BannerPass(self._gl, self._width, self._height, self._vao)
+        try:
+            self._banner_pass.draw(self._netinfo.lines())
+        except Exception as error:  # the banner is a convenience: never take the output down
+            print("banner disabled: %s" % error, flush=True)
+            self._banner = None
 
     def _capture_staged(self, frame, time):
         if self._stage_preview is None:

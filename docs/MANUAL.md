@@ -66,6 +66,25 @@ When listening on the LAN, the application creates `.operator-token` with 0600 p
 
 `--token-file` allows specifying a credentials file. To display a QR from a trusted terminal, use the optional `tools/pairing_qr.py` tool with the mobile-accessible URL and the token file. This tool uses the `qrcode` package.
 
+## Finding the desk: connection banner and hotspot
+
+For the first 90 seconds after the desk starts, the output shows a panel in the bottom-left corner with the addresses that open it, for example `Cable http://192.168.1.106:8090` and `Wi-Fi http://192.168.2.229:8090`. Open one of them on the phone or laptop. The panel lists the hotspot address first, then the cable, then Wi-Fi, and skips loopback, link-local and virtual interfaces (Docker, bridges, veth). It is drawn on the first output only, and it also shows in the preview image while it is up (recordings take the same frame, so expect it there too; that was not checked).
+
+- `--banner SECONDS` sets how long it stays after start. `--banner 0` keeps it hidden until switched on.
+- **Devices → Connection** lists the same addresses and has a switch to show or hide the panel on the output at any time (`POST /api/banner {"visible": true}`). Use it again before a show to check which address the Pi has.
+
+### Hotspot for venues without a network
+
+`live/deploy/hotspot.sh` creates a NetworkManager access point on `wlan0`. While it is up the Pi answers on `10.42.0.1`, so the desk is `http://10.42.0.1:8090` and the banner shows that address first.
+
+```bash
+sudo live/deploy/hotspot.sh --ssid KuboShow     # asks for the password (8 to 63 characters)
+sudo nmcli connection up kuboshow-hotspot       # optional: start it now
+sudo live/deploy/hotspot.sh --remove            # delete it
+```
+
+The connection has a low autoconnect priority, so on boot the Pi joins a known Wi-Fi if one is in range and falls back to the hotspot when none is. One radio cannot be a client and an access point at once: while the hotspot is up the Pi has no Wi-Fi internet, and a cable still works. The password is stored by NetworkManager, not in the repository; it can also come from `KUBOSHOW_HOTSPOT_PASSWORD`. The script has not been run on the Pi yet.
+
 ## Live and Keyboard Mode
 
 ![Live mode with the editing panels locked](img/directo.png)
