@@ -105,6 +105,10 @@ It sets the CPU governor to `performance` at every boot, turns off Wi-Fi power s
 
 **Live** locks the editing panels in that tab and keeps the deck controls, mixer, color, and transport. The master blackout remains visible above the panels and also turns off the color card. Press **B** to turn off or restore the image, **Space** to play or pause, and **Alt + 1–9** to switch panels. **Ctrl + Z** undoes an edit and **Ctrl + Shift + Z** redoes it. The history keeps 30 steps, groups fader movements, and maintains the master blackout when undoing.
 
+## Built-in help
+
+The **?** button in the top bar (or the **?** / **F1** key) opens a help drawer on the right. It lists what every panel does, with the panel you are on first, plus the keyboard shortcuts. The drawer follows you as you switch panels, has a search box to filter topics, and closes with **Esc** or the **?** button. In Live mode it also notes which panels are locked. The text is in Spanish and lives in `ui/help.js`.
+
 ## Scenes and Cues
 
 Save the visible configuration from **Scenes**. Each scene keeps the shader, the decks, and their parameters, including text and object/image layers. **Fade** indicates the seconds until the new scene. A zero value cuts immediately. Blackout has priority over any fade.
