@@ -116,15 +116,15 @@ def phase_effects(sampler, desk, settle):
     desk.call("/api/update", base)
 
 
-def layer(index, shader="neon", blend="normal", opacity=1.0):
-    return {"id": f"soak{index}", "name": f"Soak {index}", "source": "shader", "enabled": True,
-            "opacity": opacity, "blend": blend, "mask": None, "params": {}, "shader": shader}
+def layer(index, source="neon", blend="normal", opacity=1.0):
+    return {"id": f"soak{index}", "name": f"Soak {index}", "source": source, "enabled": True,
+            "opacity": opacity, "blend": blend, "mask": None, "params": {}}
 
 
 def phase_api(sampler, desk, settle):
     """Layers, XY Morph, staged preview and scenes: the new control surfaces."""
     desk.call("/api/preview", {"enabled": True})
-    stack = [layer(1), layer(2, "bump_plasma", "add", 0.6), layer(3, "neon", "multiply", 0.5)]
+    stack = [layer(1), layer(2, "particles", "add", 0.6), layer(3, "grid", "screen", 0.5)]
     desk.call("/api/layers", {"action": "stage", "layers": stack})
     time.sleep(settle)
     sampler.sample("layers:staged-3")
@@ -133,7 +133,7 @@ def phase_api(sampler, desk, settle):
     sampler.sample("layers:applied-3")
     desk.call("/api/layers", {"action": "apply", "layers": []})
     for corner in range(4):
-        desk.call("/api/update", {"hue": corner / 4, "intensity": 0.3 + corner * 0.2})
+        desk.call("/api/update", {"hue": corner / 4, "level": 0.3 + corner * 0.2})
         desk.call("/api/morph", {"action": "capture", "corner": corner, "name": f"look {corner}"})
     for step in range(20):
         desk.call("/api/morph", {"action": "move", "x": random.random(), "y": random.random()})
