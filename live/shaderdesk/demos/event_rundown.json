@@ -1,0 +1,84 @@
+{
+  "name": "Event Rundown",
+  "author": "KuboShow Live",
+  "license": "MIT",
+  "quality": {
+    "mode": "manual",
+    "scale": 0.67
+  },
+  "scenes": [
+    {
+      "name": "Welcome",
+      "shader": "neon",
+      "base": {
+        "text": "Welcome",
+        "deckA": "text",
+        "mix": 0,
+        "hue": 0.3,
+        "level": 0.5,
+        "speed": 0.3,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "On Stage",
+      "shader": "spectrum_bands",
+      "base": {
+        "text": "On Stage",
+        "deckA": "text",
+        "mix": 0,
+        "hue": 0.6,
+        "level": 0.6,
+        "speed": 0.4,
+        "mando1": 0.4,
+        "mando2": 0.6,
+        "mando3": 0.5,
+        "mando4": 0.6
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "Intermission",
+      "shader": "cintas_de_luz",
+      "base": {
+        "text": "Intermission",
+        "deckA": "text",
+        "mix": 0,
+        "hue": 0.2,
+        "level": 0.7,
+        "speed": 0.5,
+        "mando1": 0.3,
+        "mando2": 0.7,
+        "mando3": 0.4,
+        "mando4": 0.7
+      },
+      "fade": 0.5
+    }
+  ],
+  "cues": [
+    "Welcome",
+    "On Stage",
+    "Intermission"
+  ],
+  "event": {
+    "notes": {
+      "Welcome": "Operator: Start house lights dim and play intro music. Confirm audio levels before opening.",
+      "On Stage": "Operator: Trigger main stage lighting preset. Announce the start of the main program.",
+      "Intermission": "Operator: Fade to intermission lighting. Play break music and open doors for audience."
+    },
+    "timers": {
+      "Welcome": 300,
+      "On Stage": 1800,
+      "Intermission": 600
+    },
+    "score": {
+      "home": 0,
+      "away": 0
+    },
+    "fallback": null
+  }
+}

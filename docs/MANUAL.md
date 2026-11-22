@@ -76,11 +76,55 @@ Save the visible configuration from **Scenes**. Each scene keeps the shader, the
 
 Launch scenes with their pads or with **Previous** and **Next**, also available in the Desk and in Live. Use **Add cue** to repeat a scene and the arrows to change the order. Save the project in the Library to keep the scenes and their list. To trigger a cue from MIDI or audio, select the **Launch scene** action in Triggers.
 
+Use **Stage next** in the Desk or **Stage** next to a saved scene or cue to prepare it. The Desk shows a low-resolution image of the staged cue alongside the live output monitor. The **Staged** status shows its name and fade. Press **Take** to start the fade or **Clear staged cue** to discard the preview. The preview uses the clean canvas and keeps its own render buffers.
+
 ## Tempo and Oscillators
 
 In **Tempo**, activate the internal clock, choose **Manual** or **Audio** BPM, and press **Apply tempo**. Keep the beat with **Tap tempo** in the Desk to adjust the BPM without leaving Live. With the audio source, the clock recovers the manual BPM after two seconds without data.
 
 `clock.beat` emits a pulse on each beat and `clock.bar` every four. Configure up to four oscillators (`lfo.1` to `lfo.4`) with sine, triangle, ramp, or held random and their duration in pulses. You can choose them as any source in Inputs and Triggers. **On next pulse** delays an action until the next internal clock pulse.
+
+## Song rehearsals and events
+
+Open **Song**, upload a track, and use the waveform to seek. Add a timed marker to switch to a saved scene, show a line of lyrics, or both. **Use nearest beat** snaps the time field to a detected candidate. Save the show to keep its track reference and markers. Recording controller moves during playback also captures manual cue takes as song markers. The Desk keeps the uploaded source audio in its song library.
+
+Load **Event Rundown** from the Library. The **Event** panel edits scene notes, countdowns, and scores. Repeat relaunches the current cue. Skip jumps over the upcoming cue when there is another cue to take. **Send lower third** sends the entered text to program. Open **Confidence** on a second screen to follow the rundown and timer with read-only access.
+
+Open **Export video** in the Desk and choose **Recording**, **Render show**, or **Seamless loop**. Choose landscape or vertical framing and 25 or 30 fps. Start and duration are in seconds. Show rendering supports a clean canvas or the mapped first output. When using the current show's song, you can keep the recording audio as a second track. Download becomes available when the export finishes.
+
+The **Projection** panel can save the current output layout and recall it by venue name. Recall applies the saved output geometry and color controls to the show.
+
+The new Library recipes have playable samples. Use **Stage** to inspect the recipe in Preview and **Take** to put it on program. In **Flow Ribbons** or **Diffusion Garden**, choose a texture or video for iChannel1 and raise **Mask strength** to use it.
+
+## Offline renders and portable shows
+
+From `live/shaderdesk`, render a saved show with FFmpeg and Mesa installed.
+
+```sh
+python tools/render_show.py SHOW.json output.mp4 --frames 240 --fps 30 --clean --song track.wav
+```
+
+Use `--orientation vertical` for portrait video and `--data DIR` to resolve managed clips. Omit `--clean` and choose `--output-index` to render a calibrated output. `--verify-loop` compares the first frame with the frame after the requested interval. It writes the requested frames when the ends match within the render tolerance. The loop period depends on the scene and its speed control.
+
+Build and check a portable package from the original data directory. Restore into a new directory and open the restored show with that directory as its media library.
+
+```sh
+python tools/show_package.py build SHOW.json show.zip --data DATA --notes setup.md
+python tools/show_package.py verify show.zip
+python tools/show_package.py restore show.zip RESTORED
+```
+
+## Link and timecode
+
+Select **Link** in Tempo and enable the clock. Feed it from the native Ableton Link C library using `python link_bridge.py --url http://127.0.0.1:8090 --lib /path/to/libabl_link.so`. Set `KUBOSHOW_OPERATOR_TOKEN` in the bridge environment when operator access is enabled. The Tempo panel shows the lock state and the clock uses the saved manual BPM when Link drops out. Build the optional library from the Ableton Link project under its terms. [Ableton Link source](https://github.com/Ableton/link)
+
+Enable timecode following and set the offset in Tempo. `python timecode_bridge.py --url http://127.0.0.1:8090 --port 9100` receives OSC on localhost. An operator can also send `seconds` and `running` to `/api/timecode`. The timeline continues running if samples stop during playback and seeks again when it reacquires timecode.
+
+## Motion installations
+
+Load the **Motion Installation** demo, select the live camera, and enable the installation in **Event**. Preserve a camera deck in each automated cue so the installer can see an audience return. `camera.motion` can also be mapped like other inputs.
+
+The saved show's `installation` settings define startup, idle, motion, and lost-signal scenes, enter and exit thresholds, and delay times. An optional local schedule uses weekday numbers from Monday `0` to Sunday `6` and time strings such as `22:00` and `02:00`. An overnight window starts on the selected weekday. Launch the Desk with `--project NAME` or set `KUBOSHOW_SHOW` to load a saved show on startup.
 
 ## Performance and Benchmark
 
@@ -102,7 +146,7 @@ LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/tools/make_thumbnails.py
 
 ## Audio Presets
 
-In **Devices**, enable **Audio**, select the ALSA input, and press **Apply and restart**. To test without a connected source, enable **Rehearsal**. In **Library → Audio Presets**, choose **Aurora** (light bands), **Pulse 3D** (shape expanding to the beat), **Oscilloscope** (Lissajous trace), **Warp Drive** (starfield speed from the bass band), **Twister Bands** (twist, spin and width from three octave bands), or **Bob Pulse** (bobs swelling on the beat). The last three bind the octave bands `audio.b1`…`audio.b8` (40 Hz to 10 kHz, one octave each, auto-gained and smoothed), which you can also bind to any knob in the Bindings panel. Their onset envelopes are `audio.o1`…`audio.o8`. Shaders can also read the live values directly, with no binding, as the uniforms `iBand1`…`iBand8` and `iOnset1`…`iOnset8` (0 to 1, back to 0 after a second without audio); `spectrum_bands` is an example. The hub sends all sources in one batched `POST /api/input` with `{"events": [...]}` (up to 64 per request) and falls back to single events on an older desk. The reaction starts upon receiving a signal, with the timeline stopped or running.
+In **Devices**, enable **Audio**, select the ALSA input, and press **Apply and restart**. To test without a connected source, enable **Rehearsal**. In **Library → Audio Presets**, choose **Aurora** (light bands), **Pulse 3D** (shape expanding to the beat), **Oscilloscope** (Lissajous trace), **Warp Drive** (starfield speed from the bass band), **Twister Bands** (twist, spin and width from three octave bands), **Bob Pulse** (bobs swelling on the beat), or **Spectrum Bands** (eight bars, one per octave band, with onset flashes). The last four bind the octave bands `audio.b1`…`audio.b8` (40 Hz to 10 kHz, one octave each, auto-gained and smoothed), which you can also bind to any knob in the Bindings panel. Their onset envelopes are `audio.o1`…`audio.o8`. Shaders can also read the live values directly, with no binding, as the uniforms `iBand1`…`iBand8` and `iOnset1`…`iOnset8` (0 to 1, back to 0 after a second without audio); `spectrum_bands` is an example. The hub sends all sources in one batched `POST /api/input` with `{"events": [...]}` (up to 64 per request) and falls back to single events on an older desk. The reaction starts upon receiving a signal, with the timeline stopped or running.
 
 Loading a preset replaces the open show and keeps the projection and performance settings. Adjust its ranges in **Inputs** and save the result as a project from the Library. When restoring that project, launch its cue in **Scenes** to load its shader.
 

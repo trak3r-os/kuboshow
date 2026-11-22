@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from glreal import GL, H, W, glReadPixels
 from decks import Neon, crear_fbo
-from effects import EFFECTS
+from effects import EFFECTS, HISTORY_KEYS
 from mesa import pbuffer
 from renderer import Renderer
 from show import Store
@@ -57,7 +57,7 @@ def main():
         baseline = pixels()
         assert r._output._post is None
         for key, _ in EFFECTS:
-            if key == "feedback":
+            if key in HISTORY_KEYS:
                 continue
             store.update({key: 1})
             img = pixels()
@@ -79,6 +79,22 @@ def main():
         store.update({"feedback": 0})
         assert pixels()[:3] == bytes((0, 0, 255))
         print(f"OK feedback: conserva rojo en el azul ({red}, {green}, {blue}) y se limpia con blackout")
+
+        for key in ("feedback_warp", "slit_scan"):
+            store.update({key: 1, "hue": .1})
+            assert pixels()[:3] == bytes((255, 0, 0))
+            store.update({"hue": .9})
+            history = pixels()
+            red_pixels = sum(channel > 25 for channel in history[::4])
+            assert red_pixels > 100, (key, red_pixels)
+            store.update({"blackout": True})
+            assert not any(pixels()[::4])
+            store.update({"blackout": False})
+            assert pixels()[:3] == bytes((0, 0, 255))
+            assert not any(pixels()[::4])
+            store.update({key: 0})
+            pixels()
+            print(f"OK {key}: history affected {red_pixels} pixels and cleared on blackout")
 
         store.update({"hue": 0.3})
         flat = pixels()

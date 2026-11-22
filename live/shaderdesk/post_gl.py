@@ -1,6 +1,6 @@
 from collections import OrderedDict
 from decks import VERTICE_PANTALLA, _borrar, _entero, compilar_programa, crear_textura
-from effects import source
+from effects import source, uses_history, HISTORY_KEYS
 
 
 class PostProcess:
@@ -38,11 +38,11 @@ class PostProcess:
     def bind(self, enabled, snapshot, frame, loc):
         gl = self.gl
         for name in enabled:
-            value = snapshot[name] if name != "feedback" or self._feedback_ready else 0.
+            value = snapshot[name] if name not in HISTORY_KEYS or self._feedback_ready else 0.
             gl.glUniform1f(loc("fx_" + name), float(value))
-        if "grain" in enabled:
+        if "grain" in enabled or uses_history(enabled):
             gl.glUniform1f(loc("fx_frame"), float(frame))
-        if "feedback" in enabled:
+        if uses_history(enabled):
             gl.glActiveTexture(gl.GL_TEXTURE3)
             try:
                 if self._feedback_texture is None:
@@ -78,3 +78,9 @@ class PostProcess:
             _borrar(gl, "Textures", self._feedback_texture)
             self._feedback_texture = None
         self._feedback_ready = False
+
+    def release(self):
+        self.reset()
+        for key, (program, _, _) in self._programs.items():
+            self.gl.glDeleteProgram(program)
+        self._programs.clear()

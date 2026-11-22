@@ -8,6 +8,7 @@
 // Gray-Scott model: https://arxiv.org/abs/patt-sol/9304003
 
 //! common
+uniform float mask_strength;
 ivec2 simulationGrid()
 {
     // Use only the lower-left part of the buffer for the five-sample simulation.
@@ -23,6 +24,7 @@ vec2 decodeState(vec4 encoded)
 
 //! pass A
 //! iChannel0 = buffer:A filtro=cercano borde=sujeto
+//! iChannel1 = ninguno
 
 vec4 encodeState(vec2 state)
 {
@@ -74,7 +76,20 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     float reaction = state.x * state.y * state.y;
     vec2 change = vec2(0.16, 0.08) * laplacian;
     change += vec2(feed * (1.0 - state.x) - reaction, reaction - (feed + kill) * state.y);
-    fragColor = encodeState(state + mix(0.45, 1.35, mando2) * change);
+    float audioPulse = smoothstep(0.58, 0.95, iOnset1);
+    vec2 uv = fragCoord / vec2(grid);
+    float spot = exp(-dot(uv - vec2(0.5), uv - vec2(0.5)) * 8.0);
+    vec2 evolved = state + mix(0.45, 1.35, mando2) * change;
+    evolved = mix(evolved, vec2(0.48, 0.29), audioPulse * spot * 0.2);
+
+    if (mask_strength > 0.0) {
+        vec2 cellUV = fragCoord / vec2(grid);
+        float lum = texture(iChannel1, cellUV).r;
+        float edge = smoothstep(0.0, 1.0, lum);
+        evolved = mix(evolved, vec2(0.48, 0.29), edge * mask_strength * 0.25);
+    }
+
+    fragColor = encodeState(evolved);
 }
 
 //! pass image

@@ -1,0 +1,45 @@
+{
+  "scenes": [
+    {
+      "name": "Crosshatch",
+      "shader": "neon",
+      "base": {
+        "deckA": "live",
+        "mix": 0,
+        "video": "orbita",
+        "crosshatch": 0.6
+      },
+      "fade": 0.4
+    },
+    {
+      "name": "Stipple",
+      "shader": "neon",
+      "base": {
+        "deckA": "live",
+        "mix": 0,
+        "video": "orbita",
+        "stipple": 0.6
+      },
+      "fade": 0.4
+    },
+    {
+      "name": "Duotone",
+      "shader": "neon",
+      "base": {
+        "deckA": "live",
+        "mix": 0,
+        "video": "orbita",
+        "duotone": 0.6
+      },
+      "fade": 0.4
+    }
+  ],
+  "cues": [
+    "Crosshatch",
+    "Stipple",
+    "Duotone"
+  ],
+  "name": "Print Lab",
+  "author": "KuboShow Live",
+  "license": "MIT"
+}

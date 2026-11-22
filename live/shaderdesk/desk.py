@@ -6,25 +6,29 @@ import argparse
 import json
 import os
 import re
+import shutil
 import signal
 import sys
 import threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, Dict, Optional
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote
 
 import catalog
 import hubctl
 import rutas
 from av_output import AVOutput
+from export_jobs import ExportJobs
 from operator_access import OperatorMixin, load_access
 from show import Store
+from song_library import SongLibrary, MAX_LENGTH as MAX_SONG_BODY
 from video_library import ClipLibrary
 from video_project import MAX_UPLOAD
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
 THUMBS_DIR = Path(__file__).resolve().parent / "assets" / "thumbs"
+PREVIEWS_DIR = Path(__file__).resolve().parent / "assets" / "previews"
 DEFAULT_SHADER = "neon"
 MAX_BODY = 256 * 1024
 
@@ -40,8 +44,12 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._serve_html()
         elif self.path.partition("?")[0] == "/preview.jpg":
             self._serve_preview()
+        elif self.path.partition("?")[0] == "/staged-preview.jpg":
+            self._serve_staged_preview()
         elif self.path == "/api/state":
             self._serve_state()
+        elif self.path in ("/confidence", "/api/confidence"):
+            self._serve_confidence()
         elif self.path == "/api/av-output":
             self._serve_av_output()
         elif self.path == "/api/escaletas":
@@ -49,12 +57,89 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._send_json(200, media.catalog() if media else {"projects": [], "clips": []})
         elif self.path == "/api/shaders":
             self._serve_shaders()
+        elif self.path.partition("?")[0] == "/api/songs":
+            if not self.operator_access.authorized(self.headers):
+                self._send_json(401, {"error": "Unauthorized"})
+                return
+            songs = self.server.store.songs
+            if songs is None:
+                self._send_json(404, {"error": "Ruta no disponible"})
+                return
+            self._send_json(200, {"songs": songs.list()})
+        elif self.path.partition("?")[0].startswith("/api/songs/"):
+            if not self.operator_access.authorized(self.headers):
+                self._send_json(401, {"error": "Unauthorized"})
+                return
+            songs = self.server.store.songs
+            if songs is None:
+                self._send_json(404, {"error": "Ruta no disponible"})
+                return
+            song_id = unquote(self.path.partition("?")[0].removeprefix("/api/songs/"))
+            meta = songs.get(song_id)
+            if meta is None:
+                self._send_json(404, {"error": "Canción no encontrada"})
+                return
+            self._send_json(200, meta)
+        elif self.path.partition("?")[0].startswith("/songs/"):
+            if not self.operator_access.authorized(self.headers):
+                self._send_json(401, {"error": "Unauthorized"})
+                return
+            songs = self.server.store.songs
+            if songs is None:
+                self._send_json(404, {"error": "Ruta no disponible"})
+                return
+            song_id = unquote(self.path.partition("?")[0].removeprefix("/songs/"))
+            path = songs.resolve(song_id)
+            if path is None:
+                self._send_json(404, {"error": "Canción no encontrada"})
+                return
+            self._serve_song(path)
+        elif self.path == "/api/exports":
+            if not self.operator_access.authorized(self.headers):
+                self._send_json(401, {"error": "Unauthorized"})
+                return
+            store = getattr(self.server.store, 'exports', None)
+            if store is None:
+                self._send_json(404, {"error": "Ruta no disponible"})
+                return
+            self._send_json(200, store.state())
+        elif self.path.startswith("/exports/"):
+            if not self.operator_access.authorized(self.headers):
+                self._send_json(401, {"error": "Unauthorized"})
+                return
+            export_id = unquote(self.path.removeprefix("/exports/"))
+            store = getattr(self.server.store, 'exports', None)
+            if store is None:
+                self._send_json(404, {"error": "Ruta no disponible"})
+                return
+            try:
+                path = store.download(export_id)
+            except Exception:
+                self._send_json(404, {"error": "Export not found"})
+                return
+            if path is None or not os.path.exists(path):
+                self._send_json(404, {"error": "Export not found"})
+                return
+            filename = os.path.basename(path)
+            file_size = os.path.getsize(path)
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(file_size))
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.end_headers()
+            try:
+                with open(path, "rb") as f:
+                    shutil.copyfileobj(f, self.wfile)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
         elif self.path == "/api/hub":
             self._serve_hub(detect=False)
         elif self.path == "/api/hub/detect":
             self._serve_hub(detect=True)
         elif self.path.startswith("/assets/thumbs/"):
             self._serve_thumbnail(self.path.removeprefix("/assets/thumbs/"))
+        elif self.path.startswith("/assets/preview/"):
+            self._serve_motion_preview(self.path.removeprefix("/assets/preview/"))
         elif self.path.startswith("/ui/"):
             self._serve_static(self.path[4:])
         else:
@@ -75,6 +160,37 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
     def do_PUT(self) -> None:
         path = self.path.partition("?")[0]
         if not self._permit_write(path):
+            return
+        if path.startswith("/api/songs/upload/"):
+            songs = self.server.store.songs
+            if songs is None:
+                self._send_json(404, {"error": "Ruta no disponible"})
+                return
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+            except (ValueError, TypeError):
+                self._send_json(400, {"error": "invalid content length"})
+                return
+            if size < 0:
+                self._send_json(400, {"error": "invalid content length"})
+                return
+            if size > MAX_SONG_BODY:
+                self._send_json(413, {"error": "El límite es de 128 MiB por canción"})
+                return
+            name = unquote(path.removeprefix("/api/songs/upload/"))
+            try:
+                self.connection.settimeout(30)
+                metadata = songs.upload(name, self.rfile, size)
+            except FileExistsError:
+                self._send_json(409, {"error": "Ya hay una canción con ese nombre"})
+            except ValueError as error:
+                self._send_json(400, {"error": str(error)})
+            except RuntimeError as error:
+                self._send_json(429, {"error": str(error)})
+            except OSError:
+                self._send_json(500, {"error": "No se pudo guardar la canción"})
+            else:
+                self._send_json(201, metadata)
             return
         media = self.server.store.media
         if media is None or not path.startswith("/api/clips/"):
@@ -184,6 +300,108 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(image)
 
+    def _serve_staged_preview(self) -> None:
+        if not self.operator_access.authorized(self.headers):
+            self._send_json(401, {"error": "Unauthorized"})
+            return
+        query = parse_qs(self.path.partition("?")[2], keep_blank_values=True)
+        values = query.get("revision", [])
+        if len(values) != 1 or not re.fullmatch(r"[1-9][0-9]{0,15}", values[0]):
+            self._send_json(400, {"error": "Invalid revision"})
+            return
+        revision = int(values[0])
+        image = self.server.store.staged_jpeg(revision)
+        if image is None:
+            self._send_json(404, {"error": "No staged preview for revision"})
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(image)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(image)
+
+    def _serve_song(self, path: Path) -> None:
+        try:
+            size = path.stat().st_size
+        except OSError:
+            self._send_json(500, {"error": "No se pudo leer la canción"})
+            return
+        suffix = path.suffix.lower()
+        mime = {".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav",
+                ".flac": "audio/flac", ".m4a": "audio/mp4"}.get(suffix, "application/octet-stream")
+        start = 0
+        end = size - 1
+        status = 200
+        range_header = self.headers.get("Range")
+        if range_header:
+            match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
+            if not match:
+                self._send_json(416, {"error": "Rango inválido"})
+                return
+            a, b = match.group(1), match.group(2)
+            if a == "" and b == "":
+                self._send_json(416, {"error": "Rango inválido"})
+                return
+            if a == "":
+                n = int(b)
+                if n <= 0:
+                    self._send_json(416, {"error": "Rango inválido"})
+                    return
+                start = max(0, size - n)
+                end = size - 1
+            elif b == "":
+                start = int(a)
+                end = size - 1
+            else:
+                start = int(a)
+                end = int(b)
+            if start > end or start >= size:
+                self._send_json(416, {"error": "Rango inválido"})
+                return
+            if end >= size:
+                end = size - 1
+            status = 206
+        length = end - start + 1
+        self.send_response(status)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(length))
+        self.send_header("Accept-Ranges", "bytes")
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        try:
+            with open(path, "rb") as fh:
+                fh.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = fh.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except OSError:
+            pass
+
+    def _serve_motion_preview(self, name: str) -> None:
+        if not re.fullmatch(r"[a-z0-9_]{1,64}\.mp4", name):
+            self.send_error(404)
+            return
+        try:
+            path = PREVIEWS_DIR / name
+            if path.is_symlink() or not path.is_file():
+                raise FileNotFoundError
+            data = path.read_bytes()
+        except OSError:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.end_headers()
+        self.wfile.write(data)
+
     def _serve_thumbnail(self, name: str) -> None:
         if not re.fullmatch(r"[a-z0-9_-]{1,64}\.jpg", name):
             self.send_error(404)
@@ -205,6 +423,22 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
 
     def _serve_state(self) -> None:
         self._send_json(200, self.server.store.state())
+
+    def _serve_confidence(self) -> None:
+        if self.path == "/api/confidence":
+            self._send_json(200, self.server.store.confidence())
+        elif self.path == "/confidence":
+            try:
+                data = Path(__file__).with_name("confidence.html").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            except FileNotFoundError:
+                self.send_error(404, "Not Found")
+        else:
+            self.send_error(404, "Not Found")
 
     def _serve_shaders(self) -> None:
         try:
@@ -309,6 +543,7 @@ def main() -> None:
     parser.add_argument("--frames", type=int)
     parser.add_argument("--shader", type=Path, default=None)
     parser.add_argument("--data", type=Path, default=None)
+    parser.add_argument("--project", type=str, default=os.environ.get("KUBOSHOW_SHOW"), help="Name of the project to load")
     parser.add_argument("--recording-dir", type=Path, default=os.environ.get("KUBOSHOW_RECORDING_DIR"),
                         help="Existing output directory, including a mounted SMB share")
     parser.add_argument("--video-data", type=Path, help="directorio compartido de escaletas y MP4")
@@ -334,8 +569,15 @@ def main() -> None:
     data_dir = args.data if args.data is not None else Path.home() / "kuboshow-desk"
     media = ClipLibrary(args.video_data or data_dir)
     store = Store(data=str(data_dir), media=media)
+    store.songs = SongLibrary(Path(args.video_data or data_dir) / "songs")
     store.av_output = AVOutput(args.recording_dir or data_dir / "recordings",
                                create_directory=args.recording_dir is None)
+    store.exports = ExportJobs(store.av_output, store.songs)
+    if args.project:
+        try:
+            store.project({'action':'load','name':args.project})
+        except ValueError as e:
+            parser.error(str(e))
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.store = store
     httpd.dual_drm = args.dual_drm
@@ -369,6 +611,7 @@ def main() -> None:
         store.av_output.close()
         mgr.stop()
         store.preview.close()
+        store.stage_preview.close()
 
 
 if __name__ == "__main__":

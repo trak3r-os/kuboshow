@@ -41,9 +41,19 @@
     .${P}-io { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .${P}-io input[type=file] { color: var(--dim); font-size: 12px; }
     .${P}-empty { color: var(--dim); font-size: 12px; padding: 6px 0; }
+    .${P}-start { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .${P}-tpl { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .${P}-tpl h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+    .${P}-tpl p { margin: 0; font-size: 11px; color: var(--dim); line-height: 1.4; }
+    .${P}-tpl button { align-self: flex-start; }
+    .${P}-fav { position: absolute; top: 6px; right: 6px; z-index: 2; background: var(--panel2); border: 1px solid var(--line); color: var(--dim); border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+    .${P}-fav:hover { border-color: var(--accent); color: var(--accent); }
+    .${P}-fav.on { color: var(--accent); border-color: var(--accent); }
+    .${P}-fav:focus-visible { outline: 2px solid var(--accent); }
     @media (max-width: 760px) {
       .${P}-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
       .${P}-proj input[type=text] { flex: 1 1 100%; }
+      .${P}-start { grid-template-columns: 1fr; }
     }
   `);
 
@@ -88,12 +98,32 @@
       costSel.append(App.el('option', { value: 'low' }, 'Bajo'));
       costSel.append(App.el('option', { value: 'medium' }, 'Medio'));
       costSel.append(App.el('option', { value: 'high' }, 'Alto'));
-      shadersBar.append(searchInput, costSel);
+      const licenseSel = App.el('select', {
+        onchange: () => { state.license = licenseSel.value; renderShaders(); }
+      });
+      licenseSel.append(App.el('option', { value: '' }, 'Todas las licencias'));
+      licenseSel.append(App.el('option', { value: 'commercial' }, 'Uso comercial'));
+      const favToggle = App.el('button', {
+        type: 'button', class: 'btn sm',
+        'aria-pressed': 'false',
+        onclick: () => {
+          state.favOnly = !state.favOnly;
+          favToggle.setAttribute('aria-pressed', String(state.favOnly));
+          renderShaders();
+        }
+      }, 'Favoritos');
+      shadersBar.append(searchInput, costSel, licenseSel, favToggle);
       const shadersGrid = App.el('div', { class: `${P}-grid` });
       const shadersNote = App.el('div', { class: `${P}-note` },
         'Los shaders de Shadertoy con CC BY-NC-SA 3.0 son de uso no comercial.'
       );
       shadersSec.append(shadersH, shadersBar, shadersGrid, shadersNote);
+
+      /* ---------- START A SHOW ---------- */
+      const startSec = App.el('section', { class: `${P}-sec`, 'aria-label': 'Start a show' });
+      const startH = App.el('h2', {}, 'Start a show');
+      const startGrid = App.el('div', { class: `${P}-start` });
+      startSec.append(startH, startGrid);
 
       /* ---------- DEMOS ---------- */
       const demosSec = App.el('div', { class: `${P}-sec` });
@@ -183,7 +213,7 @@
       ioBar.append(dlBtn, fileInput);
       ioSec.append(ioH, ioBar);
 
-      wrap.append(audioPresets, shadersSec, demosSec, App.videoLibrary(), projSec, ioSec);
+      wrap.append(startSec, audioPresets, shadersSec, demosSec, App.videoLibrary(), projSec, ioSec);
       root.append(wrap);
 
       /* ---------- estado local del panel ---------- */
@@ -191,6 +221,8 @@
       const state = {
         search: '',
         cost: '',
+        license: '',
+        favOnly: false,
         shaders: null,
         shadersErr: false,
         fetched: false,
@@ -198,6 +230,32 @@
         sigDemos: '',
         sigProjects: ''
       };
+
+      const FAV_KEY = 'kuboshow.lib.favs';
+      function loadFavs() {
+        try {
+          const raw = localStorage.getItem(FAV_KEY);
+          if (!raw) return new Set();
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr)) return new Set();
+          return new Set(arr.filter(x => typeof x === 'string'));
+        } catch (e) {
+          return new Set();
+        }
+      }
+      function saveFavs(set) {
+        try {
+          localStorage.setItem(FAV_KEY, JSON.stringify([...set]));
+        } catch (e) { /* storage unavailable */ }
+      }
+      const favs = loadFavs();
+
+      function isCommercialLicense(note) {
+        if (!note) return false;
+        const n = String(note).toLowerCase();
+        if (n.includes('nc') || n.includes('non-commercial') || n.includes('no comercial')) return false;
+        return n.includes('mit') || n.includes('cc0') || n.includes('public domain') || n.includes('dominio público');
+      }
 
       async function loadShaders() {
         if (state.fetched) return;
@@ -221,6 +279,8 @@
         const costFilter = state.cost;
         const filtered = list.filter(s => {
           if (costFilter && s.cost !== costFilter) return false;
+          if (state.license === 'commercial' && !isCommercialLicense(s.license_note)) return false;
+          if (state.favOnly && !favs.has(s.id)) return false;
           if (!q) return true;
           const t = String(s.title || '').toLowerCase();
           const a = String(s.author || '').toLowerCase();
@@ -295,6 +355,22 @@
 
           card.append(banner, body);
 
+          const favBtn = App.el('button', {
+            type: 'button', class: `${P}-fav${favs.has(s.id) ? ' on' : ''}`,
+            'aria-label': (favs.has(s.id) ? 'Quitar de favoritos: ' : 'Añadir a favoritos: ') + (s.title || s.id),
+            'aria-pressed': String(favs.has(s.id)),
+            onclick: (ev) => {
+              ev.stopPropagation();
+              if (favs.has(s.id)) favs.delete(s.id); else favs.add(s.id);
+              saveFavs(favs);
+              favBtn.classList.toggle('on', favs.has(s.id));
+              favBtn.setAttribute('aria-pressed', String(favs.has(s.id)));
+              favBtn.setAttribute('aria-label', (favs.has(s.id) ? 'Quitar de favoritos: ' : 'Añadir a favoritos: ') + (s.title || s.id));
+              renderShaders();
+            }
+          }, favs.has(s.id) ? '★' : '☆');
+          card.append(favBtn);
+
           if (runnable) card.append(App.el('button', {
             type: 'button', class: `${P}-open`, 'aria-label': s.title || s.id,
             onclick: () => App.shader(s.id)
@@ -313,17 +389,68 @@
         }
       }
 
+      const TEMPLATES = [
+        { id: 'song_visualizer', title: 'Song Visualizer', desc: 'Song Visualizer comes with three audio-reactive looks ready for live audio, no song import yet.' },
+        { id: 'live_camera_remix', title: 'Live Camera Remix', desc: 'Live Camera Remix comes with a sample clip and can use a camera.' },
+        { id: 'event_rundown', title: 'Event Rundown', desc: 'Event Rundown has manual cues, not a timed sequence.' }
+      ];
+
+      const PREVIEW_IDS = new Set(['song_visualizer', 'live_camera_remix', 'event_rundown']);
+
+      function renderStart() {
+        const demos = (App.state && Array.isArray(App.state.demos)) ? App.state.demos : [];
+        startGrid.textContent = '';
+        for (const t of TEMPLATES) {
+          if (!demos.includes(t.id)) continue;
+          const card = App.el('div', { class: `${P}-tpl` });
+          card.append(App.el('h3', {}, t.title));
+          card.append(App.el('p', {}, t.desc));
+          if (PREVIEW_IDS.has(t.id)) {
+            card.append(App.el('video', {
+              src: '/assets/preview/' + t.id + '.mp4',
+              muted: true, controls: true, preload: 'metadata',
+              playsinline: true,
+              'aria-label': 'Preview ' + t.title,
+              style: 'max-width:100%;aspect-ratio:16/9;object-fit:contain;display:block;margin:.5rem 0'
+            }));
+          }
+          card.append(App.el('button', {
+            type: 'button', class: 'btn sm',
+            'aria-label': t.title,
+            onclick: async () => {
+              if (!confirm('¿Cargar "' + t.title + '"? Se reemplazará el show actual.')) return;
+              const receipt = await App.demo(t.id);
+              if (await receipt) {
+                App.select('mesa');
+                App.toast('Show: ' + t.title, 'ok');
+              }
+            }
+          }, t.title));
+          card.append(App.el('button', {
+            type: 'button', class: 'btn sm',
+            'aria-label': 'Stage ' + t.title,
+            onclick: async () => {
+              if (await App.post('/api/demo-stage', { name: t.id })) App.select('mesa');
+            }
+          }, 'Stage'));
+          startGrid.append(card);
+        }
+      }
+
       function renderDemos() {
         const demos = (App.state && Array.isArray(App.state.demos)) ? App.state.demos : [];
         const sig = JSON.stringify(demos);
         if (sig === state.sigDemos) return;
         state.sigDemos = sig;
+        renderStart();
         demosBox.textContent = '';
         if (!demos.length) {
           demosBox.append(App.el('div', { class: `${P}-empty` }, 'No hay demos disponibles.'));
           return;
         }
+        const templateIds = new Set(TEMPLATES.map(t => t.id));
         for (const n of demos) {
+          if (templateIds.has(n)) continue;
           const btn = App.el('button', {
             class: 'btn sm',
             onclick: () => {
@@ -333,6 +460,30 @@
             }
           }, fmtDemo(n));
           demosBox.append(btn);
+          demosBox.append(App.el('button', {
+            class: 'btn sm',
+            'aria-label': 'Stage ' + fmtDemo(n),
+            onclick: async () => {
+              if (await App.post('/api/demo-stage', { name: n })) App.select('mesa');
+            }
+          }, 'Stage'));
+          const motionIds = ['history_remix','glitch_chain','flow_ribbons','diffusion_regimes','print_lab','terrain_loops','moire_gratings','truchet_connections','motion_installation','kinetic_type'];
+          if (motionIds.includes(n)) {
+            const det = App.el('details', { class: 'demo-motion' });
+            const sum = App.el('summary', {}, n === 'motion_installation' ? 'Sample footage' : 'Motion preview');
+            det.append(sum);
+            det.addEventListener('toggle', () => {
+              if (!det.open || det.querySelector('video')) return;
+              const v = App.el('video', {
+                src: '/assets/preview/' + n + '.mp4',
+                width: 320, height: 180,
+                muted: true, controls: true, playsinline: true, preload: 'metadata',
+                style: 'max-width:100%;height:auto;display:block'
+              });
+              det.append(v);
+            });
+            demosBox.append(det);
+          }
         }
       }
 

@@ -1,14 +1,16 @@
 import math
 from statistics import median
 
+from timecode import validate_timecode
+
 VALID_WAVES = {"sine", "triangle", "ramp", "random"}
-VALID_MODES = {"manual", "audio"}
+VALID_MODES = {"manual", "audio", "link"}
 
 
 def validate_tempo(raw):
     if not isinstance(raw, dict):
         raise ValueError("configuración debe ser un diccionario")
-    allowed = {"enabled", "mode", "bpm", "lfos"}
+    allowed = {"enabled", "mode", "bpm", "lfos", "timecode"}
     unknown = set(raw) - allowed
     if unknown:
         raise ValueError("campos desconocidos: " + ", ".join(sorted(unknown)))
@@ -19,7 +21,7 @@ def validate_tempo(raw):
 
     mode = raw.get("mode", "manual")
     if not isinstance(mode, str) or mode not in VALID_MODES:
-        raise ValueError("mode debe ser 'manual' o 'audio'")
+        raise ValueError("mode debe ser 'manual', 'audio' o 'link'")
 
     bpm = raw.get("bpm", 120)
     if isinstance(bpm, bool) or not isinstance(bpm, (int, float)):
@@ -53,11 +55,20 @@ def validate_tempo(raw):
             raise ValueError("beats debe estar entre 0.125 y 64")
         lfos.append({"id": lid, "wave": wave, "beats": beats})
 
-    return {"enabled": enabled, "mode": mode, "bpm": float(bpm), "lfos": lfos}
+    timecode = validate_timecode(raw.get("timecode", {}))
+
+    return {"enabled": enabled, "mode": mode, "bpm": float(bpm), "lfos": lfos,
+            "timecode": timecode}
+
+
+def _finite(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 class Tempo:
     """Reloj estable en pulsos, con el instante de cada lectura de audio."""
+
+    LINK_TIMEOUT = 2.0
 
     def __init__(self, clock):
         self._clock = clock
@@ -67,10 +78,23 @@ class Tempo:
         self._last = clock()
         self._audio_bpm = self._audio_until = 0.0
         self._tap_times = []
+        self._link_bpm = 0.0
+        self._link_until = 0.0
+        self._link_locked = False
+        self._link_peers = 0
+        self._silent_beat = None
 
     @property
     def enabled(self):
         return self.config["enabled"]
+
+    def _link_active(self):
+        return self.enabled and self.config["mode"] == "link"
+
+    def _check_link_lost(self, now):
+        if self._link_locked and now >= self._link_until:
+            self._link_locked = False
+            self._silent_beat = None
 
     def _integrate(self, now):
         if self.enabled and now > self._last:
@@ -79,8 +103,13 @@ class Tempo:
             audio = 0.0
             if self.config["mode"] == "audio":
                 audio = max(0.0, min(now, self._audio_until) - self._last)
-            self._phase += ((interval - audio) * manual + audio * self._audio_bpm) / 60
+            link = 0.0
+            if self._link_locked:
+                link = max(0.0, min(now, self._link_until) - self._last)
+            self._phase += ((interval - audio - link) * manual + audio * self._audio_bpm
+                            + link * self._link_bpm) / 60
         self._last = max(self._last, now)
+        self._check_link_lost(now)
 
     def configure(self, config):
         cfg = validate_tempo(config)
@@ -89,6 +118,10 @@ class Tempo:
         self._integrate(self._clock())
         if not cfg["enabled"] or not self.enabled:
             self._phase, self._reported = 0.0, 0
+        if not (cfg["enabled"] and cfg["mode"] == "link"):
+            self._link_locked = False
+            self._link_until = 0.0
+            self._silent_beat = None
         self.config = cfg
         self._tap_times.clear()
 
@@ -105,6 +138,9 @@ class Tempo:
             )))
         self.config = dict(self.config, enabled=True, mode="manual", bpm=bpm)
         self._phase = float(max(self._reported, round(self._phase)))
+        self._link_locked = False
+        self._link_until = 0.0
+        self._silent_beat = None
         return dict(self.config)
 
     def audio(self, value):
@@ -113,12 +149,46 @@ class Tempo:
         self._audio_bpm = 60 + 120 * value
         self._audio_until = now + 2
 
+    def link(self, bpm, beat, peers=0):
+        if not _finite(bpm) or not 20 <= bpm <= 999:
+            raise ValueError("link bpm must be a finite number in 20..999")
+        if not _finite(beat):
+            raise ValueError("link beat must be a finite number")
+        if isinstance(peers, bool) or not isinstance(peers, int) or peers < 0:
+            raise ValueError("link peers must be a non-negative integer")
+        if not self._link_active():
+            return False
+
+        now = self._clock()
+        self._integrate(now)
+        self._check_link_lost(now)
+
+        if not self._link_locked:
+            self._phase = beat
+            self._reported = math.floor(beat + 1e-9)
+            self._silent_beat = self._reported
+        else:
+            predicted = self._phase + (now - self._last) * self._link_bpm / 60
+            error = beat - predicted
+            if abs(error) > 1:
+                self._phase = beat
+                self._reported = math.floor(beat + 1e-9)
+                self._silent_beat = self._reported
+            else:
+                self._phase = max(beat, float(self._reported))
+        self._link_bpm = float(bpm)
+        self._link_until = now + self.LINK_TIMEOUT
+        self._link_locked = True
+        self._link_peers = peers
+        return True
+
     def advance(self):
         if not self.enabled:
             return 0, 0, {}
-        self._integrate(self._clock())
+        now = self._clock()
+        self._integrate(now)
         beat = math.floor(self._phase + 1e-9)
-        pulse = beat > 0 and self._phase - beat < .12
+        pulse = beat > 0 and self._phase - beat < .12 and beat != self._silent_beat
         sources = {"clock.beat": float(pulse), "clock.bar": float(pulse and beat % 4 == 0)}
         for lfo in self.config["lfos"]:
             cycle, phase = divmod(self._phase / lfo["beats"], 1)
@@ -137,8 +207,24 @@ class Tempo:
         return beat - previous, beat // 4 - previous // 4, sources
 
     def status(self):
+        now = self._clock()
+        self._check_link_lost(now)
         bpm = self.config["bpm"]
-        if self.config["mode"] == "audio" and self._clock() < self._audio_until:
+        source = "manual"
+        if self.config["mode"] == "audio" and now < self._audio_until:
             bpm = self._audio_bpm
+            source = "audio"
+        if self._link_locked:
+            bpm = self._link_bpm
+            source = "link"
+        if not self._link_active():
+            lock = "off"
+        elif not self._link_locked:
+            lock = "lost" if self._link_until else "waiting"
+        else:
+            lock = "locked"
+        phase = self._phase - math.floor(self._phase) if self.enabled else 0.0
         return {"enabled": self.enabled, "mode": self.config["mode"], "bpm": bpm,
-                "beat": self._reported, "bar": self._reported // 4}
+                "beat": self._reported, "bar": self._reported // 4,
+                "source": source, "lock": lock, "phase": phase,
+                "peers": self._link_peers if self._link_locked else 0}

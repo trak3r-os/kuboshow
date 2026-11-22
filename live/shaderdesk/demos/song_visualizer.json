@@ -1,0 +1,68 @@
+{
+  "name": "Song Visualizer",
+  "author": "KuboShow Live",
+  "license": "MIT",
+  "quality": {"mode": "manual", "scale": 0.67},
+  "scenes": [
+    {
+      "name": "Intro",
+      "shader": "spectrum_bands",
+      "base": {
+        "text": "",
+        "deckA": "neon",
+        "mix": 0,
+        "hue": 0.3,
+        "level": 0.5,
+        "speed": 0.4,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "Verse",
+      "shader": "magnetic_etching",
+      "base": {
+        "text": "",
+        "deckA": "neon",
+        "mix": 0,
+        "hue": 0.6,
+        "level": 0.7,
+        "speed": 0.6,
+        "mando1": 0.4,
+        "mando2": 0.6,
+        "mando3": 0.5,
+        "mando4": 0.6
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "Chorus",
+      "shader": "cintas_de_luz",
+      "base": {
+        "text": "",
+        "deckA": "neon",
+        "mix": 0,
+        "hue": 0.2,
+        "level": 0.8,
+        "speed": 0.7,
+        "mando1": 0.3,
+        "mando2": 0.7,
+        "mando3": 0.4,
+        "mando4": 0.7
+      },
+      "fade": 0.5
+    }
+  ],
+  "cues": ["Intro", "Verse", "Chorus"],
+  "bindings": [
+    {
+      "source": "audio.bass",
+      "param": "level",
+      "low": 0,
+      "high": 1
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "scenes": [
+    {
+      "name": "Intro",
+      "shader": "neon",
+      "base": {
+        "deckA": "neon",
+        "deckB": "text",
+        "mix": 0.45,
+        "text": "KuboShow"
+      },
+      "fade": 0.4
+    },
+    {
+      "name": "Name",
+      "shader": "neon",
+      "base": {
+        "deckA": "neon",
+        "deckB": "text",
+        "mix": 0.45,
+        "text": "Name"
+      },
+      "fade": 0.4
+    },
+    {
+      "name": "Close",
+      "shader": "neon",
+      "base": {
+        "deckA": "neon",
+        "deckB": "text",
+        "mix": 0.45,
+        "text": "Close"
+      },
+      "fade": 0.4
+    }
+  ],
+  "cues": [
+    "Intro",
+    "Name",
+    "Close"
+  ],
+  "name": "Kinetic Type",
+  "author": "KuboShow Live",
+  "license": "MIT"
+}

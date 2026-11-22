@@ -4,6 +4,9 @@ import re
 import math
 
 import proyeccion
+from song_timeline import normalize_song
+from event_settings import validate_event
+from binding_response import normalize_response
 
 # ---------------------------------------------------------------------------
 # Parameter specifications
@@ -135,6 +138,7 @@ PARAMS["key_tol"] = _num("Key tolerance", "Imagen y video", 0.15, 0.0, 1.0, 0.00
 PARAMS["key_soft"] = _num("Key softness", "Imagen y video", 0.1, 0.0, 1.0, 0.005)
 PARAMS["key_spill"] = _num("Spill suppression", "Imagen y video", 0.5, 0.0, 1.0, 0.01)
 PARAMS["key_invert"] = _bool("Invert key", "Imagen y video", False)
+PARAMS["mask_strength"] = _num("Mask strength", "Canales", 0.0, 0.0, 1.0, 0.01)
 for _i in range(4):
     PARAMS["ch%d" % _i] = _enum("iChannel%d" % _i, "Canales", "auto", _catalog.opciones_canal())
 
@@ -302,6 +306,8 @@ def source_ok(s):
         return False
     if parts[0] == "osc":
         return bool(_OSC_RE.match(s))
+    if s == "camera.motion":
+        return True
     return False
 
 
@@ -473,7 +479,7 @@ def _validate_track(track, index):
 def _validate_binding(b, index, output_specs):
     if not isinstance(b, dict):
         raise ValueError("binding %d must be a dict" % index)
-    allowed = {"source", "param", "low", "high"}
+    allowed = {"source", "param", "low", "high", "response"}
     extra = set(b.keys()) - allowed
     if extra:
         raise ValueError("binding %d unknown keys: %s" % (index, sorted(extra)))
@@ -494,12 +500,20 @@ def _validate_binding(b, index, output_specs):
     low = _checked_value(param, b["low"], spec)
     high = _checked_value(param, b["high"], spec)
 
-    return {
+    response = normalize_response(b.get("response"))
+    result = {
         "source": b["source"],
         "param": param,
         "low": low,
         "high": high,
     }
+
+    if response:
+        if spec["type"] != "number":
+            raise ValueError("binding %d: response requires numeric param, got %r" % (index, param))
+        result["response"] = response
+
+    return result
 
 
 def validate(doc):
@@ -511,7 +525,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -587,7 +601,17 @@ def validate(doc):
     from quality import validate_quality
     from scenes import validate_scenes
     from tempo import validate_tempo
-    scenes, cues = validate_scenes(doc.get("scenes", []), doc.get("cues", []), _validate_base)
+    scenes, cues = validate_scenes(doc.get("scenes", []), doc.get("cues", []), _validate_base, _validate_binding, _MAX_BINDINGS)
+
+    installation = None
+    if "installation" in doc:
+        from installation import validate_config as validate_installation
+        installation = validate_installation(doc["installation"])
+        scene_names = {s["name"] for s in scenes}
+        for key in ("startup", "idle", "motion", "lost"):
+            value = installation.get(key)
+            if value is not None and value not in scene_names:
+                raise ValueError(f"installation.{key} references missing scene: {value}")
 
     credits = {}
     for key in ("author", "license"):
@@ -599,6 +623,8 @@ def validate(doc):
 
     return {
         **credits,
+        **({"song": normalize_song(doc["song"])} if "song" in doc else {}),
+        **({"event": validate_event(doc["event"])} if "event" in doc else {}),
         "name": name,
         "duration": duration,
         "loop": loop,
@@ -611,4 +637,5 @@ def validate(doc):
         "cues": cues,
         "tempo": validate_tempo(doc.get("tempo", {})),
         "quality": validate_quality(doc.get("quality", {})),
+        **({"installation": installation} if installation is not None else {}),
     }

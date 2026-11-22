@@ -1,0 +1,96 @@
+{
+  "name": "History Remix",
+  "author": "KuboShow Live",
+  "license": "MIT",
+  "quality": {
+    "mode": "manual",
+    "scale": 0.67
+  },
+  "scenes": [
+    {
+      "name": "Clean Clip",
+      "shader": "neon",
+      "base": {
+        "text": "",
+        "deckA": "live",
+        "deckB": "texture",
+        "mix": 0,
+        "hue": 0.5,
+        "level": 0.7,
+        "speed": 0.5,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5,
+        "video": "orbita"
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "Feedback Warp",
+      "shader": "diffusion_garden",
+      "base": {
+        "text": "",
+        "deckA": "live",
+        "deckB": "texture",
+        "mix": 0.5,
+        "hue": 0.4,
+        "level": 0.6,
+        "speed": 0.6,
+        "mando1": 0.4,
+        "mando2": 0.6,
+        "mando3": 0.5,
+        "mando4": 0.6,
+        "feedback_warp": 0.7,
+        "video": "orbita"
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "Slit Scan",
+      "shader": "magnetic_etching",
+      "base": {
+        "text": "",
+        "deckA": "live",
+        "deckB": "texture",
+        "mix": 0.3,
+        "hue": 0.7,
+        "level": 0.8,
+        "speed": 0.5,
+        "mando1": 0.3,
+        "mando2": 0.7,
+        "mando3": 0.4,
+        "mando4": 0.7,
+        "slit_scan": 0.6,
+        "video": "orbita"
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "Freeze",
+      "shader": "neon",
+      "base": {
+        "text": "",
+        "deckA": "live",
+        "deckB": "texture",
+        "mix": 0.2,
+        "hue": 0.5,
+        "level": 0.7,
+        "speed": 0.0,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5,
+        "vhold": true,
+        "video": "orbita"
+      },
+      "fade": 0.5
+    }
+  ],
+  "cues": [
+    "Clean Clip",
+    "Feedback Warp",
+    "Slit Scan",
+    "Freeze"
+  ]
+}

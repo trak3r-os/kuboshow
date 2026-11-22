@@ -1,0 +1,88 @@
+{
+  "name": "Motion Installation",
+  "author": "KuboShow Live",
+  "license": "MIT",
+  "quality": {
+    "mode": "manual",
+    "scale": 0.67
+  },
+  "scenes": [
+    {
+      "name": "Idle",
+      "shader": "neon",
+      "base": {
+        "text": "",
+        "deckA": "live",
+        "deckB": "neon",
+        "mix": 0.2,
+        "hue": 0.5,
+        "level": 0.7,
+        "speed": 0.5,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5,
+        "video": "captura0"
+      },
+      "fade": 0.16
+    },
+    {
+      "name": "Motion",
+      "shader": "flow_ribbons",
+      "base": {
+        "text": "",
+        "deckA": "live",
+        "deckB": "neon",
+        "mix": 0.3,
+        "hue": 0.5,
+        "level": 0.7,
+        "speed": 0.5,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5,
+        "video": "captura0",
+        "key": "luma",
+        "key_tol": 0.2,
+        "key_soft": 0.3,
+        "key_invert": true
+      },
+      "fade": 0.16
+    },
+    {
+      "name": "Signal Lost",
+      "shader": "neon",
+      "base": {
+        "text": "",
+        "deckA": "live",
+        "deckB": "neon",
+        "mix": 0.2,
+        "hue": 0.5,
+        "level": 0.7,
+        "speed": 0.5,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5,
+        "video": "captura0"
+      },
+      "fade": 0.07
+    }
+  ],
+  "cues": [
+    "Idle",
+    "Motion",
+    "Signal Lost"
+  ],
+  "installation": {
+    "enabled": false,
+    "startup": "Idle",
+    "idle": "Idle",
+    "motion": "Motion",
+    "lost": "Signal Lost",
+    "enter": 0.16,
+    "exit": 0.07,
+    "idleAfter": 4,
+    "lostAfter": 2
+  }
+}

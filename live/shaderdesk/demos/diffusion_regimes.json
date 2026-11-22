@@ -1,0 +1,62 @@
+{
+  "name": "Diffusion Garden Regimes Demo",
+  "author": "KuboShow Live",
+  "license": "MIT",
+  "quality": {
+    "mode": "manual",
+    "scale": 0.67
+  },
+  "scenes": [
+    {
+      "name": "Pattern Regime",
+      "shader": "diffusion_garden",
+      "base": {
+        "text": "",
+        "deckA": "neon",
+        "mix": 0,
+        "hue": 0.5,
+        "level": 0.5,
+        "speed": 0.4,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "Growth Regime",
+      "shader": "diffusion_garden",
+      "base": {
+        "text": "",
+        "deckA": "neon",
+        "mix": 0,
+        "hue": 0.7,
+        "level": 0.7,
+        "speed": 0.6,
+        "mando1": 0.4,
+        "mando2": 0.6,
+        "mando3": 0.5,
+        "mando4": 0.6
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "Pigment Regime",
+      "shader": "diffusion_garden",
+      "base": {
+        "text": "",
+        "deckA": "neon",
+        "mix": 0,
+        "hue": 0.3,
+        "level": 0.4,
+        "speed": 0.5,
+        "mando1": 0.6,
+        "mando2": 0.4,
+        "mando3": 0.7,
+        "mando4": 0.3
+      },
+      "fade": 0.5
+    }
+  ]
+}

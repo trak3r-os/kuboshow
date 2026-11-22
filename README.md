@@ -19,7 +19,6 @@
 ![systemd](https://img.shields.io/badge/startup-systemd-30D475?logo=linux&logoColor=white)
 ![Shaders](https://img.shields.io/badge/shaders-CC%20BY--NC--SA%203.0-EF9421?logo=creativecommons&logoColor=white)
 ![Status](https://img.shields.io/badge/status-in%20development-yellow)
-![Language](https://img.shields.io/badge/language-English-blue)
 
 <br>
 
@@ -29,17 +28,13 @@
 
 ---
 
-## Project language
-
-**Everything in this project is written in English.** That covers the README and all other documentation, code comments, identifiers, commit messages, issues and pull requests, user-interface text and log messages. New contributions must follow the same rule.
-
-Some existing files still contain Spanish (the [manual](docs/MANUAL.md), some code comments, UI labels and file names such as `escenas` or `mando1..4`). Translate them as you touch them. Do not add new Spanish text.
-
 ## What it is
 
 KuboShow Live is a VJ desk controlled from a phone. The **unified desk** mixes GLSL shaders, 3D objects, 3D text, MP4 clips and scenes on the same OpenGL ES output. It imports existing running orders (setlists) from the Library and organizes their scenes into cues. The classic running order is still available in the selector for HDMI capture and for installations that use mpv.
 
 Shader Desk can record the generated projection with its live audio input to a local or mounted SMB folder and send the same feed over UDP. [Recording and streaming](docs/MANUAL.md#record-the-projection-with-audio)
+
+Beyond live VJing it runs song rehearsals with a timeline, staged cues (Preview and Take), event operation with a guest confidence display, unattended installations, offline renders and portable show packages. See [Features](#features).
 
 Operator access on the LAN protects editing and projection control.
 
@@ -74,13 +69,13 @@ The full usage and installation guide is in the [manual](docs/MANUAL.md).
 
 ### What goes out to the projector
 
-Eight original demos, rendered as-is by the Shader Desk (640 × 360, Mesa EGL):
+Original demos, rendered as-is by the Shader Desk (640 × 360, Mesa EGL):
 
 <p align="center">
   <img src="docs/img/demos.png" alt="Eight demos: Apertura, Audio reactivo, Cénit nocturno, Dos proyectores, Espectro de apertura, Marea y cristal, MIDI en directo and Trama de cobre" width="920">
 </p>
 
-The seven original post-processing effects applied to the same frozen scene (the *trail* effect only shows in motion). Each effect compiles its GLSL variant on demand, and at zero the original output pass is used:
+The original post-processing effects applied to the same frozen scene (the *trail* effect only shows in motion). Each effect compiles its GLSL variant on demand, and at zero the original output pass is used:
 
 <p align="center">
   <img src="docs/img/efectos.png" alt="No effect, glow, chromatic aberration, kaleidoscope, pixelate, trail, vignette and grain on the same scene" width="920">
@@ -102,9 +97,18 @@ The seven original post-processing effects applied to the same frozen scene (the
 - **Scenes and cues.** Save the visible configuration as a scene, with a fade, and organize a cue list triggered by pads, buttons, MIDI or audio. Demos start with their first cue.
 - **Live mode.** Locks the editing panels during the event. The master blackout, transport and deck controls stay at hand, with keyboard shortcuts and 30 undo and redo steps.
 - **Musical clock.** Manual BPM, audio-detected BPM or *Tap tempo*; `clock.beat` and `clock.bar` pulses, four oscillators (`lfo.1` to `lfo.4`) and actions quantized to "next beat".
-- **Post-processing.** Nine effects (glow, chromatic aberration, kaleidoscope, pixelate, trail, vignette, grain, Ink Edges and Screen Print) that can be linked to any source. Each GLSL variant compiles on demand with an LRU cache to protect the Pi's memory.
+- **Post-processing.** Sixteen effects (glow, chromatic aberration, kaleidoscope, pixelate, trail, vignette, grain, Ink Edges, Screen Print, Stipple, Crosshatch, Duotone, Thermal, Pixel Sort, Feedback Warp and Slit Scan) that can be linked to any source. The history effects (trail, Feedback Warp, Slit Scan) clear on blackout. Each GLSL variant compiles on demand with an LRU cache to protect the Pi's memory.
 - **Adaptive performance.** The desk measures fps and, in automatic mode, lowers or raises the internal resolution and MSAA with hysteresis to hold 25 fps. It includes a server-less benchmark (`--bench`).
 - **MP4 clips and running orders.** Upload a clip, mix it with a shader, or import a running order from the video profile without losing its order or its settings.
+- **Preview and Take.** Stage a saved cue on a low-resolution offscreen preview, watch Preview and Live side by side and send it out with *Take*. On a Pi 4 at 640 × 360 the median frame time stayed at about 33 ms live, previewing and previewing while recording (p95 34 to 60 ms).
+- **Templates and recipe demos.** Song Visualizer, Live Camera Remix, Event Rundown and Motion Installation, with motion previews, favorites and license filters in the Library. Recipe demos: Diffusion Regimes, Flow Ribbons, Glitch Chain, History Remix, Kinetic Type, Moiré Gratings, Print Lab, Terrain Loops and Truchet Connections, with the new `flow_ribbons`, `moire_gratings`, `terrain_loops` and `truchet_connections` shaders.
+- **Visual source mapping.** Each link can shape its source with a threshold, attack, release and response curve, and a cue can override the show-wide bindings. Diffusion Garden accepts seed pulses.
+- **Song timeline.** Upload a track, play it, place markers that switch scene and lyric during playback, and record takes. [Song rehearsals](docs/MANUAL.md#song-rehearsals-and-events)
+- **Recording and export queue.** Record to TS, render a show offline, export a verified loop or a 720 × 1280 vertical cut, with the original and live audio as separate streams. [Offline renders](docs/MANUAL.md#offline-renders-and-portable-shows)
+- **Event operation.** Current and next cue, notes, timers, scores, lower thirds, preflight checks, a fallback look and a guest *confidence* display (`/confidence.html`).
+- **Venue profiles and portable shows.** Save the output setup per venue and pack a show with its assets into one package (`tools/show_package.py`) to move it to another Pi.
+- **External sync.** An Ableton Link bridge and timecode input (LTC/MTC bridge) drive the musical clock and cues. [Link and timecode](docs/MANUAL.md#link-and-timecode)
+- **Installations.** Motion and idle scenes, scheduled startup and a fallback look on signal loss, with camera motion as a source. [Motion installations](docs/MANUAL.md#motion-installations)
 - **Operator access on the LAN.** Token, a 12-hour operator session and an access log. Guests can only read the status.
 - **Multi-projector.** Up to four outputs with region, crop, blend ramp, gamma and brightness. Each output's geometry uses an **exact four-corner homography**, a global **keystone** and a **warp mesh** from 3×3 to 9×9 points (Catmull-Rom spline) for curved surfaces. Edit by dragging or with the arrow keys (1 px, Shift = 10 px) and copy the result to other outputs. The overlap of two projectors adds up to unity over a uniform region.
 - **Two HDMI outputs on one Pi.** `--dual-drm` shares the scene render and applies warp and blend per output. In the GPU test on the Pi 4, with two 9 × 9 meshes and scaling to 720p, `neon` and `cintas_de_luz` took about 26 ms per frame. The test with two physical projectors is pending. [Startup and settings](docs/MANUAL.md#two-projectors-on-the-same-pi).
@@ -141,8 +145,16 @@ live/
 │   ├── hub.py, hubctl.py   MIDI, audio, OSC and GPIO (and their MIDI/OSC feedback), and web management
 │   ├── feedback.py         MIDI/OSC encoding and change detection for the hub feedback
 │   ├── recorder.py         controller recording: simplification, quantization and merging into tracks
+│   ├── binding_response.py threshold, attack, release and curve for linked sources
+│   ├── stage_preview.py, stage_preview_gl.py   staged cue preview (Preview and Take)
+│   ├── song_library.py, song_analysis.py, song_timeline.py   song upload, analysis and markers
+│   ├── export_jobs.py, render_export.py   recording and export queue, offline render
+│   ├── event_settings.py, venue_profiles.py, portable_show.py   event operation, venues, show packages
+│   ├── link_bridge.py, timecode.py, timecode_bridge.py   Ableton Link and timecode sync
+│   ├── installation.py, camera_motion.py   unattended installations and camera motion
+│   ├── confidence.html     guest confidence display
 │   ├── ui/             interface panels
-│   ├── shaders/        226 shaders (nine cited Shadertoy ones, 190 imported under CC BY-NC-SA and 27 original)
+│   ├── shaders/        517 shaders (cited Shadertoy ones, imported batches under CC BY-NC-SA and KuboShow originals)
 │   ├── demos/, assets/ demos, textures, video, OBJ objects and the 3D text font
 │   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext and glproyeccion (checks on Mesa)
 └── deploy/             installer and systemd service template
@@ -242,7 +254,7 @@ The same test grid rendered with Mesa in six configurations. The bottom row corr
 
 Project in development. What has been verified and what has not:
 
-**Verified in development (PC with Mesa):** 669 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), compilation of the eighteen shaders, rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
+**Verified in development (PC with Mesa):** 829 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), compilation of the eighteen shaders, rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
 
 **Pending or limited:**
 

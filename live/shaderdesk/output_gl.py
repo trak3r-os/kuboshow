@@ -499,7 +499,30 @@ class OutputPass:
 
     def finish(self, snapshot):
         if self._post is not None:
-            if not snapshot.get("blackout") and snapshot.get("feedback", 0) > 0 and not self._calibrating:
+            history_active = (
+                snapshot.get("feedback", 0) > 0
+                or snapshot.get("feedback_warp", 0) > 0
+                or snapshot.get("slit_scan", 0) > 0
+            )
+            if not snapshot.get("blackout") and history_active and not self._calibrating:
                 self._post.capture()
             else:
                 self._post.reset()
+
+    def release(self):
+        GL = self._gl
+        if self._text_tex_id is not None:
+            decks._borrar(GL, "Textures", self._text_tex_id)
+            self._text_tex_id = None
+        if self._lut is not None:
+            self._lut.destroy()
+            self._lut = None
+        # _program aliases an owned variant/post program; do not delete it separately.
+        for prog, _, _ in self._variantes.values():
+            if prog is not None:
+                GL.glDeleteProgram(prog)
+        self._variantes.clear()
+        self._uniform_cache.clear()
+        if self._post is not None:
+            self._post.release()
+            self._post = None

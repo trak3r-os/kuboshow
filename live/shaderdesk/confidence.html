@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confidence</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --panel: #14181d;
+      --text: #e8edf2;
+      --muted: #9aa6b2;
+      --amber: #ffb000;
+      --danger: #ff5a5a;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 12px 16px;
+      border-bottom: 1px solid #232a33;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.02em;
+    }
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .status.error { color: var(--danger); }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      padding: 16px;
+    }
+    @media (min-width: 720px) {
+      main {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid #232a33;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .big {
+      font-size: clamp(28px, 6vw, 56px);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .timer {
+      font-size: clamp(24px, 5vw, 44px);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .score {
+      font-size: clamp(22px, 4vw, 36px);
+      font-weight: 700;
+    }
+    .notes {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+    .blackout {
+      background: rgba(255, 176, 0, 0.12);
+      border-color: var(--amber);
+    }
+    .blackout .big, .blackout .timer {
+      color: var(--amber);
+    }
+    .empty {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    footer {
+      padding: 10px 16px;
+      border-top: 1px solid #232a33;
+      color: var(--muted);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Confidence</h1>
+    <div id="conn" class="status">Connecting…</div>
+  </header>
+
+  <main>
+    <section class="card" id="current-card">
+      <h2>Current</h2>
+      <div id="current" class="big">—</div>
+      <div id="current-notes" class="notes"></div>
+    </section>
+
+    <section class="card" id="next-card">
+      <h2>Next</h2>
+      <div id="next" class="big">—</div>
+      <div id="next-notes" class="notes"></div>
+    </section>
+
+    <section class="card" id="timer-card">
+      <h2>Timer</h2>
+      <div id="timer" class="timer">—</div>
+    </section>
+
+    <section class="card" id="score-card">
+      <h2>Score</h2>
+      <div id="score" class="score">—</div>
+    </section>
+  </main>
+
+  <footer>Read-only information. No actions or tokens.</footer>
+
+  <script>
+    (function () {
+      const connEl = document.getElementById('conn');
+      const currentEl = document.getElementById('current');
+      const nextEl = document.getElementById('next');
+      const timerEl = document.getElementById('timer');
+      const scoreEl = document.getElementById('score');
+      const currentNotesEl = document.getElementById('current-notes');
+      const nextNotesEl = document.getElementById('next-notes');
+      const currentCard = document.getElementById('current-card');
+      const nextCard = document.getElementById('next-card');
+
+      let lastOk = false;
+
+      function setConn(msg, isError) {
+        connEl.textContent = msg;
+        connEl.classList.toggle('error', !!isError);
+      }
+
+      function fmt(v) {
+        return v == null ? '—' : String(v);
+      }
+
+      function apply(data) {
+        const current = data.current;
+        const next = data.next;
+        const notes = data.notes || '';
+        const timer = data.timer;
+        const score = data.score || { home: 0, away: 0 };
+        const blackout = !!data.blackout;
+
+        currentEl.textContent = fmt(current);
+        nextEl.textContent = fmt(next);
+        timerEl.textContent = timer == null ? '—' : `${timer}s`;
+        scoreEl.textContent = `${score.home ?? 0} – ${score.away ?? 0}`;
+
+        currentNotesEl.textContent = notes;
+        nextNotesEl.textContent = data.nextNotes || '';
+        currentCard.classList.toggle('blackout', blackout);
+        nextCard.classList.toggle('blackout', blackout);
+
+        lastOk = true;
+        setConn('Connected', false);
+      }
+
+      async function poll() {
+        try {
+          const res = await fetch('/api/confidence', { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          apply(data);
+        } catch (err) {
+          lastOk = false;
+          setConn('Unavailable — reconnecting…', true);
+        }
+      }
+
+      poll();
+      setInterval(poll, 1000);
+    })();
+  </script>
+</body>
+</html>

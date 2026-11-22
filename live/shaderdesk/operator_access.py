@@ -225,7 +225,7 @@ class OperatorMixin:
             self._operator_json(401, {"error": "Se requiere acceso de operador"})
             return False
         if access.enabled:
-            kind = "input" if path == "/api/input" else "other"
+            kind = "input" if path in ("/api/input", "/api/link", "/api/timecode") else "other"
             if not access.allow(self.client_address[0], kind):
                 self._operator_json(429, {"error": "Demasiadas peticiones"})
                 return False

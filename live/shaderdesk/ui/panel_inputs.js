@@ -155,6 +155,9 @@
     mini.append(miniBar);
     srcCell.append(mini);
 
+    const valEl = App.el('span', { class: P + '-val mono dim' }, '—');
+    srcCell.append(valEl);
+
     row.append(srcCell, App.el('span', { class: P + '-arrow' }, '→'));
 
     const paramCell = App.el('div', { class: P + '-cell ' + P + '-param' });
@@ -187,8 +190,66 @@
       App.toast('Enlace eliminado', 'ok');
     });
 
-    row.append(invBtn, delBtn);
-    return { row, miniBar };
+    const respCell = App.el('div', { class: P + '-cell ' + P + '-respcell' });
+    const resp = b.response || {};
+
+    const thInput = App.el('input', { type: 'number', min: '0', max: '1', step: '0.01', value: resp.threshold != null ? resp.threshold : 0.5, class: P + '-resp-in' });
+    const atkInput = App.el('input', { type: 'number', min: '0', max: '5000', step: '1', value: resp.attack != null ? resp.attack : 0, class: P + '-resp-in' });
+    const relInput = App.el('input', { type: 'number', min: '0', max: '5000', step: '1', value: resp.release != null ? resp.release : 0, class: P + '-resp-in' });
+    const curveSel = App.el('select', { class: P + '-resp-sel' },
+      App.el('option', { value: 'linear' }, 'Linear'),
+      App.el('option', { value: 'smoothstep' }, 'Smooth'),
+      App.el('option', { value: 'square' }, 'Square')
+    );
+    curveSel.value = resp.curve || 'linear';
+
+    const commitResp = App.debounce(() => {
+      const d = App.show();
+      const t = (d.bindings || []).find(x => x.source === b.source && x.param === b.param);
+      if (t) {
+        const th = parseFloat(thInput.value);
+        const atk = parseInt(atkInput.value, 10);
+        const rel = parseInt(relInput.value, 10);
+        const cur = curveSel.value;
+
+        t.response = {
+          threshold: isFinite(th) ? Math.max(0, Math.min(1, th)) : 0.5,
+          attack: isFinite(atk) ? Math.max(0, Math.min(5000, atk)) : 0,
+          release: isFinite(rel) ? Math.max(0, Math.min(5000, rel)) : 0,
+          curve: ['linear', 'smoothstep', 'square'].includes(cur) ? cur : 'linear'
+        };
+        App.configure(d);
+      }
+    }, 250);
+
+    [thInput, atkInput, relInput].forEach(el => el.addEventListener('change', commitResp));
+    curveSel.addEventListener('change', commitResp);
+
+    respCell.append(
+      App.el('label', { class: P + '-resplbl' }, 'Th ', thInput),
+      App.el('label', { class: P + '-resplbl' }, 'Atk ', atkInput),
+      App.el('label', { class: P + '-resplbl' }, 'Rel ', relInput),
+      curveSel
+    );
+
+    const saveBtn = App.el('button', { class: 'btn sm ' + P + '-save', title: 'Guardar copia en escena activa' }, '⤓');
+    saveBtn.addEventListener('click', async () => {
+      const doc = App.show();
+      const sceneName = App.state.scene && App.state.scene.current;
+      if (!sceneName) { App.toast('Elige una escena para guardar el mapeo', 'warn'); return; }
+      const scene = (doc.scenes || []).find(s => s.name === sceneName);
+      if (!scene) { App.toast('Escena no encontrada: ' + sceneName, 'warn'); return; }
+      scene.bindings = scene.bindings || [];
+      const copy = { source: b.source, param: b.param, low: b.low, high: b.high };
+      if (b.response) copy.response = { threshold: b.response.threshold, attack: b.response.attack, release: b.response.release, curve: b.response.curve };
+      const idx = scene.bindings.findIndex(x => x.param === b.param);
+      if (idx >= 0) scene.bindings[idx] = copy; else scene.bindings.push(copy);
+      if (await App.configure(doc)) App.toast('Cue mapping saved → ' + sceneName, 'ok');
+    });
+
+    row.append(respCell, invBtn, delBtn);
+    if (!b.param.startsWith('outputs.')) row.append(saveBtn);
+    return { row, miniBar, valEl };
   }
 
   function emptyState(icon, title, sub) {
@@ -415,7 +476,17 @@
           S.bind = buildBindings(bsig);
           bindBody.append(S.bind.wrap);
         } else {
-          for (const b of blist) { const r = S.bind.rows[b.source + '\u0001' + b.param]; if (r) r.miniBar.style.width = pct(inputs[b.source]); }
+          for (const b of blist) {
+            const r = S.bind.rows[b.source + '\u0001' + b.param];
+            if (r) {
+              r.miniBar.style.width = pct(inputs[b.source]);
+              if (r.valEl) {
+                const srcVal = inputs[b.source];
+                const outVal = b.param.startsWith('outputs.') ? (state.outputValues || {})[b.param] : (state.values || {})[b.param];
+                r.valEl.textContent = outVal != null ? fmtVal(outVal) : '—';
+              }
+            }
+          }
         }
 
         // selects de parámetro (estructura estable, solo refrescar opciones)

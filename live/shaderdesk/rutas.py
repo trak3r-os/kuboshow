@@ -111,6 +111,16 @@ def tempo(server, payload):
     return server.store.tempo(payload)
 
 
+@ruta_post("/api/link")
+def link(server, payload):
+    return server.store.link(payload)
+
+
+@ruta_post("/api/timecode")
+def timecode(server, payload):
+    return server.store.timecode(payload)
+
+
 @ruta_post("/api/scene")
 def scene(server, payload):
     return server.store.scene(payload)
@@ -121,9 +131,20 @@ def demo(server, payload):
     return server.store.demo(payload.get("name"))
 
 
+@ruta_post("/api/demo-stage")
+def demo_stage(server, payload):
+    name = payload.get("name")
+    return server.store.stage_demo(name)
+
+
 @ruta_post("/api/audio-preset")
 def audio_preset(server, payload):
     return server.store.audio_preset(payload.get("id"))
+
+
+@ruta_post("/api/venue")
+def venue(server, payload):
+    return server.store.venue(payload)
 
 
 @ruta_post("/api/escaletas")
@@ -158,6 +179,18 @@ def av_output(server, payload):
     if action == "stop":
         return output.stop()
     raise ValueError("Choose start or stop.")
+
+
+@ruta_post("/api/exports")
+def exports_submit(server, payload):
+    exports = getattr(server.store, "exports", None)
+    if exports is None:
+        raise HttpError(503, "Export service is unavailable.")
+    if isinstance(payload, dict) and payload.get("mode") in ("show", "loop"):
+        doc = server.store.state()["show"]
+        media = getattr(server.store, "media", None)
+        return exports.submit_show(payload, doc, media)
+    return exports.submit(payload)
 
 
 @ruta_post("/api/hub")

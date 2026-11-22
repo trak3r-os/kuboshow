@@ -62,6 +62,9 @@ class Renderer(Input):
         self._report_performance = getattr(store, "set_performance", None)
         self._preview = getattr(store, "preview", None)
         self._preview_capture = None
+        self._stage_preview = getattr(store, "stage_preview", None)
+        self._stage_capture = None
+        self._stage_revision = None
         self._av_output = getattr(store, "av_output", None)
         self._av_capture = None
         self._scene_revision = self._scene_fade_id = 0
@@ -117,7 +120,21 @@ class Renderer(Input):
         try:
             self.store.set_render_status(info)
         except AttributeError:
-            pass        # un Store sin ese metodo (pruebas, herramientas) no impide dibujar
+            pass
+        motion = None
+        for row in info.get("decks", {}).values():
+            if row.get("renderiza"):
+                f = info.get("fuentes", {}).get(row.get("activa"))
+                if isinstance(f, dict) and f.get("motion") is not None:
+                    motion = max(motion, float(f["motion"])) if motion is not None else float(f["motion"])
+        prev = getattr(self, "_motion_prev", None)
+        if prev == motion:
+            return
+        self._motion_prev = motion
+        try:
+            self.store.input({'source': 'camera.motion', 'value': round(motion or 0.0, 3)})
+        except AttributeError:
+            pass
 
     def render(self, frame, time):
         if not self._initialized:
@@ -153,6 +170,8 @@ class Renderer(Input):
             if not capturing and self._av_capture is not None:
                 self._av_capture.release()
                 self._av_capture = None
+        if self._frame % 8 == 0:
+            self._capture_staged(frame, time)
 
     def _quality(self, snapshot, start):
         governor = self._governor
@@ -232,6 +251,29 @@ class Renderer(Input):
                 projection.fade.overlay(alpha)
 
         projection.fade.freeze(draw_previous)
+
+    def _capture_staged(self, frame, time):
+        if self._stage_preview is None:
+            return
+        staged = self.store.staged_snapshot()
+        if staged is None:
+            if self._stage_revision is not None:
+                self._stage_preview.clear()
+                if self._stage_capture is not None:
+                    self._stage_capture.release()
+                    self._stage_capture = None
+                self._stage_revision = None
+            return
+        revision, snapshot = staged
+        if revision != self._stage_revision:
+            if self._stage_capture is not None:
+                self._stage_capture.release()
+                self._stage_capture = None
+            self._stage_revision = revision
+        if self._stage_capture is None:
+            from stage_preview_gl import StagePreviewGL
+            self._stage_capture = StagePreviewGL(self._gl, self._canvas_width, self._canvas_height)
+        self._stage_preview.capture(revision, frame, lambda: self._stage_capture.read(snapshot, time))
 
     def _read_preview(self):
         if self._preview_capture is None:

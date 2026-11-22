@@ -31,13 +31,15 @@
     };
   };
 
-  let enabled, mode, bpm, lfos, readout, signature;
+  let enabled, mode, bpm, lfos, readout, signature, timecodeEnabled, timecodeOffset;
 
   function init(root) {
     enabled = App.el('input', { type: 'checkbox' });
-    mode = App.el('select', {}, options([['manual', 'Manual'], ['audio', 'Audio']]));
+    mode = App.el('select', {}, options([['manual', 'Manual'], ['audio', 'Audio'], ['link', 'Link']]));
     bpm = App.el('input', { type: 'number', min: 40, max: 240, step: 'any', required: true });
     readout = App.el('p', { class: 'tempo-reading' });
+    timecodeEnabled = App.el('input', { type: 'checkbox' });
+    timecodeOffset = App.el('input', { type: 'number', step: 'any', value: 0 });
     lfos = [1, 2, 3, 4].map(id => ({
       id,
       wave: App.el('select', {}, options(Object.entries(waves))),
@@ -45,6 +47,7 @@
     }));
     const form = App.el('form', { class: 'tempo-form', onsubmit: submit },
       field('Reloj interno', enabled), field('Fuente de BPM', mode), field('BPM manual', bpm),
+      field('Timecode activo', timecodeEnabled), field('Offset timecode (s)', timecodeOffset),
       ...lfos.map(({ id, wave, beats }) => App.el('div', { class: 'tempo-lfo' },
         field(`Forma LFO ${id}`, wave), field('Pulsos', beats))),
       App.el('div', { class: 'tempo-actions' },
@@ -58,7 +61,8 @@
     const tempo = {
       enabled: enabled.checked, mode: mode.value, bpm: bpm.valueAsNumber,
       lfos: lfos.filter(row => row.wave.value).map(({ id, wave, beats }) =>
-        ({ id, wave: wave.value, beats: beats.valueAsNumber }))
+        ({ id, wave: wave.value, beats: beats.valueAsNumber })),
+      timecode: { enabled: timecodeEnabled.checked, offset: timecodeOffset.valueAsNumber }
     };
     App.post('/api/tempo', { action: 'configure', tempo });
   }
@@ -76,9 +80,13 @@
         wave.value = config?.wave || '';
         beats.value = config?.beats ?? 1;
       });
+      timecodeEnabled.checked = settings.timecode?.enabled ?? false;
+      timecodeOffset.value = settings.timecode?.offset ?? 0;
     }
     const { tempo } = state;
-    const label = tempo.enabled ? `${bpmLabel(tempo)} · Compás ${tempo.bar + 1}, pulso ${tempo.beat % 4 + 1}` : 'Reloj apagado';
+    const tc = state.timecode;
+    const tcLabel = tc.enabled ? `Timecode ${tc.lock}${tc.seconds != null ? ` @ ${Number(tc.seconds.toFixed(2))}s` : ''}` : 'Timecode off';
+    const label = tempo.enabled ? `${bpmLabel(tempo)} · Compás ${tempo.bar + 1}, pulso ${tempo.beat % 4 + 1} · ${tcLabel}${tempo.mode === 'link' ? ` · Ableton Link ${tempo.lock}` : ''}` : `Reloj apagado · ${tcLabel}${tempo.mode === 'link' ? ` · Ableton Link ${tempo.lock}` : ''}`;
     if (readout.textContent !== label) readout.textContent = label;
   }
 

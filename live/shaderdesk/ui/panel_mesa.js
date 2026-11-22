@@ -20,6 +20,11 @@
     .p-${ID} .learn-btn.active { color: var(--amber); border-color: var(--amber); }
     .p-${ID} .binding-chip, .p-${ID} .auto-chip, .p-${ID} .meter { grid-column: 2 / -1; }
     .p-${ID} .mesa-preview { margin-bottom: 1rem; }
+    .p-${ID} .mesa-staged-preview { margin-bottom: 1rem; }
+    .p-${ID} .mesa-staged-header { display: flex; align-items: center; gap: .5rem; margin-bottom: .25rem; }
+    @media (min-width: 760px) {
+      .p-${ID} .mesa-preview-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    }
     .p-${ID} .mesa-preview-stage {
       position: relative; width: 100%; max-width: 640px; aspect-ratio: 16/9;
       background: #000; border: 1px solid var(--line); border-radius: 8px;
@@ -48,7 +53,7 @@
 
   let root, fields, controls = {}, shaders = [], lastSignature = '';
 
-  let preview, cues, tapTempo, quality, performance, history, avOutput;
+  let preview, stagedPreview, cues, tapTempo, quality, performance, history, avOutput, starterControls;
 
   function initPreview(root) {
     const toggle = App.el('button', {
@@ -63,6 +68,7 @@
     const status = App.el('div', { class: 'mesa-preview-status', role: 'status' });
     const stage = App.el('div', { class: 'mesa-preview-stage', hidden: true }, image, status);
     preview = { toggle, image, status, stage, version: 0 };
+    stagedPreview = initStagedPreview();
     image.addEventListener('load', () => {
       if (preview.version && !stage.hidden) {
         image.hidden = false;
@@ -73,7 +79,8 @@
       if (!stage.hidden) status.textContent = 'Error al cargar la salida';
     });
     root.append(App.el('div', { class: 'mesa-preview' },
-      App.el('div', { class: 'preview-controls' }, toggle, history.root), stage));
+      App.el('div', { class: 'preview-controls' }, toggle, history.root),
+      App.el('div', { class: 'mesa-preview-row' }, stage, stagedPreview.wrap)));
   }
 
   function renderPreview(state) {
@@ -93,6 +100,92 @@
     if (version !== preview.version && (!image.hasAttribute('src') || image.complete)) {
       preview.version = version;
       image.src = '/preview.jpg?v=' + version;
+    }
+  }
+
+  function initStagedPreview() {
+    const header = App.el('div', { class: 'mesa-staged-header' });
+    const nameEl = App.el('span', { class: 'show-name' });
+    const statusEl = App.el('div', { class: 'mesa-preview-status', role: 'status' });
+    const image = App.el('img', { class: 'mesa-preview-img', alt: 'Staged preview', hidden: true });
+    const stage = App.el('div', { class: 'mesa-preview-stage', hidden: true }, image, statusEl);
+    header.append(nameEl);
+    const wrap = App.el('div', { class: 'mesa-staged-preview' }, header, stage);
+    image.addEventListener('load', () => {
+      const staged = App.state && App.state.scene && App.state.scene.staged;
+      const guest = OperatorAccess.guest;
+      if (!guest && staged && stagedPreview.revision === staged.revision) {
+        image.hidden = false;
+        statusEl.textContent = '';
+      }
+    });
+    image.addEventListener('error', () => {
+      if (!stage.hidden) statusEl.textContent = 'Error loading staged preview';
+    });
+    return { wrap, header, nameEl, image, statusEl, stage, revision: 0, version: 0 };
+  }
+
+  function renderStagedPreview(state) {
+    if (!stagedPreview) return;
+    const { wrap, nameEl, image, statusEl, stage } = stagedPreview;
+    const staged = state.scene && state.scene.staged;
+    const sp = state.stagedPreview;
+    if (!staged) {
+      wrap.hidden = true;
+      stage.hidden = true;
+      image.hidden = true;
+      image.removeAttribute('src');
+      stagedPreview.revision = 0;
+      stagedPreview.version = 0;
+      return;
+    }
+    wrap.hidden = false;
+    nameEl.textContent = staged.name || '';
+    const guest = OperatorAccess.guest;
+    if (guest) {
+      stage.hidden = true;
+      image.hidden = true;
+      image.removeAttribute('src');
+      stagedPreview.revision = 0;
+      stagedPreview.version = 0;
+      const msg = 'Staged preview unavailable for guest';
+      if (statusEl.textContent !== msg) statusEl.textContent = msg;
+      return;
+    }
+    if (!sp || sp.error) {
+      stage.hidden = false;
+      image.hidden = true;
+      image.removeAttribute('src');
+      stagedPreview.revision = 0;
+      stagedPreview.version = 0;
+      const msg = sp && sp.error ? 'Error loading staged preview' : 'Waiting for staged preview…';
+      if (statusEl.textContent !== msg) statusEl.textContent = msg;
+      return;
+    }
+    if (sp.revision !== staged.revision || !sp.version) {
+      stage.hidden = false;
+      image.hidden = true;
+      image.removeAttribute('src');
+      stagedPreview.revision = 0;
+      stagedPreview.version = 0;
+      const msg = 'Waiting for staged preview…';
+      if (statusEl.textContent !== msg) statusEl.textContent = msg;
+      return;
+    }
+    stage.hidden = false;
+    if (sp.revision !== stagedPreview.revision) {
+      image.hidden = true;
+      image.removeAttribute('src');
+      stagedPreview.revision = sp.revision;
+      stagedPreview.version = sp.version;
+      image.src = '/staged-preview.jpg?revision=' + sp.revision + '&v=' + sp.version;
+      return;
+    }
+    if (sp.version !== stagedPreview.version) {
+      stagedPreview.version = sp.version;
+      if (!image.hasAttribute('src') || image.complete) {
+        image.src = '/staged-preview.jpg?revision=' + sp.revision + '&v=' + sp.version;
+      }
     }
   }
 
@@ -124,8 +217,11 @@
     history = App.historyControls();
     root.append(App.el('div', { class: 'mesa-tools' }, transport, cues.root, tapTempo.root));
     initPreview(root);
+    starterControls = App.starterControls();
+    root.append(starterControls.root);
     avOutput = App.avOutput();
     root.append(avOutput.root);
+    root.append(App.avExport().root);
 
     // Shader selector
     const shaderSelect = App.el('select', { class: 'shader-select edit-only', 'aria-label': 'Shader', onchange: (e) => App.shader(e.target.value) });
@@ -140,6 +236,8 @@
 
   const render = (state) => {
     renderPreview(state);
+    renderStagedPreview(state);
+    starterControls.render(state);
     avOutput.render();
     cues.render(state);
     tapTempo.render(state);

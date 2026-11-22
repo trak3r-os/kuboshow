@@ -5,20 +5,28 @@ import json
 import os
 import tempfile
 import time
+from datetime import datetime
 import unicodedata
 from itertools import chain
 from threading import RLock
 
 import audio_presets
+from event_settings import rundown_status
 from history import EditHistory, document_edit
+from installation import EventInstaller
 import recorder
 from preview import Preview
+from stage_preview import StagedPreview
+from song_timeline import merge_takes
 from quality import DEFAULT_QUALITY, validate_quality
 from scenes import SceneBank
 from tempo import Tempo, validate_tempo
+from timecode import TimecodeFollower
+from binding_response import ResponseBank
 from model import (OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _default_output, _validate_base,
                    _validate_output, checked, output_binding_schema, source_ok, validate)
 from triggers import Triggers
+from venue_profiles import VenueProfiles
 
 
 def _interpolate(keys, t):
@@ -44,6 +52,10 @@ def _interpolate(keys, t):
 _AUSENTE = object()
 
 
+def _scene_looks(items):
+    return [{k: v for k, v in item.items() if k != "bindings"} for item in items]
+
+
 class Store:
     def __init__(self, data=None, clock=time.monotonic, media=None):
         self._lock = RLock()
@@ -64,26 +76,128 @@ class Store:
         self._render = None        # estado real de los decks, lo publica renderer.py (no se guarda)
         self._seen = {}
         self._blackout = False
+        self._scene_entered_at = clock()
+        self._event_loss_at = None
+        self._event_fallback_latched = False
         self._shader = "neon"
         self.preview = Preview()
+        self.stage_preview = StagedPreview()
         self._scenes = SceneBank(clock, _validate_base)
         self._tempo = Tempo(clock)
+        self._timecode = TimecodeFollower(clock)
         self._tempo_sources = {}
         self._tempo_overrides = {}
         self._triggers = Triggers(apply=self._run_action, clock=clock)
+        self._installer = None
+        self._response_bank = ResponseBank()
+        self._active_responses = {}
         self._revert = {}
         self._rec = None           # grabación de mandos en curso (recorder.py)
         self._trigger_error = None
+        self._venues = VenueProfiles(os.path.join(data, "venues") if data is not None else None)
         self._triggers.configure(self._doc["triggers"])
+        self._song_key = None
+        self._song_lyric = False
 
     def _sync_triggers(self):
+        self._sync_installation()
         self._tempo.configure(self._doc["tempo"])
+        self._timecode.configure(self._doc["tempo"]["timecode"])
         self._tempo_overrides = {key: value for key, value in self._tempo_overrides.items() if key in PARAMS}
         self._triggers.configure(self._doc["triggers"])
+        self._response_bank.clear()
+        self._active_responses = {}
         self._revert = {}
         self._trigger_error = None
 
+    def _sync_installation(self):
+        cfg = self._doc.get('installation')
+        if not cfg or not cfg['enabled']:
+            self._installer = None
+        elif self._installer is None or self._installer.cfg != cfg:
+            self._installer = EventInstaller(cfg)
+
+    def _tick_installation(self):
+        if self._installer is None or self._blackout:
+            return
+        render = self._render or {}
+        decks = render.get('decks', {})
+        fuentes = render.get('fuentes', {})
+        healthy = False
+        level = 0.0
+        for row in decks.values():
+            if row.get('renderiza'):
+                src = fuentes.get(row.get('activa'), {})
+                if src.get('motionHealthy'):
+                    healthy = True
+                    level = max(level, src.get('motion', 0))
+        name = self._installer.step(datetime.now(), self._clock(), healthy, level)
+        if name and name in [scene['name'] for scene in self._doc['scenes']] and name != self._scenes.state()['current']:
+            self._scene_command({'action': 'launch', 'name': name})
+
+    def _tick_event_fallback(self, position):
+        fallback = (self._doc.get('event') or {}).get('fallback')
+        if self._blackout or not fallback:
+            return
+        base = self._effective(position)
+        clip = base.get("clip") if "live" in (base.get("deckA"), base.get("deckB")) else None
+        missing_clip = clip and (self.media is None or self.media.resolve(clip) is None)
+        renderer_error = self._render and self._render.get("error")
+
+        active = missing_clip or renderer_error
+        if not active:
+            self._event_loss_at = None
+            self._event_fallback_latched = False
+            return
+        now = self._clock()
+        if self._event_loss_at is None:
+            self._event_loss_at = now
+        if now - self._event_loss_at >= 0.5 and not self._event_fallback_latched:
+            if fallback != self._scenes.state()['current'] and any(scene['name'] == fallback for scene in self._doc['scenes']):
+                self._event_fallback_latched = True
+                self._scene_command({'action': 'launch', 'name': fallback})
+            else:
+                self._event_fallback_latched = True
+
+    def _tick_song(self, position):
+        if not self._playing:
+            return
+        song = self._doc.get("song")
+        if not song:
+            return
+        markers = song.get("markers") or []
+        from song_timeline import latest_marker
+        index = latest_marker(markers, position)
+        if index is None:
+            self._song_key = None
+            return
+        key = (song.get("id"), index)
+        if key == self._song_key:
+            return
+        self._song_key = key
+        marker = markers[index]
+        scene = marker.get("scene")
+        if scene and any(s.get("name") == scene for s in self._doc["scenes"]):
+            self._scene_command({"action": "launch", "name": scene})
+        lyric = marker.get("lyric")
+        if lyric:
+            text = checked("text", lyric)
+            self._overrides["text"] = text
+            self._song_lyric = True
+        elif self._song_lyric:
+            self._overrides.pop("text", None)
+            self._song_lyric = False
+
+    def _refresh_active_responses(self):
+        now = self._clock() * 1000
+        for b in self._active_responses.values():
+            key = (b["source"], b["param"])
+            value = self._response_bank.sample(key, b["response"], now)
+            if value is not None:
+                self._overrides[b["param"]] = self._bound_value(b, value)
+
     def _effective(self, position):
+        self._refresh_active_responses()
         vals = dict(self._doc["base"])
         for track in self._doc["tracks"]:
             v = _interpolate(track["keys"], position)
@@ -203,6 +317,9 @@ class Store:
 
     def _state(self):
         pos = self._current_position()
+        scene = self._scenes.state()
+        staged = scene.get("staged")
+        staged_revision = staged["revision"] if staged else None
         return {
             "schema": PARAMS,
             "outputSchema": output_binding_schema(self._doc["outputs"]),
@@ -220,12 +337,17 @@ class Store:
             "render": copy.deepcopy(self._render),
             "performance": dict(self._performance) if self._performance else None,
             "preview": self.preview.status(),
-            "scene": self._scenes.state(),
+            "stagedPreview": self.stage_preview.status(staged_revision),
+            "scene": scene,
             "tempo": self._tempo.status(),
+            "timecode": self._timecode.status(),
             "history": self._history.state(),
             "triggerState": self._trigger_state(),
             "triggerError": self._trigger_error,
             "recording": self._recording_state(pos),
+            "venues": self._venues.list(),
+            "confidence": self.confidence(),
+            "installation": self._installer.state() if self._installer is not None else None,
         }
 
     def _trigger_state(self):
@@ -264,11 +386,41 @@ class Store:
         with self._lock:
             self._render = copy.deepcopy(info)
 
+    def staged_snapshot(self):
+        with self._lock:
+            staged = self._scenes.state().get("staged")
+            if not staged:
+                return None
+            revision = staged["revision"]
+            scene = self._scenes.staged_scene(self._doc)
+            if scene is None:
+                return None
+            snap = copy.deepcopy(scene["base"])
+            snap["shader"] = scene.get("shader", self._shader)
+            snap["blackout"] = False
+            snap["outputs"] = []
+            snap.update({"left": 0, "right": 0, "top": 0, "bottom": 0,
+                         "cropStart": 0, "cropEnd": 1, "keystone": 0, "gamma": 1})
+            self._resolve_clip(snap)
+            self._add_band_uniforms(snap)
+            return revision, snap
+
+    def staged_jpeg(self, revision):
+        with self._lock:
+            staged = self._scenes.state().get("staged")
+            if not staged or staged["revision"] != revision:
+                return None
+            return self.stage_preview.jpeg(revision)
+
     def snapshot(self):
         with self._lock:
+            position = self._current_position()
             self._triggers.tick()
             self._tick_tempo()
-            snap = self._effective(self._current_position())
+            self._tick_installation()
+            self._tick_song(position)
+            self._tick_event_fallback(position)
+            snap = self._effective(position)
             snap["shader"] = self._shader
             self._add_band_uniforms(snap)
             if self._doc["quality"] != DEFAULT_QUALITY:
@@ -332,6 +484,7 @@ class Store:
                 else:
                     self._doc["base"][k] = checked(k, v)
                     self._overrides[k] = checked(k, v)
+                    self._active_responses.pop(k, None)
                     self._capture(k, checked(k, v))
             return self._effective(self._current_position())
 
@@ -356,14 +509,30 @@ class Store:
             self._seen[source] = (float(value), self._clock())
             if len(self._seen) > 256:
                 self._seen.pop(next(iter(self._seen)))
-            for b in self._doc["bindings"]:
+            for b in self._input_bindings():
                 if b["source"] != source:
                     continue
                 param = b["param"]
-                self._overrides[param] = self._bound_value(b, value)
+                shaped = value
+                if b.get("response"):
+                    shaped = self._response_bank.update(key=(source, param), response=b["response"], value=value, now=self._clock() * 1000)
+                    self._active_responses[param] = b
+                else:
+                    self._active_responses.pop(param, None)
+                self._overrides[param] = self._bound_value(b, shaped)
                 self._capture(param, self._overrides[param])
             self._triggers.feed(source, float(value))
             return {"ok": True}
+
+    def _input_bindings(self):
+        current = self._scenes.state()['current']
+        scene = next((entry for entry in self._doc['scenes'] if entry['name'] == current), None)
+        if not scene or 'bindings' not in scene:
+            return list(self._doc.get('bindings', []))
+        scene_bindings = scene['bindings']
+        params = {b.get('param') for b in scene_bindings}
+        global_bindings = [b for b in self._doc.get('bindings', []) if b.get('param') not in params]
+        return global_bindings + list(scene_bindings)
 
     @staticmethod
     def _bound_value(binding, value):
@@ -379,7 +548,7 @@ class Store:
         beats, bars, sources = self._tempo.advance()
         self._tempo_overrides = {
             b["param"]: self._bound_value(b, sources[b["source"]])
-            for b in self._doc["bindings"] if b["source"] in sources
+            for b in self._input_bindings() if b["source"] in sources
         }
         now = self._clock()
         self._seen.update((source, (value, now)) for source, value in sources.items())
@@ -414,12 +583,42 @@ class Store:
                 config = validate_tempo(cmd.get("tempo"))
                 self._tempo.configure(config)
                 self._doc["tempo"] = config
+                self._timecode.configure(config["timecode"])
                 if not config["enabled"]:
                     self._triggers.clear_quantized()
             else:
                 raise ValueError("Comando de tempo desconocido")
             self._tick_tempo()
             return self._state()
+
+    def link(self, sample):
+        """Apply an external tempo sample. Samples never create history entries."""
+        with self._lock:
+            if not isinstance(sample, dict) or "bpm" not in sample or "beat" not in sample:
+                raise ValueError("link sample needs bpm and beat, optionally peers")
+            if set(sample) - {"bpm", "beat", "peers"}:
+                raise ValueError("link sample needs bpm and beat, optionally peers")
+            applied = self._tempo.link(sample["bpm"], sample["beat"], sample.get("peers", 0))
+            self._tick_tempo()
+            return {"ok": True, "applied": applied, "lock": self._tempo.status()["lock"]}
+
+    def timecode(self, sample):
+        """Apply an external timecode sample. Samples never create history entries; on timecode loss the timeline free-wheels and the next sample re-seeks."""
+        with self._lock:
+            if not isinstance(sample, dict) or "seconds" not in sample:
+                raise ValueError("timecode sample needs seconds, optionally running")
+            if set(sample) - {"seconds", "running"}:
+                raise ValueError("timecode sample needs seconds, optionally running")
+            decision = self._timecode.sample(sample["seconds"], sample.get("running", True), self._current_position())
+            if decision is None:
+                return {"ok": True, "applied": False, "lock": self._timecode.status()["lock"]}
+            if decision["seek"] is not None:
+                self.transport({"action": "seek", "position": decision["seek"]})
+            if decision["playing"] is True and not self._playing and self._current_position() < self._doc["duration"]:
+                self.transport({"action": "play"})
+            elif decision["playing"] is False and self._playing:
+                self.transport({"action": "pause"})
+            return {"ok": True, "applied": True, "lock": self._timecode.status()["lock"]}
 
     def transport(self, cmd):
         with self._lock:
@@ -438,14 +637,20 @@ class Store:
                     self._anchor = self._clock() - self._position
                 self._playing = True
                 self._overrides = {}
+                self._song_key = None
+                self._song_lyric = False
                 return self._state()
             elif action == "pause":
                 self._position = self._current_position()
                 self._playing = False
+                self._song_key = None
+                self._song_lyric = False
             elif action == "stop":
                 self._position = 0.0
                 self._playing = False
                 self._overrides = {}
+                self._song_key = None
+                self._song_lyric = False
             elif action == "seek":
                 pos = cmd.get("position", 0.0)
                 if not isinstance(pos, (int, float)) or isinstance(pos, bool):
@@ -457,6 +662,8 @@ class Store:
                 if self._playing:
                     self._anchor = self._clock() - self._position
                 self._overrides = {}
+                self._song_key = None
+                self._song_lyric = False
             else:
                 raise ValueError("unknown transport action: %r" % action)
             return self._state()
@@ -465,7 +672,7 @@ class Store:
     def configure(self, doc):
         with self._lock:
             new_doc = validate(doc)
-            if any(new_doc[k] != self._doc[k] for k in ("scenes", "cues")):
+            if new_doc["cues"] != self._doc["cues"] or _scene_looks(new_doc["scenes"]) != _scene_looks(self._doc["scenes"]):
                 self._scenes.reset()
             pos = self._current_position()
             playing = self._playing
@@ -473,6 +680,8 @@ class Store:
             self._doc = new_doc
             self._overrides = {}
             self._blackout = blackout
+            self._song_key = None
+            self._song_lyric = False
             dur = self._doc["duration"]
             self._position = min(pos, dur)
             if playing:
@@ -491,6 +700,21 @@ class Store:
         t = self._current_position()
         if t >= rec["t0"]:      # lo grabado antes de una vuelta de bucle se descarta
             rec["recorder"].capture(t, param, value)
+
+    def _capture_scene(self, name):
+        """Record a scene take marker while a recording is active.
+
+        Markers are stored separately from lyric markers in rec["scenes"] as
+        {time, name, scene}. Times are quantized to the recorder's grid at
+        build time; here we keep raw positions and dedupe on merge.
+        """
+        rec = self._rec
+        if rec is None or not self._playing or not self._doc.get("song"):
+            return
+        t = self._current_position()
+        if t < rec["t0"]:      # lo grabado antes de una vuelta de bucle se descarta
+            return
+        rec.setdefault("scenes", []).append({"time": t, "name": name, "scene": name})
 
     def _recording_state(self, pos):
         rec = self._rec
@@ -532,14 +756,46 @@ class Store:
                     t1 = dur
                 bpm = self._tempo.status().get("bpm")
                 built = rec["recorder"].build(dur, bpm=bpm, grid=grid)
-                if built:
+                takes = rec.get("scenes") or []
+                if built or takes:
                     new_doc = copy.deepcopy(self._doc)
-                    new_doc["tracks"] = recorder.merge(self._doc["tracks"], built, rec["t0"], t1)
+                    if built:
+                        new_doc["tracks"] = recorder.merge(self._doc["tracks"], built, rec["t0"], t1)
+                    if takes and new_doc.get("song"):
+                        new_doc["song"] = merge_takes(new_doc["song"], takes, dur)
                     self._doc = validate(new_doc)
                     self._sync_triggers()
             else:
                 raise ValueError("Comando de grabación desconocido")
             return self._state()
+
+    def confidence(self):
+        with self._lock:
+            status = rundown_status(
+                self._doc.get('event'),
+                self._doc['scenes'],
+                self._doc['cues'],
+                self._scenes.state(),
+                self._clock(),
+                self._scene_entered_at
+            )
+            scene_state = self._scenes.state()
+            status['blackout'] = self._blackout
+            status['cue'] = scene_state.get('cue', 0)
+            status['cueCount'] = len(self._doc['cues'])
+            warnings = []
+            if self._doc.get("event"):
+                from portable_show import _collect_clip_names
+                for clip in _collect_clip_names(self._doc):
+                    if self.media is None or self.media.resolve(clip) is None:
+                        warnings.append(f"Missing clip: {clip}")
+                if self._render and self._render.get("error"):
+                    warnings.append("Render source error")
+            status["warnings"] = warnings
+            next_notes = (self._doc.get('event') or {}).get('notes', {}).get(status['next'])
+            if next_notes:
+                status['nextNotes'] = next_notes
+            return status
 
     def _scene_command(self, cmd):
         current = self._effective(self._current_position())
@@ -548,13 +804,21 @@ class Store:
             self._shader = scene["shader"]
             self._doc["base"].update(scene["base"])
             self._overrides = dict(scene["base"])
+            self._active_responses = {}
+            self._response_bank.clear()
             self._revert.clear()
+            self._scene_entered_at = self._clock()
+        return scene is not None
 
     @document_edit(skip=lambda _, cmd: isinstance(cmd, dict)
-                   and cmd.get("action") in ("launch", "next", "previous"))
+                   and cmd.get("action") in ("launch", "next", "previous", "stage", "take", "clear_stage"))
     def scene(self, cmd):
         with self._lock:
-            self._scene_command(cmd)
+            ok = self._scene_command(cmd)
+            if ok and isinstance(cmd, dict) and cmd.get("action") in ("launch", "next", "previous", "take"):
+                name = self._scenes.state().get("current")
+                if any(scene["name"] == name for scene in self._doc["scenes"]):
+                    self._capture_scene(name)
             return self._state()
 
     @document_edit(skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get("action") != "load")
@@ -660,6 +924,30 @@ class Store:
         self._tempo_overrides = {target: value for key, value in self._tempo_overrides.items()
                                  if (target := retarget(key)) is not None}
 
+    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get("action") == "save")
+    def venue(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("cmd must be a dict")
+            action = cmd.get("action")
+            if action == "save":
+                name = cmd.get("name")
+                if not isinstance(name, str) or not name.strip():
+                    raise ValueError("name must be non-empty")
+                self._venues.save(name.strip(), self._doc["outputs"])
+                return self._state()
+            if action == "load":
+                name = cmd.get("name")
+                if not isinstance(name, str) or not name.strip():
+                    raise ValueError("name must be non-empty")
+                profile = self._venues.load(name.strip())
+                self._doc["outputs"] = copy.deepcopy(profile["outputs"])
+                self._overrides = {k: v for k, v in self._overrides.items() if not k.startswith("outputs.")}
+                self._tempo_overrides = {k: v for k, v in self._tempo_overrides.items() if not k.startswith("outputs.")}
+                self._reindex_output_bindings()
+                return self._state()
+            raise ValueError("action must be save or load")
+
     @document_edit()
     def output(self, cmd):
         with self._lock:
@@ -707,6 +995,24 @@ class Store:
             return self._state()
 
     @document_edit()
+    def stage_demo(self, name):
+        with self._lock:
+            if not isinstance(name, str) or name not in self._demo_names():
+                raise ValueError("unknown demo")
+            base = os.path.dirname(os.path.abspath(__file__))
+            path = os.path.join(base, "demos", name + ".json")
+            with open(path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            doc = validate(raw)
+            if doc["cues"]:
+                scene = next((entry for entry in doc["scenes"] if entry["name"] == doc["cues"][0]), None)
+            else:
+                scene = doc["scenes"][0] if doc["scenes"] else None
+            if scene is None:
+                scene = {"name": doc["name"], "base": doc["base"], "shader": raw.get("shader", "neon"), "fade": 0.4}
+            self._scenes.stage_recipe(scene)
+            return self._state()
+
     def demo(self, name=None):
         with self._lock:
             base = os.path.dirname(os.path.abspath(__file__))
@@ -735,6 +1041,8 @@ class Store:
         self._position = 0.0
         self._playing = False
         self._overrides = {}
+        self._song_key = None
+        self._song_lyric = False
         self._sync_triggers()
         if self._doc["cues"]:
             self._scene_command({"action": "launch", "index": 0})

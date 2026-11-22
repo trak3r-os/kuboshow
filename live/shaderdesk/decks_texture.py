@@ -807,6 +807,12 @@ class VideoCanal:
         self.pausa = False          # congela el reloj (vhold)
         self.pts = 0.0              # pts del fotograma mostrado
         self.mostrados = 0
+        self._motion = None
+        self._motion_power = 0.0
+        self._motion_t = None
+        if getattr(self.dec, "vivo", False):
+            from camera_motion import MotionTracker
+            self._motion = MotionTracker()
 
     @property
     def tiempo(self):
@@ -838,9 +844,17 @@ class VideoCanal:
             if self.dec.cola_vacia() and not self.dec.terminado:
                 self._t0 += ahora - self._ultimo          # el decodificador va por detras: reloj en pausa
             self._ultimo = ahora
+            if self._motion is not None and (self._motion_t is None or ahora - self._motion_t > 0.8):
+                self._motion_power = 0.0
             return False
         self._ultimo = ahora
         self.pts, datos = fr
+        if self._motion is not None:
+            try:
+                self._motion_power = float(self._motion.update(datos, self.ancho, self.alto, ahora))
+                self._motion_t = ahora
+            except Exception:
+                pass
         t2d = _k(gl, "GL_TEXTURE_2D")
         gl.glBindTexture(t2d, self.tex)
         gl.glTexSubImage2D(t2d, 0, 0, 0, self.ancho, self.alto, _k(gl, "GL_RGBA"),
@@ -857,6 +871,9 @@ class VideoCanal:
                 "fps": round(d.fps, 3), "duracion": round(d.duracion, 3) if d.duracion else None}
         if detalle:
             info.update(posicion=round(self.tiempo, 3), vueltas=d.vueltas, mostrados=self.mostrados)
+        if self._motion is not None:
+            info["motion"] = round(self._motion_power, 3)
+        info["motionHealthy"] = self._motion_t is not None and self._ultimo is not None and self._ultimo - self._motion_t < .8 and not d.error
         if d.error:
             info["error"] = d.error
         return info
@@ -1324,7 +1341,7 @@ class Plan:
     # --- resolucion de canales ---
     def _spec(self, pasada, i, ctx, es_imagen):
         spec = pasada.canales.get(i)
-        if es_imagen:
+        if es_imagen or (self.ident == 'diffusion_garden' and i == 1 and ctx.params.get('mask_strength', 0) > 0.0):
             valor = str(ctx.params.get("ch%d" % i, "auto") or "auto")
             if valor != "auto":
                 try:

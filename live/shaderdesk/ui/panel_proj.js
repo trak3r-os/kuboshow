@@ -10,6 +10,7 @@
 
   let sel = 0, local = null, editUntil = 0;
   let cv, ctx, cw = 0, ch = 0, chips, pane, ovInput, btnAdd, btnDel;
+  let venueSel, venueLoad;
   let aspect = DEFAULT_ASPECT;
   let outs = [], drag = null;
   const render = {};
@@ -446,7 +447,23 @@
         slider('Gamma R', o => o.gammaRGB.r, v => sub('gammaRGB', 'r', v), 0.5, 2.5, 0.05, 1, dec),
         slider('Gamma G', o => o.gammaRGB.g, v => sub('gammaRGB', 'g', v), 0.5, 2.5, 0.05, 1, dec),
         slider('Gamma B', o => o.gammaRGB.b, v => sub('gammaRGB', 'b', v), 0.5, 2.5, 0.05, 1, dec));
+      const venueName = App.el('input', { type: 'text', maxLength: 24, 'aria-label': 'Nombre del perfil de venue' });
+      venueSel = App.el('select', { 'aria-label': 'Perfil de venue cargado' });
+      const venueSave = App.el('button', { class: 'btn sm', onclick: () => {
+        const name = venueName.value.trim();
+        if (!name) return;
+        App.post('/api/venue', { action: 'save', name }).then(j => { if (j) App.toast('Perfil guardado'); });
+      } }, 'Guardar');
+      venueLoad = App.el('button', { class: 'btn sm', onclick: () => {
+        const name = venueSel.value;
+        if (!name) return;
+        App.post('/api/venue', { action: 'load', name }).then(j => { if (j) App.toast('Perfil cargado'); });
+      } }, 'Cargar');
+      const venueGroup = group('Perfiles de venue',
+        App.el('div', { class: 'pj-row', style: { marginTop: 0 } }, venueName, venueSave),
+        App.el('div', { class: 'pj-row' }, venueSel, venueLoad));
       const right = App.el('div', { class: 'card' }, top,
+        venueGroup,
         calibGroup,
         group('Región en el lienzo', rg('x', 'X'), rg('y', 'Y'), rg('w', 'Ancho'), rg('h', 'Alto')),
         group('Recorte (negro)', cr('l', 'Izq'), cr('r', 'Der'), cr('t', 'Arriba'), cr('b', 'Abajo')),
@@ -488,6 +505,17 @@
       const sig = outs.map(o => o.name + (o.enabled ? 1 : 0)).join('|');
       if (sig !== render.sig) { render.sig = sig; buildChips(); }
       if (!drag) syncAll();
+      const venues = state.venues || [];
+      const vsig = venues.join('|');
+      if (vsig !== render.vsig) {
+        render.vsig = vsig;
+        const keep = venueSel.value;
+        venueSel.replaceChildren(App.el('option', { value: '' }, '—'));
+        for (const v of venues) venueSel.append(App.el('option', { value: v }, v));
+        if (keep && venues.includes(keep)) venueSel.value = keep;
+      }
+      venueSel.onchange = () => { venueLoad.disabled = !venueSel.value; };
+      venueLoad.disabled = !venueSel.value;
       const { canvasWidth, canvasHeight } = state.performance || {};
       const nextAspect = canvasWidth && canvasHeight ? canvasWidth / canvasHeight : DEFAULT_ASPECT;
       const aspectChanged = nextAspect !== aspect;

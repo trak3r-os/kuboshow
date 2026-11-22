@@ -1,0 +1,78 @@
+{
+  "name": "Glitch Chain",
+  "author": "KuboShow Live",
+  "license": "MIT",
+  "quality": {
+    "mode": "manual",
+    "scale": 0.67
+  },
+  "scenes": [
+    {
+      "name": "RGB Split",
+      "shader": "neon",
+      "base": {
+        "text": "",
+        "deckA": "live",
+        "deckB": "texture",
+        "mix": 0,
+        "hue": 0.5,
+        "level": 0.7,
+        "speed": 0.5,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5,
+        "aberration": 0.55,
+        "video": "orbita"
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "Sorting",
+      "shader": "neon",
+      "base": {
+        "text": "",
+        "deckA": "live",
+        "deckB": "texture",
+        "mix": 0,
+        "hue": 0.5,
+        "level": 0.7,
+        "speed": 0.5,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5,
+        "pixel_sort": 0.72,
+        "thermal": 0.23,
+        "video": "orbita"
+      },
+      "fade": 0.5
+    },
+    {
+      "name": "Motion Smear",
+      "shader": "neon",
+      "base": {
+        "text": "",
+        "deckA": "live",
+        "deckB": "texture",
+        "mix": 0,
+        "hue": 0.5,
+        "level": 0.7,
+        "speed": 0.5,
+        "mando1": 0.5,
+        "mando2": 0.5,
+        "mando3": 0.5,
+        "mando4": 0.5,
+        "feedback_warp": 0.62,
+        "pixel_sort": 0.25,
+        "video": "orbita"
+      },
+      "fade": 0.5
+    }
+  ],
+  "cues": [
+    "RGB Split",
+    "Sorting",
+    "Motion Smear"
+  ]
+}
