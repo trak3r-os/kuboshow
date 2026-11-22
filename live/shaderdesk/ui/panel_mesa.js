@@ -275,15 +275,24 @@
       shaderSelect.value = state.shader;
     }
 
-    // Estado real del render (decks A/B y error de compilacion del shader)
+    // Report active sources and shader compilation errors.
     const rs = root.querySelector('.deck-status');
     if (rs) {
       const r = state.render;
-      const d = r && r.decks;
-      rs.textContent = d
-        ? 'A: ' + (d.A.activa || '-') + (d.A.renderiza ? '' : ' (off)') + ' · B: ' + (d.B.activa || '-') + (d.B.renderiza ? '' : ' (off)') + (r.error ? ' · ⚠ ' + r.error : '')
-        : '';
-      rs.classList.toggle('err', !!(r && r.error));
+      let sourceStatus = '';
+      if (r?.modo === 'layers') {
+        const layers = state.activeLayers || [];
+        sourceStatus = layers.filter(layer => r.decks[layer.id]?.renderiza).map(layer => layer.name).join(' · ');
+        if (!sourceStatus) sourceStatus = 'All layers hidden';
+      } else if (r?.decks) {
+        const deck = slot => {
+          const source = r.decks[slot];
+          return slot + ': ' + (source?.activa || '–') + (source?.renderiza ? '' : ' (off)');
+        };
+        sourceStatus = [deck('A'), deck('B')].join(' · ');
+      }
+      rs.textContent = sourceStatus + (r?.error ? ' · ⚠ ' + r.error : '');
+      rs.classList.toggle('err', !!r?.error);
     }
 
     // Build controls if schema changed

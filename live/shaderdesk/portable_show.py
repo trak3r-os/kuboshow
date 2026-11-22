@@ -99,6 +99,12 @@ def _collect_clip_names(doc: dict) -> list[str]:
         if isinstance(clip, str) and clip:
             names.add(clip)
 
+    for entry in [doc, *doc.get("scenes", [])]:
+        for layer in entry.get("layers", []):
+            clip = layer.get("params", {}).get("clip")
+            if layer.get("source") == "live" and isinstance(clip, str) and clip:
+                names.add(clip)
+
     for track in doc.get("tracks", []) or []:
         if track.get("param") == "clip":
             for key in track.get("keys", []) or []:

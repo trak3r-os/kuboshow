@@ -54,9 +54,22 @@ def load_show(path):
 
 
 def check_camera_replay(doc, media=None):
-    bases = [doc.get('base') or {}] + [(s.get('base') or {}) for s in (doc.get('scenes') or []) if isinstance(s, dict)]
-    if any(b.get('video') == 'captura0' and 'live' in (b.get('deckA'), b.get('deckB')) for b in bases):
-        raise SystemExit("Camera replay detected: live deck with captura0 video")
+    from catalog import es_captura
+
+    for entry in [doc, *(doc.get("scenes") or [])]:
+        if not isinstance(entry, dict):
+            continue
+        base = {**(doc.get("base") or {}), **(entry.get("base") or {})}
+        layers = entry.get("layers", doc.get("layers")) or []
+        if layers:
+            for layer in layers:
+                if layer.get("enabled", True) and layer.get("source") == "live":
+                    params = {**base, **layer.get("params", {})}
+                    if not params.get("clip") and es_captura(params.get("video")):
+                        raise SystemExit("Camera replay detected: live layer with camera input")
+        elif (not base.get("clip") and es_captura(base.get("video"))
+              and "live" in (base.get("deckA"), base.get("deckB"))):
+            raise SystemExit("Camera replay detected: live deck with camera input")
     from portable_show import _collect_clip_names
     for name in _collect_clip_names(doc):
         if media is None or media.resolve(name) is None:

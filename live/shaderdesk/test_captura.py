@@ -5,6 +5,7 @@ import os
 import stat
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import catalog
 import decks_texture as dt
@@ -16,6 +17,28 @@ def _nodo(raiz, n, nombre, indice):
     for fichero, valor in (("name", nombre), ("index", str(indice))):
         with open(os.path.join(d, fichero), "w") as f:
             f.write(valor + "\n")
+
+
+class SharedCaptureTests(unittest.TestCase):
+    def test_two_consumers_share_a_camera_and_receive_the_latest_frame(self):
+        frame = (0.0, b"rgba")
+        with patch.object(dt, "DecodificadorVideo") as decoder:
+            reader = decoder.return_value
+            reader.tomar.side_effect = [frame, None, None, None]
+            first = dt._CaptureLease("v4l2:/dev/video0", 512, None).iniciar()
+            second = dt._CaptureLease("v4l2:/dev/video0", 512, None).iniciar()
+            self.addCleanup(first.cerrar)
+            self.addCleanup(second.cerrar)
+            self.assertIs(first.tomar(float("inf")), frame)
+            self.assertIs(second.tomar(float("inf")), frame)
+            self.assertIsNone(first.tomar(float("inf")))
+            self.assertIsNone(second.tomar(float("inf")))
+            decoder.assert_called_once()
+            reader.iniciar.assert_called_once()
+            first.cerrar()
+            reader.cerrar.assert_not_called()
+            second.cerrar()
+            reader.cerrar.assert_called_once()
 
 
 class PruebasNombres(unittest.TestCase):

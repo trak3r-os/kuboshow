@@ -376,7 +376,7 @@ class OutputPass:
 
     def draw(self, snapshot, resultado, modo, frame, output_index):
         GL = self._gl
-        text = str(snapshot.get("text", ""))[:64]
+        text = "" if snapshot.get("_layers") else str(snapshot.get("text", ""))[:64]
         if "text" in (snapshot.get("deckA"), snapshot.get("deckB")):
             text = ""
         blackout = bool(snapshot.get("blackout", False))

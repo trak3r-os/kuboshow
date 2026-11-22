@@ -13,6 +13,8 @@ from threading import RLock
 import audio_presets
 from event_settings import rundown_status
 from history import EditHistory, document_edit
+from layers import validate_layers
+from morph import interpolate_morph, point, validate_morph
 from installation import EventInstaller
 import recorder
 from preview import Preview
@@ -80,6 +82,8 @@ class Store:
         self._event_loss_at = None
         self._event_fallback_latched = False
         self._shader = "neon"
+        self._morph_position = self._morph_pending = None
+        self._live_layers = None
         self.preview = Preview()
         self.stage_preview = StagedPreview()
         self._scenes = SceneBank(clock, _validate_base)
@@ -140,8 +144,13 @@ class Store:
         if self._blackout or not fallback:
             return
         base = self._effective(position)
-        clip = base.get("clip") if "live" in (base.get("deckA"), base.get("deckB")) else None
-        missing_clip = clip and (self.media is None or self.media.resolve(clip) is None)
+        layers = self._layer_stack()
+        if layers:
+            clips = [layer["params"].get("clip", base.get("clip")) for layer in layers
+                     if layer["enabled"] and layer["source"] == "live"]
+        else:
+            clips = [base.get("clip")] if "live" in (base.get("deckA"), base.get("deckB")) else []
+        missing_clip = any(clip and (self.media is None or self.media.resolve(clip) is None) for clip in clips)
         renderer_error = self._render and self._render.get("error")
 
         active = missing_clip or renderer_error
@@ -206,6 +215,8 @@ class Store:
         vals.update((key, value) for key, value in self._overrides.items() if key in PARAMS)
         if self._tempo_overrides:
             vals.update((key, value) for key, value in self._tempo_overrides.items() if key in PARAMS)
+        if self._morph_position is not None:
+            vals.update(interpolate_morph(self._doc["morph"], *self._morph_position))
         vals["blackout"] = self._blackout
         return vals
 
@@ -280,6 +291,8 @@ class Store:
                     self._anchor = self._clock() - self._position
                 self._overrides = {}
                 self._scenes.reset()
+                self._live_layers = None
+                self._release_morph()
                 self._sync_triggers()
                 self._tick_tempo()
             return self._state()
@@ -339,6 +352,8 @@ class Store:
             "preview": self.preview.status(),
             "stagedPreview": self.stage_preview.status(staged_revision),
             "scene": scene,
+            "morph": self.morph_state(),
+            "activeLayers": copy.deepcopy(self._layer_stack() or []),
             "tempo": self._tempo.status(),
             "timecode": self._timecode.status(),
             "history": self._history.state(),
@@ -402,6 +417,7 @@ class Store:
             snap.update({"left": 0, "right": 0, "top": 0, "bottom": 0,
                          "cropStart": 0, "cropEnd": 1, "keystone": 0, "gamma": 1})
             self._resolve_clip(snap)
+            self._resolve_layers(snap, scene.get("layers", self._doc.get("layers")))
             self._add_band_uniforms(snap)
             return revision, snap
 
@@ -431,8 +447,10 @@ class Store:
             transition = self._scenes.transition()
             if transition is not None:
                 self._resolve_clip(transition["from"])
+                self._resolve_layers(transition["from"], transition["from"].get("_layers"))
                 snap["sceneTransition"] = transition
             self._resolve_clip(snap)
+            self._resolve_layers(snap, self._layer_stack())
             return snap
 
     BAND_WINDOW = 1.0   # seconds without audio before the band uniforms fall back to 0
@@ -451,6 +469,153 @@ class Store:
             path = self.media.resolve(clip)
             if path is not None:
                 values["_clip_path"] = str(path)
+
+    def morph_state(self):
+        pos = self._morph_position
+        pending = self._morph_pending
+        return {
+            "x": pos[0] if pos else 0.5,
+            "y": pos[1] if pos else 0.5,
+            "pending": {"x": pending[0], "y": pending[1]} if pending else None,
+            "active": pos is not None or pending is not None,
+        }
+
+    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict)
+                   and cmd.get("action") in ("move", "release"))
+    def morph(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("cmd must be a dict")
+            action = cmd.get("action")
+            cfg = copy.deepcopy(self._doc.get("morph")) or validate_morph(PARAMS, {})
+            if action == "capture":
+                corner = cmd.get("corner")
+                if not isinstance(corner, int) or isinstance(corner, bool) or corner < 0 or corner > 3:
+                    raise ValueError("corner must be integer 0..3")
+                name = cmd.get("name")
+                if name is not None and (not isinstance(name, str) or not 0 < len(name.strip()) <= 64):
+                    raise ValueError("name invalid")
+                scene = cmd.get("scene")
+                if scene is not None:
+                    if not isinstance(scene, str):
+                        raise ValueError("scene must be a string")
+                    found = None
+                    for s in self._doc["scenes"]:
+                        if s["name"] == scene:
+                            found = s
+                            break
+                    if found is None:
+                        raise ValueError("scene not found: %r" % (scene,))
+                    source = dict(self._doc["base"], **found["base"])
+                else:
+                    source = self._effective(self._current_position())
+                values = {}
+                for p in cfg["params"]:
+                    if p in source:
+                        values[p] = source[p]
+                cfg["corners"][corner] = {
+                    "name": name.strip() if name else None,
+                    "values": values,
+                }
+                self._doc["morph"] = validate_morph(PARAMS, cfg)
+                return self._state()
+            if action == "clear":
+                corner = cmd.get("corner")
+                if not isinstance(corner, int) or isinstance(corner, bool) or corner < 0 or corner > 3:
+                    raise ValueError("corner must be integer 0..3")
+                cfg["corners"][corner] = None
+                self._doc["morph"] = validate_morph(PARAMS, cfg)
+                if not any(cfg["corners"]):
+                    self._release_morph()
+                return self._state()
+            if action == "move":
+                if not any(cfg["corners"]):
+                    raise ValueError("Capture a look before moving the pad.")
+                target = (point(cmd.get("x")), point(cmd.get("y")))
+                if cfg["quantize"] == "beat":
+                    self._tick_tempo()
+                    cfg = self._doc.get("morph", cfg)
+                if cfg["quantize"] == "beat" and self._tempo.enabled:
+                    self._morph_pending = target
+                else:
+                    self._morph_position = target
+                    self._morph_pending = None
+                return self._state()
+            if action == "release":
+                self._release_morph()
+                return self._state()
+            if action == "configure":
+                params = cmd.get("params")
+                quantize = cmd.get("quantize")
+                if params is None and quantize is None:
+                    raise ValueError("configure requires params or quantize")
+                new_cfg = cfg
+                if params is not None:
+                    new_cfg["params"] = validate_morph(PARAMS, {"params": params})["params"]
+                    for corner in new_cfg["corners"]:
+                        if corner:
+                            corner["values"] = {k: v for k, v in corner["values"].items() if k in params}
+                if quantize is not None:
+                    new_cfg["quantize"] = quantize
+                self._doc["morph"] = validate_morph(PARAMS, new_cfg)
+                self._morph_pending = None
+                return self._state()
+            raise ValueError("unknown morph action: %r" % (action,))
+
+    def _release_morph(self):
+        self._morph_position = None
+        self._morph_pending = None
+
+    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get('action') == 'stage')
+    def layers(self, cmd):
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError('Specify a layer command.')
+            action = cmd.get('action')
+            if action == 'stage':
+                layers = validate_layers(cmd.get('layers'), checked)
+                self._scenes.stage_recipe({
+                    'name': 'Layer Preview',
+                    'shader': self._shader,
+                    'base': self._effective(self._current_position()),
+                    'fade': 0.4,
+                    'layers': layers,
+                })
+                return self._state()
+            if action == 'apply':
+                layers = validate_layers(cmd.get('layers'), checked)
+                current = self._scenes.state()['current']
+                found = None
+                for scene in self._doc.get('scenes', []):
+                    if scene.get('name') == current:
+                        found = scene
+                        break
+                if found is not None:
+                    found['layers'] = layers
+                    self._live_layers = layers
+                else:
+                    self._doc['layers'] = layers
+                    self._live_layers = None
+                return self._state()
+            raise ValueError("Unknown layer command.")
+
+    def _layer_stack(self):
+        return self._live_layers if self._live_layers is not None else self._doc.get("layers")
+
+    def _resolve_layers(self, snapshot, layers):
+        if layers is None:
+            return
+        snapshot["_layers"] = copy.deepcopy(layers)
+        if self.media is None:
+            return
+        for layer in snapshot["_layers"]:
+            if layer["source"] != "live":
+                continue
+            clip = layer["params"].get("clip", snapshot.get("clip"))
+            if clip:
+                path = self.media.resolve(clip)
+                if path is not None:
+                    layer["_clip_path"] = str(path)
 
     def import_video_project(self, ident):
         if self.media is None:
@@ -546,6 +711,8 @@ class Store:
         if not self._tempo.enabled and not self._tempo_sources:
             return
         beats, bars, sources = self._tempo.advance()
+        if beats and self._morph_pending is not None:
+            self._morph_position, self._morph_pending = self._morph_pending, None
         self._tempo_overrides = {
             b["param"]: self._bound_value(b, sources[b["source"]])
             for b in self._input_bindings() if b["source"] in sources
@@ -586,6 +753,8 @@ class Store:
                 self._timecode.configure(config["timecode"])
                 if not config["enabled"]:
                     self._triggers.clear_quantized()
+                    if self._morph_pending is not None:
+                        self._morph_position, self._morph_pending = self._morph_pending, None
             else:
                 raise ValueError("Comando de tempo desconocido")
             self._tick_tempo()
@@ -674,6 +843,12 @@ class Store:
             new_doc = validate(doc)
             if new_doc["cues"] != self._doc["cues"] or _scene_looks(new_doc["scenes"]) != _scene_looks(self._doc["scenes"]):
                 self._scenes.reset()
+                self._live_layers = None
+                self._release_morph()
+            if new_doc.get("layers") != self._doc.get("layers"):
+                self._live_layers = None
+            if new_doc.get("morph") != self._doc.get("morph"):
+                self._release_morph()
             pos = self._current_position()
             playing = self._playing
             blackout = self._blackout
@@ -799,9 +974,14 @@ class Store:
 
     def _scene_command(self, cmd):
         current = self._effective(self._current_position())
+        layers = self._layer_stack()
+        if layers is not None:
+            current["_layers"] = copy.deepcopy(layers)
         scene = self._scenes.command(cmd, self._doc, self._shader, current)
         if scene is not None:
             self._shader = scene["shader"]
+            self._live_layers = scene.get("layers")
+            self._release_morph()
             self._doc["base"].update(scene["base"])
             self._overrides = dict(scene["base"])
             self._active_responses = {}
@@ -873,6 +1053,8 @@ class Store:
                         raw = json.load(f)
                     self._doc = validate(raw)
                 self._scenes.reset()
+                self._live_layers = None
+                self._release_morph()
                 self._position = 0.0
                 self._playing = False
                 self._overrides = {}
@@ -1010,6 +1192,8 @@ class Store:
                 scene = doc["scenes"][0] if doc["scenes"] else None
             if scene is None:
                 scene = {"name": doc["name"], "base": doc["base"], "shader": raw.get("shader", "neon"), "fade": 0.4}
+            if "layers" not in scene and "layers" in doc:
+                scene = dict(scene, layers=doc["layers"])
             self._scenes.stage_recipe(scene)
             return self._state()
 
@@ -1037,6 +1221,8 @@ class Store:
 
     def _load_show(self, raw):
         self._doc = validate(raw)
+        self._live_layers = None
+        self._release_morph()
         self._scenes.reset()
         self._position = 0.0
         self._playing = False

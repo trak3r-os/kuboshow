@@ -78,6 +78,14 @@ Launch scenes with their pads or with **Previous** and **Next**, also available 
 
 Use **Stage next** in the Desk or **Stage** next to a saved scene or cue to prepare it. The Desk shows a low-resolution image of the staged cue alongside the live output monitor. The **Staged** status shows its name and fade. Press **Take** to start the fade or **Clear staged cue** to discard the preview. The preview uses the clean canvas and keeps its own render buffers.
 
+## XY Morph and Layers
+
+Open **XY Morph** to capture up to four looks. Choose a saved scene or capture the current program into a corner. Drag on the pad or use its arrow keys to blend hue, intensity, speed, trails and shader mask strength. Use **Release** or **Esc** to return those controls to the show. Select **Beat** and enable the clock in **Tempo** to apply the latest pad position on the next beat. Saving the project keeps the four captures and the pad settings.
+
+Open **Layers** to compose up to six sources from bottom to top. Each layer has its own opacity, blend mode, effects and source controls. Select **Camera / video clip** for a live input or enter the filename of an imported clip. **Particles** reacts to incoming audio bands. For an alpha or luminance mask, choose a layer below the current one. An enabled layer at zero opacity can still supply a mask.
+
+**Stage preview** opens the draft in the Desk for **Take**. **Apply to program** updates the active saved scene or the show's default composition. Save the program as a scene to reuse a composition after Take. The scene keeps its layer stack and participates in cue fades, recording, offline export and projection mapping. Remove all layers and apply to switch back to the A/B decks.
+
 ## Tempo and Oscillators
 
 In **Tempo**, activate the internal clock, choose **Manual** or **Audio** BPM, and press **Apply tempo**. Keep the beat with **Tap tempo** in the Desk to adjust the BPM without leaving Live. With the audio source, the clock recovers the manual BPM after two seconds without data.

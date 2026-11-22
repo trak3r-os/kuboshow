@@ -54,7 +54,8 @@ def _validate_cues(raw, names):
     return cues
 
 
-def validate_scenes(raw_scenes, raw_cues, validate_base, validate_binding=None, binding_limit=0):
+def validate_scenes(raw_scenes, raw_cues, validate_base, validate_binding=None, binding_limit=0,
+                    validate_layers=None):
     if not isinstance(raw_scenes, list) or len(raw_scenes) > _MAX_SCENES:
         raise ValueError("El proyecto admite hasta 64 escenas.")
     scenes, seen = [], set()
@@ -71,6 +72,10 @@ def validate_scenes(raw_scenes, raw_cues, validate_base, validate_binding=None, 
             "base": _scene_base(entry.get("base"), validate_base),
             "fade": _validate_fade(entry.get("fade", 0)),
         }
+        if "layers" in entry:
+            if validate_layers is None:
+                raise ValueError("Scene layers require a layer validator.")
+            scene["layers"] = validate_layers(entry["layers"])
         raw_bindings = entry.get("bindings")
         if raw_bindings is not None:
             if validate_binding is None:
@@ -124,6 +129,7 @@ class SceneBank:
             "base": base,
             "shader": shader,
             "fade": fade,
+            **({"layers": scene["layers"]} if "layers" in scene else {}),
         }
         self._stage_token += 1
         self._staged = {
@@ -137,12 +143,7 @@ class SceneBank:
 
     def staged_scene(self, doc):
         if self._staged and self._staged.get("source") == "recipe" and self._recipe_stage:
-            return {
-                "name": self._recipe_stage["name"],
-                "shader": self._recipe_stage["shader"],
-                "base": self._recipe_stage["base"],
-                "fade": self._recipe_stage["fade"],
-            }
+            return dict(self._recipe_stage)
         if self._staged:
             by_name = {s["name"]: s for s in doc["scenes"]}
             return by_name[self._staged["name"]]
@@ -207,9 +208,11 @@ class SceneBank:
             name = scene_name(cmd.get("name"))
             entry = {
                 "name": name, "shader": _validate_shader(shader),
-                "base": _scene_base(current_values, self._validate_base),
+                "base": _scene_base({k: v for k, v in current_values.items() if k != "_layers"}, self._validate_base),
                 "fade": _validate_fade(cmd.get("fade", 0)),
             }
+            if "_layers" in current_values:
+                entry["layers"] = current_values["_layers"]
             index = next((i for i, s in enumerate(scenes) if s["name"] == name), None)
             if index is not None:
                 if "bindings" in scenes[index]:

@@ -216,6 +216,7 @@ class Renderer(Input):
         # Decks: cada uno dibuja su fuente en su FBO (solo los que se ven segun `mix`).
         # En blackout no se evalua ninguna fuente (como antes con mainImage).
         if blackout:
+            self._decks.reset_layer_history()
             resultado = decks.Resultado("A", 0, 0, 0.0, 0)
             modo = 3
         else:

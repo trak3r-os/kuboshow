@@ -542,6 +542,7 @@ class Decks:
         self._mix = 0.0
         self._blend = "normal"
         self._modo = "A"
+        self._layers = None
 
     # --- instancias ---
     def _entrada(self, nombre):
@@ -596,6 +597,17 @@ class Decks:
     def renderizar(self, params, tiempo, ahora, frame, vao=None):
         """Dibuja los decks necesarios y devuelve un Resultado. Restaura FBO y viewport."""
         gl = self.gl
+        if params.get("_layers"):
+            if self._layers is None:
+                for source in list(self._ent):
+                    self._liberar_entrada(source)
+                from layers_gl import LayerCompositor
+                self._layers = LayerCompositor(gl, self.ancho, self.alto, msaa=self.msaa, registro=self.registro)
+            texture = self._layers.render(params, tiempo, ahora, frame, vao)
+            return Resultado("A", texture, texture, 0.0, 0)
+        if self._layers is not None:
+            self._layers.release()
+            self._layers = None
         nombre_a = str(params.get("deckA", "neon"))
         nombre_b = str(params.get("deckB", "object"))
         mix = _clamp01(params.get("mix", 0.0))
@@ -698,6 +710,8 @@ class Decks:
 
     # --- estado para /api/state ---
     def estado(self):
+        if self._layers is not None:
+            return self._layers.estado()
         decks, errores = {}, []
         for slot in ("A", "B"):
             nombre = self._pedidas.get(slot)
@@ -737,7 +751,14 @@ class Decks:
             "error": errores[0] if errores else None,
         }
 
+    def reset_layer_history(self):
+        if self._layers is not None:
+            self._layers.reset_history()
+
     def liberar(self):
+        if self._layers is not None:
+            self._layers.release()
+            self._layers = None
         for nombre in list(self._ent):
             self._liberar_entrada(nombre)
         for fbo, tex in self._fbos.values():

@@ -770,6 +770,72 @@ def _aviso(msg):
         decks._log(msg)
 
 
+class _CaptureLease:
+    """Share the latest frame across program and preview without reopening the camera."""
+
+    _cache = {}
+    _lock = threading.Lock()
+
+    def __init__(self, ruta, lado, backend):
+        self.ruta = ruta
+        self.lado = lado
+        self.backend = backend
+        self._dec = None
+        self._state = None
+        self._last_frame = None
+
+    def _acquire(self):
+        with self._lock:
+            if self._dec is not None:
+                return self
+            entry = self._cache.get(self.ruta)
+            if entry is None:
+                dec = DecodificadorVideo(self.ruta, self.lado, self.backend)
+                dec.iniciar()
+                entry = {"dec": dec, "refs": 0, "state": [None]}
+                self._cache[self.ruta] = entry
+            entry["refs"] += 1
+            self._dec = entry["dec"]
+            self._state = entry["state"]
+        return self
+
+    def iniciar(self):
+        if self._dec is None:
+            self._acquire()
+        return self
+
+    def tomar(self, _position):
+        if self._dec is None:
+            self._acquire()
+        with self._lock:
+            fr = self._dec.tomar(float("inf"))
+            if fr is not None:
+                self._state[0] = fr
+            latest = self._state[0]
+            if latest is self._last_frame:
+                return None
+            self._last_frame = latest
+            return latest
+
+    def cerrar(self):
+        with self._lock:
+            entry = self._cache.get(self.ruta)
+            if entry is None or entry["dec"] is not self._dec:
+                return
+            entry["refs"] -= 1
+            if entry["refs"] <= 0:
+                entry["dec"].cerrar()
+                del self._cache[self.ruta]
+            self._dec = None
+            self._state = None
+            self._last_frame = None
+
+    def __getattr__(self, name):
+        if self._dec is None:
+            self._acquire()
+        return getattr(self._dec, name)
+
+
 class VideoCanal:
     """Un video listo para usar como textura: decodificador + textura GL RGBA8 propia que se
     actualiza (glTexSubImage2D) solo cuando llega un fotograma nuevo.
@@ -794,12 +860,17 @@ class VideoCanal:
         if ruta is None:
             raise FileNotFoundError("el video %r no existe en assets/" % (self.nombre or "(ninguno)"))
         self.nombre = nombre
-        self.dec = DecodificadorVideo(ruta, lado, backend)
-        self.ancho, self.alto = self.dec.ancho, self.dec.alto
-        self.filtro, self.borde = filtro, borde
-        self.tex = subir_rgba(gl, bytes((0, 0, 0, 255)) * (self.ancho * self.alto), self.ancho, self.alto,
-                              "lineal" if filtro == "mipmap" else filtro, borde)
-        self.dec.iniciar()
+        factory = _CaptureLease if str(ruta).startswith(PREFIJO_V4L2) else DecodificadorVideo
+        self.dec = factory(ruta, lado, backend)
+        try:
+            self.ancho, self.alto = self.dec.ancho, self.dec.alto
+            self.filtro, self.borde = filtro, borde
+            self.tex = subir_rgba(gl, bytes((0, 0, 0, 255)) * (self.ancho * self.alto), self.ancho, self.alto,
+                                  "lineal" if filtro == "mipmap" else filtro, borde)
+            self.dec.iniciar()
+        except Exception:
+            self.dec.cerrar()
+            raise
         self._t0 = None
         self._ultimo = None
         self._ep = 0                # epoca del decodificador cuyo reloj seguimos

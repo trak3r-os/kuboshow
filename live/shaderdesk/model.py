@@ -7,6 +7,8 @@ import proyeccion
 from song_timeline import normalize_song
 from event_settings import validate_event
 from binding_response import normalize_response
+from layers import validate_layers
+from morph import validate_morph
 
 # ---------------------------------------------------------------------------
 # Parameter specifications
@@ -525,7 +527,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -601,7 +603,10 @@ def validate(doc):
     from quality import validate_quality
     from scenes import validate_scenes
     from tempo import validate_tempo
-    scenes, cues = validate_scenes(doc.get("scenes", []), doc.get("cues", []), _validate_base, _validate_binding, _MAX_BINDINGS)
+    scenes, cues = validate_scenes(
+        doc.get("scenes", []), doc.get("cues", []), _validate_base, _validate_binding, _MAX_BINDINGS,
+        lambda raw: validate_layers(raw, checked),
+    )
 
     installation = None
     if "installation" in doc:
@@ -623,6 +628,8 @@ def validate(doc):
 
     return {
         **credits,
+        **({"morph": validate_morph(PARAMS, doc["morph"])} if "morph" in doc else {}),
+        **({"layers": validate_layers(doc["layers"], checked)} if "layers" in doc else {}),
         **({"song": normalize_song(doc["song"])} if "song" in doc else {}),
         **({"event": validate_event(doc["event"])} if "event" in doc else {}),
         "name": name,

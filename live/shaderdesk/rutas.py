@@ -44,6 +44,16 @@ def update(server, payload):
     return server.store.state()
 
 
+@ruta_post("/api/morph")
+def morph(server, payload):
+    return server.store.morph(payload)
+
+
+@ruta_post("/api/layers")
+def layers(server, payload):
+    return server.store.layers(payload)
+
+
 @ruta_post("/api/transport")
 def transport(server, payload):
     server.store.transport(payload)
