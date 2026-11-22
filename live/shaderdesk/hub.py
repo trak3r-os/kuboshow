@@ -439,6 +439,14 @@ def simulate_thread(sender):
 
 
 # ---------------- Retroalimentación (estado -> MIDI/OSC) ----------------
+def led_step(leds, state, midi_out):
+    """Pad LEDs (Launchpad): only what changed since the last step, as one raw MIDI burst."""
+    msgs = leds.messages(state)
+    if msgs and midi_out is not None:
+        midi_out.send(b"".join(msgs))
+    return msgs
+
+
 def feedback_step(tracker, state, sent, midi_out=None, osc_out=None):
     """Un paso: lo que cambió en el estado vuelve al controlador. `sent` es Sender.sent (lo último recibido)."""
     changes = tracker.changes(state, recent=dict(sent))
@@ -453,13 +461,16 @@ def feedback_step(tracker, state, sent, midi_out=None, osc_out=None):
 
 
 def feedback_thread(sender, midi_out, osc_out, period=0.1):
-    tracker, base = feedback.Tracker(), sender.url.rsplit("/api/input", 1)[0]
+    tracker, leds, base = feedback.Tracker(), feedback.LedTracker(), sender.url.rsplit("/api/input", 1)[0]
     while True:
         try:
             with urllib.request.urlopen(base + "/api/state", timeout=1) as r:
-                feedback_step(tracker, json.loads(r.read()), sender.sent, midi_out, osc_out)
+                state = json.loads(r.read())
+            feedback_step(tracker, state, sender.sent, midi_out, osc_out)
+            led_step(leds, state, midi_out)
         except Exception:
-            tracker.reset()  # servidor caído o reiniciado: al volver se reenvía todo
+            tracker.reset()
+            leds.reset()  # servidor caído o reiniciado: al volver se reenvía todo
         time.sleep(period)
 
 

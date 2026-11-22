@@ -174,6 +174,13 @@ def triggers(server, payload):
     return server.store.set_triggers(payload["rules"])
 
 
+@ruta_post("/api/launchpad")
+def launchpad(server, payload):
+    if "config" not in payload:
+        raise HttpError(400, "missing config")
+    return server.store.set_launchpad(payload["config"])
+
+
 @ruta_post("/api/preview")
 def preview(server, payload):
     enabled = payload.get("enabled")

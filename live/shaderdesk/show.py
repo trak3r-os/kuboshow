@@ -18,6 +18,7 @@ from layers import validate_layers
 from morph import interpolate_morph, point, validate_morph
 from midi_clock import MIDI_EVENTS
 from installation import EventInstaller
+from launchpad import PadMap, default_config as default_launchpad
 import recorder
 from preview import Preview
 from stage_preview import StagedPreview
@@ -94,6 +95,9 @@ class Store:
         self._tempo_sources = {}
         self._tempo_overrides = {}
         self._triggers = Triggers(apply=self._run_action, clock=clock)
+        self._pads = PadMap(self._run_action, PARAMS, checked,
+                            values=lambda: self._effective(self._current_position()),
+                            scene=lambda: self._scenes.state()["current"])
         self._installer = None
         self._response_bank = ResponseBank()
         self._active_responses = {}
@@ -102,6 +106,7 @@ class Store:
         self._trigger_error = None
         self._venues = VenueProfiles(os.path.join(data, "venues") if data is not None else None)
         self._triggers.configure(self._doc["triggers"])
+        self._pads.configure(self._doc.get("launchpad", default_launchpad()))
         self._song_key = None
         self._song_lyric = False
 
@@ -111,6 +116,7 @@ class Store:
         self._timecode.configure(self._doc["tempo"]["timecode"])
         self._tempo_overrides = {key: value for key, value in self._tempo_overrides.items() if key in PARAMS}
         self._triggers.configure(self._doc["triggers"])
+        self._pads.configure(self._doc.get("launchpad", default_launchpad()))
         self._response_bank.clear()
         self._active_responses = {}
         self._revert = {}
@@ -361,6 +367,7 @@ class Store:
             "history": self._history.state(),
             "triggerState": self._trigger_state(),
             "triggerError": self._trigger_error,
+            "launchpad": {"leds": self._pads.leds(), "lit": self._pads.lit(), "init": self._pads.init_hex()},
             "recording": self._recording_state(pos),
             "venues": self._venues.list(),
             "confidence": self.confidence(),
@@ -689,6 +696,7 @@ class Store:
                 self._overrides[param] = self._bound_value(b, shaped)
                 self._capture(param, self._overrides[param])
             self._triggers.feed(source, float(value))
+            self._pads.feed(source, float(value))
             return {"ok": True}
 
     def _input_bindings(self):
@@ -1124,6 +1132,13 @@ class Store:
             self._sync_triggers()
             return self._state()
 
+    @document_edit()
+    def set_launchpad(self, cfg):
+        with self._lock:
+            self._pads.configure(cfg)       # ValueError if invalid: nothing is touched
+            self._doc["launchpad"] = self._pads.config()
+            return self._state()
+
     def _reindex_output_bindings(self, removed=None):
         def retarget(param):
             if not param.startswith("outputs."):
@@ -1298,7 +1313,10 @@ class Store:
                 if t == "set":
                     param = action["param"]
                     value = action["value"]
-                    self._override_with_revert(rule, {param: checked(param, value)})
+                    if param == "blackout":  # not an override: the output stage reads the flag directly
+                        self._blackout = checked(param, value)
+                    else:
+                        self._override_with_revert(rule, {param: checked(param, value)})
                 elif t == "shader":
                     sid = action["id"]
                     if rule not in self._revert and self._rule_duration(rule) > 0:

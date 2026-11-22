@@ -221,6 +221,11 @@ def _is_finite_number(v):
     return math.isfinite(v)
 
 
+def _validate_launchpad(cfg):
+    from launchpad import validate_config  # late import: launchpad.py has no model dependency
+    return validate_config(cfg, PARAMS, checked)
+
+
 def checked(key, value):
     """Return a validated, typed value for *key* or raise ValueError."""
     if key not in PARAMS:
@@ -531,7 +536,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers", "launchpad"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -636,6 +641,7 @@ def validate(doc):
         **({"layers": validate_layers(doc["layers"], checked)} if "layers" in doc else {}),
         **({"song": normalize_song(doc["song"])} if "song" in doc else {}),
         **({"event": validate_event(doc["event"])} if "event" in doc else {}),
+        **({"launchpad": _validate_launchpad(doc["launchpad"])} if "launchpad" in doc else {}),
         "name": name,
         "duration": duration,
         "loop": loop,

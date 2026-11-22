@@ -19,7 +19,7 @@ from typing import Any, Callable, Iterable, Optional
 
 DEFAULT: dict[str, Any] = {
     "simulate": False,
-    "midi": {"enabled": False, "port": ""},
+    "midi": {"enabled": False, "port": "", "out": ""},
     "audio": {"enabled": False, "device": "default"},
     "osc": {"enabled": False, "port": 9000},
     "gpio": {"enabled": False, "pins": []},
@@ -32,13 +32,14 @@ DEFAULT: dict[str, Any] = {
 # First boot (no saved hub.json): everything that can run unattended is on, so the Pi
 # comes up listening without a keyboard. Hub threads retry quietly when hardware is absent.
 FIRST_RUN: dict[str, Any] = {
-    "midi": {"enabled": True, "port": ""},
+    "midi": {"enabled": True, "port": "", "out": ""},
     "audio": {"enabled": True, "device": "auto"},
     "osc": {"enabled": True, "port": 9000},
     "joystick": {"enabled": True, "path": ""},
 }
 
 _RE_MIDI_PORT = re.compile(r"^[A-Za-z0-9_ .:\-]{1,40}$")
+_RE_MIDI_OUT = re.compile(r"^[A-Za-z0-9_ .:,\-]{1,40}$")  # amidi ports look like hw:1,0,0
 _RE_JS_PATH = re.compile(r"^/dev/input/js[0-9]{1,2}$")
 _RE_AUDIO_DEV = re.compile(r"^[A-Za-z0-9_:,=.\-]{1,40}$")
 
@@ -83,6 +84,16 @@ def validate(cfg: Any) -> dict[str, Any]:
                         "midi.port debe cumplir ^[A-Za-z0-9_ .:\\-]{1,40}$."
                     )
             out["midi"]["port"] = port
+        if "out" in midi:
+            out_port = midi["out"]
+            if not isinstance(out_port, str):
+                raise ValueError("midi.out debe ser una cadena.")
+            if out_port != "":
+                if out_port.startswith("-"):
+                    raise ValueError("midi.out no puede empezar por '-'.")
+                if not _RE_MIDI_OUT.match(out_port):
+                    raise ValueError("midi.out debe cumplir ^[A-Za-z0-9_ .:,\\-]{1,40}$.")
+            out["midi"]["out"] = out_port
 
     # audio
     if "audio" in cfg:
@@ -214,6 +225,10 @@ def build_cmd(
             cmd.append(port)
         any_flag = True
 
+    if midi.get("out"):
+        cmd += ["--midi-out", midi["out"]]
+        any_flag = True
+
     audio = cfg.get("audio", {})
     if audio.get("enabled"):
         cmd.append("--audio")
@@ -280,6 +295,16 @@ def parse_aseqdump_list(text: str) -> list[dict[str, str]]:
     return result
 
 
+def parse_amidi_list(text: str) -> list[dict[str, str]]:
+    """Parse `amidi -l` (rows like `IO  hw:1,0,0  Launchpad Mini MIDI 1`); only ports that can receive."""
+    result: list[dict[str, str]] = []
+    for line in text.splitlines():
+        parts = re.split(r"\s{2,}", line.strip())
+        if len(parts) >= 3 and parts[0] in ("IO", "O") and parts[1].startswith("hw:"):
+            result.append({"port": parts[1], "name": parts[2]})
+    return result
+
+
 def parse_arecord_list(text: str) -> list[dict[str, str]]:
     """Parsea la salida de `arecord -l`."""
     result: list[dict[str, str]] = []
@@ -318,6 +343,16 @@ def detect(run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
     except Exception:
         pass
 
+    midi_out_list: list[dict[str, str]] = []
+    try:
+        proc = runner(["amidi", "-l"], capture_output=True, text=True, timeout=5)
+        if proc.returncode == 0:
+            midi_out_list = parse_amidi_list(proc.stdout or "")
+    except FileNotFoundError:
+        missing.append("amidi")
+    except Exception:
+        pass
+
     audio_list: list[dict[str, str]] = [{"device": "default", "name": "Por defecto (ALSA)"}]
     try:
         proc = runner(["arecord", "-l"], capture_output=True, text=True, timeout=5)
@@ -343,7 +378,7 @@ def detect(run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
     except Exception:
         pass
 
-    return {"midi": midi_list, "audio": audio_list, "joystick": joysticks, "missing": missing}
+    return {"midi": midi_list, "midiOut": midi_out_list, "audio": audio_list, "joystick": joysticks, "missing": missing}
 
 
 class HubManager:

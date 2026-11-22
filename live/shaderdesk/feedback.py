@@ -174,6 +174,45 @@ class Tracker:
             return []
 
 
+class LedTracker:
+    """Launchpad-style pad LEDs: diffs state["launchpad"] and returns the raw MIDI that makes the device match it."""
+
+    def __init__(self):
+        self._last = None
+        self._init = None
+
+    def reset(self):
+        self._last = self._init = None
+
+    def messages(self, state):
+        try:
+            pads = state.get("launchpad") if isinstance(state, dict) else None
+            if not isinstance(pads, dict) or not isinstance(pads.get("leds"), dict):
+                return []
+            out = []
+            init = pads.get("init") or ""
+            if init != self._init:  # first sight, or the model changed: (re)enter the device's pad mode
+                self._init = init
+                self._last = None
+                if init:
+                    out.append(bytes.fromhex(init))
+            leds = {k: v for k, v in pads["leds"].items() if isinstance(v, int) and 0 <= v <= 127}
+            last = self._last or {}
+            for source in sorted(last.keys() - leds.keys()):  # pad removed from the map: switch it off
+                m = encode_midi(source, 0.0)
+                if m is not None:
+                    out.append(m)
+            for source, velocity in sorted(leds.items()):
+                if last.get(source) != velocity:
+                    m = encode_midi(source, velocity / 127.0)
+                    if m is not None:
+                        out.append(m)
+            self._last = leds
+            return out
+        except Exception:
+            return []
+
+
 def messages(changes, midi=True, osc=True):
     midi_msgs = []
     osc_msgs = []
