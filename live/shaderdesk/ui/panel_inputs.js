@@ -3,12 +3,15 @@
   'use strict';
 
   const P = 'pin'; // prefijo único del panel
-  const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm)|clock\.(beat|bar)|lfo\.[1-4]|osc\.[\w\/.-]+|gpio\.\d+)$/;
+  const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm|[bo][1-8])|clock\.(beat|bar)|lfo\.[1-4]|osc\.[\w\/.-]+|gpio\.\d+|pad\.(a\.(1[0-5]|\d)|b\.(3[01]|[12]?\d))|dmx\.([1-9]\d{0,1}|[1-4]\d\d|50\d|51[0-2])|adc\.[0-7])$/;
   const GROUPS = [
     { id: 'midi', label: 'MIDI' },
     { id: 'audio', label: 'Audio' },
     { id: 'osc', label: 'OSC' },
-    { id: 'gpio', label: 'GPIO' }
+    { id: 'gpio', label: 'GPIO' },
+    { id: 'pad', label: 'Gamepad' },
+    { id: 'dmx', label: 'Art-Net / sACN' },
+    { id: 'adc', label: 'ADC' }
   ];
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -335,7 +338,7 @@
       const simRange = App.el('input', { type: 'range', min: '0', max: '1', step: '0.01', value: '0' });
       const simVal = App.el('span', { class: P + '-simval' }, '0.00');
       const simBtn = App.el('button', { class: 'btn pri sm' }, 'Enviar');
-      const simHint = App.el('div', { class: P + '-hint' }, 'Simula una entrada sin hardware. Formato: midi.cc.CANAL.NOTA, midi.pitch.CANAL, audio.<rms|level|bass|mid|high|beat|bpm>, osc.<ruta>, gpio.N');
+      const simHint = App.el('div', { class: P + '-hint' }, 'Simula una entrada sin hardware. Formato: midi.cc.CANAL.NOTA, midi.pitch.CANAL, audio.<rms|level|bass|mid|high|beat|bpm|b1..b8|o1..o8>, osc.<ruta>, gpio.N, pad.a.N, pad.b.N, dmx.N, adc.N');
       simCard.append(App.el('div', { class: 'row' }, App.el('span', {}, 'Probar fuente'), App.el('span', { class: 'sp' }), App.el('span', { class: 'dim' }, 'simulador')),
         App.el('div', { class: P + '-sim' }, simSrc, simRange, simVal, simBtn, simHint));
 
