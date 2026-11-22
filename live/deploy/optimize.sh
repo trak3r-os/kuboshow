@@ -6,10 +6,10 @@
 # What it does (all of it reversible with --undo, and safe to run twice):
 #   * CPU governor "performance" at every boot (the default "ondemand" ramps up late and costs frame time).
 #   * Wi-Fi power saving off, so the phone/tablet control surface does not stall.
-#   * Turns off units a headless show machine does not use: Bluetooth, apt/man-db/e2scrub timers,
+#   * Turns off units a headless show machine does not use: apt/man-db/e2scrub timers,
 #     udisks2 (desktop automounting), cloud-init after first boot, and the wait for "network online"
 #     (~6 s of boot; the desk re-reads its addresses every few seconds, so it copes with a late network).
-# It does not touch avahi (kshow.local), NetworkManager, SSH, fstrim, the EEPROM updater or the kuboshow service.
+# It does not touch Bluetooth, avahi (kshow.local), NetworkManager, SSH, fstrim, the EEPROM updater or the kuboshow service.
 set -euo pipefail
 
 DRY=0
@@ -32,7 +32,7 @@ TMPFILES=/etc/tmpfiles.d/kuboshow-cpu.conf
 NMCONF=/etc/NetworkManager/conf.d/kuboshow-wifi.conf
 CLOUD_OFF=/etc/cloud/cloud-init.disabled
 # Disabled (not masked) so --undo and apt upgrades behave. wait-online is masked: other units pull it in.
-DISABLE_UNITS=(bluetooth.service apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer udisks2.service)
+DISABLE_UNITS=(apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer udisks2.service)
 MASK_UNITS=(NetworkManager-wait-online.service)
 
 run() {

@@ -97,7 +97,7 @@ sudo live/deploy/optimize.sh             # apply, then reboot once
 sudo live/deploy/optimize.sh --undo      # put everything back
 ```
 
-It sets the CPU governor to `performance` at every boot, turns off Wi-Fi power saving, disables Bluetooth, the apt, man-db and e2scrub timers and udisks2, disables cloud-init after first boot, and masks `NetworkManager-wait-online` (about 6 s of boot). It leaves Avahi, NetworkManager, SSH and the kuboshow service alone. Disabling Bluetooth means no BLE-MIDI; USB and DIN MIDI are unaffected. It is safe to run twice. It has been dry-run on the Pi but not applied yet, so its effect on frame rate and boot time is not measured.
+It sets the CPU governor to `performance` at every boot, turns off Wi-Fi power saving, disables the apt, man-db and e2scrub timers and udisks2, disables cloud-init after first boot, and masks `NetworkManager-wait-online` (about 6 s of boot). It leaves Bluetooth (for BLE-MIDI), Avahi, NetworkManager, SSH and the kuboshow service alone. It is safe to run twice. It has been dry-run on the Pi but not applied yet, so its effect on frame rate and boot time is not measured.
 
 ## Live and Keyboard Mode
 
