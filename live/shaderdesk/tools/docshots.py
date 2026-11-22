@@ -105,7 +105,7 @@ def panels(url, out, only):
             print("wrote", out / "directo.png")
             direct.click()
             page.wait_for_timeout(500)
-        for panel in ("song", "event", "layers", "morph", "tempo", "triggers", "timeline"):
+        for panel in ("song", "event", "layers", "morph", "tempo", "triggers", "timeline", "launchpad"):
             if panel in ids and (not only or panel in only):
                 page.evaluate(f"App.select('{panel}')")
                 page.wait_for_timeout(2000)
@@ -114,6 +114,9 @@ def panels(url, out, only):
                         page.get_by_role("button", name="Add", exact=True).click()
                         page.wait_for_timeout(800)
                     page.wait_for_timeout(1000)
+                if panel == "launchpad":  # an empty grid documents nothing: seed a small layout
+                    page.evaluate(LAUNCHPAD_DEMO)
+                    page.wait_for_timeout(1500)
                 page.screenshot(path=out / f"{panel}.png", animations="disabled")
                 print("wrote", out / f"{panel}.png")
         page.close()
@@ -123,6 +126,21 @@ def panels(url, out, only):
         mobile.wait_for_timeout(2500)
         mobile.screenshot(path=out / "mesa-movil.png", animations="disabled")
         browser.close()
+
+
+def _pad(note, mode, **kw):
+    return dict({"source": "midi.note.1.%d" % note, "mode": mode}, **kw)
+
+
+LAUNCHPAD_DEMO = "App.launchpad(%s)" % json.dumps({
+    "model": "mini_mk3",
+    "pads": [_pad(11, "toggle", param="blackout", color="red", label="Blackout"),
+             _pad(12, "step", param="mix", delta=0.1, color="cyan", label="Mix +"),
+             _pad(13, "step", param="mix", delta=-0.1, color="blue", label="Mix -"),
+             _pad(14, "set", param="mix", value=0.5, color="yellow", label="Half")],
+    "sliders": [{"param": "mix", "color": "green",
+                 "sources": ["midi.note.1.%d" % n for n in range(81, 89)]}],
+})
 
 
 def main():

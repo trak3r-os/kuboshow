@@ -95,6 +95,7 @@ The sixteen post-processing effects applied to the same scene (the feedback and 
 - **3D object layer.** 46 OBJ models (torus, knots, supershape, terrain, Platonic solids, DNA, Möbius strip, lattice tower, the public-domain Spot the cow, Bob, Blub, the oloid, an abstract city… and 18 CC0 scans from Poly Haven: busts, statues, vases, a candelabra, a microscope…) with 16 materials: CC0 photographic textures, chrome, hologram, obsidian, **wireframe** (edges with hidden lines) and **X-ray** (full structure). Auto-rotation, pulse and lighting.
 - **Extruded 3D text** from the title (up to 24 characters) with adjustable depth, automatically fitted to the screen. Twelve typefaces, including several demoscene and arcade styles (OFL).
 - **Event triggers.** Rules that, on a condition over any source (edge, threshold or every N pulses), change a parameter, the shader, the image, the object or the text.
+- **Launchpad Mini pads.** An 8×8 grid editor in the frontend turns each pad into a momentary or toggle switch, a ± step, a set-value button, a scene launcher, or part of a slider made from a row of pads. The pad LEDs mirror the state (Mini MK3 and older Mini). [Configure it](docs/MANUAL.md#launchpad-pads)
 - **Links and learn mode.** Any source can be linked to any numeric parameter, with an editable low-high range.
 - **Audio presets.** Aurora, Pulso 3D, Oscilloscope, Warp Drive, Twister Bands, Bob Pulse and Spectrum Bands react to live audio from the Library. [Set up the input](docs/MANUAL.md#audio-presets)
 - **Timeline.** Tracks with linear or step keyframes; controller moves can be recorded to tracks with optional BPM quantization.
@@ -258,7 +259,7 @@ The same test grid rendered with Mesa in six configurations. The bottom row corr
 
 Project in development. What has been verified and what has not:
 
-**Verified in development (PC with Mesa):** 833 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
+**Verified in development (PC with Mesa):** 878 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
 
 **Verified on the Raspberry Pi 4:**
 

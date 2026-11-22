@@ -94,11 +94,34 @@ Open **Layers** to compose up to six sources from bottom to top. Each layer has 
 
 **Stage preview** opens the draft in the Desk for **Take**. **Apply to program** updates the active saved scene or the show's default composition. Save the program as a scene to reuse a composition after Take. The scene keeps its layer stack and participates in cue fades, recording, offline export and projection mapping. Remove all layers and apply to switch back to the A/B decks.
 
+## Launchpad pads
+
+![Launchpad panel with a few configured pads and a slider](img/launchpad.png)
+
+Open **Launchpad** to configure a Novation Launchpad Mini from the desk. Choose the model, click a pad on the grid (or press it on the device) and pick its function:
+
+- **Momentary**: the parameter takes its *On* value while the pad is held and its *Off* value on release.
+- **Toggle**: each press flips the parameter between *On* and *Off*. Booleans such as blackout work without any values.
+- **Step**: each press adds a signed amount (the *Delta*) to a number, clamped to its range.
+- **Set value**: each press sets the parameter to a fixed value.
+- **Scene**: each press launches a saved scene. Create the scene first in **Scenes**, since the desk rejects an unknown scene name.
+- **Slider**: choose **Slider** on a pad, then click the other cells of the group (2 to 16 pads). Pressing a pad sets the parameter to its position along the group, from minimum to maximum.
+
+Each pad has a colour and a short label. The pad LEDs light in that colour while a toggle is on, a set value is current, a scene is playing, or inside the filled part of a slider. A show holds up to 80 pads and 8 sliders. **Save** stores the layout with the show; **Revert** drops the edits.
+
+The pads arrive as the sources `midi.note.CH.N` and `midi.cc.CH.N`, so a pad you do not configure still works as a normal MIDI source for links and triggers.
+
+**LEDs and the MIDI output.** In **Devices**, choose the **Output (LEDs)** port. It is saved as `midi.out` in `hub.json`, and the hub sends the LED colours to that port with `amidi`. The Mini MK3 exposes two ALSA MIDI ports and which one accepts the LED messages has not been verified: if no LEDs light, choose the other port. On the MK3 the hub switches the device to Programmer mode (pad notes 11 to 88, the round buttons on CC 91 to 98 and 19 to 89) when the configuration is applied. The older Mini uses its own note layout (`16·row + column`) and colour numbers.
+
+Status: tested against the simulated desk, the unit tests and Chromium. It has **not** been tried on a real Launchpad yet; if the pad layout or colours differ on your unit, tell us the model and the `aseqdump -l` output.
+
+The pure grid logic is covered by `node --test live/shaderdesk/ui/test/launchpad_logic.test.js`, and the pad map and LED feedback by `test_launchpad.py` and `test_launchpad_glue.py`.
+
 ## Tempo and Oscillators
 
 In **Tempo**, activate the internal clock, choose **Manual** or **Audio** BPM, and press **Apply tempo**. Keep the beat with **Tap tempo** in the Desk to adjust the BPM without leaving Live. With the audio source, the clock recovers the manual BPM after two seconds without data.
 
-`clock.beat` emits a pulse on each beat and `clock.bar` every four. Configure up to four oscillators (`lfo.1` to `lfo.4`) with sine, triangle, ramp, or held random and their duration in pulses. You can choose them as any source in Inputs and Triggers. **On next pulse** delays an action until the next internal clock pulse.
+`clock.beat` emits a pulse on each quarter note and `clock.bar` at the start of each measure. Configure up to four oscillators (`lfo.1` to `lfo.4`) with sine, triangle, ramp, or held random and their duration in quarter notes. You can choose them as any source in Inputs and Triggers. **On next pulse** delays an action until the next clock pulse.
 
 ### MIDI Clock and phrase modulation
 
@@ -106,7 +129,15 @@ Enable the MIDI input in **Devices**, then enable **MIDI Clock** in **Tempo**. S
 
 **Start** returns the effects clock to the beginning. **Stop** holds the current modulation values. **Continue** resumes from that position. A Song Position Pointer moves the phase to the sender's playhead without emitting beats for the skipped area. If the cable or clock disappears, effects hold their last position. KuboShow's uploaded song and cue transport remain under their own controls.
 
-In **Inputs**, bind `clock.phase.1`, `clock.phase.2`, `clock.phase.4`, `clock.phase.8` or `clock.phase.16` to an effect. Each value ramps from 0 to 1 across that many bars in 4/4 and restarts at the phrase boundary. For example, bind `clock.phase.8` to **Feedback** for a buildup that repeats every eight bars. `clock.bpm` maps 40–240 BPM to 0–1, and `clock.running` is a 0/1 gate. LFOs also follow the chosen clock and accept cycles up to 64 beats.
+In **Inputs**, bind `clock.phase.1`, `clock.phase.2`, `clock.phase.4`, `clock.phase.8` or `clock.phase.16` to an effect. Each value ramps from 0 to 1 across that many bars in the show's meter and restarts at the phrase boundary. For example, bind `clock.phase.8` to **Feedback** for a buildup that repeats every eight bars. `clock.bpm` maps 40–240 BPM to 0–1, and `clock.running` is a 0/1 gate. LFOs also follow the chosen clock and accept cycles up to 64 quarter notes.
+
+## Musical performance tools
+
+- **Clips** holds up to 16 pads for imported MP4s. Pick Deck A or a video layer as the destination, set loop in and out, and enter a length in bars. Zero plays at native speed. With Tempo enabled, musical loops follow the clock as the BPM changes. A launch can restart the loop or join the current clock phase. Beat Repeat holds a 1/16-, 1/8-, or 1/4-note window until released.
+- **Launch timing** applies to the scene buttons, Take, clip pads, and effect launches. Choose immediate, the next eighth, quarter or half note, the next bar, or the next 2-, 4-, 8-, or 16-bar phrase. The queue shows the target position and provides cancellation. A transport seek recalculates pending targets from the new position.
+- **Macros** connects a single slider to multiple visual controls. Set the range at each end, including reversed ranges. Use **Bind input** to link a MIDI fader, audio band, clock phase or LFO to a macro or a layer parameter. Macros and binding definitions save with the show.
+- **Arrangement** places named sections, scenes, clip launches, lyrics and effect values on one musical ruler. Set the meter for the show. Enable **Follow MIDI transport** with MIDI Clock to drive the playhead from the sequencer. The saved manual BPM is the reference for converting musical positions to seconds on the song timeline.
+- **Live Workspace** combines Program and Preview, the cue list, clip pads, macros, the event rundown and access to XY Morph. Use **Customize workspace** to choose and order what the show displays. Open the workspace from Live mode during the event.
 
 ## Song rehearsals and events
 
