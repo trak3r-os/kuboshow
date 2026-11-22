@@ -482,7 +482,7 @@ class OutputPass:
         if geometry_key != self._zone_key:
             self._zone_geometry = tuple(zone_geometry(zone) for zone in zones)
             self._zone_arcs = tuple(outline_arc(zone["points"], self._width, self._height)
-                                    if zone["mode"] == "outline" else () for zone in zones)
+                                    if zone["mode"] != "mask" else () for zone in zones)
             self._zone_key = geometry_key
         ordered = sorted(range(len(zones)), key=lambda index: zones[index]["mode"] == "mask")
         GL.glEnable(GL.GL_SCISSOR_TEST)
