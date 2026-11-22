@@ -176,6 +176,10 @@ class Renderer(Input):
                 self._av_capture = None
         if self._frame % 8 == 0:
             self._capture_staged(frame, time)
+        # Last, after every capture: the banner only goes to the physical output, never into
+        # recordings, the preview or the feedback history.
+        self._projections[0].select()
+        self._draw_banner()
 
     def _quality(self, snapshot, start):
         governor = self._governor
@@ -244,8 +248,6 @@ class Renderer(Input):
             output.draw(snapshot, resultado, modo, self._frame, projection.index)
             if alpha is not None:
                 projection.fade.overlay(alpha)
-            if projection is self._projections[0]:
-                self._draw_banner()
             output.finish(snapshot)
             return
 

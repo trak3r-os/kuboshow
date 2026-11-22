@@ -68,7 +68,7 @@ When listening on the LAN, the application creates `.operator-token` with 0600 p
 
 ## Finding the desk: connection banner and hotspot
 
-For the first 90 seconds after the desk starts, the output shows a panel in the bottom-left corner with the addresses that open it, for example `Cable http://192.168.1.106:8090` and `Wi-Fi http://192.168.2.229:8090`. Open one of them on the phone or laptop. The panel lists the hotspot address first, then the cable, then Wi-Fi, and skips loopback, link-local and virtual interfaces (Docker, bridges, veth). It is drawn on the first output only, and it also shows in the preview image while it is up (recordings take the same frame, so expect it there too; that was not checked).
+For the first 90 seconds after the desk starts, the output shows a panel in the bottom-left corner with the addresses that open it, for example `Cable http://192.168.1.106:8090` and `Wi-Fi http://192.168.2.229:8090`. Open one of them on the phone or laptop. The panel lists the hotspot address first, then the cable, then Wi-Fi, and skips loopback, link-local and virtual interfaces (Docker, bridges, veth). It is drawn on the first physical output only, after every capture, so it never appears in recordings, the preview image or the feedback history.
 
 - `--banner SECONDS` sets how long it stays after start. `--banner 0` keeps it hidden until switched on.
 - **Devices → Connection** lists the same addresses and has a switch to show or hide the panel on the output at any time (`POST /api/banner {"visible": true}`). Use it again before a show to check which address the Pi has.
