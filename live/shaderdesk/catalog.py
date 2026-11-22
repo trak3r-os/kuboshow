@@ -462,9 +462,19 @@ def scan(dir: str, assets_dir: Optional[str] = None, *, shader_ids=None, verifie
     return entries
 
 
-def biblioteca_drm(dir: str, *, dual: bool = False) -> List[Dict]:
-    """Biblioteca medida a 720p60. Una fuente editada requiere una nueva medición."""
-    path = Path(dir) / _INFORME_DRM
+def informe_drm(dir: str, mode: Optional[str] = None, dual: bool = False) -> Path:
+    """Informe de medición para el modo de salida (drm_<modo>.json); si no existe, el de 720p60.
+    La salida dual se midió a 720p y siempre usa ese informe."""
+    if mode and not dual and re.fullmatch(r'\d{3,4}x\d{3,4}', mode):
+        path = Path(dir) / f'drm_{mode}.json'
+        if path.is_file():
+            return path
+    return Path(dir) / _INFORME_DRM
+
+
+def biblioteca_drm(dir: str, *, dual: bool = False, mode: Optional[str] = None) -> List[Dict]:
+    """Biblioteca medida en DRM para el modo de salida. Una fuente editada requiere una nueva medición."""
+    path = informe_drm(dir, mode, dual)
     informe = json.loads(path.read_text(encoding='utf-8'))
     aprobados = {
         ident: result for ident, result in informe['shaders'].items()

@@ -186,6 +186,28 @@ class PruebasScanYBiblioteca(unittest.TestCase):
             entries = catalog.biblioteca_drm(root, dual=True)
             self.assertEqual([(e["id"], e["dual_gpu_ms"]) for e in entries], [("rapido", 34)])
 
+    def test_biblioteca_drm_elige_informe_por_modo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = ("// Título: Prueba\n" + PruebasAnalisis.MAIN).encode()
+            checksum = hashlib.sha256(source).hexdigest()
+            for ident in ("comun", "solo800"):
+                (root / (ident + ".glsl")).write_bytes(source)
+
+            def report(name, ids):
+                (root / name).write_text(json.dumps({
+                    "fps_minimo": 25, "dual_gpu": {"max_ms_p95": 35},
+                    "shaders": {i: {"fps_min": 30, "sha256": checksum, "dual_ms_p95": 30} for i in ids}}))
+
+            report("drm_720p60.json", ["comun"])
+            report("drm_800x600.json", ["comun", "solo800"])
+            ids = lambda **kw: [e["id"] for e in catalog.biblioteca_drm(root, **kw)]
+            self.assertEqual(ids(), ["comun"])
+            self.assertEqual(ids(mode="1280x720"), ["comun"])                  # sin informe propio: el de 720p
+            self.assertEqual(ids(mode="800x600"), ["comun", "solo800"])
+            self.assertEqual(ids(mode="800x600", dual=True), ["comun"])        # dual se midió a 720p
+            self.assertEqual(ids(mode="../x"), ["comun"])
+
     def test_cabecera_autor_y_licencia(self):
         with tempfile.TemporaryDirectory() as tmp:
             with open(os.path.join(tmp, "propio.glsl"), "w") as f:

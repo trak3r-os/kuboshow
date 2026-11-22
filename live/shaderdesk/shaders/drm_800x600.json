@@ -1,0 +1,2702 @@
+{
+ "equipo": "Raspberry Pi 4 Model B Rev 1.5",
+ "salida": "HDMI-A-1",
+ "fps_minimo": 25,
+ "ventanas": 2,
+ "intervalos_por_ventana": 18,
+ "fecha": "2026-11-22",
+ "modo": "800x600@60",
+ "lotes": {
+  "heredado_720p": {
+   "evaluados": 525,
+   "nota": "aprobados a 1280x720, valen a 800x600 (menos p\u00edxeles)"
+  },
+  "solo_800x600": {
+   "evaluados": 54,
+   "aprobado": 30,
+   "lento": 24
+  }
+ },
+ "dual_gpu": {
+  "max_ms_p95": 35,
+  "evaluados": 442,
+  "aprobados": 442,
+  "projection": [
+   858,
+   482
+  ],
+  "canvas": [
+   1216,
+   360
+  ],
+  "malla": [
+   9,
+   9
+  ],
+  "solape": 0.1
+ },
+ "shaders": {
+  "001_sin_st_346c64334448": {
+   "fps_min": 30.00089107632463,
+   "sha256": "5df696380db52712c45eb54697dd057e5dda8a6535dac8ba7fa5da14472ad937",
+   "dual_ms_p95": 23.305867999965812
+  },
+  "011_soft_min_st_6c6c7433444e": {
+   "fps_min": 30.00040870527482,
+   "sha256": "195f737a3f73aec65fcbec8e372625d9ac75ad67ffa00ef87ab100be7187e857",
+   "dual_ms_p95": 24.979117999919254
+  },
+  "02_simple_shapes_st_57744b585268": {
+   "fps_min": 30.0007883209544,
+   "sha256": "c8eecd9f2784bc82eb61f488ae1a1ffb69fcf84583461e0e1ee88e3527bb6c02",
+   "dual_ms_p95": 25.076116000036563
+  },
+  "1d_cubic_bezier_st_586432587a31": {
+   "fps_min": 30.00037905496898,
+   "sha256": "1ed652621eea6e459ab76a8b3bac4d15e5cdef20b7fc1bf103448904bf50e27f",
+   "dual_ms_p95": 25.13211699999829
+  },
+  "1d_cubic_trig_spline_st_4d736a537a79": {
+   "fps_min": 30.000528109650627,
+   "sha256": "a7290d1cef38ab9403e43a2587db5abe5428bf94a298e18323b2177adee53d02",
+   "dual_ms_p95": 29.695318000108273
+  },
+  "1d_linear_uniform_b_spline_ii_st_6c6c6653524e": {
+   "fps_min": 30.000798521658922,
+   "sha256": "4604d8e566665f96f0ff82d3ef7c5a3ffe7c74d5fe5a3212b08b3964bf53a183",
+   "dual_ms_p95": 27.629158999957326
+  },
+  "1d_quadratic_dual_interpolation_st_577458535237": {
+   "fps_min": 25.110641392073767,
+   "sha256": "536d3267a682527b9aad6f86e3ae43188db0dba3998b318fc0470afa964e2641",
+   "dual_ms_p95": 31.70019300000604
+  },
+  "1d_quadratic_trig_spline_st_6c646a58524b": {
+   "fps_min": 30.00085127452496,
+   "sha256": "36b3df856a8ec148a8200062b9e3efd7f9680427d7f238c37efb247f221c3965",
+   "dual_ms_p95": 32.72744100002001
+  },
+  "20170719_st_4d6432424457": {
+   "fps_min": 30.00067261522479,
+   "sha256": "a6e39de723bd233bb9c325404f5db43ff03eadd312c8614af11624a0976904f3",
+   "dual_ms_p95": 28.18922499989185
+  },
+  "20170804_st_4d7353425747": {
+   "fps_min": 30.00041330526126,
+   "sha256": "9f4f14dc4f0946ce3b8b0a23e85b006d6cd196e9a6a7f418782088e69238c98e",
+   "dual_ms_p95": 28.479420000053324
+  },
+  "2d_amoebas_st_376432334452": {
+   "fps_min": 30.00093372912729,
+   "sha256": "a76dfa4d5accb0cd68df4c96b730b0a0b3f748d757e59725cb0f0f562617009f",
+   "dual_ms_p95": 32.762337999997726
+  },
+  "2d_rounded_rectangle_st_577464534473": {
+   "fps_min": 30.000880026403074,
+   "sha256": "0f919bbaf861ac4b66be9b6a2dd107346f5ad312c9c80bbf5e74ad71ad5e7e47",
+   "dual_ms_p95": 28.905023999982404
+  },
+  "2d_rounded_rectangular_outline_st_37747358524e": {
+   "fps_min": 30.000601262699515,
+   "sha256": "a8a4d79870e21b42cc3ddb241b2fe85306befdad413bcda840a80e0bd237b5f9",
+   "dual_ms_p95": 30.47949899996638
+  },
+  "2d_wave_st_336458797a37": {
+   "fps_min": 30.000720717359382,
+   "sha256": "187c12d23d15bcb7c0b3e3d5fdef75ca0086dbc58688a187a872fd2a9097e75b",
+   "dual_ms_p95": 28.65432900000542
+  },
+  "2ddrawtest_1_st_587466535238": {
+   "fps_min": 30.000880925764225,
+   "sha256": "1bff975c0359352f05eb6fe223a1dc83a0b1a99bff9b875108829c0a466b00a3",
+   "dual_ms_p95": 28.300639000008232
+  },
+  "3ary_balls_2_st_6c746a424452": {
+   "fps_min": 30.00036975455666,
+   "sha256": "dbeae0ab28c4d1c6a625df30e5deab0a220917a3a7769fbe5fdff702cc0129b3",
+   "dual_ms_p95": 29.72865799995361
+  },
+  "3d_coordinate_frame_st_4d7342665777": {
+   "fps_min": 30.000703116710195,
+   "sha256": "1d04a2def8ea0bcd224458bd3208eabc01ff6b4f4805cbc30efa3d06258338d7",
+   "dual_ms_p95": 25.354857000024822
+  },
+  "6_sensatron_countdown_sequence_st_587432537a6d": {
+   "fps_min": 30.000844773089288,
+   "sha256": "acbe3199ce475128f2327f91653a246af9b01c85bd75e0f6092992c31da1aa3b",
+   "dual_ms_p95": 23.161051000101907
+  },
+  "7_sensatron_countdown_sequence_st_346c6a537a6d": {
+   "fps_min": 29.99734228566099,
+   "sha256": "daa0a793b8d657cf0d5fcd9ef08cdc081bb7ba73ac513f4c0443c862b8b858dc",
+   "dual_ms_p95": 26.20090999994318
+  },
+  "8_sensatron_countdown_sequence_st_586c6a537a6d": {
+   "fps_min": 30.000817922590016,
+   "sha256": "d7bb51ba1028662f62f188c9961edd69200168ba7dce7e740d8767294a8054a7",
+   "dual_ms_p95": 26.789414999939254
+  },
+  "9_sensatron_countdown_sequence_st_587458585758": {
+   "fps_min": 30.000792020973748,
+   "sha256": "090444ddb35ac51b76d55ca85591102270ae8ea163177c2bd95a61af15fa20f8",
+   "dual_ms_p95": 27.047480999954132
+  },
+  "a_night_sky_with_movable_noise_st_577356664479": {
+   "fps_min": 30.000884576326985,
+   "sha256": "4f6ded8a5b7b47165c68b9af61da134cbb170ec324051e80d60bf87ec509ffce",
+   "dual_ms_p95": 24.35678199992708
+  },
+  "a_quine_st_6c6c63794432": {
+   "fps_min": 30.000519158983764,
+   "sha256": "3d9d630c66ee2c4988fee93d71d57772f4a6f1ff7d0d97e716fe980e1051d8bf",
+   "dual_ms_p95": 24.735474999943108
+  },
+  "a_smaller_quine_st_4d6c4763527a": {
+   "fps_min": 30.0004814577271,
+   "sha256": "0d0aa602742bd5b07b4dfffc44bb39b5df4120c93178a7142207d2ea1538a693",
+   "dual_ms_p95": 23.6782110000604
+  },
+  "abstract_artwork_zzart": {
+   "fps_min": 29.999539407376993,
+   "sha256": "2ecbd142edbbb5216bb663daf63f44e42df34ffe406d75e08abe1b5daa8cac28",
+   "dual_ms_p95": 25.6579709999869
+  },
+  "abstract_painting_noise": {
+   "fps_min": 30.00089862630864,
+   "sha256": "5e14f8b7ac1b04a9e551916fa5738ebae380717db36522528375b5ca05f21ec2",
+   "dual_ms_p95": 30.93495799998891
+  },
+  "alemanha_st_586c63635773": {
+   "fps_min": 30.000829922758435,
+   "sha256": "5c7607d0a91711fba5285efae08306e9a75ef6f99bcecd00536df69dde92d2fe",
+   "dual_ms_p95": 28.648502999999437
+  },
+  "aliasing_jittered_sampli": {
+   "fps_min": 29.99554111314801,
+   "sha256": "197c382678369e27d504893eb5a1ece99f6dc2bb8096320d911a84f1efabce25",
+   "dual_ms_p95": 29.16030699998373
+  },
+  "angle_visualization_atan_fix_st_4e6c6a537a56": {
+   "fps_min": 30.00075491968043,
+   "sha256": "6db5e0bd6b393b4bc6bfb55c10f1e2a014f87ddef97649c533299735a0f5fbf0",
+   "dual_ms_p95": 29.704388000027393
+  },
+  "animated_random_grid_sin": {
+   "fps_min": 29.999387562117693,
+   "sha256": "2d85a40d95ce1acff3a6ca1d81d416015bd03dc7ef70da9bdc367285dd11b341",
+   "dual_ms_p95": 29.889734999983375
+  },
+  "another_noise_st_587463335242": {
+   "fps_min": 30.000809572248073,
+   "sha256": "7213dca73c8b98cf293bce3628e12de86fa5bd5bb3d0eb2e8bbfa7cb983555ea",
+   "dual_ms_p95": 28.736399000081292
+  },
+  "anti_aliased_ellipse_st_66744733577a": {
+   "fps_min": 30.000479907722244,
+   "sha256": "d3ccf07e4aebc163472fced62c9eb454b968e41eac76dde6ed9364154dec8f08",
+   "dual_ms_p95": 30.174786000088716
+  },
+  "antialiased_line_st_57646c584434": {
+   "fps_min": 30.0006595644877,
+   "sha256": "e54c9ad6472f5cd4be6d891b072fa76c686f3b05d21bc7f2b8fbf90d17f98269",
+   "dual_ms_p95": 28.362024000102792
+  },
+  "arrecife_fotonico": {
+   "fps_min": 30.00090047742326,
+   "sha256": "1e734b20c1fca16e4a6456063767b4149a9ab7e2372bb8a93d9234199a51aca2",
+   "dual_ms_p95": 28.12373500000831
+  },
+  "aurora_de_tinta": {
+   "fps_min": 30.000944929710215,
+   "sha256": "71f62358255391a101f9654cb1a4d91e31fb23a86dfabdf4a7608dfd902db483",
+   "dual_ms_p95": 25.395404000050803
+  },
+  "axe_dynamic_blade_effect": {
+   "fps_min": 30.000586611251148,
+   "sha256": "1ad89589063b0132655bb3bb3edac52aacff9c3a8793976f495f6e566d58bfb8",
+   "dual_ms_p95": 25.727914000071905
+  },
+  "bandeira_lithuania_dancando_st_747332537a6d": {
+   "fps_min": 30.000760469333617,
+   "sha256": "2fa5f5d084c70a3b72830b0caa7766d6a99d943d92fae8e1868e8acaff30f717",
+   "dual_ms_p95": 22.78699599992251
+  },
+  "basic_3d_to_1d_hash_st_587364424466": {
+   "fps_min": 29.99650355729255,
+   "sha256": "98c1d9e5f03ea1fec6862608a0552c20095569e950586059e7edf79c577398c0",
+   "dual_ms_p95": 22.77057000003424
+  },
+  "basic_camera_3d_st_577363794466": {
+   "fps_min": 29.996455468680296,
+   "sha256": "7f9bf736e4cbd9b7c1f3e72546c42718f9e4181615ad8b964f24cf8e8dc2a573",
+   "dual_ms_p95": 26.259165000055873
+  },
+  "basic_fractal_recursive": {
+   "fps_min": 29.999305116014106,
+   "sha256": "03c2b6645681c1fbd8f6c4f6e003a21690bc90064e70d4f9dd349bf40ad9b1e6",
+   "dual_ms_p95": 25.40150300001187
+  },
+  "basic_shader_test_1_st_666474334442": {
+   "fps_min": 30.000699416712774,
+   "sha256": "41b90a86cf7ec8fe1478d9192bebaf3c5ff49e1ca05de30b633c66506e580583",
+   "dual_ms_p95": 24.12609500004237
+  },
+  "basics_geometry_st_337332534464": {
+   "fps_min": 29.999123525627436,
+   "sha256": "a3e889ad5dec7f06e8e5ed7d2f5669deacd252e45cbbe06900445604a8ef1d94",
+   "dual_ms_p95": 22.933349000027192
+  },
+  "bezier_curve_st_377333334448": {
+   "fps_min": 30.00035215437043,
+   "sha256": "1d6d4877eab4b408dc0019893e5564746c57a9a3b2655332240913d25e471f44",
+   "dual_ms_p95": 23.09662599998319
+  },
+  "bezier_signed_distance_st_6c7458534442": {
+   "fps_min": 30.000830822844215,
+   "sha256": "f7c7bb4bd9640ef681c64504973cb8a895e4842c03f67fb1ad698db4ae4c12ed",
+   "dual_ms_p95": 34.192329000006794
+  },
+  "black_curved_lines_st_747374667a66": {
+   "fps_min": 29.99813011657784,
+   "sha256": "89aab8f3962e4406ddf333b6aae1a512c98ceae1776ff88a89023511e7ea4a9c",
+   "dual_ms_p95": 29.158559999928002
+  },
+  "blackbody_radiation_st_6c6c73474442": {
+   "fps_min": 30.000948429666707,
+   "sha256": "6e5d17fef0492cab91f72f0533d228eb69c9049c9532e0db8d604f8b85daaf04",
+   "dual_ms_p95": 24.726603999965846
+  },
+  "blackredpixelsgradientrotation_st_6c736c635758": {
+   "fps_min": 29.998078223003965,
+   "sha256": "dd86e033c0158c416b0be3c72b3e779dde6e59734aec5c8e1b8f7527a2ec4b3e",
+   "dual_ms_p95": 22.619866000013644
+  },
+  "blue_fractal_kaleidoscop": {
+   "fps_min": 30.000428256318365,
+   "sha256": "8a2f66a6a76ce0fefb388259c3001714cca7756df372f20462484e8a8532df21",
+   "dual_ms_p95": 26.020720000019537
+  },
+  "boat_sea_time_color_dist": {
+   "fps_min": 30.000864374908204,
+   "sha256": "564944f944da10e05ef2aac99707358e0fd84c40331ffa58ccedb06b3699cc72",
+   "dual_ms_p95": 24.21303000005537
+  },
+  "bouncing_ball_sine_wave": {
+   "fps_min": 30.000610662888892,
+   "sha256": "d304c46f08c1363c153785077fadc47a62413125370e4de5e7711a9b619d9e8e",
+   "dual_ms_p95": 26.140831000020626
+  },
+  "box_interaction_st_4e6466335748": {
+   "fps_min": 30.000053050264928,
+   "sha256": "b55a50cf5fd783dea152a57880eeb8425272d2ac394fbacb5990b4225dd49a42",
+   "dual_ms_p95": 25.386761000049773
+  },
+  "bricks_01_st_667464535748": {
+   "fps_min": 29.99700165026627,
+   "sha256": "77e4f5ab7c714228684c9e32c088a1c6f75ae32e0fcca73653af4f0d035c9c38",
+   "dual_ms_p95": 22.657351000020753
+  },
+  "bubble_drops_st_776c64795766": {
+   "fps_min": 29.9988744425658,
+   "sha256": "466534f05683d576441d05d5f4b77765fa69f5d4472005a3f7a03a6f34f93875",
+   "dual_ms_p95": 24.548007000021244
+  },
+  "bubble_gum_texture_blobs": {
+   "fps_min": 30.000433805850705,
+   "sha256": "f282647b74f30887f92ad30733a68f26f6eaf6b5755b6bb3268bbb13cda1f087",
+   "dual_ms_p95": 25.54025899996759
+  },
+  "camera_simulator_in_shader_st_33643363524e": {
+   "fps_min": 30.000992882823407,
+   "sha256": "5fd0421d885563648583f27b5e25eb0dba8c82e8150a14585314e295c4bec1b0",
+   "dual_ms_p95": 26.23730000004798
+  },
+  "celestial_tunnel_swirl": {
+   "fps_min": 30.00076711989751,
+   "sha256": "79ea4da2155241d1b1b0b524c52874d1a97bcf41e35fc7f496251636c6048569",
+   "dual_ms_p95": 30.328618999988066
+  },
+  "checkerboard_gradient_mo": {
+   "fps_min": 29.99799508424343,
+   "sha256": "6af4734f9257e9a00ff2c402ca643927b42285c319a8e569ebd5bb461cd42109",
+   "dual_ms_p95": 32.09718799996608
+  },
+  "checkerboard_scales_move": {
+   "fps_min": 29.997454466561205,
+   "sha256": "d3c5b72786f9db11b71acc276637aee3b41134a4fa010c4a1f07594f139abf7e",
+   "dual_ms_p95": 30.154740999932983
+  },
+  "checkerboard_strobe_grid": {
+   "fps_min": 30.000806022117175,
+   "sha256": "d66710a272241d26ffde5cd75d27801c467138930895763b4355d93d26252e1a",
+   "dual_ms_p95": 33.50632100000439
+  },
+  "cheese_firsttoy_st_377432535752": {
+   "fps_min": 30.000607712368254,
+   "sha256": "42ce2232aae163c742572276420ae4bc6472d4348069244a4fc92ac0fb72de03",
+   "dual_ms_p95": 27.76386100003947
+  },
+  "cintas_de_luz": {
+   "fps_min": 30.000513408795502,
+   "sha256": "e5921f36fcc1278d8b0742cfb5af90cac5d09e491186f4a576665a1dc4962aff",
+   "dual_ms_p95": 31.751759000030688
+  },
+  "circle_drawing_st_6c7373667a72": {
+   "fps_min": 29.998670758613848,
+   "sha256": "720b3eaa1b904812e2416593e1f3e5d54b49d0b6d6b703bb637f543135079bbf",
+   "dual_ms_p95": 28.45297599992591
+  },
+  "circle_grid_chromatic_di": {
+   "fps_min": 30.00088377592447,
+   "sha256": "a155063e7de7d4901b89274b29be789afa72a6f1d51b122782ae18a322540ff0",
+   "dual_ms_p95": 30.8270090000633
+  },
+  "circle_grid_sine_pattern": {
+   "fps_min": 30.00074676874472,
+   "sha256": "211971de9246d5f5ff3754719959c8f7fc66bdfbbae6459d97ee6e345edaa24a",
+   "dual_ms_p95": 30.247008000060305
+  },
+  "circular_grid_rotated_sq": {
+   "fps_min": 29.99838673672648,
+   "sha256": "e87e2a0b720938e411779efe60de5ae5f12c04678aaaa8e7e023798ace6cb747",
+   "dual_ms_p95": 30.450171999973463
+  },
+  "circular_pattern_distanc": {
+   "fps_min": 29.998773700278896,
+   "sha256": "8d325893561d500c0df35b509b8f7a11e1c9a8420decb703fde29b89df8ead32",
+   "dual_ms_p95": 30.735071999970387
+  },
+  "circular_radial_pattern": {
+   "fps_min": 30.00104583647575,
+   "sha256": "571d031c6a7919bdff684df65ddd295485993a89281da6eee886e959bb02664e",
+   "dual_ms_p95": 31.143380000003162
+  },
+  "cj_reduced_iq_s_ellipse_st_34745366527a": {
+   "fps_min": 30.000754918952794,
+   "sha256": "e5bb7d8e9a9b3a9e336a1f8f6fafa41f1ce036a56cbb2043a7a668f5cca50810",
+   "dual_ms_p95": 29.5212559999527
+  },
+  "cloud_pattern_perlin_noi": {
+   "fps_min": 30.000758769583847,
+   "sha256": "cbda5141cea0e0a3ef860b53a65b13c1cb681b40fd6c6d727ed0054c3ba43aec",
+   "dual_ms_p95": 32.4923130000343
+  },
+  "color_gradient_position": {
+   "fps_min": 30.000800471719497,
+   "sha256": "4f24f12be2beaa7336c215b1a33d35595aedebeaa727c4033c0e647f3cd3bdb0",
+   "dual_ms_p95": 32.16593499996634
+  },
+  "color_gradient_sin_smoot": {
+   "fps_min": 30.000711566678223,
+   "sha256": "c5e6f7fba69f5a803d8b80b685a69e0735f4b00bf61ae6b78514c5e56e1fd4b3",
+   "dual_ms_p95": 31.142311999929007
+  },
+  "color_mixing_st_6c6c56585257": {
+   "fps_min": 30.000706766502052,
+   "sha256": "2143579e33394b4e6177d442ba09b502fc761248d5ec9578a8dbbfabd6febb90",
+   "dual_ms_p95": 27.84825000003366
+  },
+  "color_space_smoothstep_y": {
+   "fps_min": 29.998695956681107,
+   "sha256": "97bdd1d6dd306d0cc78d29f2d63fcc62a405ff031c8ae71b2f5430231f99b657",
+   "dual_ms_p95": 31.39147799993225
+  },
+  "color_transitions_st_58646a425257": {
+   "fps_min": 30.001200298430103,
+   "sha256": "290f8776a321c2e66cd3eafadfd62124fcf22ab71a8ab660c15b0a8fb2fdc8b7",
+   "dual_ms_p95": 28.653344000076686
+  },
+  "colorful_donut_st_667356587a52": {
+   "fps_min": 29.999775301630933,
+   "sha256": "7d9c7461c74f12de81635917e0713f56fa4cb4c3eec8fa319c55526479803907",
+   "dual_ms_p95": 29.002149000007194
+  },
+  "colorful_dynamic_ditheri": {
+   "fps_min": 29.99562713765784,
+   "sha256": "852695009bc768097a63a03f54a72329d4cd39356a464627893e0103aca5c109",
+   "dual_ms_p95": 31.31453900004999
+  },
+  "colorful_line_sine_time": {
+   "fps_min": 30.000720817772425,
+   "sha256": "b1dfda8b096e32d84ed8b3ccde84c61d53cf894ebf12ecc4b9c9cc03ff3bcdea",
+   "dual_ms_p95": 30.494211000018367
+  },
+  "colorful_road_sine_time": {
+   "fps_min": 30.00081157178927,
+   "sha256": "053ec8e0336d33ac1a1e8dc260ad8f92186f6a487f0f1b1333cd800fe82f806e",
+   "dual_ms_p95": 30.953885000030823
+  },
+  "colorful_sine_opacity": {
+   "fps_min": 30.000502308218742,
+   "sha256": "670eff53563267866415ab340716222ec43bdce33f95d497b5d86105c18c084b",
+   "dual_ms_p95": 30.522231999952965
+  },
+  "colorful_textured_fracta": {
+   "fps_min": 30.000872675073627,
+   "sha256": "6b4c333947343ff94a7a6a7364e9cba16fb1d579b906edd26968a48f88f840e0",
+   "dual_ms_p95": 32.48135199999069
+  },
+  "colorful_tunnel_time": {
+   "fps_min": 30.000799521428753,
+   "sha256": "1cf304cdbf531899310164813755dd7f93828248c5b2647ccae7965e0a88b4b1",
+   "dual_ms_p95": 30.46521799990387
+  },
+  "complex_function_plot": {
+   "fps_min": 30.00072361769572,
+   "sha256": "4fdc2c646f93734807a3c0e4aae73137090df1fe62e9f5bde0e7a676abbde3c5",
+   "dual_ms_p95": 33.26202299990655
+  },
+  "complex_plot_ray_march": {
+   "fps_min": 30.000735617788692,
+   "sha256": "8cb480f8efbcb4a015bc765caca479ddb3d8d0d76785dc764c9800f707fc866e",
+   "dual_ms_p95": 30.765435000034813
+  },
+  "concentric_wobble_mouse": {
+   "fps_min": 30.00085047412422,
+   "sha256": "9987d0aa48c9e09aa13f239a70a5730296c0ffdd2af180f3210d1f2c6324eeab",
+   "dual_ms_p95": 31.40827499998977
+  },
+  "contrast_speed_illusion_st_4d746642444e": {
+   "fps_min": 29.998318943888037,
+   "sha256": "02c43d1778de1415cb26e61b012c1529e6b120137db5f8635c2c12c0bdbd3018",
+   "dual_ms_p95": 28.598161000104483
+  },
+  "converging_circles_glare": {
+   "fps_min": 30.000705066758364,
+   "sha256": "0ee37b4576d93e7d69ef6135d154871f79033495459c12b23e31ef30374044e5",
+   "dual_ms_p95": 30.00903300005575
+  },
+  "cosine_aliasing_mouse": {
+   "fps_min": 30.000876375841422,
+   "sha256": "e5acd2ccb9a0ebb1d186e4ca8ab4f52c777fd332735ff385908d348b2f723029",
+   "dual_ms_p95": 29.568639999979496
+  },
+  "cosine_grid_log_modulate": {
+   "fps_min": 30.00101713448733,
+   "sha256": "e7e5325f2edb9d1ad6d0b26b4c8f5372e12024a4ae19a7080ae3fa13e61c39e4",
+   "dual_ms_p95": 31.92885999999362
+  },
+  "creation_by_silexars": {
+   "fps_min": 30.000885626309625,
+   "sha256": "b451a465165ebd0f0c7348e8a31c8b856e7c6a22c186973176a46939a17b3690",
+   "dual_ms_p95": 30.150961999993342
+  },
+  "cristal_de_fase": {
+   "fps_min": 30.000881026178337,
+   "sha256": "65970e66ddb7032c361e293d0889ff19490329d47c20dccaa7da3c14c6f772a9",
+   "dual_ms_p95": 29.450331000020924
+  },
+  "cross_of_light_2_st_577432637a7a": {
+   "fps_min": 30.00076051881264,
+   "sha256": "10c3241a30c6b1f24494d5f496a726fe8fc1c4e77f26eb31ab999af631240542",
+   "dual_ms_p95": 28.50096700001359
+  },
+  "cross_of_light_st_586c56425757": {
+   "fps_min": 30.000800271619983,
+   "sha256": "e314e0ae9f6b68853f5e0f148673313bfce6212fb8ba542e7c0edeff9885ed24",
+   "dual_ms_p95": 28.63217000003715
+  },
+  "cs230_st_57736a585247": {
+   "fps_min": 29.99987070067867,
+   "sha256": "050f5e0e5606ee61d76079c0a82811345ae74acbd45723e95935ac3bcd5e6033",
+   "dual_ms_p95": 28.14856999998483
+  },
+  "cube_plane_st_346c47665757": {
+   "fps_min": 29.997603291398647,
+   "sha256": "b9112adaa83ea794fce0cd7bacaff436c7a00e2f7c2742b1f6259060f623031c",
+   "dual_ms_p95": 22.059773000023597
+  },
+  "cubic_bezier_curve_st_73746c477a73": {
+   "fps_min": 29.996737804170124,
+   "sha256": "70fa1cb4346850ea95790aedb52775b30df3043167b49b54b62a76b6d2ca0a10",
+   "dual_ms_p95": 22.617259999947237
+  },
+  "curious_reflection_st_4d6474335232": {
+   "fps_min": 30.000789170830938,
+   "sha256": "0ec5aabba499409dbbbcb760b1bc6526ba936424a009134ebff50b616be92fdc",
+   "dual_ms_p95": 23.393168999973568
+  },
+  "curvature_space_mouse": {
+   "fps_min": 30.000918078304025,
+   "sha256": "9dfed219d14b72f2462e4458f1f425f7770a674630f6dc370df974458acce830",
+   "dual_ms_p95": 25.11185100001967
+  },
+  "d_cubic_lattice_slice": {
+   "fps_min": 29.999348664304154,
+   "sha256": "ff2718a2dd014e2417039bc72e97825129ab28f9637f9549a2c932b706c1717e",
+   "dual_ms_p95": 25.997052999969128
+  },
+  "d_metaball_mandelbrot": {
+   "fps_min": 29.997747918659996,
+   "sha256": "acccfcf614315db17ea27f2486eaffb0917ee587289de33fac752eb7c5aedb11",
+   "dual_ms_p95": 24.05032299998311
+  },
+  "d_object_color_opacity": {
+   "fps_min": 27.696121916825938,
+   "sha256": "41a1afa773f3294ddd18716460da8cb1b951f656c7050da957c061144f133e4b",
+   "dual_ms_p95": 26.430843000071036
+  },
+  "day_1_uniforms_st_4d7464424473": {
+   "fps_min": 30.000778970132775,
+   "sha256": "21a29dbdcf5ab56d4c91e6bc6907450e1d4dfa718be96f1896bfd45bc1a8db32",
+   "dual_ms_p95": 22.333587000048283
+  },
+  "de_burn_in_st_346c66534434": {
+   "fps_min": 30.00084102357764,
+   "sha256": "c54c14ab46d59c439ecd4af3c6fe6fa0d439dd64bb780430c506faba6dbaaa98",
+   "dual_ms_p95": 24.993431999973836
+  },
+  "demoscene_plasma_sine": {
+   "fps_min": 30.00131435717053,
+   "sha256": "cb272b029fa68069948dfc1f3bdc8b74703ada83b1ea9adb928ea28c41ac0785",
+   "dual_ms_p95": 24.944027999936225
+  },
+  "diamond_cmyk_zigzag": {
+   "fps_min": 29.99949770801954,
+   "sha256": "ca88a6b737a3beedeaec3fd2bc01b7e3fdb67c7c684d0ce545e3701d54eff5c8",
+   "dual_ms_p95": 30.924002000006112
+  },
+  "disco_lights_tunnel": {
+   "fps_min": 30.000654164035478,
+   "sha256": "c1c55dec11690e5835248042d152b1e3e549220b76438b73763edc01ee873904",
+   "dual_ms_p95": 33.262632999935704
+  },
+  "disk_tortion_st_57746c337a53": {
+   "fps_min": 29.99993549993858,
+   "sha256": "59d3fa5a972f5db587c92a4d2a0061556ef235a578969b046c8bb75e34672028",
+   "dual_ms_p95": 29.771013000072344
+  },
+  "distance_line_gradient": {
+   "fps_min": 30.000680065413704,
+   "sha256": "acf5cfcb58c478de75ca887f1d24abb450612f662a331f99ec5c290f79d889ae",
+   "dual_ms_p95": 30.259021000006214
+  },
+  "distorted_angular_effect": {
+   "fps_min": 29.998108019355335,
+   "sha256": "27564267b5c28f61914bd1d9ab61d32066d1da3c1a3496307ba267ee585bf797",
+   "dual_ms_p95": 31.47582799999782
+  },
+  "distorted_spinning_stars_st_57747466526e": {
+   "fps_min": 29.99768942812993,
+   "sha256": "bcc88f370240a497ce2a7d2c44d2bb50d27e0393029109992bbb63439bef600e",
+   "dual_ms_p95": 30.126839999979893
+  },
+  "distorted_wavy_bars_time": {
+   "fps_min": 30.00081152158245,
+   "sha256": "b402de82e711c0c001c97468dfae0c573a7f87b99f724d04193e8fcc8fa5418a",
+   "dual_ms_p95": 31.323409000037827
+  },
+  "dithering_filter_image": {
+   "fps_min": 30.000766169608877,
+   "sha256": "2129aa8a1755e79ae112436e09f4a2a1a07a40c3453f0ee9beeefe54aebe04b9",
+   "dual_ms_p95": 31.047861999923043
+  },
+  "dizzying_perspective_gra": {
+   "fps_min": 30.00058841212119,
+   "sha256": "8054b1a7ae4730b3b91347e6b228205d9c015df2364eae90c8086ffeff45cd90",
+   "dual_ms_p95": 31.37342799993803
+  },
+  "dolphin_blur_swim": {
+   "fps_min": 30.000827322915164,
+   "sha256": "a2559f9b55fd6e608424f443c2163d86e7e01b3c7d1c5e8f5c4c39d0ad56c3bd",
+   "dual_ms_p95": 33.74096900006407
+  },
+  "donut_aliasing_artifact": {
+   "fps_min": 30.00060696218665,
+   "sha256": "ef53c7009798e6e589d854ba9e0666e29f048aebf8bd506da69c0b5173583f8b",
+   "dual_ms_p95": 29.569160000050942
+  },
+  "dot_screensaver_st_776c4b337a63": {
+   "fps_min": 30.000720617673974,
+   "sha256": "83c8b57646b327e1f79d64ceda6f4a6778280140d64a3c923de05fda97bf4303",
+   "dual_ms_p95": 31.70931500005736
+  },
+  "dots_with_mask_st_74646c795732": {
+   "fps_min": 30.000590111124033,
+   "sha256": "f8a4371e9d765658302793238c63d0dd85c22b3ef40a4c670833784fa6d3f53a",
+   "dual_ms_p95": 24.228356999969947
+  },
+  "dumbcolorcube_st_33645342527a": {
+   "fps_min": 30.00092897908724,
+   "sha256": "3a16357893864ff8afed717347dcbf4b55a495ddd91c3feec32fda3155dec8fd",
+   "dual_ms_p95": 26.69994999996561
+  },
+  "dunes_pattern_sine": {
+   "fps_min": 30.00073286806972,
+   "sha256": "46745f811f94b5c6f987ec8455af9e7b74ace956550a488614729f4932625c8f",
+   "dual_ms_p95": 24.66772000002493
+  },
+  "dynamic_fractal_pattern": {
+   "fps_min": 30.00015690146234,
+   "sha256": "fe48f53a58e21aa6c971f0f502d2011ed617844c1fe41327ee2d1d916ba55699",
+   "dual_ms_p95": 24.450817000001734
+  },
+  "dynamic_plasma_sinusoida": {
+   "fps_min": 29.322309191395796,
+   "sha256": "916b53f20834beaf4995bfe9a1a8655190a11d7c1d8938ff144b5c3b8ace13fa",
+   "dual_ms_p95": 25.76917900000808
+  },
+  "dynamic_textured_pattern": {
+   "fps_min": 30.000845823796777,
+   "sha256": "9ddb083a4c36ffd0d75c6c59a142171f9e5cf59dcc9b1d073c6f7d1c99e9a63a",
+   "dual_ms_p95": 25.534849999985454
+  },
+  "endless_trippy_checkerbo": {
+   "fps_min": 29.997343335395694,
+   "sha256": "ad829d943652ab401522db50643e582a056fd65b2f6bbd81cfe9bf3a3727ade4",
+   "dual_ms_p95": 24.888923000048635
+  },
+  "escamas_de_cobre": {
+   "fps_min": 30.00081802227607,
+   "sha256": "c2997696dad1653ca3ab0c06892060446ac7603ea010c44f7d298caeac71b7ee",
+   "dual_ms_p95": 24.846812999953727
+  },
+  "esfera_alambre_ortografica": {
+   "fps_min": 30.00081802227607,
+   "sha256": "9b8822276562f1b70a5b6cee326f6d90e147a26d76a799b8c1e11b43705f05b4",
+   "dual_ms_p95": 26.496015999896372
+  },
+  "facetsofunreality_st_74336c475237": {
+   "fps_min": 30.00050580807196,
+   "sha256": "5d77c861c31e2152422df2722fb616026f286ab31b4970b05310ea1848f178e7",
+   "dual_ms_p95": 25.988919000042188
+  },
+  "fake_pit_parallax_offset": {
+   "fps_min": 30.000720767565902,
+   "sha256": "e675c7d696a4f9f99daf4e2cebddb8b0915d250a872f5463cd2b19571efb6cad",
+   "dual_ms_p95": 33.56699200003277
+  },
+  "fast_growing_circle_st_4d6c42795277": {
+   "fps_min": 29.999414211430814,
+   "sha256": "0ebb4f9fa5b340f5a1c6eb6a8e2886e4dd4d3e8d0b9f380a39911f7082781ea1",
+   "dual_ms_p95": 28.374681999935092
+  },
+  "fiery_spiral_sine_mod": {
+   "fps_min": 30.000631913203247,
+   "sha256": "3abdf35c2c94aa5ea8c9697a6aa4e842550ad04cffbc4424aa5b3f67fc950d3d",
+   "dual_ms_p95": 31.474615000092854
+  },
+  "fire_fire_st_33747447526c": {
+   "fps_min": 30.00068081559896,
+   "sha256": "50b43098ac547ff35324fc7bd3855f67ca21d0342de01cd0532309840bd6a575",
+   "dual_ms_p95": 29.703358999995544
+  },
+  "fireflicker_st_346c42534444": {
+   "fps_min": 30.000703965854274,
+   "sha256": "0aa472286f39560e56ff5d1409196777176043bfbdd068be10b3bbaa62e0aa77",
+   "dual_ms_p95": 28.528331000075013
+  },
+  "five_pointed_st_4e6c4253577a": {
+   "fps_min": 30.000736418183305,
+   "sha256": "59f8dff3c8c929163a4ba5214e5c4219b0a2cbabf0d557d66a1330e590ec1ae5",
+   "dual_ms_p95": 27.90468000000601
+  },
+  "five_pointed_star_polar_form_st_337473334453": {
+   "fps_min": 30.00086972522909,
+   "sha256": "5c9715c2363945fbeee8bf027070c8f969d68297db36f8ac4d012051aa1ce5b8",
+   "dual_ms_p95": 24.75945399999091
+  },
+  "fl_ow_st_336c6a477a64": {
+   "fps_min": 30.000654864013143,
+   "sha256": "a5d006bd88facc841ffe13d4cd25120fdb66d7f7c3f94bba6019d45769ff675b",
+   "dual_ms_p95": 27.42011899999852
+  },
+  "floating_bubbles_mask_st_58745666527a": {
+   "fps_min": 30.000833622788043,
+   "sha256": "2b35586da4ef659c0286a4ead8ce35aafd61e417e985ecbf849555373a9d5d08",
+   "dual_ms_p95": 23.94423300006565
+  },
+  "floating_sandbox_rain_st_336464537a34": {
+   "fps_min": 30.001046586679305,
+   "sha256": "eb5a2e289c2021ebe646ea456ded550b215a9e26f33de6776a7e3414cec36409",
+   "dual_ms_p95": 23.9207910000232
+  },
+  "flow_of_cells_st_4d6c73475758": {
+   "fps_min": 30.000888226162996,
+   "sha256": "5c986c01d775998a93de6f4cab39e83499faed40bca0fe3fec024f6dfc14e1a0",
+   "dual_ms_p95": 27.8444830000808
+  },
+  "forever_loading_st_73746a58447a": {
+   "fps_min": 30.000447506153762,
+   "sha256": "e0aed4303a1989df75858abcf67ebee297571005040c31e238f5918fa77a14fb",
+   "dual_ms_p95": 24.397152999995342
+  },
+  "forma_bbaej": {
+   "fps_min": 30.00054306009454,
+   "sha256": "0f5fa10b99be7a3e2ad7154fef0ccf308830b81964e1f0321cbbd3b4c056c5a5",
+   "dual_ms_p95": 24.937603000012132
+  },
+  "fractal_hanging_vines": {
+   "fps_min": 30.000333753780524,
+   "sha256": "3dfe754482171354ae923ff6ddd60cc2efc9f8aa1db04f4b34538fb6ef7ad753",
+   "dual_ms_p95": 26.566235000018423
+  },
+  "funny_rain_st_776c56425252": {
+   "fps_min": 30.000586361676042,
+   "sha256": "576ac101e134573ff1be8d996abab7db1e1c383e8bacd9aaca6bcd57f66ffa08",
+   "dual_ms_p95": 29.850906000092436
+  },
+  "fuzzy_set_hue_st_4d7379665731": {
+   "fps_min": 30.00094102955176,
+   "sha256": "c69a3ecba1f428d1f166dc6e9e76051ce64b340656083e19440cc098d98203f7",
+   "dual_ms_p95": 28.159460999972907
+  },
+  "fuzzy_walls_st_346447587a77": {
+   "fps_min": 30.00093357850559,
+   "sha256": "b90604883611ccb86ef643c112aaaf1ec5046f59fd41ffd5e1f21fa447148a50",
+   "dual_ms_p95": 30.38313800004744
+  },
+  "gauge_physics_centripeta": {
+   "fps_min": 30.00074861911297,
+   "sha256": "010d39ef9d54309315b5ec95d86209a0c967286064b6649a51a15092de4e69f6",
+   "dual_ms_p95": 30.659930000069835
+  },
+  "gingham_kaleidoscope_til": {
+   "fps_min": 29.18489629626773,
+   "sha256": "98fb8444b1a3abbb344df79002269a6a79a3037edb77fa920150ad0ca837a406",
+   "dual_ms_p95": 32.87410400002955
+  },
+  "gold_noise_rain_gradatio": {
+   "fps_min": 29.19026354854189,
+   "sha256": "23596a542e5526128711fb812d67c3770c01cf8f6db67b5e48c0437485bb9795",
+   "dual_ms_p95": 32.53879900000811
+  },
+  "gradient_blinds_rotating": {
+   "fps_min": 29.999911550518597,
+   "sha256": "f08b87b0a1f804bcdae5815b5bd03b12410a97c3a23478c4125aab01d9064323",
+   "dual_ms_p95": 30.03415099999529
+  },
+  "gradient_nan_black_bars": {
+   "fps_min": 30.000818072482918,
+   "sha256": "69e816f6474a51400db3cd196777a467d729798a6331e3cb77365db2ec74c378",
+   "dual_ms_p95": 29.929283000001305
+  },
+  "gradient_palette_fractal": {
+   "fps_min": 30.000727267492564,
+   "sha256": "aa513614a7e06ddce5ffdcf578ba195786ec651e94e2c808d55509f6e384a9e6",
+   "dual_ms_p95": 30.878987000050984
+  },
+  "graphic_bands_shaking_fr": {
+   "fps_min": 30.00093192894343,
+   "sha256": "7b6b2e9b1d557067fdc80fb94959e6069e149969f83e289501a4b6bdce432470",
+   "dual_ms_p95": 30.194445999995878
+  },
+  "graprog_ilas_act3_st_4d746a425263": {
+   "fps_min": 29.99590650868622,
+   "sha256": "7612d591db47e1f54d02ead5a98805892c78a75b9af7f9db8c54cf010729a21e",
+   "dual_ms_p95": 28.352636000022358
+  },
+  "graprog_ilas_st_4d6c42664468": {
+   "fps_min": 30.000597511793487,
+   "sha256": "30036bb3c18906a77344ebb0c06ccc5028d6343517807cd97af2087296af58d8",
+   "dual_ms_p95": 27.06308999995599
+  },
+  "green_scanner_st_4d6c56535257": {
+   "fps_min": 30.00097153158296,
+   "sha256": "5f9f05f9e684fbfa8cbb75e22aa503516140e66a916ab90d1c2a0509b893ef25",
+   "dual_ms_p95": 28.50846800004092
+  },
+  "grid_palette_zoom_time": {
+   "fps_min": 30.000820772738294,
+   "sha256": "9b3a9f9205c06c33635ba8cd83a6ca0adda9d57d3acb7ab6a10ceb8956284db9",
+   "dual_ms_p95": 30.368430999942575
+  },
+  "grid_position_effect": {
+   "fps_min": 30.000513408795502,
+   "sha256": "13de98e1418628c0b47f5e5f20f7ac0b39a8f6ead61c9f8615cb7381f7e20d39",
+   "dual_ms_p95": 30.19186099993476
+  },
+  "grid_runner_lights": {
+   "fps_min": 30.000494858118113,
+   "sha256": "aeedd5d95cab585d5424e083e35af08308fcd910c89eb1da9bc9cada9ce57a97",
+   "dual_ms_p95": 31.375523000065186
+  },
+  "grid_shifting_opacity": {
+   "fps_min": 30.00094398013796,
+   "sha256": "bc849b06bb659ff3e87018e71c444110b680ab003ae517edf4b31fa84e8609ee",
+   "dual_ms_p95": 32.02950899992629
+  },
+  "guine_melies_tjd05_st_747342474464": {
+   "fps_min": 30.00066326520292,
+   "sha256": "26ef549f2b28b141fc1fab6bef34da045642992a8fbfae479bc4d478f5f26b1c",
+   "dual_ms_p95": 28.415753999979643
+  },
+  "gyroid_sine_cosine_gradi": {
+   "fps_min": 30.00054485950411,
+   "sha256": "bdb2a864a355b5d32b76ce350d1e74d55d2dd832fc4c9303f15764fae40d0a79",
+   "dual_ms_p95": 31.4267659999814
+  },
+  "hair_on_screen_2_st_777456634477": {
+   "fps_min": 29.999079027809273,
+   "sha256": "4ad5cc08b05c5fd70cf28c1ea1483f2c7f652405ac71120bc2d0f456edb76cf2",
+   "dual_ms_p95": 29.238849999956074
+  },
+  "harassment_st_4d7333337a4d": {
+   "fps_min": 30.000398405152115,
+   "sha256": "f44285e452eb8023fabb8d14ba67ef7335fd734a6df6d53767913a45d9d8684a",
+   "dual_ms_p95": 26.03412300004493
+  },
+  "hcl_sweep_st_6c736a637a79": {
+   "fps_min": 30.00086597498357,
+   "sha256": "e4d88a989bb5c735fb465dcc3a4de261d706688fd94f2405ff7f906d64afadf2",
+   "dual_ms_p95": 22.784430999990946
+  },
+  "hearbeat_st_336432667a52": {
+   "fps_min": 30.00063451301265,
+   "sha256": "d9d67ff4e5c8fa97c42998fa7e33b69bde795e2b55360630da435257ed1528eb",
+   "dual_ms_p95": 23.033130999920104
+  },
+  "heart_thing_st_746442335763": {
+   "fps_min": 30.000770619812513,
+   "sha256": "16f0e4bb5e43acbb7291818e9e97c0a85982297da820829f03bea3f9b21409e8",
+   "dual_ms_p95": 23.68087699994703
+  },
+  "helical_pattern_d_time": {
+   "fps_min": 29.998758851270786,
+   "sha256": "e398bcda396e6ee1996eb4a1b4e75432567e7323e5a1b3a72b941c0e4b3f5069",
+   "dual_ms_p95": 24.834058000010373
+  },
+  "helios_workshop_results_st_577364797a58": {
+   "fps_min": 29.99885404378047,
+   "sha256": "ede1fe1781262c5434f6b0ee21cf7ef5544ac4956b7885834c6c2b41f47957ec",
+   "dual_ms_p95": 24.916705000009642
+  },
+  "hello_2_color_fade_hdd_st_58644b334444": {
+   "fps_min": 29.99421081760498,
+   "sha256": "161e0345765f2f27a5ba00b6e538dc7e37f31adc57b0d54db6c257a14e6310fd",
+   "dual_ms_p95": 22.584549000043808
+  },
+  "helloworldcine_st_666c7333526a": {
+   "fps_min": 29.998328193506705,
+   "sha256": "78bb46a48656a34590f2b142a2e3c7ce51a78ade42418b4e7d80914d313f7ecb",
+   "dual_ms_p95": 22.413627999981145
+  },
+  "hex_grid_custom_convert": {
+   "fps_min": 29.999852300679354,
+   "sha256": "b5e61e656ed256ee0ac07c5d9d33fce3beb5cc7f01a7a56a6c9248e904e831e6",
+   "dual_ms_p95": 24.39264399993135
+  },
+  "hexagonal_world_fractal": {
+   "fps_min": 30.000742118449423,
+   "sha256": "eb4597a9c4c26d71dbdb497fca72d9697f564d81340649828b70549e60a058ab",
+   "dual_ms_p95": 25.751930999945216
+  },
+  "hjyshadertest01_st_347356585777": {
+   "fps_min": 30.000900227115295,
+   "sha256": "f24510162f1a02542d11c319645b9b5fb544c2765cb2b003a984680d09db365b",
+   "dual_ms_p95": 28.479449999963435
+  },
+  "hsl_sweep_st_6c736a797a79": {
+   "fps_min": 30.000694715498096,
+   "sha256": "507c88428f76a1684bcdaef058d68a1b66bb9f55afe0c64f87988365b7bd76e2",
+   "dual_ms_p95": 29.09482800009755
+  },
+  "hyperpolygon_smooth_anim": {
+   "fps_min": 29.995870568032917,
+   "sha256": "d0266bc445433ce433463559400a86e329ca68bfc686bf4240df34bdd22c5547",
+   "dual_ms_p95": 32.22478400005002
+  },
+  "hypnotic_spiral_constant": {
+   "fps_min": 29.999656903668757,
+   "sha256": "046095fd8260144b41700e8506dbc5fe7da391b60e63c87ae5c2d21183c8727f",
+   "dual_ms_p95": 30.423782999946525
+  },
+  "hypnotic_swirl_time_dist": {
+   "fps_min": 30.000568910347287,
+   "sha256": "abc4071e98a04425be0991098e5bd0a7fa6b83b0bdc3743eb8cbc704218be9ff",
+   "dual_ms_p95": 30.73329799997282
+  },
+  "hypnotic_waves_st_58746a79444b": {
+   "fps_min": 29.998985484674787,
+   "sha256": "91d01c44297c70517d801b1f8d04fdd5454fb9c527899ce4514c5a7ccf4757d4",
+   "dual_ms_p95": 28.08853699991687
+  },
+  "incoming_taunt_st_576c32795768": {
+   "fps_min": 30.000608612440704,
+   "sha256": "5eb2dcb510fa7eee85650e74cfbf3bef6c191ae2f9c214284fd48801d44d4a38",
+   "dual_ms_p95": 26.864489999979924
+  },
+  "incremental_tiling_patte": {
+   "fps_min": 30.000131901031306,
+   "sha256": "f8e0c3cd0ce2d12d96d4a1ba1e388fd7aab6f5a638ff8f17ba04a3ea86e20d61",
+   "dual_ms_p95": 24.82975299994905
+  },
+  "inflating_squircle_st_346c53335256": {
+   "fps_min": 30.00109563959493,
+   "sha256": "3b79aa7852171205eecda08309c8de9005c927428ffa71d39ba7bcf42a713357",
+   "dual_ms_p95": 23.02051300000585
+  },
+  "interaction_of_colors_st_33736c795734": {
+   "fps_min": 30.000216951416448,
+   "sha256": "c26f78b0adc14b9e10c3773729b800c66eab2075285ad33b627191a04c72508f",
+   "dual_ms_p95": 23.878885000044647
+  },
+  "interaction_with_user_mouse_st_777373424472": {
+   "fps_min": 30.001273454029494,
+   "sha256": "9535c0f55317c04c59c7431faa3a618c41490180bd3bcd213849c05428a30688",
+   "dual_ms_p95": 23.232307000057517
+  },
+  "interactive_mouse_lines": {
+   "fps_min": 30.00101528408596,
+   "sha256": "40e45a3ef6ccbaf522bd10956ba08ac0c5aaa221a1cadcfbce717beda3c78580",
+   "dual_ms_p95": 24.07197599995925
+  },
+  "interference_pattern_st_747458475766": {
+   "fps_min": 30.000565960562483,
+   "sha256": "93fd8ec52f59afe46612013d8887dca02baa744e938e7bc9789df24bf983d5f1",
+   "dual_ms_p95": 25.850996999906783
+  },
+  "interp_st_336c53477a68": {
+   "fps_min": 30.000563210146986,
+   "sha256": "0759d7ad6d78650850413d3f3f7f669e241ed4dd6916bea58b00fe45271025b5",
+   "dual_ms_p95": 25.599130999921726
+  },
+  "it_s_a_ball_st_6c746653576a": {
+   "fps_min": 30.000964130728974,
+   "sha256": "cc65d14519a81a6bd708bbe2856f7bef6b95855c4f511a174133dd5462a15a77",
+   "dual_ms_p95": 22.8000230000589
+  },
+  "joeys_thanksgiving_pants": {
+   "fps_min": 30.00078747035028,
+   "sha256": "85b5bf7d3b238034efe4279b7c9372a4b36d74194c56e3c8e3d607ea1099aba1",
+   "dual_ms_p95": 26.010328999973353
+  },
+  "julia_bad_st_747347474468": {
+   "fps_min": 30.00079842124536,
+   "sha256": "e19aff851d4e2cc126ffa4ecb19abd6f50d5e553fab5cba0143098ccc6117f6b",
+   "dual_ms_p95": 31.291372000055162
+  },
+  "kaleidoscope_random_rota": {
+   "fps_min": 30.00082727270829,
+   "sha256": "6e5977648a26905d3319fb804b44942fb63327b311aaddc4cb5dd22dcef4b771",
+   "dual_ms_p95": 30.997062999972513
+  },
+  "kaleidoscope_rotate_warp": {
+   "fps_min": 30.00096708131972,
+   "sha256": "9e289fa91ea176eec6030fe6d4de8f73300630d0f37f0e39c84a97b9bfa4183a",
+   "dual_ms_p95": 31.242763000022933
+  },
+  "kaleidoscope_time_distan": {
+   "fps_min": 29.99792284381501,
+   "sha256": "dc6cd09369c37b998602a4e48d300a3813c5e896fc03be740533b3364a31c5fb",
+   "dual_ms_p95": 31.292413000073793
+  },
+  "kaleidoscope_tunnel_dist": {
+   "fps_min": 30.001016134702997,
+   "sha256": "1abf44741404f624b13c8ab4ad48f163984ea6012f9307b9641c156da7932d3c",
+   "dual_ms_p95": 31.109415999935663
+  },
+  "laika_st_6c646a634433": {
+   "fps_min": 30.000465057024986,
+   "sha256": "b9e17be62e862863f65f7c76cc864421c630310fe997de1c8bce6b65c5fa8e44",
+   "dual_ms_p95": 29.17343800004346
+  },
+  "laser_beam_trig_circles": {
+   "fps_min": 30.001016184182863,
+   "sha256": "1f0a630f1c71c37f2f6fbf4c0cd734257977d7ae392e35a59f2ac2a4bfd6d101",
+   "dual_ms_p95": 29.683872999953564
+  },
+  "lerp_and_optimized_shapes_st_746458585258": {
+   "fps_min": 30.000751218942597,
+   "sha256": "23fecebf6e9fc851061932ca546c3037938245c00f8a7f6c1dca1aec54e0048c",
+   "dual_ms_p95": 28.557879000004505
+  },
+  "light_cycle_arena_grid_st_576c6c665253": {
+   "fps_min": 30.001308606478464,
+   "sha256": "ae658e17897197cc64ae5bf90026c8c314929d611269c2a074bcc13c9f2eb9f9",
+   "dual_ms_p95": 28.819001999977445
+  },
+  "liliilli_camera_test_st_777453477a57": {
+   "fps_min": 30.000986382781647,
+   "sha256": "37678d8ad9907de7861a6c264e368b9fc1f50debcddc7d0a763b75893824de69",
+   "dual_ms_p95": 30.994201999988036
+  },
+  "linear_gradient_with_rotation_st_4d743258444b": {
+   "fps_min": 29.998819796320845,
+   "sha256": "ee3b780214407a0c196ccba3642918ae2fba23967d1271303e3b1ed6c999e553",
+   "dual_ms_p95": 28.295312999944144
+  },
+  "linear_motion_st_346c4b797a64": {
+   "fps_min": 30.00058081135964,
+   "sha256": "f3ad26dd12b077ade320f31c1260250926c8b43abdc63d98ab9d160761e30b34",
+   "dual_ms_p95": 31.82218799997827
+  },
+  "lines_are_too_hard_st_777456634456": {
+   "fps_min": 30.0006326633861,
+   "sha256": "f8c01e3cb62cf7db69e70af4d102b726906dca42ee6b1ff8a9b7d161a7aeeb40",
+   "dual_ms_p95": 23.55627800000093
+  },
+  "linesegment_st_6c6c42535774": {
+   "fps_min": 30.000656763848735,
+   "sha256": "c785bcc9a558a9bb76b7b20b2f75a8f9deee5e9e014a3b6f2ccf2445351c0d3b",
+   "dual_ms_p95": 23.317227000006824
+  },
+  "liquid_tunnel_hello_worl": {
+   "fps_min": 30.000418006387743,
+   "sha256": "01cd96e84eda8b37aa98b4eaacdcfd8fc6d92ad3b5d781f5c425a945358b83bd",
+   "dual_ms_p95": 26.4403339999717
+  },
+  "lluvia_digital": {
+   "fps_min": 30.000822672594897,
+   "sha256": "ce9e360255a687b2395309824d644dd2b04d58975c25289fc366b07778d08831",
+   "dual_ms_p95": 25.633719999973437
+  },
+  "lotr_random_movement_col": {
+   "fps_min": 29.997423871290223,
+   "sha256": "a5f4f811e53153683dff5f9c828c62aec7274a0f3598a067e79b810698f283bb",
+   "dual_ms_p95": 25.16098899991448
+  },
+  "mandelbrot_distortion_co": {
+   "fps_min": 30.000767069690834,
+   "sha256": "7af77e6e4166a2018ece4a77f194682d9484db7b4de3c0509c4309393b489ec9",
+   "dual_ms_p95": 27.38342800000737
+  },
+  "mandelbrot_swirling_colo": {
+   "fps_min": 29.997451666520615,
+   "sha256": "98525e65f30e8f6f66994c3b5aa8ebcf3e36ad5d638d3c3a6d9293c8458d9a36",
+   "dual_ms_p95": 25.87642200001028
+  },
+  "marea_de_mercurio": {
+   "fps_min": 30.000713367563268,
+   "sha256": "1443b62f22a95d6bf52584ae57e6eb4739e0ab660c71c52be9a381964e17c5f9",
+   "dual_ms_p95": 25.291711000022588
+  },
+  "masking_with_fract_st_337358797a58": {
+   "fps_min": 30.000918777566365,
+   "sha256": "c0d57ec68012be69589c4127dea7d7e1c77a462f1795ec2f246dbdc4eca6ae5f",
+   "dual_ms_p95": 22.666374999971595
+  },
+  "math_flags_st_4d747458526c": {
+   "fps_min": 30.00065026468025,
+   "sha256": "28b49874624286a5c174e1242070f7ebeaf8f6a465b9e1773503c97a0d5d34fd",
+   "dual_ms_p95": 23.080441000047358
+  },
+  "matrix_rain_200_char_st_586463477a72": {
+   "fps_min": 30.000837273339293,
+   "sha256": "d1832ced13b5aee0705e063b0098b8f8ba772329b9b8857cbf80c03782099f4e",
+   "dual_ms_p95": 28.913162000094417
+  },
+  "mcg_ellipse_st_777373535258": {
+   "fps_min": 30.000846523783384,
+   "sha256": "f4cc8e8f516346c9ffe8595945060c9d5867f840c1b80fdfb199ad855d840c6a",
+   "dual_ms_p95": 28.740646999949604
+  },
+  "mcg_parametric_vs_implicit_st_74646653526a": {
+   "fps_min": 30.000590061645575,
+   "sha256": "e6b4dc35aa6ba49dad2da24fc509dbc44287be7e093f183c9babbfd69baf9d0a",
+   "dual_ms_p95": 29.19541799997205
+  },
+  "melting_lines_random_gra": {
+   "fps_min": 30.00097818151278,
+   "sha256": "74b958664c37e9bb03d8fa0afe91a941c0baf8d31e349ecfc41a72df2412882c",
+   "dual_ms_p95": 31.772701000022607
+  },
+  "metart_00_st_577458425773": {
+   "fps_min": 30.000725267234973,
+   "sha256": "a9837e42775b27b26b85f948bfa12f4815e985bdb21e4666184d0f19129c25e4",
+   "dual_ms_p95": 22.15696200005368
+  },
+  "meteor_shower_texture_st_74644b424433": {
+   "fps_min": 29.99927251763163,
+   "sha256": "34febd38867ac1b196d9c262a17e3183f4dbf8a208ad088a3c1f4d625f359dcd",
+   "dual_ms_p95": 22.679748999962612
+  },
+  "mg_circles_st_33746a534463": {
+   "fps_min": 30.000866025190575,
+   "sha256": "4123e8098fb342111021a84a02ec123b9d3e079e29762ee04c6e8cef7722cdca",
+   "dual_ms_p95": 23.975873000040338
+  },
+  "moire_circulos": {
+   "fps_min": 30.000673564779866,
+   "sha256": "21b06917493e1cf8368a98dbdf04493ff2a9306a0fa34d2c0e0289dfbfedb1b1",
+   "dual_ms_p95": 24.262273999966055
+  },
+  "moire_grid_sine": {
+   "fps_min": 30.000778170463526,
+   "sha256": "eb84d07d1dfb42fec1c61212a5258e8cc52b5467a12a81f89ef10ab2a0fe5724",
+   "dual_ms_p95": 25.118463000012525
+  },
+  "monet_water_lily_triangl": {
+   "fps_min": 29.999787451575468,
+   "sha256": "b885a63dd493700cf96b8e574c735367e6185eb2198efaf596d281415e8013c9",
+   "dual_ms_p95": 24.826247000078183
+  },
+  "monitor_reaction_time_st_586442425257": {
+   "fps_min": 30.00043635614782,
+   "sha256": "a26d8ec93140b960a5097b3098ee98f12a790089f160596be34bf3d3165df90a",
+   "dual_ms_p95": 22.495978000051764
+  },
+  "motion_mosaic_perlin_sin": {
+   "fps_min": 29.998455129348482,
+   "sha256": "12c209bf4bf71497b640258ebc50423366ac907cf11d4d6c8f5b3feb627e348e",
+   "dual_ms_p95": 25.10494600005586
+  },
+  "multiple_blobs_scene": {
+   "fps_min": 30.000532809357846,
+   "sha256": "7b832813e9344f69d60e0308208c2b624a85468e14d1a4bd3cdfd218cfa89d0a",
+   "dual_ms_p95": 27.959171000020433
+  },
+  "naive_spiral_palette_edg": {
+   "fps_min": 30.00080597191037,
+   "sha256": "7c914a8d622fcb6931a9353c705b090298838a09a9943bf96cb394afc59ae113",
+   "dual_ms_p95": 24.98011700004099
+  },
+  "negative_light_st_736c6453526a": {
+   "fps_min": 29.99663777675087,
+   "sha256": "70fc64d11c5b8d41fc3f2bee74de9fd484e9fb378c8c20f6c8ea420bed90229d",
+   "dual_ms_p95": 28.76123099997585
+  },
+  "neon_heart_battle_scene": {
+   "fps_min": 30.00088187533249,
+   "sha256": "5e0e533b79634d384f95bb8e8fc4e4cc547e0b721470752ad1c1e081f2b989d2",
+   "dual_ms_p95": 29.690917000039008
+  },
+  "never_ending_gradient_scroll_st_337364667a6c": {
+   "fps_min": 30.000916927904765,
+   "sha256": "97acdb2633932c5096d103442aab97529bf4587ac31239859a77f8d02c66512a",
+   "dual_ms_p95": 28.447517000017797
+  },
+  "night_sky_stars_moon": {
+   "fps_min": 30.00074111868342,
+   "sha256": "c63883a2c08ac3e0a2dc5216e30cb6d918ece355acc5a2c22610ec5b499d5cd4",
+   "dual_ms_p95": 32.036950000019715
+  },
+  "noise_function_st_58744b33447a": {
+   "fps_min": 29.999089227351458,
+   "sha256": "98726bc97e4234053ba1df7c8f52412b5a0d93955ccf6eabaf7c055da7f89793",
+   "dual_ms_p95": 28.977656000051866
+  },
+  "noisehashtest_st_777442635774": {
+   "fps_min": 29.996846082182838,
+   "sha256": "b6e8aa2600d874512b045e2d710aab54bc0742328a11dc8a8e5d5fdc3a334bea",
+   "dual_ms_p95": 28.66566399995918
+  },
+  "noisy_grid_deformation_st_777366587a48": {
+   "fps_min": 26.99549936422797,
+   "sha256": "701aba1900e9599758f40a803599f8061e64b19251df9710a5210aa30310045e",
+   "dual_ms_p95": 28.17184000002726
+  },
+  "one_liner_rgb_hsv_converters_st_747374634458": {
+   "fps_min": 29.99878654930263,
+   "sha256": "f0ebc73f6f11e7607da092f6779b1621f0f5bb51e9f1947f39de8795c1fffef7",
+   "dual_ms_p95": 23.652388999948926
+  },
+  "pacman_ghost_sin_perlin": {
+   "fps_min": 30.000692965549348,
+   "sha256": "428046eedb68b0a7db720acaf2379e84a9f8e64b88419846baced2a80988d101",
+   "dual_ms_p95": 26.01347400002396
+  },
+  "paisaje_synthwave": {
+   "fps_min": 30.000829123086472,
+   "sha256": "775ac78e5579a896051c498a5282af5961945b38d5efbb318b8c581978bc1a7f",
+   "dual_ms_p95": 24.937402999967162
+  },
+  "palette_sandbox_st_776c79477a68": {
+   "fps_min": 29.996897620865212,
+   "sha256": "52b24e2a5815be0f971a2c2cbe64f9eba2faf418bfc2cf72bc896da8e462b7aa",
+   "dual_ms_p95": 24.251026999991154
+  },
+  "palette_sinusoidal_opaci": {
+   "fps_min": 30.000554060289534,
+   "sha256": "41f57ee8e928d883051d54fe68444f540bec7292b7feee3de98513ac90a71b67",
+   "dual_ms_p95": 25.302602000010666
+  },
+  "particle_like_st_577342585247": {
+   "fps_min": 30.00052495918682,
+   "sha256": "06fdb31741007f821603664f44a32c99e26e29b65760350c905ad52fab53ef53",
+   "dual_ms_p95": 22.109530999955496
+  },
+  "pattern01152018_st_34746a664477": {
+   "fps_min": 29.99981105155574,
+   "sha256": "4e236ded58267dc1fe5963cc2f0fb3352279341abafb052e37f8d5df5a0eb014",
+   "dual_ms_p95": 25.130828000101246
+  },
+  "peace_symbol_gradient_ro": {
+   "fps_min": 29.99568816963583,
+   "sha256": "b190a554c5e3cca947a17834654a8d807c4e293439f152de4698a39958c43ea3",
+   "dual_ms_p95": 26.89222100002553
+  },
+  "perfect_pistons_example_1_st_337433424432": {
+   "fps_min": 29.999942050456482,
+   "sha256": "ca808077c4c9346d4f2a4d306df1d1df6bee0014fe942f6bd9f608d7312932fc",
+   "dual_ms_p95": 25.1306069999373
+  },
+  "perlin_noise_fractal_pat": {
+   "fps_min": 30.000868925555004,
+   "sha256": "6ec1bcaffc4e41cfa2951005e59be595ec3f2178b04c7c983392f17592527f24",
+   "dual_ms_p95": 31.82968599992364
+  },
+  "pink_bullet_st_34735366447a": {
+   "fps_min": 29.998640611930238,
+   "sha256": "2d387fbda4c884e3f61c3c30aae2837ee1182dca5b5fb93ef47bb535d3f137cd",
+   "dual_ms_p95": 28.807205999896723
+  },
+  "pixel_color_shift_1_st_336c79637a74": {
+   "fps_min": 29.999876250732324,
+   "sha256": "c26c3c7da57080023f50db70e9760ad67cd6c9734fafd5b33beed4262285b829",
+   "dual_ms_p95": 29.397529999982908
+  },
+  "pixel_patterns_st_6c644b587a31": {
+   "fps_min": 29.999501009011333,
+   "sha256": "5b61648c0cfe58bbe6aaa614761456b6622d823b71e73f36af16649b6408ebd7",
+   "dual_ms_p95": 30.100924999942436
+  },
+  "plasma_clasico": {
+   "fps_min": 30.000834672767116,
+   "sha256": "4db087057fae7c4598275a40cc19a07e1e2c3433548f909ca519c2ceb92a0279",
+   "dual_ms_p95": 29.81357900000603
+  },
+  "plasma_grid_deinterlace": {
+   "fps_min": 30.000806921473888,
+   "sha256": "862d6c73019297084bc53e0f1a83d10040dd553064ee3df2e9278952baeb6e81",
+   "dual_ms_p95": 32.37108799999078
+  },
+  "plasma_sinusoidal_oscill": {
+   "fps_min": 30.00080042151271,
+   "sha256": "e541b32a19d5ab98c1405a8e445f57f971714c522cf7f0dd4708951e456eac0d",
+   "dual_ms_p95": 29.825469999991583
+  },
+  "point_cloud_quadtrees": {
+   "fps_min": 29.995543762264358,
+   "sha256": "8de40bdce314969edd4a61b44b17e06f13d3f660656c88e5964bf786c8095dd8",
+   "dual_ms_p95": 30.975393000062468
+  },
+  "portal_sinusoidal_gradie": {
+   "fps_min": 30.000924478629425,
+   "sha256": "3443720d626db504cc2b56fd2f88ec7143e583a60fb80c0612ee79d022056b7f",
+   "dual_ms_p95": 30.100855999990017
+  },
+  "pride_sometimes_st_736c32477a77": {
+   "fps_min": 29.999927600467444,
+   "sha256": "c1412e38dceb04620e8362ee153118985b37745009bde5cc4d7a5d27dd1bc914",
+   "dual_ms_p95": 28.952838999998676
+  },
+  "procedural_grid_noise": {
+   "fps_min": 29.9992467183594,
+   "sha256": "d222ee22d7eb6ff29cd2206b98ce1edca2e17f05f59a3dc564bb762223c9c0a0",
+   "dual_ms_p95": 30.954581999935726
+  },
+  "procedural_rounded_edged_quad_st_6c646653446a": {
+   "fps_min": 29.999750301835903,
+   "sha256": "70005a08c501d0565af212908970aca6913efd3044d6195e178e2ffcf0c22ca4",
+   "dual_ms_p95": 28.675381999960337
+  },
+  "psychedelic_acid_tunnel": {
+   "fps_min": 30.00076151930757,
+   "sha256": "96d126d26d719c9c369cae49c3be48f0c697200620a49f6c56fe58612724972c",
+   "dual_ms_p95": 31.832493000024442
+  },
+  "psychedelic_truchet_maze": {
+   "fps_min": 30.000399455100723,
+   "sha256": "d98d29445d2a184763b1f350df6f18e8677ae2bec23f40284341f5127a544efa",
+   "dual_ms_p95": 31.365151000045444
+  },
+  "pulsating_ring_st_746c6a535747": {
+   "fps_min": 30.000178801612225,
+   "sha256": "6a2209b7039049fe70721959daabb05e92f49898f631f1ce8417ef266da6443a",
+   "dual_ms_p95": 28.713922000065395
+  },
+  "pulsing_sphere_ray_march": {
+   "fps_min": 30.000755018638433,
+   "sha256": "38c224f009bf1aed5420a730e32277976bcc52430c5fd0e9662ec43b3c734535",
+   "dual_ms_p95": 30.22743300005004
+  },
+  "rainbow_baby_st_346c64425242": {
+   "fps_min": 29.99948690940875,
+   "sha256": "730a39f6b96406b3165de8fa19f2d7dd7683c2f01ad512223758bfff322153c4",
+   "dual_ms_p95": 29.068658000028336
+  },
+  "rainbow_draw_180_chars_st_34746a47526d": {
+   "fps_min": 30.000025699868463,
+   "sha256": "129968a17e3abceeb8c206aa64e425fb7a50cd922eb198c489eaf6e6bd7e937c",
+   "dual_ms_p95": 29.051454999944326
+  },
+  "rainbow_rings_saturation": {
+   "fps_min": 30.000169801148072,
+   "sha256": "3b48b6eff1b8b3c0aee89c671116e210900a827b71eea3e471be08c4a1dbea73",
+   "dual_ms_p95": 31.927145000054225
+  },
+  "raindrop_simulation_st_666c6c335272": {
+   "fps_min": 29.999191071823017,
+   "sha256": "58634526a7c0bed31bb42c6e4121d1a32ac6c8cd882d79082fea1d4ba49585ca",
+   "dual_ms_p95": 27.82377500000166
+  },
+  "random_color_fractal_hue": {
+   "fps_min": 30.000767069690834,
+   "sha256": "cc71e07945b197b4ee228485afd9eda33359c2a0ef40771fb9b0eacce083bd71",
+   "dual_ms_p95": 30.83268499995029
+  },
+  "random_diagonal_stripes": {
+   "fps_min": 30.00077632009163,
+   "sha256": "33e09794282ff185b06d2398f498aa2608be42a176eb868ba209ef271e70d54d",
+   "dual_ms_p95": 28.48102400002972
+  },
+  "random_grid_time_sine": {
+   "fps_min": 30.000580010973334,
+   "sha256": "39a2468246bf119bf14008e76c0f7201d5646f7b3831db6016ed6f265a408713",
+   "dual_ms_p95": 29.954406000001654
+  },
+  "random_peak_line_generator_st_667363335272": {
+   "fps_min": 29.999704002849402,
+   "sha256": "6103948162f12270791d4c0538513d49e477aa618f4a584e137634dbacbf1ffc",
+   "dual_ms_p95": 32.472139999981664
+  },
+  "ray_cast_cube_st_4e733233524b": {
+   "fps_min": 29.999616854857187,
+   "sha256": "bcb426283402bd0a9c1b02768df4293f63099db0581a4cd300a4ad73b3699048",
+   "dual_ms_p95": 30.60572900005809
+  },
+  "raytracer_basic_light_st_33737942576d": {
+   "fps_min": 29.997671330770686,
+   "sha256": "41b29b13f1a9deb8e0844a2091f5f92858fe1a1fe9dace61671a2a0c991a9fde",
+   "dual_ms_p95": 29.653155000005427
+  },
+  "realistic_road_vanishing": {
+   "fps_min": 29.999974500409582,
+   "sha256": "d294034ce8e14fccd4cb7fcb06122a38c43e1bb7248eceda94a070f34a718da8",
+   "dual_ms_p95": 32.42271600004187
+  },
+  "red_gradient_st_6c6474634432": {
+   "fps_min": 29.999569755950187,
+   "sha256": "15469aa796232be8b7912caba3e88c7adde7ea144c1d8a7f2aef4dc7ceaf5935",
+   "dual_ms_p95": 27.974407999977302
+  },
+  "refraccion_circuitos": {
+   "fps_min": 30.00071241727804,
+   "sha256": "2c1dc42a2ea32651ec74e6a9c84010c5037df2309b9ef665e43accc62ac6462e",
+   "dual_ms_p95": 25.408287000004748
+  },
+  "refractive_sphere_sunset": {
+   "fps_min": 30.000826322415847,
+   "sha256": "1dcb56941690a207f033c53ba62f3102cbadb831801a89542957dc0e4df1621e",
+   "dual_ms_p95": 24.78191099999094
+  },
+  "rgb_strobe_st_347453665263": {
+   "fps_min": 30.000045850681136,
+   "sha256": "b1c598537bdbe1d7534f59ada20eb330406c26f559f58af7ad9f7e6f5a2eabf6",
+   "dual_ms_p95": 22.63767200008715
+  },
+  "rgb_worm_st_6c6456637a64": {
+   "fps_min": 29.996674118604222,
+   "sha256": "c2a14d9c8aed8edc29a15f08aea03414086c703a42dcf15d29137a46d35e58f0",
+   "dual_ms_p95": 22.907223000061094
+  },
+  "rosace_3c_st_4d7333537a42": {
+   "fps_min": 30.000135700570265,
+   "sha256": "ff38225063dc789eb7bcf970e7ba19fff07a98fcf2911d21ece41f7d20a54512",
+   "dual_ms_p95": 28.191499000058684
+  },
+  "rotate_checkerboard_sine": {
+   "fps_min": 30.000561510419566,
+   "sha256": "7d19c8508b2a38c439feadfb3d12ea078da2e495aeb202137b70d010f999a626",
+   "dual_ms_p95": 23.954187000072125
+  },
+  "rotate_color_d_space": {
+   "fps_min": 30.000828172793913,
+   "sha256": "e271c9eb3fad838d132bdb68f4bfb42bd041ec678e063631df1f9d6e4c7478ac",
+   "dual_ms_p95": 27.116778999925373
+  },
+  "rotating_zooming_checker": {
+   "fps_min": 30.000875425545868,
+   "sha256": "0dafd43ac6b16ba8645e4b1ef1e3ce23ee0cd518449d27588e751354773f5c07",
+   "dual_ms_p95": 24.433309000073677
+  },
+  "rotozoomer_tablero": {
+   "fps_min": 30.000825422330333,
+   "sha256": "2699424034c927f1e39a0575bac341782940b7e231cfbeda2f311e08761317a4",
+   "dual_ms_p95": 24.018020000085016
+  },
+  "rubiks_cube_scroll_mix": {
+   "fps_min": 29.999431910972113,
+   "sha256": "f153a0deef8c3b818276958cdb48fdb8f371e6c60d42b2ead4c85f05fa0d703f",
+   "dual_ms_p95": 25.220833999924253
+  },
+  "rusflag_st_34733353446a": {
+   "fps_min": 30.000181600706746,
+   "sha256": "77175cce8042ea029633a1ec7f495a0c28f8aaf1e7e7afe51429a1ce06ba24a3",
+   "dual_ms_p95": 28.097485999978744
+  },
+  "s_t_a_r_s_st_347358664466": {
+   "fps_min": 30.00004484950634,
+   "sha256": "ec18fdf6a915101f235a0cab381d18218e7c334785db37fe6d1b2570bc89549b",
+   "dual_ms_p95": 28.764921000060895
+  },
+  "scanline_loading_screen_st_746c56425279": {
+   "fps_min": 30.00014190119872,
+   "sha256": "ab630bfbc08b1b6fcac90b3fc8c27cbdabf2094a0f47b025866625538d3ce494",
+   "dual_ms_p95": 28.355706000070313
+  },
+  "screw_and_square_st_776447667a44": {
+   "fps_min": 29.999884950525594,
+   "sha256": "517429b80c9c6da0a012ee603847be48de1ea5c349fe8e63d23a271f3442b5d0",
+   "dual_ms_p95": 28.680774999997993
+  },
+  "scrolling_through_1_z_st_6c7473665242": {
+   "fps_min": 30.000187701672306,
+   "sha256": "423cd061d5b8d631252469beacac8533606d197ca09cfa5f43fac86c2aa21842",
+   "dual_ms_p95": 26.127968999958284
+  },
+  "sdf_visualizer_st_4d734b535268": {
+   "fps_min": 30.00004959999402,
+   "sha256": "4cc136e2bbe054014656657471ee055ac8c3570846e4c93f4d337f33519d9516",
+   "dual_ms_p95": 23.513199000035456
+  },
+  "seascape_documented_st_6c6c73584432": {
+   "fps_min": 29.999834600641996,
+   "sha256": "f62eacfcde009c65974e3460020b28ba17852a5dfa854ebea3ed3cff8a862c68",
+   "dual_ms_p95": 22.097615000006954
+  },
+  "seizure_machine_st_586c6a334433": {
+   "fps_min": 30.000147200329714,
+   "sha256": "172c9124a6d1aefaa97748439a7593074cece6b996badc0775cdcf5b157f2b52",
+   "dual_ms_p95": 22.32948099992882
+  },
+  "sekundnik_st_337373337a32": {
+   "fps_min": 30.000097400359387,
+   "sha256": "ef707262a6cff5b6121e973ada1a58f85deea63371591b43c08d39b4c0ad1332",
+   "dual_ms_p95": 24.696736000009878
+  },
+  "sh17a_matrix_rain_st_6c646a425731": {
+   "fps_min": 30.000270352719575,
+   "sha256": "3b60e25e0591297d1851908ab54c7b6599ed2c98487162de97d7c7a1b68ae14e",
+   "dual_ms_p95": 23.765827000033823
+  },
+  "sh2014_cellular_st_587332474464": {
+   "fps_min": 30.000108300546227,
+   "sha256": "a125f8e856ee5c9e881dc65b3bee2220fb44f6829f8a69d465e3d4bfa8ca77e4",
+   "dual_ms_p95": 26.361893000057535
+  },
+  "shad3r_st_336c33584472": {
+   "fps_min": 29.996622380646073,
+   "sha256": "0198c9d89f6f10be760d46c554dd98cb12b05ce1e9a385d3bf04172bd78f01f1",
+   "dual_ms_p95": 23.514406000003873
+  },
+  "shader_color_test_01_st_746c58587a4d": {
+   "fps_min": 29.99554601132232,
+   "sha256": "febc038e6d4f60f6b96c3b3d5e68e925857f0bf30a24b1a752c9ca6316e7a873",
+   "dual_ms_p95": 22.377000000005864
+  },
+  "shader_night_changes_over_time_st_346c6358446c": {
+   "fps_min": 29.99815536320729,
+   "sha256": "fe9f37708014ef06d69451f0cdba08948c867aac17db1011628fb3e39f8c7c1c",
+   "dual_ms_p95": 27.947516000040196
+  },
+  "shader_test_01_st_577473585234": {
+   "fps_min": 30.00008740022164,
+   "sha256": "03b864fced7b421790fa225922befa538864c7a7ac38935a2ec8b8f95af31377",
+   "dual_ms_p95": 27.983219000020654
+  },
+  "shadertoy_7lvcdw_st_376c56634477": {
+   "fps_min": 30.000131850099155,
+   "sha256": "8ef52fae9ed3df23158b8ab1bf4f92428e6439c91549a9355e5adb50e1efe853",
+   "dual_ms_p95": 31.542399000045407
+  },
+  "shadertoy_7sgbzw_st_377347427a77": {
+   "fps_min": 29.996888422322417,
+   "sha256": "ea98b86aac150d555752f398e7327ed5927df5c626288289e9bb02886b65a63b",
+   "dual_ms_p95": 23.486131000026944
+  },
+  "shadertoy_cldszf_st_636c64537a66": {
+   "fps_min": 30.00026795233809,
+   "sha256": "4e8aad7971a3bad93687fa1b195063968faec7f3c914959bfac641e4306efaa8",
+   "dual_ms_p95": 25.282601000071736
+  },
+  "shadertoy_cs2yzg_st_637332797a47": {
+   "fps_min": 30.000008750505735,
+   "sha256": "f4559ad6335ee7631726cf9f330e761552e050932e60eb25e7e8b09570940134",
+   "dual_ms_p95": 28.0362010000772
+  },
+  "shadertoy_csscrl_st_63737363526c": {
+   "fps_min": 30.000385254970418,
+   "sha256": "d7744c0261d265631b30dde420ebadfd52185ad7cc1710dcc274643db8edd731",
+   "dual_ms_p95": 24.043271999971694
+  },
+  "shadertoy_ctfcw4_st_637466635734": {
+   "fps_min": 30.00001375054756,
+   "sha256": "651ddbb08c00c0fd7b4f620ff524d0ebb60fa6d345815b611da8a3dceae0597e",
+   "dual_ms_p95": 25.70444600007704
+  },
+  "shadertoy_ddlgd8_st_44646c474438": {
+   "fps_min": 30.00035470392605,
+   "sha256": "631f7c36eab6e65ef2167860ff34c51dc7d9976df85cff67afea6acadc72aaa4",
+   "dual_ms_p95": 27.36680800001068
+  },
+  "shadertoy_ddsxzw_st_446453587a57": {
+   "fps_min": 29.998691757051446,
+   "sha256": "9f6f73fa803726caae49930653b22f57a5a4e8a2047e090e7599b73a60d8cd6e",
+   "dual_ms_p95": 24.61885600007463
+  },
+  "shadertoy_ddx3wh_st_646458335748": {
+   "fps_min": 30.00027420249863,
+   "sha256": "7d5b67960ec6c395b3f678fdab3e1acfb795f0113e382a274a20a9097c97f7cf",
+   "dual_ms_p95": 24.77240799998981
+  },
+  "shadertoy_dldxrf_st_446c64585266": {
+   "fps_min": 30.000423505977935,
+   "sha256": "3fc6038034c37eab1e2a0ff0c2a83977b9b749105f5b05f80051a6475dd1f995",
+   "dual_ms_p95": 24.081699000021217
+  },
+  "shadertoy_dldywn_st_646c6479574e": {
+   "fps_min": 29.99786910136838,
+   "sha256": "82af99c54f43132fb155b8d8aeb3ca5a4ab05f10461401092a6a7d31a9f29f9c",
+   "dual_ms_p95": 23.508338999931766
+  },
+  "shadertoy_dljcdg_st_446c6a634447": {
+   "fps_min": 29.998100270712325,
+   "sha256": "8db447dd16ab15f6812440a8c94a0677e5693898c2946e8ead6ef3555907de78",
+   "dual_ms_p95": 31.176875000028303
+  },
+  "shadertoy_dslcwb_st_44736c635742": {
+   "fps_min": 30.000528759319895,
+   "sha256": "c04cfd3d89c41e1373e96c412e1741bf66f5560f5542c4a1a69ed5cdf55e9f4b",
+   "dual_ms_p95": 30.584255000007943
+  },
+  "shadertoy_dss3w8_st_447373335738": {
+   "fps_min": 29.99991185028629,
+   "sha256": "4538ecdd59e0417e2ee8ed5b2fab5f9eb1ef794623e3c8ae1dd9f9367a00b735",
+   "dual_ms_p95": 31.129562000046462
+  },
+  "shadertoy_dt2ydk_st_64743279444b": {
+   "fps_min": 30.000304353193243,
+   "sha256": "98d371cf425248f4fc53f0d145253b155ad46b7b27d2718a0022cd3879347efd",
+   "dual_ms_p95": 32.40569100000812
+  },
+  "shadertoy_dt2yrv_st_447432795256": {
+   "fps_min": 29.99989150029383,
+   "sha256": "5ef9d594e95468d07bdb91f308d5f0f26baea9fe27f1c915e6a12dfcb3caa73d",
+   "dual_ms_p95": 29.88189899997451
+  },
+  "shadertoy_dtf3dl_st_44746633446c": {
+   "fps_min": 30.000137800632572,
+   "sha256": "8c54b119717f521c6664debf95be7422840fbce7393ac8330372e4fb3e72d6b2",
+   "dual_ms_p95": 31.342486999960784
+  },
+  "shadertoy_fddfrn_st_66646466526e": {
+   "fps_min": 29.996984603204936,
+   "sha256": "f0ff27c91b3b321f834fea07dfb23cca53e30da8583357dec27c185e22b7f93f",
+   "dual_ms_p95": 30.66399800002273
+  },
+  "shadertoy_fdkcwd_st_66644b635764": {
+   "fps_min": 30.000372054594894,
+   "sha256": "5ddcd874641aa61fc512da8cb3798b8af051aec3e7dc560a94c697e45dcbe670",
+   "dual_ms_p95": 31.414931999961482
+  },
+  "shadertoy_fslywn_st_66736c79574e": {
+   "fps_min": 30.000813372052484,
+   "sha256": "a47b7e41a071b38a3fe6f067354ea47aebd20d3a04012fc1c35287b681198b63",
+   "dual_ms_p95": 31.06762299989896
+  },
+  "shadertoy_ftcyw8_st_667463795738": {
+   "fps_min": 30.000182801115066,
+   "sha256": "4b898faa022b16740fcff6b07ba1cef72d1fc0fd3e864672525f5b1aebd88887",
+   "dual_ms_p95": 30.498522999891975
+  },
+  "shadertoy_ftvxrc_st_667456585263": {
+   "fps_min": 30.000137900635274,
+   "sha256": "962c1fc4092bb64c4255384ee61d5e187f778cc2cf4632910674841404d03a88",
+   "dual_ms_p95": 29.871939999907227
+  },
+  "shadertoy_mdx3wh_st_6d6458335748": {
+   "fps_min": 29.997130674460728,
+   "sha256": "7bb82d1e9d47e245c68b5488ea649e59c2600d7b09da89318bda193e7bee7c55",
+   "dual_ms_p95": 31.511524000052304
+  },
+  "shadertoy_ndfbdl_st_4e646642446c": {
+   "fps_min": 30.000439156430144,
+   "sha256": "94c0fef979f225ff2e3e8d7b43f7b6dfbf5a0b203b6e59549450399e53bd1908",
+   "dual_ms_p95": 29.25252599993655
+  },
+  "shadertoy_ndyywy_st_4e6479795779": {
+   "fps_min": 30.00049510817204,
+   "sha256": "139802a470eaeb1debb198b0f6428f651e2694211032cfd928e3b5cd9a0a1698",
+   "dual_ms_p95": 30.13508600008663
+  },
+  "shadertoy_nt3ydh_st_4e7433794448": {
+   "fps_min": 30.000761419323446,
+   "sha256": "0227362289e4e27a6b8461c8f457f26a531bc6c4648f77eab6648977c3ec995c",
+   "dual_ms_p95": 30.979387000002134
+  },
+  "shadertoy_sdkcwt_st_73644b635774": {
+   "fps_min": 30.000526409236514,
+   "sha256": "7b136d3ba57cb57e08f939cdf4136686d67f5fe92c0530d565b82047762e784d",
+   "dual_ms_p95": 30.240306999985478
+  },
+  "shadertoy_sscbrj_st_73736342526a": {
+   "fps_min": 30.00043545631877,
+   "sha256": "c73f23dc5282dc15ed143f9f62deb4600bc94a35df633ae5941cc8cce5ff6a13",
+   "dual_ms_p95": 30.56574799995815
+  },
+  "shadertoy_ssdbws_st_737364425753": {
+   "fps_min": 27.689712143890198,
+   "sha256": "28e296229db3ae9c439c096f7b736627d1f266afb2c322f4b3051274d4337a8e",
+   "dual_ms_p95": 32.58521500004008
+  },
+  "shadertoy_sskfrw_st_73734b665277": {
+   "fps_min": 30.000234651833928,
+   "sha256": "59bff8705794487b36fed33cc67e8f0b57602b561d5ccfeea764531977d7d835",
+   "dual_ms_p95": 29.96929599999021
+  },
+  "shadertoy_sstfzm_st_737374667a4d": {
+   "fps_min": 30.000505858530722,
+   "sha256": "dd4e4f7982835994f180245fc80f8c954c4573b03b3645eae4a8c1d5883666f4",
+   "dual_ms_p95": 33.777789000055236
+  },
+  "shutters_101_chars_st_77644247577a": {
+   "fps_min": 30.000266902375948,
+   "sha256": "0961bc8e6c75b1d51e73cd18ef97f918c255c95c1236a0924fd3580281771466",
+   "dual_ms_p95": 27.91742499994143
+  },
+  "sierpinski_5x5_carpet_fork_fuzz_st_33746642444d": {
+   "fps_min": 30.00050175839374,
+   "sha256": "28433ccd2a37bf72d93d8437857a6651797ba96a4ffa57f5c855b9e2cc687265",
+   "dual_ms_p95": 30.01172200004021
+  },
+  "sierpinski_checkerboard": {
+   "fps_min": 30.001650440670794,
+   "sha256": "ec5a7bc3976d13d56b856b8d7bbdd9923484de8c781443fd5a35042ae2d4ed39",
+   "dual_ms_p95": 29.848948999983804
+  },
+  "sierpinski_triangle_patt": {
+   "fps_min": 30.000801320869087,
+   "sha256": "dc198555db9b1f787fcf3a919abb3bacfe523ec2d39ae0e2892f6a25c9ca2dcc",
+   "dual_ms_p95": 34.18926500000907
+  },
+  "sig2014_total_noob_st_58646c534473": {
+   "fps_min": 29.186800478332536,
+   "sha256": "b7575cbe34a635265f914e71747fdddb0c7a51421868f3188fdf3356794c6095",
+   "dual_ms_p95": 30.010632999960762
+  },
+  "signed_distance_arc_segm": {
+   "fps_min": 30.000569861351043,
+   "sha256": "d03470d7920041a6fe59f75de68e3c5ff6e3bd352fa30fbab27d5351e392b169",
+   "dual_ms_p95": 31.143300000053387
+  },
+  "signed_distance_hinge": {
+   "fps_min": 30.00095593092756,
+   "sha256": "56b7f5d32dce64adf9e9caed6422d3ca4bd9bbe7f56f1c227fa32c1dfb37d047",
+   "dual_ms_p95": 32.08576500003346
+  },
+  "simple_3d_ball_st_33736642526a": {
+   "fps_min": 30.000630913268367,
+   "sha256": "b4e63bf4a8a8f48fd65db06c8da94a8336efeb32fd30f9e0e7cf93ebaf4d74b3",
+   "dual_ms_p95": 31.908584999996492
+  },
+  "simple_3d_raytrace_st_747366637a6e": {
+   "fps_min": 30.00020745143652,
+   "sha256": "2cb4737389accb10da0a8ffc0ebfb627e6843701c5d7fc3a2b8b3fa9d3391574",
+   "dual_ms_p95": 27.934372999993684
+  },
+  "simple_circles_and_rects_st_4d6456667a64": {
+   "fps_min": 30.0003091531838,
+   "sha256": "3805f61bbf6aae8c6628e255a02cce5b5ba620287b133d866fff1d202ed18f3e",
+   "dual_ms_p95": 33.10489999989841
+  },
+  "simple_hash_stars_st_576c74587a48": {
+   "fps_min": 30.000163250888825,
+   "sha256": "50c3c1ea24ef999671bcd2654f31a5a9b6d7d81122d20d2485a8db2790e8c28a",
+   "dual_ms_p95": 28.693657999951938
+  },
+  "simple_hexagonal_truchet_pattern_st_577453794457": {
+   "fps_min": 29.99851652335961,
+   "sha256": "51ff0220272355f764ad77302816e0010eba5bfa42502ef7d1ffb5bb08f4460c",
+   "dual_ms_p95": 31.6861080000308
+  },
+  "simple_isosurface_blob_st_347347665779": {
+   "fps_min": 29.999891550392416,
+   "sha256": "3b0b2253499da42432991bcee9a89b6977db3decf6983b6d5e7a2d0517726598",
+   "dual_ms_p95": 28.916136000020742
+  },
+  "simple_perlin_night_sky_stars_st_337379664463": {
+   "fps_min": 30.00021810158581,
+   "sha256": "50b8c4d1ba7d80a003ba97ab999cdb77b0b2b6dcaa6f4afcfa7496011a46b9fe",
+   "dual_ms_p95": 34.122013999990486
+  },
+  "simple_plotter_st_666453335747": {
+   "fps_min": 30.000284002688183,
+   "sha256": "f656101c4257b7c1e24d772f16bbe9736a3b6643b71f7ac81e95e31932f7e39b",
+   "dual_ms_p95": 28.595790999929704
+  },
+  "simple_polygons_st_4d734747574b": {
+   "fps_min": 30.00025535217197,
+   "sha256": "c87b5613e2f505db8719b90c46829c7906827bba45b1c297363bd94540534c54",
+   "dual_ms_p95": 30.013360999987526
+  },
+  "simple_sin_wave_st_336474425742": {
+   "fps_min": 30.00052375914335,
+   "sha256": "e2596d046e5454160529cc29a4f6b4c1188cb57defe94ab5162578297978d839",
+   "dual_ms_p95": 27.460421999990103
+  },
+  "simple_spiral_fractal": {
+   "fps_min": 30.00103373571947,
+   "sha256": "13525f896d32df1d5e0713c173a95864b652fcf4787e06c41187f1a601e7a572",
+   "dual_ms_p95": 30.389874999968924
+  },
+  "simple_star_field_st_6c7363337a34": {
+   "fps_min": 30.000214301531436,
+   "sha256": "b3f87b16c0fcabf0aba4857afffc838e5edc9061b622aad47c1c4a3cbe63688f",
+   "dual_ms_p95": 30.627297000023646
+  },
+  "simplestdrawer_st_586c74794437": {
+   "fps_min": 29.998182210151445,
+   "sha256": "8ed62c1cffd4d8254a7eb8ec07d42fbacee423617036311682fc11da37abc3b4",
+   "dual_ms_p95": 28.400390000001607
+  },
+  "sin_mod_polar_pattern": {
+   "fps_min": 30.000766119402208,
+   "sha256": "a0100b727dd668d46d751f3059ef71e48b1d18628834044aaa223997cd25f545",
+   "dual_ms_p95": 32.143920999942566
+  },
+  "sin_visualization_st_33746c534437": {
+   "fps_min": 30.000520059016793,
+   "sha256": "c25a545f99c115f0e10782d29bf7b9ef908af349eae27bb81d09ad06d1b874fb",
+   "dual_ms_p95": 28.859197999963726
+  },
+  "sine_moire_patterns_st_737364535737": {
+   "fps_min": 30.000307403149286,
+   "sha256": "7f6bdb877117caeff63d8979149576152c96bb9948f704752d9ed83cc8d8bf61",
+   "dual_ms_p95": 28.687200000035773
+  },
+  "sine_wave_using_ml_st_776473587a66": {
+   "fps_min": 30.000032550036696,
+   "sha256": "538c65f9e52db660cb596b46a5f11a1a2935278aacd564929ccc3245286afa31",
+   "dual_ms_p95": 30.296767999971053
+  },
+  "sine_wave_using_ml_v2_st_776466537a6c": {
+   "fps_min": 30.000343903942248,
+   "sha256": "051197bfd4cc79ee7832d820b5eecb0f10d578b70c124e4c347c946610cdd0ce",
+   "dual_ms_p95": 30.68866999990405
+  },
+  "sinusoidal_wave_cosine": {
+   "fps_min": 30.000796671284515,
+   "sha256": "4b9e6ae775a6b2549d07ea824225d247ed068611a1b981b9c44d0295089d5caf",
+   "dual_ms_p95": 30.37819300004685
+  },
+  "slovak_republic_flag_gra": {
+   "fps_min": 29.99695075938245,
+   "sha256": "5cbcc0058434c2d9edf50d59ff4b281b26517ba9692946dab16c14cf6067fb5c",
+   "dual_ms_p95": 29.61985399997502
+  },
+  "smooth_gradation_with_falloff_st_776c6358574d": {
+   "fps_min": 30.000098200319194,
+   "sha256": "732400f90c5c7715020f902420d60b5a021594e60beab585f5d1a49008b2aa85",
+   "dual_ms_p95": 29.207434999989346
+  },
+  "smooth_gradient_sine_tim": {
+   "fps_min": 30.00275610259859,
+   "sha256": "488d2a938aef1778a97c251941a0e465126c45f5ae6e5174e9e3708e7a5179a7",
+   "dual_ms_p95": 31.385104999912983
+  },
+  "smoothstep_hue_cycle_st_73644253447a": {
+   "fps_min": 30.00012520052462,
+   "sha256": "87969467aaec8f1129bbecc982f2e2d96e450bbf9849fbbff2036a3d58d633e9",
+   "dual_ms_p95": 27.994844999966517
+  },
+  "snake_deform_st_577432475268": {
+   "fps_min": 30.000350554094073,
+   "sha256": "784794cdaa5087f9bb280d4c157ac6febcfbbb23d02fc1a9153341d17abfc1d2",
+   "dual_ms_p95": 33.99700800002847
+  },
+  "solid_colors_st_587466335734": {
+   "fps_min": 30.00006010012033,
+   "sha256": "8e4b20948f8bb2d05e6131ff90138ea378591bf9c13d2a8e1e1812f458303bef",
+   "dual_ms_p95": 28.423302999954103
+  },
+  "sphere_shadow_no_raytrac": {
+   "fps_min": 30.000883726445043,
+   "sha256": "518972926cea95e46484f4b1851a768b88adb53dd513b59159310173fc38c004",
+   "dual_ms_p95": 31.228997999960484
+  },
+  "spinning_star_rotation_s": {
+   "fps_min": 30.000827222501414,
+   "sha256": "18111b3453363d0ebd15f00e533b3778cec3da970a3770d0f0bc0a3d715c3576",
+   "dual_ms_p95": 31.83432299999822
+  },
+  "spinning_triangle_distor": {
+   "fps_min": 29.997260900527838,
+   "sha256": "a5737e2993cddc4daf72953b97cf9c0068bde75381681d351883874d61a03bf5",
+   "dual_ms_p95": 31.07616899990262
+  },
+  "spiral_blocky_background": {
+   "fps_min": 30.001165245195654,
+   "sha256": "5fdc661e70b1fd8b120443ece0ac5490d49c4544410d6a5f4b3994cc5c8fc4f7",
+   "dual_ms_p95": 31.472255000039695
+  },
+  "spiral_color_fractal_sha": {
+   "fps_min": 29.99491806081747,
+   "sha256": "7ec34fd4eb583e8d7f42090bd059d39bf829da8a475395708868e1c585def619",
+   "dual_ms_p95": 33.071917000029316
+  },
+  "spiral_colors_opacity_ti": {
+   "fps_min": 30.00060681229586,
+   "sha256": "f3f63347381cf7255a9af9c88574aae21e989e8e6165baec3705ea7d0a5317e1",
+   "dual_ms_p95": 32.42038999997021
+  },
+  "spiral_gradient_angle_le": {
+   "fps_min": 29.997668230725203,
+   "sha256": "6f31cb484cca6b328924c2e4e596188d47cb58789883fe11e06d90cc6ef021ff",
+   "dual_ms_p95": 31.273648999899706
+  },
+  "spiral_moving_center_col": {
+   "fps_min": 30.000754068350567,
+   "sha256": "08ff92ca64bec36156650478e0df48878559e68518f81c363f9324aaf561ca3c",
+   "dual_ms_p95": 31.837604000088504
+  },
+  "spiral_st_58736a534468": {
+   "fps_min": 29.997452116405317,
+   "sha256": "6ce6eac9b16edb19048d281b0fc95a8b927c5eb98dfd62c5d961207069c2bd61",
+   "dual_ms_p95": 29.582029000039256
+  },
+  "spiral_trigonometric_mat": {
+   "fps_min": 30.000863375134053,
+   "sha256": "ea70fb3b4bb321e2b5e75ef1ad484fd96043ee12fde25824b24cb57f61de5c1b",
+   "dual_ms_p95": 31.1799119999705
+  },
+  "spirograph_plotter_st_346c32535763": {
+   "fps_min": 29.997900097001402,
+   "sha256": "cbeed96e7eb657195b0b914ff7919955975ced40b7f096318a4b43d2edb499ca",
+   "dual_ms_p95": 34.34900899992499
+  },
+  "spotlighttest_st_4d643333526e": {
+   "fps_min": 30.00129210564891,
+   "sha256": "5b9761729416b320f3e06d7d80501c4a12bc4e3c93956d984fc8cb4fe7f769cd",
+   "dual_ms_p95": 23.111782000000858
+  },
+  "sprialmove_babyversion_st_58747342576c": {
+   "fps_min": 30.000903727226213,
+   "sha256": "6d80fbf17d9a59704c86f7c6ce92455031e2eb61adbabe726570387464fbf581",
+   "dual_ms_p95": 23.451591000025473
+  },
+  "square_circle_construction_st_777332425257": {
+   "fps_min": 30.001250402112365,
+   "sha256": "a5b55f49cba6a17ee77e1a4270d17fca66161f8b236ec22aa9f5a6e36bea1627",
+   "dual_ms_p95": 26.77572400000372
+  },
+  "square_circle_sdf_st_33736c42446c": {
+   "fps_min": 29.998223405217292,
+   "sha256": "f33997139224868e799912f84bbfc3f1bf7837e71a3f4471e918fc80f8857cd8",
+   "dual_ms_p95": 26.12792000002173
+  },
+  "square_pattern_fractal_t": {
+   "fps_min": 30.000821672823523,
+   "sha256": "0a897254ff4fa0f47e5d41b63e2486af15e9419f41617edb010f9750b216d420",
+   "dual_ms_p95": 24.867180999990524
+  },
+  "square_warp_sdf_transiti": {
+   "fps_min": 30.000969831081626,
+   "sha256": "87beb53a9ec82393f2e0273ceed9c928d16c874ad13505058f8dcd4106e81f6e",
+   "dual_ms_p95": 25.42967200008661
+  },
+  "squishy_mouse_toy": {
+   "fps_min": 30.000605012878857,
+   "sha256": "13b1a1552fa2c7e2b2461d1ba3c4ac222626d49df120ffda82cdf1fd29a87c62",
+   "dual_ms_p95": 26.173697999979595
+  },
+  "standing_wave_atan": {
+   "fps_min": 30.000931879463845,
+   "sha256": "1224a59bb17387cdf90444704baae8fb59c08ba4bb1bc4c2e8ea1a1e849e18d9",
+   "dual_ms_p95": 25.353914999982408
+  },
+  "star_field_4_regolfed_311_ch_st_336c6a795774": {
+   "fps_min": 30.00136046169156,
+   "sha256": "a7457f2290e0ef6813234b9aa1138aa9ab72553971106e1e3eb7737f7bcd0580",
+   "dual_ms_p95": 22.11320699996122
+  },
+  "star_layers_st_4d6c74587a37": {
+   "fps_min": 30.000836023294163,
+   "sha256": "25eebdadce1e2661903ce35c46e0549f9680d94e9711bc24ab453fb86bbf7ee3",
+   "dual_ms_p95": 22.12415200006035
+  },
+  "starfield02_st_4d6453585264": {
+   "fps_min": 29.99744466767745,
+   "sha256": "ee2d194f2078a5581ed55105ccfd41a337b93a2f8603949cbd06857af67a2513",
+   "dual_ms_p95": 31.487115999993875
+  },
+  "starfield_grid_test_st_747358587a48": {
+   "fps_min": 30.00125400241462,
+   "sha256": "4cbf600f4d068c1e93dc0d60533b9cc7e982a33fdfa7b9e32251454ad47a3e52",
+   "dual_ms_p95": 26.793819999966217
+  },
+  "starfield_test_1_st_77644b425268": {
+   "fps_min": 30.000894776687666,
+   "sha256": "3e9f94985e36276eaa12838740d288d49a4ab76c709383dd92e07334861a1635",
+   "dual_ms_p95": 32.278383000061694
+  },
+  "starry_night_gradient": {
+   "fps_min": 29.997115527228072,
+   "sha256": "5aa6d01abf8e0daa2a42d2e510ad014d8b69cc326f908a8dbb67adf53744604d",
+   "dual_ms_p95": 31.961980000005497
+  },
+  "stars_with_no_for_loops_st_667363477a32": {
+   "fps_min": 30.00113039259044,
+   "sha256": "01a12608b5fab423d01c57c6616a427af87c6ec1739b45de6e9a8f4a4c581285",
+   "dual_ms_p95": 32.23934699997244
+  },
+  "starzzzz_st_776c6a634444": {
+   "fps_min": 29.997710774698987,
+   "sha256": "5eaa48364e78c0893fec781a326925b1a8882ae3f74c1b82d247fa524e70421d",
+   "dual_ms_p95": 30.54548500006149
+  },
+  "steep_waves_st_4e646c584437": {
+   "fps_min": 30.001061337542666,
+   "sha256": "8bc5c919a7c3090638ea2abdaef33aab8a5191ce3a7e5787a89178497c2bf0a5",
+   "dual_ms_p95": 31.318546999955288
+  },
+  "stereographic_map_projec": {
+   "fps_min": 30.000961480655118,
+   "sha256": "bed0af6b648b278cff1b83b6270df6cfc460c88ca3bf620942d17f911fec8885",
+   "dual_ms_p95": 31.73093099997004
+  },
+  "stolen_iq_metaballs_st_34737366524d": {
+   "fps_min": 30.000926278602055,
+   "sha256": "b3e38715b03deeee8fd4764d7422bc52dcbd2358181431ab666dc60787e9f4e8",
+   "dual_ms_p95": 32.36551399993459
+  },
+  "stretchy_rainbow_st_336c6a335279": {
+   "fps_min": 30.00129785614705,
+   "sha256": "b005c277c39b2145f3c71a6e2527fb14495227dd7d3dd73e5119187b0fefe3cb",
+   "dual_ms_p95": 27.884473000085563
+  },
+  "stripes_sine_smoothstep": {
+   "fps_min": 30.000874425770977,
+   "sha256": "ead20343de13fd285e52402e5de8827ce931b09cefe832da5d1fdfab0560d901",
+   "dual_ms_p95": 29.507317999900806
+  },
+  "study_perlin_noise_st_776466534458": {
+   "fps_min": 30.00129165560923,
+   "sha256": "86e9de77bcfba443682517ebd9296c3372f8558873e7288c093c945acc061e21",
+   "dual_ms_p95": 27.576107999948363
+  },
+  "sunrise_desert_wavy_anti": {
+   "fps_min": 30.000787420143535,
+   "sha256": "ee07987b027cccd7c75e496724ccf5641d9f7933681051bad725df004d002651",
+   "dual_ms_p95": 30.029886000079387
+  },
+  "swirling_colorful_patter": {
+   "fps_min": 30.000927228383524,
+   "sha256": "ee9ee47a3feebafd302180b004892d80ae6a1c80fa7da8bf399b393ed296d185",
+   "dual_ms_p95": 30.84637299991755
+  },
+  "swirling_forked_shapes": {
+   "fps_min": 27.68991502775894,
+   "sha256": "2db8b9ab2614f02bc7c6e43106b29c435947607ab936876c6f4d482c04912046",
+   "dual_ms_p95": 34.15041499999916
+  },
+  "swirling_value_noise_rot": {
+   "fps_min": 30.001160544562634,
+   "sha256": "387d50db313172f78304b610c07dee8e64d9f13f481a9d2513af60b79fe0b58c",
+   "dual_ms_p95": 31.299793000016507
+  },
+  "swirly_radial_mobius": {
+   "fps_min": 30.000569811145027,
+   "sha256": "51403d0159576d264b7a4d35bedd7a910742bca90427695036eaf1bbeaae3ec9",
+   "dual_ms_p95": 32.877268999982334
+  },
+  "symmetric_smooth_staircase_st_337347535757": {
+   "fps_min": 30.001036235791627,
+   "sha256": "82d10273f40380b4d47ed96bb69b6a7f2d9d57b74f1add9ce8c013772c777bd0",
+   "dual_ms_p95": 29.47808100009297
+  },
+  "terrain_height_normal_gr": {
+   "fps_min": 30.00061701287695,
+   "sha256": "c317f5ef95f99bce769ace1dd0616d5047e448cac591d1ae1605fb3f59d5c961",
+   "dual_ms_p95": 29.92881500006206
+  },
+  "tether_blur_effect_st_58646658524e": {
+   "fps_min": 29.997840555449027,
+   "sha256": "a7c49dd94ec6011d673569c209b86c8e1bf57cf8397c8d46beac93d52fa7cd99",
+   "dual_ms_p95": 29.988203000016256
+  },
+  "the_simplest_3d_theartofcode_st_337466795272": {
+   "fps_min": 29.993928329088863,
+   "sha256": "d46de4b5f4fef8b3166cc1ae9d3b8a3030ec02ec84f1fd40639907a54f81a1a9",
+   "dual_ms_p95": 29.227160000004915
+  },
+  "the_worm_of_france_st_4d7356637a64": {
+   "fps_min": 29.999069128883153,
+   "sha256": "b77183c42b38d34bb43954f29a7ce0f624804f821262fe7004b8b9d0711fb008",
+   "dual_ms_p95": 28.608318000010513
+  },
+  "theyaremanycolors_1_black_st_336c7366444e": {
+   "fps_min": 30.0003097532012,
+   "sha256": "905bbd3797273dc7aff1843619e998ab1cabfa5a6ddb9bd689ef8c3c12c5ec81",
+   "dual_ms_p95": 27.229950999981156
+  },
+  "throbbing_circle_st_6c6442534468": {
+   "fps_min": 30.00079842124536,
+   "sha256": "4bb133209c844e53fd10c0b4aa1c79a2e01b098f104085d22591b51e075d305f",
+   "dual_ms_p95": 27.328245999910905
+  },
+  "tile_mosaic_morph_colors": {
+   "fps_min": 30.000746668331505,
+   "sha256": "9ba57cc257c425615a951b01808b7f02960a16788f81a214a533df98e737a7ef",
+   "dual_ms_p95": 31.9095649999781
+  },
+  "tiled_squares_opacity_ti": {
+   "fps_min": 30.001102240099623,
+   "sha256": "c9375fe7f0da186f073e9f0ad9c7a48624f008549ceae6c299e3c7bf4cffd2ec",
+   "dual_ms_p95": 31.07381899997108
+  },
+  "topographical_fractal_si": {
+   "fps_min": 30.000770769704943,
+   "sha256": "561044e87f0c07ceda4471440d24f3c2c93d3e3745f4bca57cf82678eb60b767",
+   "dual_ms_p95": 30.88089699997454
+  },
+  "triangular_grid_d_simple": {
+   "fps_min": 30.000603161800697,
+   "sha256": "8ccd3a4c3fab9b7f062463c2eed3d3c27ebf624d6325701e5bb20f204f17a7d4",
+   "dual_ms_p95": 31.3702779999403
+  },
+  "triangular_tiling_spiral": {
+   "fps_min": 29.99746546449135,
+   "sha256": "a25352d2967d61e76aa075efd165264a44240a4421171b28eb1aca04ec6c4721",
+   "dual_ms_p95": 30.74201100002938
+  },
+  "trippy_grid_sine_wave": {
+   "fps_min": 30.00011150053583,
+   "sha256": "81ab9178718e431bfcb6df92a2addbb5b8b062a11a93ba6814fd380a2b32058e",
+   "dual_ms_p95": 30.539292000071327
+  },
+  "tropicalwaves_st_346c73425237": {
+   "fps_min": 30.00107398845141,
+   "sha256": "2a9a95e36037f2c2b633dd9bbcd425f0607f4c5256d4da1544bc0e5a89611357",
+   "dual_ms_p95": 28.56217500004732
+  },
+  "try1_st_666432585231": {
+   "fps_min": 30.000918128096224,
+   "sha256": "dc68818914e3c8a46552b3cc110c71bee9f20e6ede9cfb7451197c9b6e347659",
+   "dual_ms_p95": 28.135459000054652
+  },
+  "tunel_anillos_poligonales": {
+   "fps_min": 30.000549459532305,
+   "sha256": "97fbe43397adaaa519b620c243649db84ff5e6092536f9f35fedc8be59550297",
+   "dual_ms_p95": 32.49870800004828
+  },
+  "tunnel_effect_bananas": {
+   "fps_min": 30.000692966276976,
+   "sha256": "064c63be27b882fa6d93d2fe1ba4bb834fab5badc2b30f661577248ff1428707",
+   "dual_ms_p95": 31.200468999941222
+  },
+  "tunnel_love_dentistry": {
+   "fps_min": 30.000767969772845,
+   "sha256": "02b6830d54f049cce41fa220b8fbca4c9a7d574299c6389acbbc75d076587f5a",
+   "dual_ms_p95": 31.11795200004508
+  },
+  "two_color_caleidoscope": {
+   "fps_min": 29.999864300802887,
+   "sha256": "1725ae034074fb88ce6a255ade5277539a66fb1cf6d3c69663d66deb19422448",
+   "dual_ms_p95": 32.851592999918466
+  },
+  "uniforms_workshop_2021_st_4e734b47576d": {
+   "fps_min": 30.000719167238852,
+   "sha256": "e9425b2a6253bc4cb8fea889ddd667903466baa84c7c38425a1b3a3574525ed3",
+   "dual_ms_p95": 27.912019999916993
+  },
+  "uv_rotation_matrix_sine": {
+   "fps_min": 30.00110404103157,
+   "sha256": "5c0c6c1786dacacc42acd73a6aefcefe31adb4af5ec9284dd03ac75fad5f7f37",
+   "dual_ms_p95": 29.227055999967888
+  },
+  "vector_gradient_time": {
+   "fps_min": 30.000802221680786,
+   "sha256": "82358918f70c858b63dcc3cf3d6f56443fc99993882dd93e83b8fb3cc43190a9",
+   "dual_ms_p95": 29.370091000032517
+  },
+  "vector_quaternion_ops": {
+   "fps_min": 29.998194958516756,
+   "sha256": "7e531d348642e98f2469b2ee217d73477dec685af15281120889fcf219a29b78",
+   "dual_ms_p95": 29.917027999999846
+  },
+  "vector_rotate_cosine_tim": {
+   "fps_min": 30.00034850393724,
+   "sha256": "00a54ffc7eedb1cee77ebf78ac88e4de6c19b6c1d3942a288ae03811566d2a7c",
+   "dual_ms_p95": 30.97406699998828
+  },
+  "very_sleepy_2_st_6c6c58587a37": {
+   "fps_min": 30.000961430811614,
+   "sha256": "aac6df3c2e8a62c760b7bedb4e2c0f574661b0bf3eca192858cdc3bce5049104",
+   "dual_ms_p95": 28.385608000007778
+  },
+  "visual_enhancer_st_746c66794466": {
+   "fps_min": 30.001174695997662,
+   "sha256": "50cb8b1f5e71a950c9351e3f744e685eae000600644b25c4959812a4472a74c3",
+   "dual_ms_p95": 31.980665000105546
+  },
+  "voronoi_diagram_pavleeto_edition_st_747453334479": {
+   "fps_min": 29.997491009852087,
+   "sha256": "bce435c0680d6cfdf11c28eb17208c8a09dfd98432dcd10b2879a102770664c1",
+   "dual_ms_p95": 30.706462000011925
+  },
+  "voronoi_pixel_time_fract": {
+   "fps_min": 30.001162394981925,
+   "sha256": "21b12afe9ca0f3168aec9c3970b11eaee0a8257a595494801f508c6450261f58",
+   "dual_ms_p95": 29.842771999938122
+  },
+  "wacky_spiral_hsb_distanc": {
+   "fps_min": 30.000924428422223,
+   "sha256": "da587d75abc22caaa063546da0a86d3b7368a46a07e208008a8385edf612d1c0",
+   "dual_ms_p95": 30.778886999996757
+  },
+  "warp_factor_st_34746347526e": {
+   "fps_min": 30.000838423431162,
+   "sha256": "9c314785aa8126f156509347594dce4ff1b9f43297464d3aa68396f1129f44d8",
+   "dual_ms_p95": 28.84991700000228
+  },
+  "warped_sine_fractal_anim": {
+   "fps_min": 30.00063646377953,
+   "sha256": "02a1fdc92b806dbde2063ec6144e2b706734c126c57c1206d88cf5a8d8b3dd40",
+   "dual_ms_p95": 33.68373300008898
+  },
+  "watercolor_random_brush": {
+   "fps_min": 29.991023636605412,
+   "sha256": "c6f53c175794b120cc9d1dafc06d4081a5cbcb9c507231b2aee52b6fec4ce0e2",
+   "dual_ms_p95": 30.853998999987198
+  },
+  "watercolor_sine_rotate": {
+   "fps_min": 29.19318284816042,
+   "sha256": "50b97f272e991f525d3d8ecc79b0338dbeabcde2d8d12521a685d6d93aa97347",
+   "dual_ms_p95": 32.41243799993754
+  },
+  "watery_wave_sine_pattern": {
+   "fps_min": 30.00080497214011,
+   "sha256": "0a853ac6e6fe002ece914bd85b97307642d2155f3b40c5cb0166af9007512a58",
+   "dual_ms_p95": 29.70542499997464
+  },
+  "wave_effect_polar_colors": {
+   "fps_min": 30.000703115982564,
+   "sha256": "2fd67f3f529ce3d5eefad1fba851e3e03a46a97a37903bd613269433e9c9b216",
+   "dual_ms_p95": 32.643899000049714
+  },
+  "wave_effect_sine_matrix": {
+   "fps_min": 29.99732663785719,
+   "sha256": "ac9ad23e9fda0fb71e776e113c0e01150ff00a546e705867657636358b322555",
+   "dual_ms_p95": 30.830815999934202
+  },
+  "wave_pattern_gradient": {
+   "fps_min": 30.0009568310209,
+   "sha256": "c3c9b9ca8369bb343f041eb1149213158531df11810ce4efcdc85fba8341ecc9",
+   "dual_ms_p95": 31.986188000018956
+  },
+  "wavelength_color_conversion_st_4d7332585274": {
+   "fps_min": 30.001010784057023,
+   "sha256": "b5a2368658f66d5c84f9549e49666073aa3da5fb8547c70ba25d69d024bc8364",
+   "dual_ms_p95": 34.27017199999227
+  },
+  "waves_fluid_patterns": {
+   "fps_min": 30.00092537872088,
+   "sha256": "246cb13802beec65c55f6db733b3f2d551e9aebfc64884e4f9aa25ffee3af854",
+   "dual_ms_p95": 33.57720199994674
+  },
+  "wavy_pattern_sine_mix": {
+   "fps_min": 29.999499457828854,
+   "sha256": "3dbb0f60d18677c5180d97e49a295aed86bdd3ba7bc6ba0e7c42ae98f67c3123",
+   "dual_ms_p95": 30.798447999927703
+  },
+  "wavy_sea_sine_resolution": {
+   "fps_min": 29.997311791009064,
+   "sha256": "22b34707fe92c0eb32be96a5caa93eedf35a6034a9802bf0b4f801c0e4cf04f1",
+   "dual_ms_p95": 31.66991600005531
+  },
+  "wavyline_st_6c7432634452": {
+   "fps_min": 30.000905777350923,
+   "sha256": "6081123ae24330cd0e530262e16284bef9f915697df3cbf9b0f85e2b509e25ef",
+   "dual_ms_p95": 28.251468000007662
+  },
+  "wedge_st_6c7356475768": {
+   "fps_min": 30.00091942817916,
+   "sha256": "e2328cb874a4cdb37fc8f2b878e22c312a835a569405801fb3a4f2ed65b5f0d3",
+   "dual_ms_p95": 29.306823000069926
+  },
+  "weird_tv_effect_thing_st_33645866576e": {
+   "fps_min": 30.00093542916407,
+   "sha256": "56dee57a7e44a9e198809e0a81e44aa63686145f8fabf0966aa808bb8ebbcb3d",
+   "dual_ms_p95": 27.529683000011573
+  },
+  "wolf_3d_st_346463535232": {
+   "fps_min": 30.000488457953285,
+   "sha256": "b072c88ee2fc87cc4ec3f6ce648282c0de5ab35a0595523d9e4c1c97e76c086a",
+   "dual_ms_p95": 28.02886100005253
+  },
+  "worbley_noise_time_mix": {
+   "fps_min": 30.00094017893898,
+   "sha256": "a5752d31ad19d10d31048f13aec13e3866e95f4e7f9c560700f9b5e567aac2b8",
+   "dual_ms_p95": 30.784300999926018
+  },
+  "worley_noise_1d_st_666c66335753": {
+   "fps_min": 30.000898276893952,
+   "sha256": "3dcf70f922e46ddc058d9f743bfac144d42a2d8a7ed5b81edffc152283224050",
+   "dual_ms_p95": 31.205703000068752
+  },
+  "worm_with_white_st_6c7356637a64": {
+   "fps_min": 30.0006893658422,
+   "sha256": "5a733548a34997e05d3dd913c9dc4123bb55b23c9e63a5283d9eb247e9f9efb5",
+   "dual_ms_p95": 28.714035999996668
+  },
+  "xor_pattern_test_st_4e6433335234": {
+   "fps_min": 30.001139093247545,
+   "sha256": "abcd04a59ae6b2fef8cd6d0ac223d6e02061dd14dee1830a41ffe8baa00f3b8f",
+   "dual_ms_p95": 27.96878900005595
+  },
+  "yin_yang_rotating_circle": {
+   "fps_min": 29.999512407879255,
+   "sha256": "2e65f69f589c0405c5f64125c8d8468d6e5e4419c7c45514caa311cba7427e3f",
+   "dual_ms_p95": 30.407789999912893
+  },
+  "zig_zag_spinner_stairs": {
+   "fps_min": 30.000894826576427,
+   "sha256": "efa2038762c846b32a2fe5a2edc3c3886f67dff9d8e9277224b6705dc68bcfb5",
+   "dual_ms_p95": 31.134317000010014
+  },
+  "amiga_boing_ball": {
+   "fps_min": 30.000701366032835,
+   "sha256": "a99d990b2c93aa4b5ccc661469dcae3bdf1ac80d3391f8bf223572465edf3ae9"
+  },
+  "ant_highway_parallax": {
+   "fps_min": 30.00048470782582,
+   "sha256": "be60446dbff135aaac5f7e307c475f2b9553cc97c934a8e2ea9c11a7f881241d"
+  },
+  "archimedes_spiral": {
+   "fps_min": 30.001276454161804,
+   "sha256": "74811ce0c32a29a6e36f17a279f904944e2d518eaa7747aab1fd3a56292f0448"
+  },
+  "bounded_metaballs": {
+   "fps_min": 30.000821822716464,
+   "sha256": "38181e6000091271491e3558c834187a15cc6960f5fbdaa63a1baa3da1d23cbe"
+  },
+  "bump_plasma": {
+   "fps_min": 30.0005819610055,
+   "sha256": "891ac32e25b975398c11641f632c546f57dcffad962d259e2c2ab6c1a1a98e71"
+  },
+  "checker_rotozoom_tunnel": {
+   "fps_min": 30.000357954173523,
+   "sha256": "20047e8578ca30741222c8ed0814d0b8c8ecae210142a856ba27494cc6bd7679"
+  },
+  "circle_three_points_sdf": {
+   "fps_min": 30.000787570763766,
+   "sha256": "339aa281e764f0d65d80e29eb3ac16846867bcac61af9aadf53ffe7a8ea19072"
+  },
+  "circular_waterfall": {
+   "fps_min": 30.00042925606352,
+   "sha256": "6f430f46a18d1fa53eea9c08b084fa50e0af52a4e0bcc98a3c1768de00fbcbab"
+  },
+  "colorful_star_distance": {
+   "fps_min": 30.00061261219742,
+   "sha256": "87bb7a8541f79f7c5f4d04feaafc039b1966aa20605278609f130a0a71977f43"
+  },
+  "cosine_palette_kaleido": {
+   "fps_min": 30.00077096980406,
+   "sha256": "9508097ab575f4b6c84ed529496c2d2ac03621d60ca3d63f0b701440d10c9aa4"
+  },
+  "cosine_time_warp": {
+   "fps_min": 30.000775620108296,
+   "sha256": "05ec11ac33fa68216ae60d74791175d8b0de85d83d389db7588f1aa2dd44609b"
+  },
+  "d_tunnel_d_tricks": {
+   "fps_min": 30.000671915246297,
+   "sha256": "47d32255e3cd820680ad5c2bfcbac9edea59dcb8d79d20297817601d2cdaf6c8"
+  },
+  "diffraction_moire": {
+   "fps_min": 30.00070061657418,
+   "sha256": "13367c0fbf8d39ef94418c65b8c8278275594d89f6f6c3f460525a5cb80ea373"
+  },
+  "diffusion_garden": {
+   "fps_min": 30.000735818614974,
+   "sha256": "0e8849c54e3e0bbce8c3bd238636342e49806d803cefe31d169afc251f28ce86"
+  },
+  "distorted_circle_rings": {
+   "fps_min": 30.00075246901477,
+   "sha256": "e7c55765df516194f02a60734717e480efa24f169ac6da8ed9138192ee3428f1"
+  },
+  "distorted_mosaic_tiles": {
+   "fps_min": 30.000411756167285,
+   "sha256": "cf2ef573e3c981ca27d826e1c38f1ea2e89d0999b3c45858f2c8b530c1dda92d"
+  },
+  "distorted_radial_rings": {
+   "fps_min": 30.000302503607404,
+   "sha256": "a24df072724048307147df8ce71a96850df7596a7d4c8a2fb74726f1e6ce47a3"
+  },
+  "dithered_sunset_ocean": {
+   "fps_min": 30.000783970431343,
+   "sha256": "84c772d966e7b1143ab9f146dd314b7f471a33dd00ffa3f41d0fcf5225a89869"
+  },
+  "dot_tunnel": {
+   "fps_min": 30.00089702695743,
+   "sha256": "524b60c837c27d13065c073fc1d8f7b34d38272d26614c3b8dc863dbd5eba427"
+  },
+  "dungeon_floor_ceiling": {
+   "fps_min": 30.00023405235671,
+   "sha256": "d1c61b33373269f5c43e1fdeb183c9452f0d8b6680d0d9d1e7747f416dfcdc44"
+  },
+  "flag_wave": {
+   "fps_min": 29.997738920381867,
+   "sha256": "885a039ad72b39e1d0c7b343a9127088b8106e600cbde539075df1c80f68f066"
+  },
+  "flow_ribbons": {
+   "fps_min": 30.00057851134056,
+   "sha256": "06651946aa6266debcc83fbe8411a6b717e7f136c8aa60ab5757445a0b0dc421"
+  },
+  "fractal_distance_field": {
+   "fps_min": 30.000697015534996,
+   "sha256": "9d8951bed2bcd5400c1661976aede2490037210e77d2b0dd525af58a1ecb39fb"
+  },
+  "fractal_tapestry": {
+   "fps_min": 30.000520209139783,
+   "sha256": "f29d2749d3a0ea524dc375d5c46b38d6dcb97dd6f58e848b688586bbf30ec8a7"
+  },
+  "gradient_color_cycle": {
+   "fps_min": 30.0005072589469,
+   "sha256": "2f6ff3808512d6900059d546db1d972eb0dff34c2bfccbcc845d13dd77b4225e"
+  },
+  "halftone_alpha_mask": {
+   "fps_min": 30.000773970563507,
+   "sha256": "83c266ecf2c3672bf6616d6eb9ee728dbd04eac9c4df08a13c17f64da7c90c7e"
+  },
+  "heat_field_blobs": {
+   "fps_min": 30.00078046978559,
+   "sha256": "12b294414f7ceace5610781c614a3f33d59a6f70d0ebb7f3659646b87508df41"
+  },
+  "hex_grid_oscillation": {
+   "fps_min": 30.00077857066196,
+   "sha256": "460e437ce1225919e4e1bf63e2a6b887a260b0dde780a111d14098bd5d06e4ec"
+  },
+  "hsb_light_beams": {
+   "fps_min": 30.000761019423912,
+   "sha256": "f4e400dd72d5754cf10a68b60ff2626c375b0486966f53c259cb2b000ea5126b"
+  },
+  "hyperbolic_sphere_space": {
+   "fps_min": 30.00012865083281,
+   "sha256": "dd1bc046b5363f73098d6be306c302304059c3d304cac46662a27d3f67e1d1ed"
+  },
+  "hypnotic_waves_dots_ligh": {
+   "fps_min": 30.000706366305533,
+   "sha256": "5a4c33249a9def5ccf735c030b6f4bd1367f1314d5eedec5f645f43de63ead39"
+  },
+  "infinite_arc_smooth_tran": {
+   "fps_min": 30.00067216555045,
+   "sha256": "ea9925ce3b83c762cc4dda95d50efa7cee827452785f26c1b5afdbe2ffc41b3a"
+  },
+  "infinite_rose_sdf": {
+   "fps_min": 30.000836972825475,
+   "sha256": "8ca127921ae636f69b9b9ce24502b06469aa9fccae1740b18c1e4da189880483"
+  },
+  "interlocking_circles": {
+   "fps_min": 30.000627713344176,
+   "sha256": "d25098bb2f1357b82b792712ae2ffbb7e0abb7de60da7ee3d4050fe48000eb13"
+  },
+  "kaleidoscopic_function_b": {
+   "fps_min": 30.00088422560515,
+   "sha256": "86c0a1deb87eba9a71a4ba5581447c71adfe4370866db286fef4849100e460cc"
+  },
+  "kefrens_bars": {
+   "fps_min": 30.000926828908764,
+   "sha256": "302506dd728fa956b3b9975de5361a1c14c577d8ed6008ddac778a2c61d85762"
+  },
+  "layer_particles": {
+   "fps_min": 30.00080367112913,
+   "sha256": "1810118ba6a008e0610176ca6ada4eaf87f40f77abb155883d91412bb6585d12"
+  },
+  "lens_blob": {
+   "fps_min": 30.00080182148172,
+   "sha256": "7b5eaffcb6c741b5da3b47e6ea9cded9e3e92d05e528b5ed086908f23dc83ac8"
+  },
+  "line_maze_pattern": {
+   "fps_min": 29.997512306539726,
+   "sha256": "166ee3573e9ee9540a0876157cf65de9b47f29ebef67201545ae0ccc31d20345"
+  },
+  "log_hue_stripes": {
+   "fps_min": 30.000755569456157,
+   "sha256": "2af638df48e4077a6768723fe995a01719df7d939f3e414a1a35eafea78d1db1"
+  },
+  "lorenz_attractor": {
+   "fps_min": 30.000389855677284,
+   "sha256": "3d6744481b89b684dc009af1e0e9edd49122e8acdbf777520fe7f916534cdee5"
+  },
+  "magnetic_etching": {
+   "fps_min": 30.00060836213761,
+   "sha256": "a3342f3ffa45b7ce83c83f5497f10a08eeb8a06065e8b302d304ea0812375919"
+  },
+  "moire_circles": {
+   "fps_min": 29.997835455914046,
+   "sha256": "ce3c6c215fdea85506819b27afbc9d535257ebc2bfe10056af07a0a0c810711c"
+  },
+  "moire_gratings": {
+   "fps_min": 30.000868575561174,
+   "sha256": "592c29e276a0831025c8183a2d79f64e09240993be8101d35ca14ba8c8f90d54"
+  },
+  "moonlit_water": {
+   "fps_min": 30.000592711653816,
+   "sha256": "d1aa2675d542401aaa912e2b8eecb99537287d4a89b6fa32022196e60cd1b61d"
+  },
+  "neon_plasma_orb": {
+   "fps_min": 30.000573260807972,
+   "sha256": "dc30dbd8c9167503405c7224d17c0856490c1a38132931bf54deda34f75aa893"
+  },
+  "noisy_stripe_flow": {
+   "fps_min": 29.999837150837237,
+   "sha256": "25374eb3ab1cb14e3f60d4a77ba4f07c060c447b9250e8909f30386144d87cf3"
+  },
+  "op_art_tiles": {
+   "fps_min": 29.999665853622172,
+   "sha256": "e9c76659ab4e1c145821e4b90c549aa3c1c16d618130556542a63e0ffd4e46d7"
+  },
+  "oscillating_ring_swirl": {
+   "fps_min": 30.000831573037015,
+   "sha256": "3ff1222ddfb8c3230e679ceebabd2cf9b50172fd2362f6253f97a4034c1990f6"
+  },
+  "overlapping_circles": {
+   "fps_min": 30.000845473803484,
+   "sha256": "a3f1b52b8038c042f7ac06bf7982f675a510505c003d214c1a815e52031aebd1"
+  },
+  "palette_neon_bands": {
+   "fps_min": 29.999895499859335,
+   "sha256": "28402151d6dcb0ee7d3fad492a2b1526b6381be3a155204b31be773138e199e2"
+  },
+  "palm_tree_grid_animation": {
+   "fps_min": 30.00081772249027,
+   "sha256": "359a4abc50c324e9e233068ffab891ca4043ca019d345d60c0307af84ed42c07"
+  },
+  "plasma_beam_pulse": {
+   "fps_min": 30.000812172088263,
+   "sha256": "cc04d27da8fdaea9ec5c09f54f392bc4f05f8a91b2f08e967fa9ca427bfe5951"
+  },
+  "plasma_cycle": {
+   "fps_min": 30.000660364150626,
+   "sha256": "20ab34aa93d11bb7d1808cb02329acd4d427280606826a252e6363c1e4698b10"
+  },
+  "polarity_interference": {
+   "fps_min": 30.0005862612639,
+   "sha256": "f2bc19352cce916f4f0a76feac112c83caebbfe10c2a1a7761471f65c5f239a2"
+  },
+  "pseudo_3d_green_rays": {
+   "fps_min": 30.00031035307083,
+   "sha256": "94e1dcaf4160548ee3d35f687f49b768f165b5630c6dea3619a60cec7892473c"
+  },
+  "quasiperiodic_waves": {
+   "fps_min": 30.000733517844495,
+   "sha256": "202c42d309b95d9e7775bece39e908d9751dc62b5716f78322251caa36528ba0"
+  },
+  "radial_vortex": {
+   "fps_min": 30.000660364150626,
+   "sha256": "cd6cd7038692cce894f2d2379e17b36bf2863b5a3ece773730b0e079d5a60981"
+  },
+  "raster_bars_perlin_sine": {
+   "fps_min": 30.000691815894978,
+   "sha256": "fb46a1ae9bbfdff4aa978226531f3a4a7a5ce9ee04f93a78e476293e3ed36d54"
+  },
+  "realistic_sun_sky": {
+   "fps_min": 30.00064186422538,
+   "sha256": "d8827c2a9f9a37fd70df72e451f10f757c274656e4ac0da19fce7c234e7824f0"
+  },
+  "red_curtain_corridor": {
+   "fps_min": 30.000624262941084,
+   "sha256": "20647dae457dc8a3bd41dfe6d243b292c6501ee9c02c77974f9ac4bb0f098a59"
+  },
+  "rotating_light_fan": {
+   "fps_min": 30.000746518439318,
+   "sha256": "7d712c10fc214208bbd77d186915c055778a7047d9e9979a32af5ea03a1613d2"
+  },
+  "rotozoomer": {
+   "fps_min": 30.000747468726704,
+   "sha256": "f84d1d1f6749607e5bd27d85c6b80266aa8c1a1edd5b5d148f4629fabafa788e"
+  },
+  "scary_pablo_distorted": {
+   "fps_min": 30.00043545681332,
+   "sha256": "da924457b6d58bc487d5b8ee77a0f9867f8250641fa61a7e2d9ad1551583587b"
+  },
+  "scrolling_truchet": {
+   "fps_min": 29.999290116602268,
+   "sha256": "4656074acdf961295bef9d80cfb060d51de5abb55f022f06e6d260a07c17f065"
+  },
+  "sdf_circle_segment": {
+   "fps_min": 30.000562260598894,
+   "sha256": "71c101c01a5f686d2307e4a437a49fbb525b81317efdfd6340f55e0c7ec72a8a"
+  },
+  "sdf_cog_wheel": {
+   "fps_min": 30.000938228860242,
+   "sha256": "ec9d4be13171acc9eebfa25c0165ce1ad20043c17fea8b6b044f990c173dc1ca"
+  },
+  "sdf_gradient_visualizati": {
+   "fps_min": 30.00063546329294,
+   "sha256": "206af1c99394d39d5e8766800ffd29119dc94fa88af16a5ef3c59b754b9b7a7c"
+  },
+  "shifty_plasma_green": {
+   "fps_min": 30.000735518103188,
+   "sha256": "3e1014b02cb72d2b46f7adc8c693059d13930ab89e0fd5cdee9892ac7f68f0ef"
+  },
+  "sine_dot_wave": {
+   "fps_min": 30.000727167807113,
+   "sha256": "1e1a431d0045e9df1ca98837ed74a25d394a4b1942c4634df1615d7890febb01"
+  },
+  "sine_scroller_wobble": {
+   "fps_min": 30.000723467803763,
+   "sha256": "feea3b897c8eba70dad5f193f6b6ee6d70e27cc3fae2a331ebf2f967a996ca98"
+  },
+  "skewed_box_tiles": {
+   "fps_min": 30.000696616066367,
+   "sha256": "eb9433a1758d18c48535228b4d1f06b2f938d4b4716ba3155ddfa6a6fa36f1c7"
+  },
+  "spectrum_bands": {
+   "fps_min": 30.00056236028325,
+   "sha256": "3ba0a92d16b1cda5e071df6949f07781ccbf5c07a32a04e6070e352b2ab3b491"
+  },
+  "spinning_donut": {
+   "fps_min": 30.000555910634013,
+   "sha256": "48bdd30a52cc3d2e2babcdc608e40281e0ac8efb81d66593a9653bf43a5f60ea"
+  },
+  "square_spiral_tunnel": {
+   "fps_min": 30.000442906884448,
+   "sha256": "ed5375ffc7c4c9ad7c4bf014e92d228bc2dd26c6787bb5d85725098ccfd59da2"
+  },
+  "squiggly_spiral": {
+   "fps_min": 30.00060681229586,
+   "sha256": "cb6f26fbd173922ca5f8639ff64dd4b8a027d258490969f51134929eb9e56797"
+  },
+  "terrain_loops": {
+   "fps_min": 30.00063376355733,
+   "sha256": "dde504b6ec675c49438fc8bafca336a534c0601f98350dfa6d862e6ff0700912"
+  },
+  "truchet_connections": {
+   "fps_min": 29.99987080035843,
+   "sha256": "f67e2a2dc2bd8504ddc89b54fef4fd9ab37d37723cff7cbdcd903fce5f583ada"
+  },
+  "tunnel_colors_warped": {
+   "fps_min": 30.000492107715655,
+   "sha256": "98cad99b9e8c65848425c6db3fcd3f1af722012ed48789ac1ccba826c2cec443"
+  },
+  "twister": {
+   "fps_min": 30.00086992532953,
+   "sha256": "48e9153d583337ef3684b123d6efcdfe8f3de988418e0f6ebe6b40184217019c"
+  },
+  "warped_checkerboard": {
+   "fps_min": 30.00078657099473,
+   "sha256": "8c82552d796e12f735fd194415ddd88ebf2b6aef223c8bffcb952932fb6ecbca"
+  },
+  "water_ripples": {
+   "fps_min": 30.000691265807223,
+   "sha256": "f6cc0f51508a39d845638220531a3a0307f8d3d09688d0b79d223525c6086314"
+  },
+  "wave_interference": {
+   "fps_min": 30.00040515596641,
+   "sha256": "f9b1e71a2c53790873acc371b16dbd693247697b795ea440ab0179848b12e287"
+  },
+  "barras_cobre_onduladas": {
+   "fps_min": 30.2,
+   "sha256": "38f852c0f4568a76f409168873116df38ff3a34483d9111e0725d2fa31228dc7"
+  },
+  "bump_light": {
+   "fps_min": 30.2,
+   "sha256": "f7832ad0343a3214b91c86de8e85a16cf21ee6b92d955936e54f3ab6bb57cd38"
+  },
+  "campo_estrellas_warp": {
+   "fps_min": 30.2,
+   "sha256": "accffad6780cd3be5086376b5a149691ca852a9e7da334ed3e2e7d476d072943"
+  },
+  "copper_bars": {
+   "fps_min": 30.2,
+   "sha256": "22e27099e1f9f701306de53bcb6a507f023dc600294a39d4d9b28b1853ecbeb2"
+  },
+  "cubo_wireframe_3d": {
+   "fps_min": 30.2,
+   "sha256": "94a5d05d88ea019ac1340f584c854798197b9ec82d7eb6efc812b54f617ef034"
+  },
+  "eco_cromatico": {
+   "fps_min": 30.2,
+   "sha256": "47ab5df87f01e1a65090b9b2366f7a5908574906082ee8ffead94f43d19bc43d"
+  },
+  "flower_of_life_rgb": {
+   "fps_min": 30.2,
+   "sha256": "bb9b917b6328e73af72e20fdbaba14f3cbfdd6b32023b5a7431a924ab4565bad"
+  },
+  "fractal_kaleidoscope": {
+   "fps_min": 30.2,
+   "sha256": "f3773703990d276db1ceb509671640343c97b6ba596be056b0fcf0748cb46e64"
+  },
+  "fuego_procedural": {
+   "fps_min": 30.2,
+   "sha256": "288600e93361d88ac2d594dc02e140176c8e08d06fd87b969013bc6a1a024e70"
+  },
+  "hexagonal_maze_flow": {
+   "fps_min": 30.2,
+   "sha256": "faa4988c76b9f3b4083478aa92a417519aaca56791fa39f02b506bfaeabefe14"
+  },
+  "hyperbolic_poincare": {
+   "fps_min": 30.2,
+   "sha256": "41100561a5753ae90b71813c7b518c0d27bc8b5181614244d4bcd59388d1d08e"
+  },
+  "led_matrix_circles": {
+   "fps_min": 30.2,
+   "sha256": "2d6f89aea2813a6fd144c1893a4a5606b3902fa30a0913857b4c553bf3181e73"
+  },
+  "linear_to_hilbert": {
+   "fps_min": 60.3,
+   "sha256": "bdcb07cec3dbf68716190aab3b3343c68cb5af02845d5e22a67a92b4f03a3f90"
+  },
+  "mandelbrot_pinwheel_dist": {
+   "fps_min": 30.2,
+   "sha256": "3df961557203edd3ba0dd5af9e8acc2889ed589543d2e36d23576f5a698f32ba"
+  },
+  "metaballs_2d": {
+   "fps_min": 30.2,
+   "sha256": "ab3b8707269d445680737038a43be3ad981e6e7c3f103a39e1c7e79849c00f31"
+  },
+  "palette_kaleido_lace": {
+   "fps_min": 30.2,
+   "sha256": "ceb58831321bc05e2ee0bc6ec001398528bfcc0971dc5f606dc23c4fe87c2f2f"
+  },
+  "random_circle_blobs": {
+   "fps_min": 30.2,
+   "sha256": "927b3b4fadf290342d102f7a72892642003d6641fa10d9a27fb21569a2b081e5"
+  },
+  "raycaster_corridor": {
+   "fps_min": 30.2,
+   "sha256": "230f3df2b5452ca89cf2b304f09f0d85c7c72d64dc984ee759ecada3c7635f2c"
+  },
+  "refractive_rays": {
+   "fps_min": 30.2,
+   "sha256": "4906b36b4726f8379f126b3d76801cbd94a57a6e9e0c5b1705c26927b5471f58"
+  },
+  "reloj_de_ion": {
+   "fps_min": 30.2,
+   "sha256": "add85ff02d3fef03cbb3276682463da7997657bac6fcbb1ed9bec854926e5a52"
+  },
+  "ring_twister": {
+   "fps_min": 30.2,
+   "sha256": "b172cf08da68367635d4aca64cb5b315ea8a2c12a880c23f15014c73995d9465"
+  },
+  "rubber_cube": {
+   "fps_min": 30.2,
+   "sha256": "120958cc0fe573c8a7a7a36eb37e5c6fcb5aac530d6ab401a338be960bb88575"
+  },
+  "square_truchet_flow": {
+   "fps_min": 30.2,
+   "sha256": "f0b0126cb774376f55fb2badad19afe578685295bf7039643e64487ba47e66d3"
+  },
+  "starfield_warp": {
+   "fps_min": 30.2,
+   "sha256": "6df73c44f398c79a08af5db4414f97db4c78f626efff97a12185a99645ad22ab"
+  },
+  "submarine_underwater": {
+   "fps_min": 30.2,
+   "sha256": "0f9d7ae3d0c1fee2cb8f9e4a64d00d59dd4b479291847289335000fc1599e870"
+  },
+  "tunnel_rings": {
+   "fps_min": 30.2,
+   "sha256": "acb3edd89401c5dea35c6752ab770a505925f327408131f36afa6a5b865d8bb3"
+  },
+  "turbulent_marble_swirl": {
+   "fps_min": 30.2,
+   "sha256": "9850fdfd21733fd4ee225268c5817d176a8c43d5ea93e5b47cd22803171576d8"
+  },
+  "turing_color_cells": {
+   "fps_min": 30.2,
+   "sha256": "d80c1e1ff6052018eca24e8c46b0a61784c14f852c222ba0fd65f6b15eecfdd5"
+  },
+  "twisting_cube_ribbon": {
+   "fps_min": 30.2,
+   "sha256": "a159250a348e346e01b23591e50e06cbb909ba5b33bdc392ebaa2b9f85c60f18"
+  },
+  "voronoi_cells": {
+   "fps_min": 30.2,
+   "sha256": "29b7a2f1a56335bc69ebadf3e6fbc6a06471b3983990ded0b9c078e1434220bc"
+  }
+ }
+}

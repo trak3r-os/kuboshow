@@ -224,14 +224,14 @@ journalctl -u kuboshow -f                               # logs
 
 ## Shaders and licenses
 
-The Library lists the shaders that sustained at least **25 fps** on a Raspberry Pi 4, with DRM/KMS on `HDMI-A-1` at **1280 × 720 and 60 Hz**. The measurement uses 100 % internal resolution, manual quality and a single deck with default parameters and no caption. After warm-up, the meter checks two consecutive windows of 18 frame intervals. The card shows the lower of the two windows. The second deck, post-processing and projection settings can change the frame rate.
+The Library lists the shaders that sustained at least **25 fps** on a Raspberry Pi 4, with DRM/KMS on `HDMI-A-1`, measured at **1280 × 720 and 60 Hz** (525 shaders). A desk started with `--mode 800x600` uses its own log, [`drm_800x600.json`](live/shaderdesk/shaders/drm_800x600.json), which adds the 30 shaders that only reach 25 fps at that smaller size (555 in total). The measurement uses 100 % internal resolution, manual quality and a single deck with default parameters and no caption. After warm-up, the meter checks two consecutive windows of 18 frame intervals. The card shows the lower of the two windows. The second deck, post-processing and projection settings can change the frame rate.
 
 The [`drm_720p60.json`](live/shaderdesk/shaders/drm_720p60.json) log stores the result and the fingerprint of each approved source. Pre-existing shaders that fell outside the Library are kept so saved projects and demos still open. To repeat the measurement with the DRM output free, run this on the Pi:
 
 ```bash
 ~/kuboshow-shader/bin/python live/shaderdesk/tools/medir_drm_lote.py \
   live/shaderdesk/shaders /tmp/kuboshow-drm.jsonl \
-  --device /dev/dri/by-path/platform-gpu-card
+  --device /dev/dri/by-path/platform-gpu-card   # add --mode 800x600 for the 800 × 600 projector
 ```
 
 See the two Library lists: [One HDMI at 25 fps or more](docs/mediciones/shaders-un-hdmi.csv) · [Two projectors, GPU budget](docs/mediciones/shaders-dos-proyectores-gpu.csv).

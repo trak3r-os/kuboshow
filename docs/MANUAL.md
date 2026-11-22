@@ -440,7 +440,22 @@ Global margins `left/right/top/bottom` are measured within each output's crop. I
 
 Zone vertices use coordinates within the physical projector image. The output crop, blend, and color controls still apply. Each contour supplies its own geometry in zone mode. A convex four-point contour uses perspective mapping and other contours clip the scene in their bounding box. Use **Source region** to place different parts of the same scene (or of the same shader frame) on adjacent surfaces.
 
-A **Shader** zone renders the chosen catalogue shader into its own frame and crops it with the zone's source region. The colour field does not apply. At most 4 different shaders can be in use at once, and each one costs a full extra render pass, so on the Pi keep to one or two. Shader zones follow the same blackout as every other zone and ignore the layers.
+A **Shader** zone renders the chosen catalogue shader into its own frame and crops it with the zone's source region. The colour field does not apply. At most 4 different shaders can be in use at once, and each one costs an extra render pass, so mind the budget below. Shader zones follow the same blackout as every other zone and ignore the layers.
+
+**Zone budget on the Pi.** Measured on DRM at 800 × 600, the whole frame has to fit in 40 ms to hold 25 fps. A deck alone takes 15 ms, and these are the totals with zones added:
+
+| Zones | Frame (ms) |
+| --- | --- |
+| 1 shader, small zone | 13 to 26 (cheap to heavy shader) |
+| 1 shader, full-size zone | 26 (cheap) to 39 (heavy) |
+| 2 shaders, cheap and mid | 24 |
+| 3 shaders | 31 |
+| 1 large outline, solid | 38 |
+| 1 large outline, lightning or echo with halo 40 | 47 to 49, over budget |
+| 4 mixed outlines | 35 |
+| 2 shaders and 4 outlines | 43, over budget |
+
+A shader zone costs in proportion to its size and the weight of its shader, so a small zone is cheap and a heavy shader over the whole image is not. Outlines cost by the size of their bounding box and by their halo, not by their number: sixteen small ones cost the same as four. Use up to three shader zones with light shaders, keep large outlines solid or chase, and give lightning and echo a small halo. Over budget, the frame rate drops instead of failing.
 
 An **Outline** zone draws only the contour line, in the zone colour, and the style animates it along the perimeter. All distances are in projector pixels, so the line keeps its thickness at any resolution.
 

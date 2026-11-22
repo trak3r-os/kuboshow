@@ -447,7 +447,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
 
     def _serve_shaders(self) -> None:
         try:
-            entries = catalog.biblioteca_drm(SHADERS_DIR, dual=getattr(self.server, "dual_drm", False))
+            entries = catalog.biblioteca_drm(SHADERS_DIR, dual=getattr(self.server, "dual_drm", False),
+                                           mode=getattr(self.server, "output_mode", None))
         except Exception:
             self.send_error(500, "Internal Server Error")
             return
@@ -590,6 +591,7 @@ def main() -> None:
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.store = store
     httpd.dual_drm = args.dual_drm
+    httpd.output_mode = args.mode
     httpd.access = load_access(args.host, data_dir, args.token_file)
 
     # Hub de entradas (MIDI/audio/OSC/GPIO): su config vive en <data>/hub/hub.json y se gestiona desde la web.
