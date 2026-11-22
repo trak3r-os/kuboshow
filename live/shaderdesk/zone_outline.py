@@ -137,20 +137,32 @@ vec3 outlineColor(vec2 edge, vec2 p, vec3 color) {
         float tail = clamp((phase - 0.6) / 0.4, 0.0, 1.0);
         float shown = smoothstep(head + 0.002, head - 0.002, s) * smoothstep(tail - 0.002, tail + 0.002, s);
         lit = mix(1.0, shown, amount);
-        float near = abs(s - head) * 0.0 + (head < 1.0 && phase < 0.5 ? exp(-abs(s - head) * 60.0) : 0.0);
+        float near = (head < 1.0 && phase < 0.5 ? exp(-abs(s - head) * 60.0) : 0.0);
         tip = near * amount * step(s, head + 0.02);
     } else if (outlineStyle == OUTLINE_DASHES) {
+        // Capsules that brighten towards their leading end, over a faint guide line.
         float cell = fract((s - phase) * count);
-        float dash = smoothstep(0.0, 0.05, cell) * smoothstep(span, span - 0.05, cell);
-        lit = mix(1.0, dash, amount);
+        float duty = clamp(span * 2.2 + 0.25, 0.2, 0.95);
+        float body = smoothstep(0.0, 0.1, cell) * smoothstep(duty, duty - 0.12, cell);
+        float front = clamp(cell / duty, 0.0, 1.0);
+        float dash = body * (0.65 + 0.35 * front);
+        lit = mix(1.0, 0.18 + 0.82 * dash, amount);
+        tip = body * pow(front, 6.0) * amount;
     } else if (outlineStyle == OUTLINE_LIGHTNING) {
-        float wobble = (stroke.x * 2.5 + stroke.y * 0.3) * amount;
-        float seed = s * count * 8.0 + phase * 40.0;
-        float d1 = abs(d - (outlineNoise(seed) - 0.5) * 2.0 * wobble);
-        float d2 = abs(d - (outlineNoise(seed * 1.7 + 31.0) - 0.5) * 2.0 * wobble);
-        float flicker = 0.7 + 0.3 * outlineHash(floor(phase * 30.0));
-        profile = max(outlineProfile(d1, stroke), 0.6 * outlineProfile(d2, stroke)) * flicker;
-        return mix(color, vec3(1.0), 0.35 * profile) * profile;
+        // A jagged bolt on either side of the contour, re-struck several times a second.
+        float reach = (stroke.x * 2.5 + stroke.y * 0.3) * amount;
+        float strike = floor(phase * 24.0);
+        float along = s * count * 10.0;
+        float cellId = floor(along);
+        float blend = fract(along);
+        float zig = mix(outlineHash(cellId + strike * 17.0), outlineHash(cellId + 1.0 + strike * 17.0), blend);
+        float zag = mix(outlineHash(cellId * 1.3 + strike * 29.0 + 50.0), outlineHash((cellId + 1.0) * 1.3 + strike * 29.0 + 50.0), blend);
+        float side = insideZone(p) ? -1.0 : 1.0;
+        float signedDistance = d * side;
+        float bolt = outlineProfile(abs(signedDistance - (zig - 0.5) * 2.0 * reach), stroke);
+        float branch = outlineProfile(abs(signedDistance - (zag - 0.5) * 2.0 * reach), stroke);
+        profile = max(bolt, 0.55 * branch) * (0.7 + 0.3 * outlineHash(strike + 3.0));
+        return mix(color, vec3(1.0), 0.5 * profile) * profile;
     } else if (outlineStyle == OUTLINE_ECHO) {
         // Rings that leave the contour and travel inwards.
         float spacing = max(stroke.y, 12.0);
