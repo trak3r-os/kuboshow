@@ -22,6 +22,12 @@
       "evaluados": 115,
       "aprobado": 84,
       "lento": 31
+    },
+    "lote2_y_resto": {
+      "evaluados": 137,
+      "aprobado": 83,
+      "lento": 54,
+      "error": 0
     }
   },
   "dual_gpu": {
@@ -2252,6 +2258,338 @@
       "fps_min": 30.000894826576427,
       "sha256": "efa2038762c846b32a2fe5a2edc3c3886f67dff9d8e9277224b6705dc68bcfb5",
       "dual_ms_p95": 31.134317000010014
+    },
+    "amiga_boing_ball": {
+      "fps_min": 30.000701366032835,
+      "sha256": "a99d990b2c93aa4b5ccc661469dcae3bdf1ac80d3391f8bf223572465edf3ae9"
+    },
+    "ant_highway_parallax": {
+      "fps_min": 30.00048470782582,
+      "sha256": "be60446dbff135aaac5f7e307c475f2b9553cc97c934a8e2ea9c11a7f881241d"
+    },
+    "archimedes_spiral": {
+      "fps_min": 30.001276454161804,
+      "sha256": "74811ce0c32a29a6e36f17a279f904944e2d518eaa7747aab1fd3a56292f0448"
+    },
+    "bounded_metaballs": {
+      "fps_min": 30.000821822716464,
+      "sha256": "38181e6000091271491e3558c834187a15cc6960f5fbdaa63a1baa3da1d23cbe"
+    },
+    "bump_plasma": {
+      "fps_min": 30.0005819610055,
+      "sha256": "891ac32e25b975398c11641f632c546f57dcffad962d259e2c2ab6c1a1a98e71"
+    },
+    "checker_rotozoom_tunnel": {
+      "fps_min": 30.000357954173523,
+      "sha256": "20047e8578ca30741222c8ed0814d0b8c8ecae210142a856ba27494cc6bd7679"
+    },
+    "circle_three_points_sdf": {
+      "fps_min": 30.000787570763766,
+      "sha256": "339aa281e764f0d65d80e29eb3ac16846867bcac61af9aadf53ffe7a8ea19072"
+    },
+    "circular_waterfall": {
+      "fps_min": 30.00042925606352,
+      "sha256": "6f430f46a18d1fa53eea9c08b084fa50e0af52a4e0bcc98a3c1768de00fbcbab"
+    },
+    "colorful_star_distance": {
+      "fps_min": 30.00061261219742,
+      "sha256": "87bb7a8541f79f7c5f4d04feaafc039b1966aa20605278609f130a0a71977f43"
+    },
+    "cosine_palette_kaleido": {
+      "fps_min": 30.00077096980406,
+      "sha256": "9508097ab575f4b6c84ed529496c2d2ac03621d60ca3d63f0b701440d10c9aa4"
+    },
+    "cosine_time_warp": {
+      "fps_min": 30.000775620108296,
+      "sha256": "05ec11ac33fa68216ae60d74791175d8b0de85d83d389db7588f1aa2dd44609b"
+    },
+    "d_tunnel_d_tricks": {
+      "fps_min": 30.000671915246297,
+      "sha256": "47d32255e3cd820680ad5c2bfcbac9edea59dcb8d79d20297817601d2cdaf6c8"
+    },
+    "diffraction_moire": {
+      "fps_min": 30.00070061657418,
+      "sha256": "13367c0fbf8d39ef94418c65b8c8278275594d89f6f6c3f460525a5cb80ea373"
+    },
+    "diffusion_garden": {
+      "fps_min": 30.000735818614974,
+      "sha256": "0e8849c54e3e0bbce8c3bd238636342e49806d803cefe31d169afc251f28ce86"
+    },
+    "distorted_circle_rings": {
+      "fps_min": 30.00075246901477,
+      "sha256": "e7c55765df516194f02a60734717e480efa24f169ac6da8ed9138192ee3428f1"
+    },
+    "distorted_mosaic_tiles": {
+      "fps_min": 30.000411756167285,
+      "sha256": "cf2ef573e3c981ca27d826e1c38f1ea2e89d0999b3c45858f2c8b530c1dda92d"
+    },
+    "distorted_radial_rings": {
+      "fps_min": 30.000302503607404,
+      "sha256": "a24df072724048307147df8ce71a96850df7596a7d4c8a2fb74726f1e6ce47a3"
+    },
+    "dithered_sunset_ocean": {
+      "fps_min": 30.000783970431343,
+      "sha256": "84c772d966e7b1143ab9f146dd314b7f471a33dd00ffa3f41d0fcf5225a89869"
+    },
+    "dot_tunnel": {
+      "fps_min": 30.00089702695743,
+      "sha256": "524b60c837c27d13065c073fc1d8f7b34d38272d26614c3b8dc863dbd5eba427"
+    },
+    "dungeon_floor_ceiling": {
+      "fps_min": 30.00023405235671,
+      "sha256": "d1c61b33373269f5c43e1fdeb183c9452f0d8b6680d0d9d1e7747f416dfcdc44"
+    },
+    "flag_wave": {
+      "fps_min": 29.997738920381867,
+      "sha256": "885a039ad72b39e1d0c7b343a9127088b8106e600cbde539075df1c80f68f066"
+    },
+    "flow_ribbons": {
+      "fps_min": 30.00057851134056,
+      "sha256": "06651946aa6266debcc83fbe8411a6b717e7f136c8aa60ab5757445a0b0dc421"
+    },
+    "fractal_distance_field": {
+      "fps_min": 30.000697015534996,
+      "sha256": "9d8951bed2bcd5400c1661976aede2490037210e77d2b0dd525af58a1ecb39fb"
+    },
+    "fractal_tapestry": {
+      "fps_min": 30.000520209139783,
+      "sha256": "f29d2749d3a0ea524dc375d5c46b38d6dcb97dd6f58e848b688586bbf30ec8a7"
+    },
+    "gradient_color_cycle": {
+      "fps_min": 30.0005072589469,
+      "sha256": "2f6ff3808512d6900059d546db1d972eb0dff34c2bfccbcc845d13dd77b4225e"
+    },
+    "halftone_alpha_mask": {
+      "fps_min": 30.000773970563507,
+      "sha256": "83c266ecf2c3672bf6616d6eb9ee728dbd04eac9c4df08a13c17f64da7c90c7e"
+    },
+    "heat_field_blobs": {
+      "fps_min": 30.00078046978559,
+      "sha256": "12b294414f7ceace5610781c614a3f33d59a6f70d0ebb7f3659646b87508df41"
+    },
+    "hex_grid_oscillation": {
+      "fps_min": 30.00077857066196,
+      "sha256": "460e437ce1225919e4e1bf63e2a6b887a260b0dde780a111d14098bd5d06e4ec"
+    },
+    "hsb_light_beams": {
+      "fps_min": 30.000761019423912,
+      "sha256": "f4e400dd72d5754cf10a68b60ff2626c375b0486966f53c259cb2b000ea5126b"
+    },
+    "hyperbolic_sphere_space": {
+      "fps_min": 30.00012865083281,
+      "sha256": "dd1bc046b5363f73098d6be306c302304059c3d304cac46662a27d3f67e1d1ed"
+    },
+    "hypnotic_waves_dots_ligh": {
+      "fps_min": 30.000706366305533,
+      "sha256": "5a4c33249a9def5ccf735c030b6f4bd1367f1314d5eedec5f645f43de63ead39"
+    },
+    "infinite_arc_smooth_tran": {
+      "fps_min": 30.00067216555045,
+      "sha256": "ea9925ce3b83c762cc4dda95d50efa7cee827452785f26c1b5afdbe2ffc41b3a"
+    },
+    "infinite_rose_sdf": {
+      "fps_min": 30.000836972825475,
+      "sha256": "8ca127921ae636f69b9b9ce24502b06469aa9fccae1740b18c1e4da189880483"
+    },
+    "interlocking_circles": {
+      "fps_min": 30.000627713344176,
+      "sha256": "d25098bb2f1357b82b792712ae2ffbb7e0abb7de60da7ee3d4050fe48000eb13"
+    },
+    "kaleidoscopic_function_b": {
+      "fps_min": 30.00088422560515,
+      "sha256": "86c0a1deb87eba9a71a4ba5581447c71adfe4370866db286fef4849100e460cc"
+    },
+    "kefrens_bars": {
+      "fps_min": 30.000926828908764,
+      "sha256": "302506dd728fa956b3b9975de5361a1c14c577d8ed6008ddac778a2c61d85762"
+    },
+    "layer_particles": {
+      "fps_min": 30.00080367112913,
+      "sha256": "1810118ba6a008e0610176ca6ada4eaf87f40f77abb155883d91412bb6585d12"
+    },
+    "lens_blob": {
+      "fps_min": 30.00080182148172,
+      "sha256": "7b5eaffcb6c741b5da3b47e6ea9cded9e3e92d05e528b5ed086908f23dc83ac8"
+    },
+    "line_maze_pattern": {
+      "fps_min": 29.997512306539726,
+      "sha256": "166ee3573e9ee9540a0876157cf65de9b47f29ebef67201545ae0ccc31d20345"
+    },
+    "log_hue_stripes": {
+      "fps_min": 30.000755569456157,
+      "sha256": "2af638df48e4077a6768723fe995a01719df7d939f3e414a1a35eafea78d1db1"
+    },
+    "lorenz_attractor": {
+      "fps_min": 30.000389855677284,
+      "sha256": "3d6744481b89b684dc009af1e0e9edd49122e8acdbf777520fe7f916534cdee5"
+    },
+    "magnetic_etching": {
+      "fps_min": 30.00060836213761,
+      "sha256": "a3342f3ffa45b7ce83c83f5497f10a08eeb8a06065e8b302d304ea0812375919"
+    },
+    "moire_circles": {
+      "fps_min": 29.997835455914046,
+      "sha256": "ce3c6c215fdea85506819b27afbc9d535257ebc2bfe10056af07a0a0c810711c"
+    },
+    "moire_gratings": {
+      "fps_min": 30.000868575561174,
+      "sha256": "592c29e276a0831025c8183a2d79f64e09240993be8101d35ca14ba8c8f90d54"
+    },
+    "moonlit_water": {
+      "fps_min": 30.000592711653816,
+      "sha256": "d1aa2675d542401aaa912e2b8eecb99537287d4a89b6fa32022196e60cd1b61d"
+    },
+    "neon_plasma_orb": {
+      "fps_min": 30.000573260807972,
+      "sha256": "dc30dbd8c9167503405c7224d17c0856490c1a38132931bf54deda34f75aa893"
+    },
+    "noisy_stripe_flow": {
+      "fps_min": 29.999837150837237,
+      "sha256": "25374eb3ab1cb14e3f60d4a77ba4f07c060c447b9250e8909f30386144d87cf3"
+    },
+    "op_art_tiles": {
+      "fps_min": 29.999665853622172,
+      "sha256": "e9c76659ab4e1c145821e4b90c549aa3c1c16d618130556542a63e0ffd4e46d7"
+    },
+    "oscillating_ring_swirl": {
+      "fps_min": 30.000831573037015,
+      "sha256": "3ff1222ddfb8c3230e679ceebabd2cf9b50172fd2362f6253f97a4034c1990f6"
+    },
+    "overlapping_circles": {
+      "fps_min": 30.000845473803484,
+      "sha256": "a3f1b52b8038c042f7ac06bf7982f675a510505c003d214c1a815e52031aebd1"
+    },
+    "palette_neon_bands": {
+      "fps_min": 29.999895499859335,
+      "sha256": "28402151d6dcb0ee7d3fad492a2b1526b6381be3a155204b31be773138e199e2"
+    },
+    "palm_tree_grid_animation": {
+      "fps_min": 30.00081772249027,
+      "sha256": "359a4abc50c324e9e233068ffab891ca4043ca019d345d60c0307af84ed42c07"
+    },
+    "plasma_beam_pulse": {
+      "fps_min": 30.000812172088263,
+      "sha256": "cc04d27da8fdaea9ec5c09f54f392bc4f05f8a91b2f08e967fa9ca427bfe5951"
+    },
+    "plasma_cycle": {
+      "fps_min": 30.000660364150626,
+      "sha256": "20ab34aa93d11bb7d1808cb02329acd4d427280606826a252e6363c1e4698b10"
+    },
+    "polarity_interference": {
+      "fps_min": 30.0005862612639,
+      "sha256": "f2bc19352cce916f4f0a76feac112c83caebbfe10c2a1a7761471f65c5f239a2"
+    },
+    "pseudo_3d_green_rays": {
+      "fps_min": 30.00031035307083,
+      "sha256": "94e1dcaf4160548ee3d35f687f49b768f165b5630c6dea3619a60cec7892473c"
+    },
+    "quasiperiodic_waves": {
+      "fps_min": 30.000733517844495,
+      "sha256": "202c42d309b95d9e7775bece39e908d9751dc62b5716f78322251caa36528ba0"
+    },
+    "radial_vortex": {
+      "fps_min": 30.000660364150626,
+      "sha256": "cd6cd7038692cce894f2d2379e17b36bf2863b5a3ece773730b0e079d5a60981"
+    },
+    "raster_bars_perlin_sine": {
+      "fps_min": 30.000691815894978,
+      "sha256": "fb46a1ae9bbfdff4aa978226531f3a4a7a5ce9ee04f93a78e476293e3ed36d54"
+    },
+    "realistic_sun_sky": {
+      "fps_min": 30.00064186422538,
+      "sha256": "d8827c2a9f9a37fd70df72e451f10f757c274656e4ac0da19fce7c234e7824f0"
+    },
+    "red_curtain_corridor": {
+      "fps_min": 30.000624262941084,
+      "sha256": "20647dae457dc8a3bd41dfe6d243b292c6501ee9c02c77974f9ac4bb0f098a59"
+    },
+    "rotating_light_fan": {
+      "fps_min": 30.000746518439318,
+      "sha256": "7d712c10fc214208bbd77d186915c055778a7047d9e9979a32af5ea03a1613d2"
+    },
+    "rotozoomer": {
+      "fps_min": 30.000747468726704,
+      "sha256": "f84d1d1f6749607e5bd27d85c6b80266aa8c1a1edd5b5d148f4629fabafa788e"
+    },
+    "scary_pablo_distorted": {
+      "fps_min": 30.00043545681332,
+      "sha256": "da924457b6d58bc487d5b8ee77a0f9867f8250641fa61a7e2d9ad1551583587b"
+    },
+    "scrolling_truchet": {
+      "fps_min": 29.999290116602268,
+      "sha256": "4656074acdf961295bef9d80cfb060d51de5abb55f022f06e6d260a07c17f065"
+    },
+    "sdf_circle_segment": {
+      "fps_min": 30.000562260598894,
+      "sha256": "71c101c01a5f686d2307e4a437a49fbb525b81317efdfd6340f55e0c7ec72a8a"
+    },
+    "sdf_cog_wheel": {
+      "fps_min": 30.000938228860242,
+      "sha256": "ec9d4be13171acc9eebfa25c0165ce1ad20043c17fea8b6b044f990c173dc1ca"
+    },
+    "sdf_gradient_visualizati": {
+      "fps_min": 30.00063546329294,
+      "sha256": "206af1c99394d39d5e8766800ffd29119dc94fa88af16a5ef3c59b754b9b7a7c"
+    },
+    "shifty_plasma_green": {
+      "fps_min": 30.000735518103188,
+      "sha256": "3e1014b02cb72d2b46f7adc8c693059d13930ab89e0fd5cdee9892ac7f68f0ef"
+    },
+    "sine_dot_wave": {
+      "fps_min": 30.000727167807113,
+      "sha256": "1e1a431d0045e9df1ca98837ed74a25d394a4b1942c4634df1615d7890febb01"
+    },
+    "sine_scroller_wobble": {
+      "fps_min": 30.000723467803763,
+      "sha256": "feea3b897c8eba70dad5f193f6b6ee6d70e27cc3fae2a331ebf2f967a996ca98"
+    },
+    "skewed_box_tiles": {
+      "fps_min": 30.000696616066367,
+      "sha256": "eb9433a1758d18c48535228b4d1f06b2f938d4b4716ba3155ddfa6a6fa36f1c7"
+    },
+    "spectrum_bands": {
+      "fps_min": 30.00056236028325,
+      "sha256": "3ba0a92d16b1cda5e071df6949f07781ccbf5c07a32a04e6070e352b2ab3b491"
+    },
+    "spinning_donut": {
+      "fps_min": 30.000555910634013,
+      "sha256": "48bdd30a52cc3d2e2babcdc608e40281e0ac8efb81d66593a9653bf43a5f60ea"
+    },
+    "square_spiral_tunnel": {
+      "fps_min": 30.000442906884448,
+      "sha256": "ed5375ffc7c4c9ad7c4bf014e92d228bc2dd26c6787bb5d85725098ccfd59da2"
+    },
+    "squiggly_spiral": {
+      "fps_min": 30.00060681229586,
+      "sha256": "cb6f26fbd173922ca5f8639ff64dd4b8a027d258490969f51134929eb9e56797"
+    },
+    "terrain_loops": {
+      "fps_min": 30.00063376355733,
+      "sha256": "dde504b6ec675c49438fc8bafca336a534c0601f98350dfa6d862e6ff0700912"
+    },
+    "truchet_connections": {
+      "fps_min": 29.99987080035843,
+      "sha256": "f67e2a2dc2bd8504ddc89b54fef4fd9ab37d37723cff7cbdcd903fce5f583ada"
+    },
+    "tunnel_colors_warped": {
+      "fps_min": 30.000492107715655,
+      "sha256": "98cad99b9e8c65848425c6db3fcd3f1af722012ed48789ac1ccba826c2cec443"
+    },
+    "twister": {
+      "fps_min": 30.00086992532953,
+      "sha256": "48e9153d583337ef3684b123d6efcdfe8f3de988418e0f6ebe6b40184217019c"
+    },
+    "warped_checkerboard": {
+      "fps_min": 30.00078657099473,
+      "sha256": "8c82552d796e12f735fd194415ddd88ebf2b6aef223c8bffcb952932fb6ecbca"
+    },
+    "water_ripples": {
+      "fps_min": 30.000691265807223,
+      "sha256": "f6cc0f51508a39d845638220531a3a0307f8d3d09688d0b79d223525c6086314"
+    },
+    "wave_interference": {
+      "fps_min": 30.00040515596641,
+      "sha256": "f9b1e71a2c53790873acc371b16dbd693247697b795ea440ab0179848b12e287"
     }
   },
   "prefiltro_egl": {

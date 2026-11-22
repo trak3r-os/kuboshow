@@ -240,7 +240,7 @@ The new import keeps the title, author, original link and license in each `.glsl
 
 The previous batch of 190 shaders, from `seanmemery/shader_dataset`, keeps its origin header and its four controls (`mando1..4`).
 
-A second batch of 60 shaders, also from `seanmemery/shader_dataset`, follows the same rules: origin header, four controls (`mando1..4`), CC BY-NC-SA 3.0 (the Shadertoy default) and private research use only. They were selected from 43,482 candidates, compile under Mesa and cost at most about 14 ms at 640x360 (and 30 ms at 800x600) on the Raspberry Pi 4 (V3D), measured with `tools/medir_lote.py`. They are not yet listed in `drm_720p60.json`, so the desk Library does not show them until they are measured at 1280x720.
+A second batch of 60 shaders, also from `seanmemery/shader_dataset`, follows the same rules: origin header, four controls (`mando1..4`), CC BY-NC-SA 3.0 (the Shadertoy default) and private research use only. They were selected from 43,482 candidates, compile under Mesa and cost at most about 14 ms at 640x360 (and 30 ms at 800x600) on the Raspberry Pi 4 (V3D), measured with `tools/medir_lote.py`. At 1280x720 on DRM, 51 of the 60 hold 25 fps and are in the Library (525 shaders in total). The other 9 (`fractal_kaleidoscope`, `hyperbolic_poincare`, `led_matrix_circles`, `palette_kaleido_lace`, `random_circle_blobs`, `refractive_rays`, `submarine_underwater`, `turbulent_marble_swirl`, `turing_color_cells`) stay out of the Library but run if you load them by name.
 
 KuboShow's original shaders keep their declared licenses. `eco_cromatico` uses feedback buffers and `refraccion_circuitos` shows textures as a channel. The original backgrounds are used in demos with tempo and cues.
 
