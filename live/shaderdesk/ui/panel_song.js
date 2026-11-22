@@ -49,9 +49,22 @@ App.panel({
       addBtn, beatBtn
     );
 
+    const field = (label, control) => App.el('div', { class: 'fld' }, [label, control]);
+    markerForm.className = 'song-form';
+    markerForm.replaceChildren(
+      field(markerNameLabel, markerName),
+      field(markerTimeLabel, markerTime),
+      field(markerSceneLabel, markerScene),
+      field(markerLyricLabel, markerLyric),
+      App.el('div', { class: 'row song-actions' }, [addBtn, beatBtn])
+    );
+    markerList.className = 'song-markers';
+    canvas.className = 'song-wave';
+    card.className = 'card song-panel';
+
     card.append(
-      listLabel, select,
-      uploadLabel, upload, uploadBtn,
+      field(listLabel, select),
+      field(uploadLabel, App.el('div', { class: 'row' }, [upload, uploadBtn])),
       audio, canvas,
       markerForm,
       markerList
@@ -205,11 +218,11 @@ App.panel({
     function renderMarkers() {
       markerList.innerHTML = '';
       for (const m of model.markers) {
-        const li = App.el('li', {});
-        li.append(App.el('span', {}, `${m.name} @ ${m.time}s`));
-        if (m.scene) li.append(App.el('span', {}, ` scene:${m.scene}`));
-        if (m.lyric) li.append(App.el('span', {}, ` lyric:${m.lyric}`));
-        const rm = App.el('button', { class: 'btn', type: 'button' }, 'Remove');
+        const li = App.el('li', { class: 'row' });
+        li.append(App.el('span', { class: 'sp' }, `${m.name} @ ${m.time}s`));
+        if (m.scene) li.append(App.el('span', { class: 'chip' }, `scene ${m.scene}`));
+        if (m.lyric) li.append(App.el('span', { class: 'chip' }, `lyric ${m.lyric}`));
+        const rm = App.el('button', { class: 'btn sm bad', type: 'button' }, 'Remove');
         rm.addEventListener('click', async () => {
           const pending = persisting;
           persisting = true;

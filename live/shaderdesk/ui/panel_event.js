@@ -4,7 +4,7 @@ App.panel({
   order: 19,
   init(root) {
     root.innerHTML = `
-      <div class="ev-status">
+      <div class="card ev-status">
         <div><b>Current:</b> <span id="ev-current">—</span></div>
         <div><b>Next:</b> <span id="ev-next">—</span></div>
         <div><b>Cue:</b> <span id="ev-cue">—</span></div>
@@ -13,8 +13,7 @@ App.panel({
         <div><b>Score:</b> <span id="ev-score">—</span></div>
         <div id="ev-warnings" class="ev-warnings" hidden></div>
       </div>
-      <hr>
-      <form id="ev-form">
+            <form id="ev-form" class="card ev-form">
         <div class="ev-field">
           <label for="ev-scene-notes">Scene</label>
           <select id="ev-scene-notes"></select>
@@ -45,22 +44,23 @@ App.panel({
         </div>
         <div class="ev-field">
           <label for="ev-lower">Lower third text</label>
-          <input id="ev-lower" placeholder="text">
+          <input id="ev-lower" type="text" placeholder="text">
         </div>
         <div class="ev-actions">
-          <button type="button" id="ev-save">Save</button>
-          <button type="button" id="ev-send-lower">Send lower third</button>
-          <button type="button" id="ev-go">Next</button>
-          <button type="button" id="ev-repeat">Repeat</button>
-          <button type="button" id="ev-skip">Skip</button>
+          <button type="button" class="btn pri" id="ev-save">Save</button>
+          <button type="button" class="btn" id="ev-send-lower">Send lower third</button>
+          <button type="button" class="btn" id="ev-go">Next</button>
+          <button type="button" class="btn" id="ev-repeat">Repeat</button>
+          <button type="button" class="btn" id="ev-skip">Skip</button>
         </div>
       </form>
-      <p><a href="/confidence">Confidence</a></p>
+      <p><a class="btn" href="/confidence">Confidence</a></p>
     `;
 
     const $ = id => root.querySelector('#' + id);
 
     const installationToggle = document.createElement('button');
+    installationToggle.className = 'btn';
     installationToggle.textContent = 'Enable installation';
     installationToggle.hidden = !App.state.show?.installation;
     root.appendChild(installationToggle);

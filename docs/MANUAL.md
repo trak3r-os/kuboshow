@@ -114,6 +114,10 @@ Open **Song**, upload a track, and use the waveform to seek. Add a timed marker 
 
 Load **Event Rundown** from the Library. The **Event** panel edits scene notes, countdowns, and scores. Repeat relaunches the current cue. Skip jumps over the upcoming cue when there is another cue to take. **Send lower third** sends the entered text to program. Open **Confidence** on a second screen to follow the rundown and timer with read-only access.
 
+![Song panel with the waveform, markers and the marker form](img/song.png)
+
+![Event panel with the run of show, notes, timers, score and lower third](img/event.png)
+
 Open **Export video** in the Desk and choose **Recording**, **Render show**, or **Seamless loop**. Choose landscape or vertical framing and 25 or 30 fps. Start and duration are in seconds. Show rendering supports a clean canvas or the mapped first output. When using the current show's song, you can keep the recording audio as a second track. Download becomes available when the export finishes.
 
 The **Projection** panel can save the current output layout and recall it by venue name. Recall applies the saved output geometry and color controls to the show.
