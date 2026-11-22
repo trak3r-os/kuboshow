@@ -83,6 +83,7 @@ def main():
     displays.add_argument("--dual-drm", action="store_true",
                           help="usa dos HDMI de la misma Pi para el perfil Shader Desk")
     ap.add_argument("--start", choices=["video", "shader"], default="shader")
+    ap.add_argument("--mode", default="1280x720", metavar="WxH", help="output resolution passed to the shader desk (for example 800x600)")
     ap.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub del shader desk (se guarda y se cambia desde la web)")
     ap.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO", help="hub.py con entrada de audio ALSA")
     ap.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP", help="hub.py escuchando OSC por UDP")
@@ -110,7 +111,7 @@ def main():
                 if not port_free(host, 8090):
                     return "occupied"
                 here = os.path.dirname(os.path.abspath(__file__))
-                cmd = [args.shader_python, os.path.join(here, "shaderdesk", "desk.py"), "--host", host, "--port", "8090", "--mode", "1280x720", "--data", os.path.join(os.path.abspath(args.data), "shows"),
+                cmd = [args.shader_python, os.path.join(here, "shaderdesk", "desk.py"), "--host", host, "--port", "8090", "--mode", args.mode, "--data", os.path.join(os.path.abspath(args.data), "shows"),
                        "--video-data", os.path.abspath(args.data)]
                 if args.headless:
                     cmd.append("--headless")

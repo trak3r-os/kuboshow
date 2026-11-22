@@ -3,6 +3,7 @@ set -euo pipefail
 
 # Configuración por defecto
 START_MODE="shader"
+OUTPUT_MODE="1280x720"
 DATA_DIR="${HOME}/kuboshow-data"
 VENV_DIR="${HOME}/kuboshow-shader"
 UNINSTALL=false
@@ -14,6 +15,7 @@ Uso: $(basename "$0") [OPCIONES]
 
 Opciones:
   --start video|shader  Modo de arranque (por defecto: shader)
+  --mode WxH            Output resolution (default: 1280x720; e.g. 800x600)
   --data DIR            Directorio de datos (por defecto: \$HOME/kuboshow-data)
   --venv DIR            Directorio del entorno virtual (por defecto: \$HOME/kuboshow-shader)
   --uninstall           Desinstalar el servicio systemd
@@ -44,6 +46,14 @@ while [[ $# -gt 0 ]]; do
                 echo "Error: --start debe ser 'video' o 'shader'" >&2
                 exit 1
             fi
+            shift 2
+            ;;
+        --mode)
+            if [[ -z "${2:-}" || ! "$2" =~ ^[0-9]+x[0-9]+$ ]]; then
+                echo "Error: --mode needs WIDTHxHEIGHT, for example 800x600" >&2
+                exit 1
+            fi
+            OUTPUT_MODE="$2"
             shift 2
             ;;
         --data)
@@ -192,12 +202,14 @@ ESC_RIG_DIR="$(escape_sed "$RIG_DIR")"
 ESC_DATA_DIR="$(escape_sed "$DATA_DIR")"
 ESC_VENV_PY="$(escape_sed "$VENV_PY")"
 ESC_START="$(escape_sed "$START_MODE")"
+ESC_MODE="$(escape_sed "$OUTPUT_MODE")"
 
 # Sustituir marcadores en la plantilla
 # Usamos sed con delimitador | para evitar conflictos con / en las rutas
 sed -e "s|@USER@|$ESC_USER|g" \
     -e "s|@RIG_DIR@|$ESC_RIG_DIR|g" \
     -e "s|@DATA_DIR@|$ESC_DATA_DIR|g" \
+    -e "s|@MODE@|$ESC_MODE|g" \
     -e "s|@VENV_PY@|$ESC_VENV_PY|g" \
     -e "s|@START@|$ESC_START|g" \
     "$TEMPLATE_FILE" | sudo tee "$SERVICE_FILE" > /dev/null

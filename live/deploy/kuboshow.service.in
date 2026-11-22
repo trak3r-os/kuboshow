@@ -20,8 +20,8 @@ Environment=PYTHONUNBUFFERED=1
 # - --host 0.0.0.0: Escucha en todas las interfaces
 # - --data DATA_DIR: Directorio de datos persistente
 # - --shader-python VENV_PY: Indica al shader usar el mismo venv
-# - --start @START@: Modo de arranque (video o shader)
-ExecStart="@VENV_PY@" "@RIG_DIR@/rig.py" --host 0.0.0.0 --data "@DATA_DIR@" --shader-python "@VENV_PY@" --start @START@
+# - --start @START@ --mode @MODE@: Modo de arranque (video o shader)
+ExecStart="@VENV_PY@" "@RIG_DIR@/rig.py" --host 0.0.0.0 --data "@DATA_DIR@" --shader-python "@VENV_PY@" --start @START@ --mode @MODE@
 
 # Política de reinicio ante fallos
 Restart=on-failure
