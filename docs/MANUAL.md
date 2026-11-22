@@ -68,11 +68,15 @@ When listening on the LAN, the application creates `.operator-token` with 0600 p
 
 ## Live and Keyboard Mode
 
+![Live mode with the editing panels locked](img/directo.png)
+
 **Live** locks the editing panels in that tab and keeps the deck controls, mixer, color, and transport. The master blackout remains visible above the panels and also turns off the color card. Press **B** to turn off or restore the image, **Space** to play or pause, and **Alt + 1–9** to switch panels. **Ctrl + Z** undoes an edit and **Ctrl + Shift + Z** redoes it. The history keeps 30 steps, groups fader movements, and maintains the master blackout when undoing.
 
 ## Scenes and Cues
 
 Save the visible configuration from **Scenes**. Each scene keeps the shader, the decks, and their parameters, including text and object/image layers. **Fade** indicates the seconds until the new scene. A zero value cuts immediately. Blackout has priority over any fade.
+
+![Scenes panel: scene pads and cue list](img/escenas.png)
 
 Launch scenes with their pads or with **Previous** and **Next**, also available in the Desk and in Live. Use **Add cue** to repeat a scene and the arrows to change the order. Save the project in the Library to keep the scenes and their list. To trigger a cue from MIDI or audio, select the **Launch scene** action in Triggers.
 
@@ -80,7 +84,11 @@ Use **Stage next** in the Desk or **Stage** next to a saved scene or cue to prep
 
 ## XY Morph and Layers
 
+![XY Morph pad with four corner looks](img/morph.png)
+
 Open **XY Morph** to capture up to four looks. Choose a saved scene or capture the current program into a corner. Drag on the pad or use its arrow keys to blend hue, intensity, speed, trails and shader mask strength. Use **Release** or **Esc** to return those controls to the show. Select **Beat** and enable the clock in **Tempo** to apply the latest pad position on the next beat. Saving the project keeps the four captures and the pad settings.
+
+![Layers panel with two layers and the draft controls](img/layers.png)
 
 Open **Layers** to compose up to six sources from bottom to top. Each layer has its own opacity, blend mode, effects and source controls. Select **Camera / video clip** for a live input or enter the filename of an imported clip. **Particles** reacts to incoming audio bands. For an alpha or luminance mask, choose a layer below the current one. An enabled layer at zero opacity can still supply a mask.
 
@@ -160,6 +168,8 @@ Loading a preset replaces the open show and keeps the projection and performance
 
 ## Original Demos
 
+![The 22 demos rendered on the Pi](img/demos.png)
+
 In the Library, **Opening Spectrum**, **Tide and Crystal**, **Copper Weave**, and **Nocturnal Zenith** start with the first cue and switch between three scenes at the internal clock rate. They include an object layer, 3D text, and image. The MIDI note 36, channel 1, pad takes to the text cue on the next pulse.
 
 The seven new backgrounds measured between 8.81 and 13.69 ms median in llvmpipe with two threads, at 640 × 360 and with 18 frames per shader. The new models are **Double Ring** (1152 triangles) and **Bipyramid** (12). **Enamel** and **Obsidian** are calculated in the object shader. The MIT-licensed content is accompanied by [its license](../live/shaderdesk/shaders/LICENSE-MIT-CONTENIDO.txt).
@@ -180,7 +190,9 @@ In an offscreen 720p rehearsal on a Pi 4 with the HDMI service running, median f
 
 ## Post-processing
 
-**Post-processing** contains glow, chromatic aberration, kaleidoscope, pixelation, trail, vignette, grain, Ink Edges, and Screen Print. The knobs can be linked and are saved in scenes. At zero, the original output pass is used. The trail keeps a texture of the previous frame, and the master blackout clears it.
+![The sixteen effects on the same scene](img/efectos.png)
+
+**Post-processing** contains sixteen effects: bloom, aberration, kaleidoscope, pixelate, feedback, feedback warp, slit scan, vignette, grain, Ink Edges, Screen Print, stipple, crosshatch, duotone, thermal and pixel sort. The knobs can be linked and are saved in scenes. At zero, the original output pass is used. The trail keeps a texture of the previous frame, and the master blackout clears it.
 
 **Ink Edges** traces luminance edges in the deck mix and leaves flat areas untouched. **Screen Print** dithers each color channel to five levels at full strength. The dot grid is anchored to canvas texels. Both work with shader, image, and video decks.
 

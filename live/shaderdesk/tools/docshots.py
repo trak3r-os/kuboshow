@@ -21,6 +21,7 @@ DEMOS = ("apertura audio_reactivo cenit_nocturno diffusion_regimes dos_proyector
          "live_camera_remix marea_y_cristal midi_live moire_gratings motion_installation print_lab "
          "song_visualizer terrain_loops trama_de_cobre truchet_connections").split()
 TILE = (320, 180)
+SLOW = {"apertura": 9.0, "cenit_nocturno": 5.0}  # demos that fade in from black
 
 
 def post(url, path, body):
@@ -54,14 +55,14 @@ def demos(url, out, wait):
     tiles = []
     for name in DEMOS:
         post(url, "/api/demo", {"name": name})
-        tiles.append((name.replace("_", " ").title(), frame(url, wait)))
+        tiles.append((name.replace("_", " ").title(), frame(url, SLOW.get(name, wait))))
     sheet(tiles, 4, out / "demos.png")
 
 
 def effects(url, out, wait):
     from_effects = ("bloom aberration kaleidoscope pixelate feedback feedback_warp slit_scan vignette grain "
                     "ink_edges screen_print stipple crosshatch duotone thermal pixel_sort").split()
-    base = {"deckA": "neon", "deckB": "object", "mix": 0.3, "text": "", "blackout": 0.0,
+    base = {"deckA": "neon", "deckB": "object", "mix": 0.3, "text": "", "blackout": False,
             **{key: 0.0 for key in from_effects}}
     post(url, "/api/update", base)
     tiles = [("No effect", frame(url, wait))]
@@ -73,8 +74,8 @@ def effects(url, out, wait):
 
 
 def panels(url, out, only):
-    shots = {"mesa": "mesa", "biblioteca": "biblioteca", "proyeccion": "proyeccion", "entradas": "entradas",
-             "dispositivos": "dispositivos", "escenas": "escenas"}
+    shots = {"mesa": "mesa", "lib": "biblioteca", "proj": "proyeccion", "inputs": "entradas",
+             "devices": "dispositivos", "scenes": "escenas"}
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 1440, "height": 960})
@@ -82,7 +83,7 @@ def panels(url, out, only):
         post(url, "/api/demo", {"name": "generative_studies"})
         post(url, "/api/update", {"deckA": "neon", "deckB": "object", "mix": 0.32, "text": "Mesa VJ"})
         page.goto(url)
-        page.wait_for_function("window.App && App.panels && App.panels.length")
+        page.wait_for_function("typeof App !== 'undefined' && App.panels && App.panels.length")
         ids = page.evaluate("App.panels.map(p => p.id)")
         print("panels:", ids)
         toggle = page.get_by_role("button", name="Monitor de salida")
@@ -95,16 +96,30 @@ def panels(url, out, only):
             page.wait_for_timeout(2500)
             page.screenshot(path=out / f"{name}.png", animations="disabled")
             print("wrote", out / f"{name}.png")
-        for panel in ("song", "event", "layers", "morph", "tempo", "triggers"):
+        direct = page.get_by_role("button", name="Modo Directo")
+        if (not only or "directo" in only) and direct.count():
+            page.evaluate("App.select('mesa')")
+            direct.click()
+            page.wait_for_timeout(2000)
+            page.screenshot(path=out / "directo.png", animations="disabled")
+            print("wrote", out / "directo.png")
+            direct.click()
+            page.wait_for_timeout(500)
+        for panel in ("song", "event", "layers", "morph", "tempo", "triggers", "timeline"):
             if panel in ids and (not only or panel in only):
                 page.evaluate(f"App.select('{panel}')")
                 page.wait_for_timeout(2000)
+                if panel == "layers":  # an empty list documents nothing: add two layers first
+                    for _ in range(2):
+                        page.get_by_role("button", name="Add", exact=True).click()
+                        page.wait_for_timeout(800)
+                    page.wait_for_timeout(1000)
                 page.screenshot(path=out / f"{panel}.png", animations="disabled")
                 print("wrote", out / f"{panel}.png")
         page.close()
         mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
         mobile.goto(url)
-        mobile.wait_for_function("window.App && App.panels && App.panels.length")
+        mobile.wait_for_function("typeof App !== 'undefined' && App.panels && App.panels.length")
         mobile.wait_for_timeout(2500)
         mobile.screenshot(path=out / "mesa-movil.png", animations="disabled")
         browser.close()

@@ -60,6 +60,10 @@ The full usage and installation guide is in the [manual](docs/MANUAL.md).
     <td width="50%"><img src="docs/img/escenas.png" alt="Scenes panel: scene pads and cue list"><br><b>Scenes and cues.</b> Save the visible configuration as a scene, with a fade, and chain scenes into a cue list that can also be triggered by MIDI or audio.</td>
     <td width="50%"><img src="docs/img/directo.png" alt="Live mode: editing panels locked"><br><b>Live mode.</b> Locks editing during the event and keeps decks, mix, color, transport, <i>Tap tempo</i> and cues at hand.</td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/layers.png" alt="Layers panel: two layers with blend, opacity and per-layer parameters"><br><b>Layers.</b> A stack of shader, particle and other sources with blend, opacity and masks. Edit a draft, <i>Stage preview</i> it, then apply it to the program.</td>
+    <td width="50%"><img src="docs/img/morph.png" alt="XY Morph panel: four corner looks and a pad"><br><b>XY Morph.</b> Capture up to four looks in the corners and blend between them by dragging the pad, with the keyboard or from a controller.</td>
+  </tr>
 </table>
 
 <p align="center">
@@ -72,13 +76,13 @@ The full usage and installation guide is in the [manual](docs/MANUAL.md).
 Original demos, rendered as-is by the Shader Desk (640 × 360, Mesa EGL):
 
 <p align="center">
-  <img src="docs/img/demos.png" alt="Eight demos: Apertura, Audio reactivo, Cénit nocturno, Dos proyectores, Espectro de apertura, Marea y cristal, MIDI en directo and Trama de cobre" width="920">
+  <img src="docs/img/demos.png" alt="The 22 demos, one tile each: Apertura, Audio reactivo, Cénit nocturno, Diffusion Regimes, Dos proyectores, Event Rundown, Flow Ribbons, Generative Studies, Kinetic Type, Marea y cristal, MIDI en directo, Moiré Gratings, Motion Installation, Song Visualizer, Terrain Loops, Trama de cobre, Truchet Connections and more" width="920">
 </p>
 
-The original post-processing effects applied to the same frozen scene (the *trail* effect only shows in motion). Each effect compiles its GLSL variant on demand, and at zero the original output pass is used:
+The sixteen post-processing effects applied to the same scene (the feedback and slit-scan effects only show their full character in motion). Each effect compiles its GLSL variant on demand, and at zero the original output pass is used:
 
 <p align="center">
-  <img src="docs/img/efectos.png" alt="No effect, glow, chromatic aberration, kaleidoscope, pixelate, trail, vignette and grain on the same scene" width="920">
+  <img src="docs/img/efectos.png" alt="No effect plus the sixteen post-processing effects on the same scene: bloom, aberration, kaleidoscope, pixelate, feedback, feedback warp, slit scan, vignette, grain, ink edges, screen print, stipple, crosshatch, duotone, thermal and pixel sort" width="920">
 </p>
 
 ## Features
