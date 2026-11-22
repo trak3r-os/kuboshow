@@ -29,7 +29,7 @@ The exit status is 1 if a request fails, the desk disappears or `MemAvailable` f
 | System memory | Minimum `MemAvailable` 507 MB of 905 MB. At the end: 338 MB used, 567 MB available. |
 | Temperature | 47 to 52 °C. Throttle flags `0x0` (no under-voltage, no frequency cap) in every sample. |
 | API errors | None across 22 demos, 16 effects, layers, XY Morph and scenes. |
-| Unit tests on the Pi | 833 tests, OK, 19 skipped (GPU and numpy-dependent ones), 62 s. The same suite on the PC: OK, 15 skipped. |
+| Unit tests on the Pi | 833 tests, OK, 19 skipped (GPU and numpy-dependent ones), 62 s, measured before the Launchpad, banner and QR work. The PC suite is now 915 tests, OK, 15 skipped; the Pi has run only the new banner and network test modules since. |
 
 ### Frame rate at 1280 × 720
 
@@ -41,12 +41,17 @@ The fps value is the desk's smoothed window sampled shortly after each switch, s
 
 For heavy content, run the output at 640 × 360 (`--mode 640x360`) or set **Performance** to automatic, which lowers the internal resolution and MSAA to hold 25 fps. The memory results above do not depend on the resolution in a way that matters here: the 1 GB limit was never close.
 
+## Tuning
+
+`live/deploy/optimize.sh` (CPU governor, Wi-Fi power saving, unused services) is written and dry-run on the Pi, but its effect is not measured yet. The baseline it will be compared with was taken with the `ondemand` governor: Cénit nocturno 20 fps, Dos proyectores 17, Espectro de apertura 20, effects `bloom` 12, `aberration` 15, `ink_edges` 12, at about 49 °C with no throttling.
+
 ## Not tested
 
 These need hardware or conditions this run did not have:
 
 - A real audio signal (bands, onsets, beat detection), MIDI notes and clock from a real device, a gamepad, Art-Net, sACN and the ADS1115 knobs.
 - Two physical projectors with `--dual-drm`.
+- The connection banner and its QR on a real HDMI display, scanned with a real phone; the hotspot script; a Launchpad Mini; a real recording with the banner showing on the output.
 - A camera: the demos that read it (Glitch Chain, History Remix, Live Camera Remix, Print Lab) show their checker fallback without one, so their camera cost is not in these numbers.
 - Link or timecode peers.
 - A night-long run. The soak is 30 minutes plus the three phases, which shows no memory trend, not that none appears after eight hours.

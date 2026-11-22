@@ -60,5 +60,50 @@ class BannerImageTest(unittest.TestCase):
             render_banner(LINES, 0, 10)
 
 
+def _opaque_white(buf, w, h):
+    """Number of fully white opaque pixels."""
+    return sum(1 for i in range(0, len(buf), 4) if buf[i:i + 4] == b"\xff\xff\xff\xff")
+
+
+class QrTest(unittest.TestCase):
+    MATRIX = [[(r * 7 + c * 3) % 5 == 0 for c in range(25)] for r in range(25)]
+
+    def test_qr_adds_a_light_block_and_widens_the_panel(self):
+        plain = render_banner(LINES, 1280, 720)
+        with_qr = render_banner(LINES, 1280, 720, self.MATRIX)
+        self.assertEqual(len(with_qr), len(plain))
+        self.assertGreater(_opaque_white(with_qr, 1280, 720) - _opaque_white(plain, 1280, 720), 5000)
+        self.assertNotEqual(plain, with_qr)
+
+    def test_qr_modules_are_whole_pixel_squares(self):
+        w, h = 1280, 720
+        buf = render_banner(LINES, w, h, [[True] * 25 for _ in range(25)])
+        # an all-dark matrix leaves a solid black block: find a run of opaque black pixels on one row
+        black = b"\x00\x00\x00\xff"
+        run = best = 0
+        for i in range(0, len(buf), 4):
+            run = run + 1 if buf[i:i + 4] == black else 0
+            best = max(best, run)
+        self.assertGreaterEqual(best, 25 * 2)
+
+    def test_qr_dropped_when_it_cannot_fit(self):
+        self.assertEqual(render_banner(LINES, 64, 36, self.MATRIX), render_banner(LINES, 64, 36))
+
+    def test_none_and_empty_matrix_mean_no_qr(self):
+        self.assertEqual(render_banner(LINES, 320, 180, None), render_banner(LINES, 320, 180))
+
+    def test_real_matrix_when_qrcode_is_installed(self):
+        try:
+            import qrcode  # noqa: F401
+        except ImportError:
+            self.skipTest("qrcode not installed")
+        from banner_qr import qr_matrix
+        matrix = qr_matrix("http://192.168.1.106:8090")
+        self.assertEqual(len(matrix), len(matrix[0]))
+        self.assertGreaterEqual(len(matrix), 21)
+        self.assertEqual(matrix[0][:7], [True] * 7)  # finder pattern
+        self.assertIsNone(qr_matrix(""))
+
+
 if __name__ == "__main__":
     unittest.main()

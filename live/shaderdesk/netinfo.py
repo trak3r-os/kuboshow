@@ -1,6 +1,8 @@
 """Machine IPv4 address discovery and KuboShow desk URL helpers (stdlib only)."""
 
 import ipaddress
+import os
+import socket
 import subprocess
 import time
 
@@ -71,9 +73,28 @@ def build_urls(addrs, port):
     return [u for k in order for u in buckets[k]]
 
 
+def mdns_name(hostname, running):
+    """`host.local` when avahi answers for this machine's plain hostname, else None."""
+    name = (hostname or "").strip().lower()
+    if not running or not name or "." in name or name == "localhost":
+        return None
+    return name + ".local"
+
+
+def _hostname():
+    try:
+        return socket.gethostname()
+    except OSError:
+        return ""
+
+
+def _avahi_running():
+    return os.path.exists("/run/avahi-daemon/pid")
+
+
 def banner_lines(urls):
     """Return banner text lines: title plus one labeled line per URL."""
-    labels = {"cable": "Cable", "wifi": "Wi-Fi", "hotspot": "Hotspot", "other": "Other"}
+    labels = {"cable": "Cable", "wifi": "Wi-Fi", "hotspot": "Hotspot", "other": "Other", "name": "Name"}
     if not urls:
         return ["KuboShow desk", "No addresses found"]
     lines = ["KuboShow desk"]
@@ -99,8 +120,10 @@ def _default_runner():
 class NetInfo:
     """Cached IPv4 snapshot and banner lines for the KuboShow desk."""
 
-    def __init__(self, port, runner=None, clock=time.monotonic, ttl=5.0):
+    def __init__(self, port, runner=None, clock=time.monotonic, ttl=5.0, hostname=_hostname, mdns=_avahi_running):
         self.port = port
+        self.hostname = hostname
+        self.mdns = mdns
         self.runner = runner or _default_runner
         self.clock = clock
         self.ttl = ttl
@@ -117,13 +140,28 @@ class NetInfo:
         except Exception:
             text = ""
         urls = build_urls(parse_ip_addr(text), self.port)
+        try:
+            name = mdns_name(self.hostname(), self.mdns()) if urls else None
+        except Exception:
+            name = None
+        if name:
+            urls.append({"kind": "name", "iface": None, "ip": None, "url": f"http://{name}:{self.port}"})
         self._cache = {"urls": urls}
         self._cached_at = now
         return self._cache
 
     def lines(self):
-        """Return banner lines for the current snapshot."""
-        return banner_lines(self.snapshot()["urls"][:MAX_BANNER_URLS])
+        """Return banner lines: up to MAX_BANNER_URLS addresses, then the .local name if there is one."""
+        urls = self.snapshot()["urls"]
+        addresses = [u for u in urls if u["kind"] != "name"][:MAX_BANNER_URLS]
+        return banner_lines(addresses + [u for u in urls if u["kind"] == "name"])
+
+    def qr_url(self):
+        """The address the banner's QR code opens: the first IP URL (phones resolve it more reliably than .local)."""
+        for url in self.snapshot()["urls"]:
+            if url["kind"] != "name":
+                return url["url"]
+        return None
 
 
 class Banner:

@@ -267,7 +267,7 @@ class Renderer(Input):
         if self._banner_pass is None:
             self._banner_pass = BannerPass(self._gl, self._width, self._height, self._vao)
         try:
-            self._banner_pass.draw(self._netinfo.lines())
+            self._banner_pass.draw(self._netinfo.lines(), self._netinfo.qr_url())
         except Exception as error:  # the banner is a convenience: never take the output down
             print("banner disabled: %s" % error, flush=True)
             self._banner = None

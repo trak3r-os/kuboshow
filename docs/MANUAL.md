@@ -70,6 +70,8 @@ When listening on the LAN, the application creates `.operator-token` with 0600 p
 
 For the first 90 seconds after the desk starts, the output shows a panel in the bottom-left corner with the addresses that open it, for example `Cable http://192.168.1.106:8090` and `Wi-Fi http://192.168.2.229:8090`. Open one of them on the phone or laptop. The panel lists the hotspot address first, then the cable, then Wi-Fi, and skips loopback, link-local and virtual interfaces (Docker, bridges, veth). It is drawn on the first physical output only, after every capture, so it never appears in recordings, the preview image or the feedback history.
 
+- When Avahi is running (it is on Raspberry Pi OS) and the hostname is a plain name, the panel adds a `Name` line such as `http://kshow.local:8090`. It works on phones and laptops that support mDNS and is the address to remember.
+- If the optional `qrcode` package is installed (`pip install qrcode`), a QR code for the first address appears at the right of the panel, sized to about a quarter of the screen height so a phone can scan it from a few metres. It encodes only that address, never the `.local` name and never the operator token. Without the package the panel is text only.
 - `--banner SECONDS` sets how long it stays after start. `--banner 0` keeps it hidden until switched on.
 - **Devices → Connection** lists the same addresses and has a switch to show or hide the panel on the output at any time (`POST /api/banner {"visible": true}`). Use it again before a show to check which address the Pi has.
 
@@ -84,6 +86,18 @@ sudo live/deploy/hotspot.sh --remove            # delete it
 ```
 
 The connection has a low autoconnect priority, so on boot the Pi joins a known Wi-Fi if one is in range and falls back to the hotspot when none is. One radio cannot be a client and an access point at once: while the hotspot is up the Pi has no Wi-Fi internet, and a cable still works. The password is stored by NetworkManager, not in the repository; it can also come from `KUBOSHOW_HOTSPOT_PASSWORD`. The script has not been run on the Pi yet.
+
+### Tuning the Pi for shows
+
+`live/deploy/optimize.sh` prepares a headless Raspberry Pi to run only the desk:
+
+```bash
+sudo live/deploy/optimize.sh --dry-run   # list the steps without changing anything
+sudo live/deploy/optimize.sh             # apply, then reboot once
+sudo live/deploy/optimize.sh --undo      # put everything back
+```
+
+It sets the CPU governor to `performance` at every boot, turns off Wi-Fi power saving, disables Bluetooth, the apt, man-db and e2scrub timers and udisks2, disables cloud-init after first boot, and masks `NetworkManager-wait-online` (about 6 s of boot). It leaves Avahi, NetworkManager, SSH and the kuboshow service alone. Disabling Bluetooth means no BLE-MIDI; USB and DIN MIDI are unaffected. It is safe to run twice. It has been dry-run on the Pi but not applied yet, so its effect on frame rate and boot time is not measured.
 
 ## Live and Keyboard Mode
 

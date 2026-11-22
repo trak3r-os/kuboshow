@@ -1,5 +1,6 @@
 """Draws the connection banner (the URLs that open the desk) over a finished frame."""
 from banner_image import render_banner
+from banner_qr import qr_matrix
 from decks_gl import _borrar, _entero, compilar_programa, crear_textura
 from decks_glsl import VERTICE_PANTALLA
 
@@ -23,25 +24,26 @@ class BannerPass:
         self._prog = None
         self._tex = None
         self._lines = None
+        self._qr_url = None
 
-    def _upload(self, lines):
+    def _upload(self, lines, qr_url):
         gl = self.gl
-        data = render_banner(list(lines), self.w, self.h)
+        data = render_banner(list(lines), self.w, self.h, qr_matrix(qr_url))
         if self._tex is None:
             self._tex = crear_textura(gl, self.w, self.h)
         gl.glBindTexture(gl.GL_TEXTURE_2D, self._tex)
         gl.glPixelStorei(gl.GL_UNPACK_ALIGNMENT, 1)
         gl.glTexSubImage2D(gl.GL_TEXTURE_2D, 0, 0, 0, self.w, self.h, gl.GL_RGBA, gl.GL_UNSIGNED_BYTE, data)
         gl.glBindTexture(gl.GL_TEXTURE_2D, 0)
-        self._lines = tuple(lines)
+        self._lines, self._qr_url = tuple(lines), qr_url
 
-    def draw(self, lines):
+    def draw(self, lines, qr_url=None):
         """Blend the banner over the bound framebuffer; a no-op for empty text."""
         if not any(lines):
             return
         gl = self.gl
-        if tuple(lines) != self._lines:
-            self._upload(lines)
+        if tuple(lines) != self._lines or qr_url != self._qr_url:
+            self._upload(lines, qr_url)
         if self._prog is None:
             self._prog = compilar_programa(gl, VERTICE_PANTALLA, _FS)
         tex_prev = _entero(gl.glGetIntegerv(gl.GL_TEXTURE_BINDING_2D))

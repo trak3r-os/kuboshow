@@ -11,7 +11,7 @@ SAMPLE = "2: eth0    inet 192.168.1.106/24 brd 192.168.1.255 scope global eth0\\
 class BannerWiringTest(unittest.TestCase):
     def store(self, seconds=90, now=lambda: 0.0):
         store = Store(data=tempfile.mkdtemp())
-        store.netinfo = NetInfo(8090, runner=lambda: SAMPLE)
+        store.netinfo = NetInfo(8090, runner=lambda: SAMPLE, mdns=lambda: False)
         store.banner = Banner(seconds, clock=now)
         return store
 

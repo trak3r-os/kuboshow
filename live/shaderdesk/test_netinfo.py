@@ -63,7 +63,7 @@ class NetInfoTest(unittest.TestCase):
         def runner():
             calls.append(1)
             return SAMPLE
-        n = NetInfo(8090, runner=runner, clock=lambda: now[0], ttl=5.0)
+        n = NetInfo(8090, runner=runner, clock=lambda: now[0], ttl=5.0, mdns=lambda: False)
         first = n.snapshot()
         self.assertEqual(len(first["urls"]), 2)
         now[0] = 3.0
@@ -76,11 +76,11 @@ class NetInfoTest(unittest.TestCase):
     def test_runner_failure_gives_empty_and_never_raises(self):
         def boom():
             raise OSError("no ip binary")
-        n = NetInfo(8090, runner=boom, clock=lambda: 0.0)
+        n = NetInfo(8090, runner=boom, clock=lambda: 0.0, mdns=lambda: False)
         self.assertEqual(n.snapshot()["urls"], [])
 
     def test_snapshot_has_lines(self):
-        n = NetInfo(8090, runner=lambda: SAMPLE, clock=lambda: 0.0)
+        n = NetInfo(8090, runner=lambda: SAMPLE, clock=lambda: 0.0, mdns=lambda: False)
         self.assertEqual(n.lines(), banner_lines(n.snapshot()["urls"]))
 
 
@@ -120,9 +120,45 @@ class VirtualInterfaceTest(unittest.TestCase):
             for n, name in enumerate(["docker0", "br-1a2b", "veth9", "virbr0", "eth0"]))
         self.assertEqual([a["iface"] for a in parse_ip_addr(text)], ["eth0"])
         urls = [{"kind": "other", "iface": "tun%d" % n, "ip": "10.1.0.%d" % n, "url": "http://10.1.0.%d:1" % n} for n in range(9)]
-        info = NetInfo(1, runner=lambda: "\n".join("%d: tun%d inet 10.1.0.%d/24" % (n, n, n) for n in range(9)))
+        info = NetInfo(1, runner=lambda: "\n".join("%d: tun%d inet 10.1.0.%d/24" % (n, n, n) for n in range(9)), mdns=lambda: False)
         self.assertEqual(len(info.snapshot()["urls"]), 9)
         self.assertEqual(len(info.lines()), 1 + 4)
+
+
+class MdnsNameTest(unittest.TestCase):
+    def net(self, hostname="kshow", running=True, sample=SAMPLE):
+        return NetInfo(8090, runner=lambda: sample, hostname=lambda: hostname, mdns=lambda: running)
+
+    def test_name_is_added_when_avahi_runs(self):
+        urls = self.net().snapshot()["urls"]
+        self.assertEqual(urls[-1], {"kind": "name", "iface": None, "ip": None, "url": "http://kshow.local:8090"})
+
+    def test_banner_shows_name_last_even_past_the_ip_cap(self):
+        lines = self.net().lines()
+        self.assertEqual(lines[-1], "Name     http://kshow.local:8090")
+
+    def test_no_name_without_avahi_or_with_odd_hostnames(self):
+        for hostname, running in (("kshow", False), ("", True), ("localhost", True), ("a.b", True)):
+            kinds = [u["kind"] for u in self.net(hostname, running).snapshot()["urls"]]
+            self.assertNotIn("name", kinds)
+
+    def test_no_name_when_there_are_no_addresses(self):
+        self.assertEqual(self.net(sample="").snapshot()["urls"], [])
+
+    def test_failing_hostname_lookup_does_not_break_snapshot(self):
+        def boom():
+            raise OSError("no")
+        net = NetInfo(8090, runner=lambda: SAMPLE, hostname=boom, mdns=lambda: True)
+        self.assertTrue(net.snapshot()["urls"])
+
+    def test_qr_url_is_an_ip_url_never_the_name(self):
+        net = self.net()
+        self.assertTrue(net.qr_url().startswith("http://192."))
+        self.assertIsNone(self.net(sample="").qr_url())
+
+    def test_mdns_name_helper(self):
+        self.assertEqual(netinfo.mdns_name("KShow", True), "kshow.local")
+        self.assertIsNone(netinfo.mdns_name("kshow", False))
 
 
 if __name__ == "__main__":
