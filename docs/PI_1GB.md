@@ -43,7 +43,23 @@ For heavy content, run the output at 640 × 360 (`--mode 640x360`) or set **Perf
 
 ## Tuning
 
-`live/deploy/optimize.sh` (CPU governor, Wi-Fi power saving, unused services) is written and dry-run on the Pi, but its effect is not measured yet. The baseline it will be compared with was taken with the `ondemand` governor: Cénit nocturno 20 fps, Dos proyectores 17, Espectro de apertura 20, effects `bloom` 12, `aberration` 15, `ink_edges` 12, at about 49 °C with no throttling.
+`live/deploy/optimize.sh` (CPU governor `performance`, Wi-Fi power saving off, unused services off) was applied to the Pi and the same `pisoak.py` pass (`--minutes 0 --settle 4`) repeated with the governor active. The Pi was not rebooted before this run, so boot time is not re-measured (24 s of userspace before).
+
+| Step | `ondemand` | `performance` |
+| --- | --- | --- |
+| Dos proyectores | 16.7 fps | 20.0 |
+| Audio reactivo | 16.1 | 20.0 |
+| `aberration` | 15.0 | 20.0 |
+| `feedback_warp` | 15.0 | 20.0 |
+| `slit_scan` | 15.0 | 20.0 |
+| `pixelate`, `vignette` | 20.0 | 30.0 |
+| `bloom` | 11.9 | 12.0 |
+| `ink_edges` | 12.1 | 10.0 |
+| Cénit nocturno, Espectro de apertura | 20.0 | 20.0 |
+| Maximum temperature | 50.6 °C | 51.1 °C |
+| Minimum `MemAvailable` | 578 MB | 575 MB |
+
+The desk reports fps in coarse steps (10, 12, 15, 20, 30), so a single step is within the noise of one sample; the pattern across many steps (most heavy ones up one notch, none clearly down) is the useful signal. Throttle flags stayed `0x0`. `bloom` and `ink_edges` remain the slowest effects.
 
 ## Not tested
 
