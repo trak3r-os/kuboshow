@@ -187,11 +187,11 @@ sudo apt install git gcc pkg-config python3-dev python3-venv libdrm-dev libgbm-d
 python3 -m venv "$HOME/kuboshow-shader"
 "$HOME/kuboshow-shader/bin/pip" install PyOpenGL Pillow 'git+https://github.com/astefanutti/shaderbang.git@22db88a5e54a3a7788ff56f26504a234de35d18d'
 
-bash deploy/install.sh --venv "$HOME/kuboshow-shader"   # initial profile: shader; --start video for the running order
+bash deploy/install.sh --venv "$HOME/kuboshow-shader"   # initial profile: shader; --start video for the running order; --mode 800x600 for the 800 x 600 projector
 journalctl -u kuboshow -f                               # logs
 ```
 
-`mpv` is for the video running order and `alsa-utils` for MIDI (`aseqdump`) and audio (`arecord`). The installer creates and enables `kuboshow.service`, adds the user to the `video`, `render`, `audio`, `input` and `gpio` groups, and leaves the selector at `http://PI-IP:8079`. If it adds groups, reboot the Pi once. From there, profile, devices and running orders are managed on the web.
+`mpv` is for the video running order and `alsa-utils` for MIDI (`aseqdump`) and audio (`arecord`). The installer creates and enables `kuboshow.service`, adds the user to the `video`, `render`, `audio`, `input` and `gpio` groups, and leaves the selector at `http://PI-IP:8079`. If it adds groups, reboot the Pi once. The output resolution (`--mode`, default 1280x720) is written into the unit, so after changing it re-run the installer and then `sudo systemctl daemon-reload && sudo systemctl restart kuboshow`; check with `tr '\0' ' ' < /proc/$(systemctl show -p MainPID --value kuboshow)/cmdline`. From there, profile, devices and running orders are managed on the web.
 
 ## Linkable sources
 

@@ -582,12 +582,12 @@ Chroma distance is measured in the Cb/Cr plane, so brightness changes in the bac
 To have the Pi start the selector without a terminal, after creating the Shaderbang environment:
 
 ```bash
-bash live/deploy/install.sh                       # initial shader profile; --start video, --data DIR, --venv DIR
+bash live/deploy/install.sh                       # initial shader profile; --start video, --mode WxH, --data DIR, --venv DIR
 journalctl -u kuboshow -f                          # logs
 bash live/deploy/install.sh --uninstall           # removes the service
 ```
 
-Installs and enables `kuboshow.service` (uses `sudo` internally), adds the user to the `video`, `render`, `audio`, `input`, and `gpio` groups if needed, and leaves the selector at `http://IP:8079`. If it adds groups, reboot the Pi once. Everything else (profile, devices, running orders) is managed from the web.
+Installs and enables `kuboshow.service` (uses `sudo` internally), adds the user to the `video`, `render`, `audio`, `input`, and `gpio` groups if needed, and leaves the selector at `http://IP:8079`. If it adds groups, reboot the Pi once. `--mode WxH` (default 1280x720, for example `--mode 800x600`) sets the projector resolution in the unit; `rig.py` passes it to the desk. A running service keeps its old command line, so after changing the unit run `sudo systemctl daemon-reload && sudo systemctl restart kuboshow` and check that `/proc/$(systemctl show -p MainPID --value kuboshow)/cmdline` ends with the new `--mode`. Stop any desk started by hand first, because it holds the DRM output and port 8090. If the projector was off when the desk started, it fails with "no connected connector"; switch it on and restart the service. Everything else (profile, devices, running orders) is managed from the web.
 
 ### Tests and state
 
