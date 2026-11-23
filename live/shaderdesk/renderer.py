@@ -16,6 +16,7 @@ import decks
 from banner_gl import BannerPass
 from zone_shaders import ZoneShaders, shader_names as zone_shader_names
 from output_gl import FRAGMENTO_SALIDA, FRAGMENTO_SALIDA_WARP, OutputPass  # noqa: F401 (reexportados)
+from output_gl import _recorte_efectivo
 from quality import DEFAULT_QUALITY, Governor
 from scene_gl import SceneFade
 
@@ -38,7 +39,7 @@ class Renderer(Input):
 
     def __init__(self, name: str, store, shader: Path, device: Path | None = None,
                  connector: int | None = None, mode: tuple[int, int] = (1280, 720),
-                 refresh: int = 60, frames: int = 0, output_index: int = 0):
+                 refresh: int = 60, frames: int = 0, output_index: int = 0, *, offline=False):
         super().__init__(name)
         self.store = store
         self.shader = Path(shader)
@@ -48,6 +49,7 @@ class Renderer(Input):
         self.refresh = refresh
         self.frames = frames
         self.output_index = output_index
+        self._offline = offline
 
         self._gl = None
         self._vao = None
@@ -72,6 +74,7 @@ class Renderer(Input):
         self._banner = getattr(store, "banner", None)
         self._netinfo = getattr(store, "netinfo", None)
         self._banner_pass = None
+        self._zone_calibration_pass = None
         self._av_capture = None
         self._scene_revision = self._scene_fade_id = 0
         self._output = None
@@ -147,6 +150,12 @@ class Renderer(Input):
             return
         start = perf_counter()
         snapshot = self.store.snapshot()
+        if self._offline:
+            snapshot["_offline"] = True
+        chart = snapshot.get("_zone_calibration")
+        if chart is None and self._zone_calibration_pass is not None:
+            self._zone_calibration_pass.release()
+            self._zone_calibration_pass = None
         self._quality(snapshot, start)
         last = getattr(self, "_last_seconds", time)
         self._time += float(snapshot.get("speed", 0.0)) * (time - last)
@@ -181,7 +190,8 @@ class Renderer(Input):
         # Last, after every capture: the banner only goes to the physical output, never into
         # recordings, the preview or the feedback history.
         self._projections[0].select()
-        self._draw_banner()
+        if chart is None or chart["output"] != self._projections[0].index:
+            self._draw_banner()
 
     def _quality(self, snapshot, start):
         governor = self._governor
@@ -210,7 +220,7 @@ class Renderer(Input):
     def _draw_transition(self, snapshot, transition, time):
         if self._scene_fade_id != transition["id"]:
             previous = dict(transition["from"], outputs=snapshot.get("outputs"), _sceneCutShader=True,
-                            _projection_time=snapshot.get("_projection_time", 0.0))
+                            _projection_time=snapshot.get("_projection_time", 0.0), _offline=self._offline)
             if self._governor.profile.text_depth != 1 and "depth" in previous:
                 previous["depth"] = max(.02, previous["depth"] * self._governor.profile.text_depth)
             interrupted = transition.get("interrupted")
@@ -260,6 +270,15 @@ class Renderer(Input):
             alpha = None
         output = projection.output
         if not freeze:
+            chart = snapshot.get("_zone_calibration")
+            if chart and chart["output"] == projection.index and not snapshot.get("blackout"):
+                if self._zone_calibration_pass is None:
+                    from zone_calibration_gl import ZoneCalibrationPass
+                    self._zone_calibration_pass = ZoneCalibrationPass(self._gl, self._width, self._height, self._vao)
+                crop = _recorte_efectivo(outputs[projection.index]["crop"], snapshot)
+                self._zone_calibration_pass.draw(chart["points"], crop)
+                output.finish(dict(snapshot, blackout=True))
+                return
             output.draw(snapshot, resultado, modo, self._frame, projection.index)
             if alpha is not None:
                 projection.fade.overlay(alpha)

@@ -51,7 +51,7 @@ The full usage and installation guide is in the [manual](docs/MANUAL.md).
   </tr>
   <tr>
     <td width="50%"><img src="docs/img/dispositivos.png" alt="Devices panel: MIDI, audio, OSC and GPIO"><br><b>Devices.</b> MIDI, audio, OSC and GPIO are enabled and configured from the web, without touching the terminal.</td>
-    <td width="50%"><img src="docs/img/biblioteca.png" alt="Library panel: shaders and demos"><br><b>Library.</b> Shaders with real thumbnails and visible licenses, measured on the Pi, and 23 demos ready to launch.</td>
+    <td width="50%"><img src="docs/img/biblioteca.png" alt="Library panel: shaders and demos"><br><b>Library.</b> Shaders with real thumbnails and visible licenses, measured on the Pi, and 25 demos ready to launch.</td>
   </tr>
 </table>
 
@@ -251,6 +251,10 @@ The renderer builds on [shaderbang](https://github.com/astefanutti/shaderbang), 
 No license has been declared yet for KuboShow Live's own code.
 
 ### Projection geometry
+
+**Zone timelines** schedule independent acts on each contour. The **Christmas Eve** demo combines Santa's sleigh, a bedroom, and a snowy city in a 36-second show. Acts support timed fades, motion keys, built-in artwork, catalogue shaders, images, and MP4 clips. [Create and edit zone acts](docs/MANUAL.md#zone-timelines)
+
+Save named mapping templates, rehearse each contour with a numbered projector chart, and switch content with direct crossfades. **Neon stage** includes a cube, floor, and three synchronized GO cues for a live run-through. [Projection setup and rehearsal](docs/MANUAL.md#rehearse-a-single-zone)
 
 **Projection → Zones** maps multiple closed contours on one projector. Trace a wall, a triangular roof, or an irregular door in the browser, then assign built-in colors and effects, a region of the live scene, or a dark mask. Time each zone with brightness keyframes on the show playhead. Load **Facade Mapping** from **Library → Demos** to see an example. [Zone setup and animation](docs/MANUAL.md#projection-zones)
 

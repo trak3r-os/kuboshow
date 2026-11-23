@@ -90,8 +90,35 @@ def main():
         for style in ("dashes", "lightning", "echo", "sparkle", "rainbow"):
             show({"style": style, "phase": .3}, 7, "#ff8000")
             assert GL.glGetError() == GL.GL_NO_ERROR, style
-        store.output({"action": "set", "index": 0, "patch": {"zones": [], "testPattern": False}})
+
+        # Switching an existing polygon from a fill to an outline must update its arc uniforms.
+        store.output({"action": "set", "index": 0, "patch": {"zones": [
+            {"mode": "color", "color": "#000000", "points": square}]}})
         renderer.render(8, .32)
+        show({"style": "chase", "speed": 0, "phase": .16, "length": .12}, 9)
+        assert pixel(.4, .201)[0] > 160
+        assert GL.glGetError() == GL.GL_NO_ERROR
+
+        # A scheduled outline can animate a fill zone and project only its halo outside the zone.
+        store.output({"action": "set", "index": 0, "patch": {"zones": [
+            {"mode": "color", "color": "#000000", "points": square, "acts": [
+                {"start": 1, "end": 4, "content": "outline", "color": "#00dfff",
+                 "outline": {"style": "chase", "phase": .16, "speed": .5, "length": .12, "halo": 20}},
+            ]}]}})
+        store.transport({"action": "seek", "position": 1})
+        renderer.render(10, .40)
+        assert pixel(.4, .201)[2] >= 200
+        assert pixel(.4, .2 - 10 / H)[2] > 60
+        assert pixel(.4, .45) == BLACK
+        store.transport({"action": "seek", "position": 1.5})
+        renderer.render(11, .44)
+        assert 15 < pixel(.4, .201)[2] < 45
+        store.transport({"action": "seek", "position": 4})
+        renderer.render(12, .48)
+        assert pixel(.4, .201) == BLACK and pixel(.4, .2 - 10 / H) == BLACK
+
+        store.output({"action": "set", "index": 0, "patch": {"zones": [], "testPattern": False}})
+        renderer.render(13, .52)
         assert abs(pixel(.25, .23)[0] - 64) <= 2
         assert GL.glGetError() == GL.GL_NO_ERROR
     print("OK polygon clipping, masks, scene region, per-zone shader, brightness, pulse, outline styles, grid and blackout.")

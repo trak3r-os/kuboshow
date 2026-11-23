@@ -14,6 +14,7 @@ _LIMITS = {
     "count": (8.0, 1.0, 32.0),     # dashes, sparks, rainbow loops or echo rings
 }
 DEFAULT_OUTLINE = {"style": "solid", **{key: default for key, (default, _, _) in _LIMITS.items()}}
+NEON_OUTLINE = dict(DEFAULT_OUTLINE, style="chase", width=4, halo=20, glow=.65, pulse=.9, speed=.45, length=.22)
 
 
 def validate_outline(raw):
@@ -44,11 +45,20 @@ def outline_arc(points, width, height):
     return arc
 
 
-def upload_outline(gl, loc, style, time):
-    gl.glUniform4f(loc("outlineStroke"), *(style[key] for key in ("width", "halo", "glow", "pulse")))
-    gl.glUniform4f(loc("outlineMotion"), (style["phase"] + time * style["speed"]) % 1.0,
-                   style["length"], style["count"], time)
-    gl.glUniform1i(loc("outlineStyle"), STYLES.index(style["style"]))
+def outline_reach(style):
+    reach = style["width"] + style["halo"]
+    if style["style"] == "lightning":
+        reach += (style["width"] * 2.5 + style["halo"] * 0.3) * style["pulse"]
+    return reach
+
+
+def upload_outline(gl, loc, style, time, prefix="outline"):
+    speed = style["speed"]
+    rate = abs(speed) if style["style"] == "draw" else speed
+    gl.glUniform4f(loc(prefix + "Stroke"), *(style[key] for key in ("width", "halo", "glow", "pulse")))
+    gl.glUniform4f(loc(prefix + "Motion"), (style["phase"] + time * rate) % 1.0,
+                   style["length"], style["count"], -1.0 if speed < 0 else 1.0)
+    gl.glUniform1i(loc(prefix + "Style"), STYLES.index(style["style"]))
 
 
 # Distances are in projector pixels. edge.x = distance to the contour, edge.y = position along the perimeter (0..1).
@@ -113,12 +123,13 @@ float outlineProfile(float d, vec4 stroke) {
     return core + (1.0 - core) * halo;
 }
 
-vec3 outlineColor(vec2 edge, vec2 p, vec3 color) {
-    vec4 stroke = outlineStroke;
+vec3 outlineColor(vec2 edge, bool inside, vec3 color, vec4 stroke, vec4 motion, int style) {
     float amount = stroke.w;
-    float phase = outlineMotion.x;
-    float span = outlineMotion.y;
-    float count = max(outlineMotion.z, 1.0);
+    if (amount <= 0.0) return color * outlineProfile(edge.x, stroke);
+    float phase = motion.x;
+    float span = motion.y;
+    float count = max(floor(motion.z + .5), 1.0);
+    float direction = motion.w;
     float d = edge.x;
     float s = edge.y;
     float lit = 1.0;
@@ -126,29 +137,31 @@ vec3 outlineColor(vec2 edge, vec2 p, vec3 color) {
     vec3 tint = color;
     float profile;
 
-    if (outlineStyle == OUTLINE_CHASE) {
-        float behind = fract(phase - s);
+    if (style == OUTLINE_CHASE) {
+        float behind = fract((phase - s) * direction);
         float comet = behind < span ? pow(1.0 - behind / span, 2.0) : 0.0;
         lit = mix(1.0, 0.12 + comet, amount);
         tip = comet * comet * amount;
-    } else if (outlineStyle == OUTLINE_DRAW) {
+    } else if (style == OUTLINE_DRAW) {
         // Draw the contour from its start, hold it, then wipe it away in the same direction.
         float head = clamp(phase / 0.5, 0.0, 1.0);
         float tail = clamp((phase - 0.6) / 0.4, 0.0, 1.0);
-        float shown = smoothstep(head + 0.002, head - 0.002, s) * smoothstep(tail - 0.002, tail + 0.002, s);
+        if (direction < 0.0) s = 1.0 - s;
+        float shown = (1.0 - smoothstep(head - 0.002, head + 0.002, s)) * smoothstep(tail - 0.002, tail + 0.002, s);
         lit = mix(1.0, shown, amount);
         float near = (head < 1.0 && phase < 0.5 ? exp(-abs(s - head) * 60.0) : 0.0);
         tip = near * amount * step(s, head + 0.02);
-    } else if (outlineStyle == OUTLINE_DASHES) {
+    } else if (style == OUTLINE_DASHES) {
         // Capsules that brighten towards their leading end, over a faint guide line.
         float cell = fract((s - phase) * count);
         float duty = clamp(span * 2.2 + 0.25, 0.2, 0.95);
-        float body = smoothstep(0.0, 0.1, cell) * smoothstep(duty, duty - 0.12, cell);
+        float body = smoothstep(0.0, 0.1, cell) * (1.0 - smoothstep(duty - 0.12, duty, cell));
         float front = clamp(cell / duty, 0.0, 1.0);
+        if (direction < 0.0) front = 1.0 - front;
         float dash = body * (0.65 + 0.35 * front);
         lit = mix(1.0, 0.18 + 0.82 * dash, amount);
         tip = body * pow(front, 6.0) * amount;
-    } else if (outlineStyle == OUTLINE_LIGHTNING) {
+    } else if (style == OUTLINE_LIGHTNING) {
         // A jagged bolt on either side of the contour, re-struck several times a second.
         float reach = (stroke.x * 2.5 + stroke.y * 0.3) * amount;
         float strike = floor(phase * 24.0);
@@ -157,22 +170,21 @@ vec3 outlineColor(vec2 edge, vec2 p, vec3 color) {
         float blend = fract(along);
         float zig = mix(outlineHash(cellId + strike * 17.0), outlineHash(cellId + 1.0 + strike * 17.0), blend);
         float zag = mix(outlineHash(cellId * 1.3 + strike * 29.0 + 50.0), outlineHash((cellId + 1.0) * 1.3 + strike * 29.0 + 50.0), blend);
-        float side = insideZone(p) ? -1.0 : 1.0;
+        float side = inside ? -1.0 : 1.0;
         float signedDistance = d * side;
         float bolt = outlineProfile(abs(signedDistance - (zig - 0.5) * 2.0 * reach), stroke);
         float branch = outlineProfile(abs(signedDistance - (zag - 0.5) * 2.0 * reach), stroke);
         profile = max(bolt, 0.55 * branch) * (0.7 + 0.3 * outlineHash(strike + 3.0));
         return mix(color, vec3(1.0), 0.5 * profile) * profile;
-    } else if (outlineStyle == OUTLINE_ECHO) {
+    } else if (style == OUTLINE_ECHO) {
         // Rings that leave the contour and travel inwards.
         float spacing = max(stroke.y, 12.0);
         float ring = fract(d / spacing - phase);
         float rings = smoothstep(0.0, 0.12, ring) * (1.0 - smoothstep(0.12, 0.45, ring));
         float reach = 1.0 - smoothstep(0.0, spacing * count, d);
-        float inside = insideZone(p) ? 1.0 : 0.0;
         float line = 1.0 - smoothstep(max(0.0, stroke.x - 1.0), stroke.x, d);
-        return color * max(line, rings * reach * inside * mix(0.0, 1.0, amount));
-    } else if (outlineStyle == OUTLINE_SPARKLE) {
+        return color * max(line, inside ? rings * reach * amount : 0.0);
+    } else if (style == OUTLINE_SPARKLE) {
         float cell = s * count * 4.0;
         float id = floor(cell);
         float life = fract(phase * 3.0 + outlineHash(id));
@@ -180,8 +192,8 @@ vec3 outlineColor(vec2 edge, vec2 p, vec3 color) {
         float spark = pow(1.0 - life, 3.0) * centre * step(0.55, outlineHash(id + 7.0));
         lit = mix(1.0, 0.25 + spark * 1.5, amount);
         tip = spark * amount;
-    } else if (outlineStyle == OUTLINE_RAINBOW) {
-        tint = mix(color, outlineHue(fract(s * count * 0.25 - phase)), amount);
+    } else if (style == OUTLINE_RAINBOW) {
+        tint = mix(color, outlineHue(fract(s * count - phase)), amount);
     }
     profile = outlineProfile(d, stroke);
     return mix(tint, vec3(1.0), 0.5 * clamp(tip, 0.0, 1.0)) * (profile * lit + profile * tip * 0.5);

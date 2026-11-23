@@ -9,13 +9,10 @@ from output_gl import OutputPass
 class OutputCropTest(unittest.TestCase):
     def setUp(self):
         self.gl = Mock()
-        self.output = OutputPass.__new__(OutputPass)
-        self.output._gl = self.gl
-        self.output._width, self.output._height = 640, 360
-        self.output._vao = 1
+        with patch.object(OutputPass, "_build_program", return_value=123), \
+             patch.object(OutputPass, "_build_text_texture", return_value=2):
+            self.output = OutputPass(self.gl, 640, 360, 1)
         self.output._text_last = ""
-        self.output._text_tex_id = 2
-        self.output._text_size = (512, 32)
         self.result = SimpleNamespace(tex_a=3, tex_b=4, mix=0, blend=0)
 
     def uploaded_crop(self, **snapshot):

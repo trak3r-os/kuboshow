@@ -78,6 +78,11 @@ def output(server, payload):
     return server.store.state()
 
 
+@ruta_post("/api/zone-cue")
+def zone_cue(server, payload):
+    return server.store.zone_cue(payload)
+
+
 MAX_BATCH = 64
 
 

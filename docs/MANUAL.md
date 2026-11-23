@@ -190,6 +190,8 @@ Open **Export video** in the Desk and choose **Recording**, **Render show**, or 
 
 The **Projection** panel can save the current output layout and recall it by venue name. Recall applies the saved output geometry and color controls to the show.
 
+For a setup you want to reuse across shows, open **Projection → Mapping templates**, type a name, and select **Save mapping**. The template holds per-projector crop, blend, color calibration, warp, and named contours. Open another show, select the template, and choose **Apply mapping**. The projector number and the zone name determine where each contour goes. Existing zones keep their acts and content. Template-only surfaces start disabled, so open **Zones → Contours** to enable and fill them when ready. Template-only masks keep their saved enabled state. The usual show undo restores the layout before applying a template.
+
 The new Library recipes have playable samples. Use **Stage** to inspect the recipe in Preview and **Take** to put it on program. In **Flow Ribbons** or **Diffusion Garden**, choose a texture or video for iChannel1 and raise **Mask strength** to use it.
 
 ## Offline renders and portable shows
@@ -476,7 +478,42 @@ An **Outline** zone draws only the contour line, in the zone colour, and the sty
 
 **Line width** is the half thickness. **Halo** and **Halo glow** add a soft glow around the line. **Motion depth** 0 turns the animation into a steady line. **Speed** is in loops per second and a negative value runs backwards. **Start offset** shifts the animation, so two contours can run out of step.
 
+New outlines in the browser start in **Chase (comet)**. Use **Neon chase preset** to apply a cyan chase with a soft halo to an existing outline. Motion follows the show playhead. For a preset change during a show, choose **Outline** as the content of an act and set its own color, style, and motion controls. Each act starts its motion clock at its start time.
+
+Load **Neon stage** from **Biblioteca → Demos** for an 18-second sequence with three cube faces and a floor. It traces the outlines, runs chasing pulses, then switches to marching dashes while the floor shows **Light Cycle Arena Grid**. The demo includes three GO cues and direct crossfades on the cube faces and floor.
+
 For a ready-made 12-second sequence, load **Facade Mapping** from **Library → Demos** and press **Play** in **Zones**. The gable pulses, the wall fades, the door outline comes on partway through, and the two window masks stay dark.
+
+### Rehearse a single zone
+
+In **Projection → Zones → Contours**, select a surface and press **Project zone chart**. That projector shows the selected contour and numbered vertices against black. Vertex **1** is amber and the arrow identifies the first edge, the reference for an outline's phase and direction. The other projectors continue their usual output.
+
+Use **Previous zone**, **Next zone**, or the contour buttons to change the chart. You can drag the vertices while the chart is on. Select **Finish zone chart** to restore the show. Starting playback, launching a GO cue, or entering Direct mode also clears the chart. The chart is temporary and respects blackout.
+
+### Zone timelines
+
+Open **Proyección → Zones → Zone timelines** to schedule what each contour displays. Every lit zone has its own lane. All lanes share the show's playhead and follow its pause, seek, and loop controls.
+
+1. Set the show duration and select a zone. Move the playhead to the desired time and choose **Add act**. Set its start, end, content, and fade times. Act bars select the editor, and **Go to act start** seeks to the selected act.
+2. Choose a built-in animation, a shader, a library image, or an MP4 uploaded in **Clips**. **Refresh media** updates the lists. MP4 acts use video only and support a source offset and playback speed. There can be up to four simultaneous MP4 acts per projector.
+3. Add motion keys to an image, clip, shader, or illustrated animation. Use X and Y to position it inside the zone, and keyframe its scale, rotation, and opacity. Key times are relative to the start of the act. **Linear**, **Ease in/out**, and **Hold** control the motion between keys.
+4. Use **Output monitor** to check the first projector's image. Adjust the physical contours under **Contours**, then save the show from the desk.
+
+During gaps and regular fades, the underlying zone content shows through. The contour, zone brightness keys, masks, and projector color calibration apply to all its acts.
+
+#### Crossfade between acts
+
+Place the two acts end to start on the same lane. Select the incoming act, choose **Crossfade from [previous act]** under **Start transition**, and set the crossfade duration. The striped start of the act bar shows the dissolve. Both acts keep playing through the transition. It replaces the fade-in of the incoming act and the fade-out of the outgoing act at that boundary. A crossfade between MP4s uses two of the four video slots while both clips play.
+
+#### Run projection cues
+
+Line up the acts you want to launch together at the same show time. Move the playhead there and select **Add cue at playhead**. Name the cue and use **Edit cue list** to adjust its time when needed. Save the show to retain the cue list.
+
+Choose an **Armed projection cue** and press **GO** in **Zone timelines** or **Mesa**, including in Direct mode. GO starts the shared playhead at the armed cue across every projector and arms the next cue. **Hold for next GO** is on by default. It pauses the playhead just before the next cue, or the show end after the last cue. Turn it off for continuous playback. Pressing the regular **Play** button resumes playback without the current hold.
+
+GO is disabled while the show follows MIDI clock or is locked to external timecode. In either case the external transport controls the shared playhead.
+
+Load **Christmas Eve** from **Library → Demos** for a 36-second show with three editable lanes. Santa crosses the roof from 6 to 23 seconds, the children sleep under breathing quilts and a flickering lantern, and snow falls over the city's Christmas square. Edit the contours to fit the building and use the same act timings.
 
 ### Color calibration
 

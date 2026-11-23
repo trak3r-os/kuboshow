@@ -88,6 +88,10 @@ def main():
         probar_enlaces_de_salida(page)
         probar_calibracion_de_salida(page)
         test_projection_zones(page)
+        test_zone_timelines(page)
+        test_zone_crossfades(page)
+        test_zone_projection_cues(page)
+        test_zone_chart(page)
         assert not errores, errores
         if args.capturas:
             capturar(browser, url, args.capturas)
@@ -108,6 +112,7 @@ def test_projection_zones(page):
     previous = page.request.get(url + "/api/state").json()["show"]
     assert page.request.post(url + "/api/configure", data={"duration": 8}).ok
     page.locator('#rail button[aria-label="Proyección"]').click()
+    page.reload()
     page.get_by_role("button", name="Zones", exact=True).click()
     canvas = page.get_by_label("Projector contour editor")
     expect(canvas).to_be_visible()
@@ -152,7 +157,141 @@ def test_projection_zones(page):
       const zone = App.state.show.outputs[0].zones[0];
       return zone.mode === 'shader' && /^[\\w-]+$/.test(zone.shader);
     }""")
-    expect(page.get_by_label("Shader", exact=True)).to_be_visible()
+    expect(page.locator(".pz-root").get_by_label("Shader", exact=True)).to_be_visible()
+    page.get_by_label("Content").select_option("outline")
+    page.wait_for_function("App.state.show.outputs[0].zones[0].outline?.style === 'chase'")
+    page.get_by_role("button", name="Neon chase preset").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].color === '#4eeaff'")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_timelines(page):
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    assert page.request.post(url + "/api/demo", data={"name": "christmas_eve"}).ok
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    page.get_by_role("button", name="Zone timelines", exact=True).click()
+    for title in ("Santa crosses the sky", "Christmas dreams", "Snow falls over the city"):
+        page.get_by_role("button", name=title, exact=True).click()
+        expect(page.get_by_label("Act name", exact=True)).to_have_value(title)
+    page.get_by_role("button", name="Santa crosses the sky", exact=True).click()
+    page.get_by_role("button", name="Go to act start").click()
+    page.wait_for_function("App.state.position === 6")
+    assert page.request.post(url + "/api/configure", data={"duration": 10, "outputs": [
+        {"zones": [{"points": [[0, 0], [1, 0], [1, 1], [0, 1]]}]}
+    ]}).ok
+    page.wait_for_function("App.state.show.duration === 10")
+    page.get_by_role("button", name="Add act", exact=True).click()
+    page.get_by_label("Act content").select_option("sleigh")
+    page.get_by_role("button", name="Add motion key at playhead").click()
+    center = page.get_by_label("Center X", exact=True)
+    center.fill("0.25")
+    center.press("Tab")
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0]?.motion[0]?.x === 0.25")
+    page.get_by_label("Act content").select_option("outline")
+    timeline = page.locator(".za")
+    expect(timeline.get_by_label("Outline style")).to_have_value("chase")
+    speed = timeline.get_by_label("Speed (loops/s)")
+    speed.fill("-0.75")
+    speed.press("Tab")
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0]?.outline?.speed === -0.75")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_crossfades(page):
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        {"points": [[0, 0], [1, 0], [1, 1], [0, 1]], "acts": [
+            {"name": "Red opening", "start": 0, "end": 2, "content": "solid", "color": "#ff0000"},
+            {"name": "Blue wash", "start": 2, "end": 5, "content": "solid", "color": "#0000ff"},
+        ]},
+    ]}]}).ok
+    page.reload()
+    page.get_by_role("button", name="Proyección", exact=True).click()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    page.get_by_role("button", name="Zone timelines", exact=True).click()
+    page.get_by_role("button", name="Blue wash", exact=True).click()
+    page.get_by_label("Start transition").select_option("crossfade")
+    duration = page.get_by_label("Crossfade duration (s)")
+    expect(duration).to_have_value("0.5")
+    duration.fill("0.75")
+    duration.press("Tab")
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts[1].crossfade === .75")
+    expect(page.get_by_role("button", name="Blue wash", exact=True)).to_have_attribute("data-crossfade", "true")
+    page.get_by_role("button", name="Red opening", exact=True).click()
+    page.get_by_role("button", name="Remove act", exact=True).click()
+    page.wait_for_function("""() => {
+      const acts = App.state.show.outputs[0].zones[0].acts;
+      return acts.length === 1 && !acts[0].crossfade;
+    }""")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_chart(page):
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    assert page.request.post(url + "/api/configure", data={"duration": 10, "outputs": [{"zones": [
+        {"name": "Wall", "points": [[.1, .2], [.4, .2], [.4, .6], [.1, .6]]},
+        {"name": "Door", "points": [[.6, .2], [.9, .2], [.9, .6], [.6, .6]]},
+    ]}]}).ok
+    page.locator('#rail button[aria-label="Proyección"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    page.get_by_role("button", name="Project zone chart", exact=True).click()
+    expect(page.locator(".pj-chart")).to_contain_text("Wall")
+    page.get_by_role("button", name="Next zone", exact=True).click()
+    expect(page.locator(".pj-chart")).to_contain_text("Door")
+    page.get_by_role("button", name="Previous zone", exact=True).click()
+    expect(page.locator(".pj-chart")).to_contain_text("Wall")
+    page.get_by_role("button", name="Finish zone chart", exact=True).click()
+    expect(page.locator(".pj-chart")).to_be_hidden()
+    page.get_by_role("button", name="Project zone chart", exact=True).click()
+    expect(page.locator(".pj-chart")).to_contain_text("Wall")
+    page.get_by_role("button", name="Modo Directo", exact=True).click()
+    page.wait_for_function("App.state.zoneCalibration === null")
+    page.get_by_role("button", name="Modo Directo", exact=True).click()
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_projection_cues(page):
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    fixture = {"duration": 6, "projectionCues": [
+        {"id": "first", "name": "First", "time": 1.25},
+        {"id": "second", "name": "Second", "time": 3},
+    ]}
+    assert page.request.post(url + "/api/configure", data=fixture).ok
+    assert page.request.post(url + "/api/transport", data={"action": "stop"}).ok
+    page.get_by_role("button", name="Proyección", exact=True).click()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    page.get_by_role("button", name="Zone timelines", exact=True).click()
+
+    controls = page.locator(".za .zc")
+    expect(controls.get_by_label("Hold for next GO")).to_be_checked()
+    controls.get_by_role("button", name="Add cue at playhead").click()
+    expect(controls.get_by_label("Cue time (s)")).to_have_value("0")
+    controls.get_by_label("Cue name").fill("Stage reveal")
+    controls.get_by_label("Cue time (s)").fill("0.5")
+    controls.get_by_role("button", name="Save cue").click()
+    page.wait_for_function("""() => App.state.show.projectionCues.some(c => c.name === 'Stage reveal' && c.time === .5)""")
+    ident = page.evaluate("App.state.show.projectionCues.find(c => c.name === 'Stage reveal').id")
+    controls.get_by_label("Armed projection cue").select_option(ident)
+    page.wait_for_function("id => App.state.zoneCues.armed === id", arg=ident)
+    controls.get_by_role("button", name="GO projection cue").click()
+    page.wait_for_function("""() => {
+      const {playing, position, zoneCues} = App.state;
+      return !playing && position < 1.25 && position > 1.24 && zoneCues.holding && zoneCues.armed === 'first';
+    }""")
+
+    page.get_by_role("button", name="Modo Directo", exact=True).click()
+    live = page.locator(".p-mesa .zc")
+    expect(live.get_by_label("Armed projection cue")).to_have_value("first")
+    live.get_by_role("button", name="GO projection cue").click()
+    page.wait_for_function("App.state.zoneCues.last === 'first' && App.state.zoneCues.armed === 'second'")
+    page.get_by_role("button", name="Modo Directo", exact=True).click()
+    assert page.request.post(url + "/api/transport", data={"action": "stop"}).ok
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 

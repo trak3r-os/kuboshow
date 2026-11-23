@@ -2,6 +2,7 @@
 
 import copy
 import json
+from math import nextafter
 import os
 import re
 import tempfile
@@ -10,6 +11,7 @@ from datetime import datetime
 import unicodedata
 from itertools import chain
 from threading import RLock
+from uuid import uuid4
 
 import audio_presets
 from event_settings import rundown_status
@@ -34,6 +36,8 @@ from model import (OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _default_output,
                    _validate_output, checked, output_binding_schema, source_ok, validate)
 from triggers import Triggers
 from venue_profiles import VenueProfiles
+from zone_cues import validate_zone_cues
+from mapping_templates import apply_mapping, capture_mapping
 from zone_timeline import active_act
 
 
@@ -77,6 +81,11 @@ class Store(ShowPerformance):
         self._doc = validate({})
         self._position = 0.0
         self._projection_seek = 0
+        self._armed_zone_cue = None
+        self._last_zone_cue = None
+        self._zone_cue_hold_at = None
+        self._zone_cue_holding = False
+        self._zone_calibration = None
         self._playing = False
         self._anchor = 0.0
         self._overrides = {}
@@ -113,6 +122,8 @@ class Store(ShowPerformance):
         self._rec = None           # grabación de mandos en curso (recorder.py)
         self._trigger_error = None
         self._venues = VenueProfiles(os.path.join(data, "venues") if data is not None else None)
+        self._mappings = VenueProfiles(os.path.join(data, "mappings") if data is not None else None,
+                                       normalize=capture_mapping)
         self._triggers.configure(self._doc["triggers"])
         self._pads.configure(self._doc.get("launchpad", default_launchpad()))
         self._song_key = None
@@ -278,10 +289,21 @@ class Store(ShowPerformance):
         return values
 
     def _current_position(self):
-        if self._follows_midi() or not self._playing:
+        if self._follows_midi():
+            self._clear_zone_cue_hold()
+            return self._position
+        if not self._playing:
             return self._position
         elapsed = self._clock() - self._anchor
         dur = self._doc["duration"]
+        if self._zone_cue_hold_at is not None:
+            boundary = min(dur, self._zone_cue_hold_at)
+            if elapsed >= boundary:
+                self._position = nextafter(boundary, 0)
+                self._playing = False
+                self._zone_cue_hold_at = None
+                self._zone_cue_holding = True
+                return self._position
         if self._doc["loop"]:
             return elapsed % dur
         p = elapsed
@@ -304,7 +326,11 @@ class Store(ShowPerformance):
             revision = self._history.step(cmd.get("action"), self._edit_snapshot())
             if revision is not None:
                 position = self._current_position()
+                previous_zone_cues = self._doc.get("projectionCues", [])
                 self._doc, self._shader = revision
+                self._sync_zone_cues(previous_zone_cues)
+                if not self._doc.get("projectionCueHold", True):
+                    self._clear_zone_cue_hold()
                 self._reset_musical()
                 self._position = min(position, self._doc["duration"])
                 if self._playing:
@@ -361,6 +387,8 @@ class Store(ShowPerformance):
             "show": copy.deepcopy(self._doc),
             "position": pos,
             "playing": self._playing,
+            "zoneCues": {"armed": self._armed_zone_cue, "last": self._last_zone_cue,
+                         "blocked": self._zone_cue_blocked(), "holding": self._zone_cue_holding},
             "lastSource": self._last_source,
             "projects": self._projects(),
             "shader": self._shader,
@@ -384,6 +412,8 @@ class Store(ShowPerformance):
             "network": self._network_state(),
             "recording": self._recording_state(pos),
             "venues": self._venues.list(),
+            "zoneCalibration": self._zone_calibration_state(),
+            "mappingTemplates": self._mappings.list(),
             "confidence": self.confidence(),
             "installation": self._installer.state() if self._installer is not None else None,
         }
@@ -466,6 +496,10 @@ class Store(ShowPerformance):
             if self._doc["quality"] != DEFAULT_QUALITY:
                 snap["quality"] = dict(self._doc["quality"])
             snap["outputs"] = self._effective_outputs()
+            calibration = self._zone_calibration_state()
+            if calibration is not None:
+                output = snap["outputs"][calibration["output"]]
+                snap["_zone_calibration"] = {**calibration, "points": output["zones"][calibration["zone"]]["points"]}
             for output in snap["outputs"]:
                 for zone in output.get("zones", ()):
                     snap["_projection_time"] = position
@@ -475,15 +509,18 @@ class Store(ShowPerformance):
                     acts = zone.pop("acts", ())
                     if not acts or not zone["enabled"] or zone["mode"] == "mask" or snap["blackout"]:
                         continue
+                    if "_hasCrossfades" not in output and any(act.get("crossfade") for act in acts):
+                        output["_hasCrossfades"] = True
                     act = active_act(acts, position)
-                    if act is None or act["content"] == "base":
+                    if act is None or (act["content"] == "base" and "_previous" not in act):
                         continue
-                    if act["content"] == "video":
-                        path = self.media.resolve(act["media"]) if self.media is not None else None
-                        if path is None:
-                            continue
-                        act.update(path=str(path), seek=self._projection_seek)
-                    zone["_act"] = act
+                    previous = act.get("_previous")
+                    if previous is not None and not self._resolve_zone_media(previous):
+                        previous["content"] = "base"
+                    if self._resolve_zone_media(act):
+                        zone["_act"] = act
+                    elif previous is not None:
+                        zone["_act"] = previous
             if self._scenes.revision:
                 snap["sceneRevision"] = self._scenes.revision
             transition = self._scenes.transition()
@@ -494,6 +531,15 @@ class Store(ShowPerformance):
             self._snapshot_musical(snap)
             self._resolve_clip(snap)
             return snap
+
+    def _resolve_zone_media(self, act):
+        if act["content"] != "video":
+            return True
+        path = self.media.resolve(act["media"]) if self.media is not None else None
+        if path is None:
+            return False
+        act.update(path=str(path), seek=self._projection_seek)
+        return True
 
     BAND_WINDOW = 1.0   # seconds without audio before the band uniforms fall back to 0
 
@@ -889,9 +935,11 @@ class Store(ShowPerformance):
             if not isinstance(cmd, dict):
                 raise ValueError("cmd must be a dict")
             action = cmd.get("action")
-            if action in ("seek", "stop"):
+            if action == "stop":
                 self._arrangement_seek = True
             if action == "play":
+                self._zone_calibration = None
+                self._clear_zone_cue_hold()
                 if self._playing:
                     return self._state()
                 pos = self._current_position()
@@ -912,6 +960,7 @@ class Store(ShowPerformance):
                 self._song_key = None
                 self._song_lyric = False
             elif action == "stop":
+                self._clear_zone_cue_hold()
                 self._position = 0.0
                 self._projection_seek += 1
                 self._playing = False
@@ -924,16 +973,108 @@ class Store(ShowPerformance):
                     raise ValueError("position must be a number")
                 if not (pos == pos and pos != float('inf') and pos != float('-inf')):
                     raise ValueError("position must be finite")
-                dur = self._doc["duration"]
-                self._position = max(0.0, min(float(pos), dur))
-                self._projection_seek += 1
-                if self._playing:
-                    self._anchor = self._clock() - self._position
-                self._overrides = {}
-                self._song_key = None
-                self._song_lyric = False
+                self._seek_position(pos)
             else:
                 raise ValueError("unknown transport action: %r" % action)
+            return self._state()
+
+    def _seek_position(self, position):
+        self._clear_zone_cue_hold()
+        self._arrangement_seek = True
+        self._position = float(max(0.0, min(position, self._doc["duration"])))
+        self._projection_seek += 1
+        if self._playing:
+            self._anchor = self._clock() - self._position
+        self._overrides = {}
+        self._song_key = None
+        self._song_lyric = False
+
+    def _sync_zone_cues(self, previous):
+        cues = self._doc.get("projectionCues", [])
+        ids = {cue["id"] for cue in cues}
+        if self._last_zone_cue not in ids:
+            self._last_zone_cue = None
+        if not previous:
+            self._armed_zone_cue = cues[0]["id"] if cues else None
+        elif self._armed_zone_cue is not None and self._armed_zone_cue not in ids:
+            time = next((cue["time"] for cue in previous if cue["id"] == self._armed_zone_cue), 0)
+            self._armed_zone_cue = next((cue["id"] for cue in cues if cue["time"] >= time), None)
+
+    def _reset_zone_cues(self):
+        self._clear_zone_cue_hold()
+        self._last_zone_cue = None
+        self._sync_zone_cues([])
+
+    def _clear_zone_cue_hold(self):
+        self._zone_cue_hold_at = None
+        self._zone_cue_holding = False
+
+    def _zone_cue_blocked(self):
+        if self._follows_midi():
+            return "The show follows external MIDI clock."
+        if self._timecode.status()["lock"] == "locked":
+            return "The show follows external timecode."
+        return None
+
+    @document_edit(skip=lambda _, command: isinstance(command, dict) and command.get("action") in ("arm", "go"))
+    def zone_cue(self, command):
+        with self._lock:
+            action = command.get("action") if isinstance(command, dict) else None
+            fields = {
+                "add": {"name", "time"}, "edit": {"id", "name", "time"},
+                "remove": {"id"}, "arm": {"id"}, "go": {"id"}, "hold": {"enabled"},
+            }
+            if not isinstance(action, str) or action not in fields or command.keys() - fields[action] - {"action"}:
+                raise ValueError("Invalid projection cue command.")
+            cues = self._doc.get("projectionCues", [])
+            ident = command.get("id")
+            index = next((index for index, cue in enumerate(cues) if cue["id"] == ident), None)
+            if action not in ("add", "hold") and index is None:
+                raise ValueError("Projection cue not found.")
+
+            if action == "hold":
+                enabled = command.get("enabled")
+                if type(enabled) is not bool:
+                    raise ValueError("Projection cue hold must be true or false.")
+                if enabled:
+                    self._doc.pop("projectionCueHold", None)
+                else:
+                    self._doc["projectionCueHold"] = False
+                    self._clear_zone_cue_hold()
+            elif action == "arm":
+                self._armed_zone_cue = ident
+            elif action == "go":
+                if ident != self._armed_zone_cue:
+                    raise ValueError("The armed cue changed. Use the current GO button.")
+                blocked = self._zone_cue_blocked()
+                if blocked:
+                    raise ValueError(blocked)
+                self._zone_calibration = None
+                start = cues[index]["time"]
+                self._playing = True
+                self._seek_position(start)
+                if self._doc.get("projectionCueHold", True):
+                    self._zone_cue_hold_at = next(
+                        (cue["time"] for cue in cues[index + 1:] if cue["time"] > start),
+                        self._doc["duration"],
+                    )
+                self._last_zone_cue = ident
+                self._armed_zone_cue = cues[index + 1]["id"] if index + 1 < len(cues) else None
+            else:
+                result = list(cues)
+                if action == "add":
+                    time = self._current_position() if "time" not in command else command["time"]
+                    result.append({"id": uuid4().hex, "name": command.get("name", f"Cue {len(cues) + 1}"), "time": time})
+                elif action == "edit":
+                    result[index] = {**result[index], **{key: command[key] for key in ("name", "time") if key in command}}
+                else:
+                    del result[index]
+                validated = validate_zone_cues(result, self._doc["duration"])
+                if validated:
+                    self._doc["projectionCues"] = validated
+                else:
+                    self._doc.pop("projectionCues", None)
+                self._sync_zone_cues(cues)
             return self._state()
 
     @document_edit()
@@ -952,7 +1093,9 @@ class Store(ShowPerformance):
             playing = self._playing
             blackout = self._blackout
             previous = self._doc.get("performance") or {}
+            previous_zone_cues = self._doc.get("projectionCues", [])
             self._doc = new_doc
+            self._sync_zone_cues(previous_zone_cues)
             self._reconfigure_musical(previous)
             self._overrides = {}
             self._blackout = blackout
@@ -963,6 +1106,8 @@ class Store(ShowPerformance):
             if playing:
                 self._anchor = self._clock() - self._position
             self._sync_triggers()
+            if not self._doc.get("projectionCueHold", True) or self._zone_cue_blocked():
+                self._clear_zone_cue_hold()
             return self._state()
 
     # --- grabación de movimientos de mandos (MEJORAS 3.1) ---
@@ -1157,7 +1302,9 @@ class Store(ShowPerformance):
                     with open(path, "r", encoding="utf-8") as f:
                         raw = json.load(f)
                     self._doc = validate(raw)
+                self._zone_calibration = None
                 self._scenes.reset()
+                self._reset_zone_cues()
                 self._reset_musical()
                 self._live_layers = None
                 self._release_morph()
@@ -1219,12 +1366,23 @@ class Store(ShowPerformance):
         self._tempo_overrides = {target: value for key, value in self._tempo_overrides.items()
                                  if (target := retarget(key)) is not None}
 
-    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get("action") == "save")
+    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get("action") in ("save", "save-mapping"))
     def venue(self, cmd):
         with self._lock:
             if not isinstance(cmd, dict):
                 raise ValueError("cmd must be a dict")
             action = cmd.get("action")
+            if action in ("save-mapping", "apply-mapping"):
+                name = cmd.get("name")
+                if not isinstance(name, str) or not name.strip():
+                    raise ValueError("Mapping name must be non-empty")
+                name = name.strip()
+                if action == "save-mapping":
+                    self._mappings.save(name, self._doc["outputs"])
+                    return self._state()
+                template = self._mappings.load(name)
+                self._doc["outputs"], result = apply_mapping(self._doc["outputs"], template["outputs"])
+                return dict(self._state(), mappingResult=result)
             if action == "save":
                 name = cmd.get("name")
                 if not isinstance(name, str) or not name.strip():
@@ -1237,19 +1395,50 @@ class Store(ShowPerformance):
                     raise ValueError("name must be non-empty")
                 profile = self._venues.load(name.strip())
                 self._doc["outputs"] = copy.deepcopy(profile["outputs"])
+                self._zone_calibration = None
                 self._overrides = {k: v for k, v in self._overrides.items() if not k.startswith("outputs.")}
                 self._tempo_overrides = {k: v for k, v in self._tempo_overrides.items() if not k.startswith("outputs.")}
                 self._reindex_output_bindings()
                 return self._state()
-            raise ValueError("action must be save or load")
+            raise ValueError("Unknown venue action")
 
-    @document_edit()
+    def _zone_calibration_state(self):
+        selection = self._zone_calibration
+        if selection is None:
+            return None
+        output_index, zone_index, output_name, name = selection
+        outputs = self._doc["outputs"]
+        if output_index < len(outputs):
+            output = outputs[output_index]
+            zones = output.get("zones", ())
+            if output["enabled"] and output["name"] == output_name and zone_index < len(zones) and zones[zone_index]["name"] == name:
+                return {"output": output_index, "zone": zone_index, "name": name}
+        self._zone_calibration = None
+        return None
+
+    def _set_zone_calibration(self, cmd):
+        if "zone" in cmd and cmd["zone"] is None:
+            self._zone_calibration = None
+            return
+        index, zone = cmd.get("index"), cmd.get("zone")
+        outputs = self._doc["outputs"]
+        if type(index) is not int or not 0 <= index < len(outputs):
+            raise ValueError("Select a valid output for the zone chart")
+        output = outputs[index]
+        zones = output.get("zones", ())
+        if not output["enabled"] or type(zone) is not int or not 0 <= zone < len(zones):
+            raise ValueError("Select a zone on an enabled output")
+        self._zone_calibration = (index, zone, output["name"], zones[zone]["name"])
+
+    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get("action") == "calibrate")
     def output(self, cmd):
         with self._lock:
             if not isinstance(cmd, dict):
                 raise ValueError("cmd must be a dict")
             action = cmd.get("action")
-            if action == "set":
+            if action == "calibrate":
+                self._set_zone_calibration(cmd)
+            elif action == "set":
                 index = cmd.get("index")
                 if not isinstance(index, int) or isinstance(index, bool):
                     raise ValueError("index must be an integer")
@@ -1261,7 +1450,12 @@ class Store(ShowPerformance):
                 merged = dict(self._doc["outputs"][index])
                 for k, v in patch.items():
                     merged[k] = v
-                self._doc["outputs"][index] = _validate_output(merged, index)
+                updated = _validate_output(merged, index)
+                active = self._zone_calibration
+                if active is not None and active[0] == index:
+                    if len(updated.get("zones", ())) < len(self._doc["outputs"][index].get("zones", ())):
+                        self._zone_calibration = None
+                self._doc["outputs"][index] = updated
             elif action == "add":
                 if len(self._doc["outputs"]) >= _MAX_OUTPUTS:
                     raise ValueError("outputs exceeds %d entries" % _MAX_OUTPUTS)
@@ -1281,9 +1475,11 @@ class Store(ShowPerformance):
                 if len(self._doc["outputs"]) <= 1:
                     raise ValueError("cannot remove last output")
                 del self._doc["outputs"][index]
+                self._zone_calibration = None
                 self._reindex_output_bindings(index)
             elif action == "reset":
                 self._doc["outputs"] = [_default_output()]
+                self._zone_calibration = None
                 self._reindex_output_bindings()
             else:
                 raise ValueError("unknown output action: %r" % action)
@@ -1334,7 +1530,9 @@ class Store(ShowPerformance):
 
     def _load_show(self, raw):
         self._doc = validate(raw)
+        self._reset_zone_cues()
         self._projection_seek += 1
+        self._zone_calibration = None
         self._reset_musical()
         self._live_layers = None
         self._release_morph()

@@ -33,16 +33,8 @@
     return Math.abs(area) > 1e-12;
   }
 
-  const outlineDefaults = {style: 'solid', width: 3, halo: 0, glow: .55, pulse: 1, speed: .5, length: .18, phase: 0, count: 8};
-  const outlineStyles = [['solid', 'Solid'], ['chase', 'Chase (comet)'], ['draw', 'Draw and erase'],
-    ['dashes', 'Marching dashes'], ['lightning', 'Lightning'], ['echo', 'Echo rings'],
-    ['sparkle', 'Sparkle'], ['rainbow', 'Rainbow']];
-  const outlineFields = {width: ['Line width (px)', .5, 36], halo: ['Halo (px)', 0, 100], glow: ['Halo glow (0–1)', 0, 1],
-    pulse: ['Motion depth (0–1)', 0, 1], speed: ['Speed (loops/s)', -4, 4], length: ['Length (0.02–0.95)', .02, .95],
-    phase: ['Start offset (0–1)', 0, 1], count: ['Count (1–32)', 1, 32]};
-
   window.ProjectionZones = {
-    create({update, test, playhead, timelineSettings}) {
+    create({update, test, calibrate, playhead, timelineSettings}) {
       const el = App.el;
       const button = (text, fn) => el('button', {type: 'button', class: 'btn sm', onclick: fn}, text);
       const field = (text, control) => el('label', {class: 'pz-field'}, el('span', {}, text), control);
@@ -51,6 +43,7 @@
       let zones = [], selection = 0, handle = -1, draft = null, drag = null;
       let active = false, pattern = false, aspect = 16 / 9;
       let timelineOpen = false;
+      let chart = null, outputEnabled = true;
       let savedSignature = '', listSignature = '', keySignature = '';
       let viewWidth = 0, viewHeight = 0;
       const selected = () => zones[selection];
@@ -62,6 +55,9 @@
       const finish = button('Close contour', endDraft);
       const cancel = button('Cancel', close);
       const grid = button('Project grid', test);
+      const chartButton = button('Project zone chart', () => calibrate(selection));
+      const previousChart = button('Previous zone', () => cycleChart(-1));
+      const nextChart = button('Next zone', () => cycleChart(1));
       const status = el('p', {class: 'pj-note', 'aria-live': 'polite'});
       const list = el('div', {class: 'pz-list', 'aria-label': 'Projection zones'});
       const keyRows = el('div', {class: 'pz-keys'});
@@ -96,7 +92,7 @@
         const zone = selected();
         if (!zone) return;
         const shader = mode.value === 'shader' ? (zone.shader || (shaders[0] && shaders[0].id) || 'neon') : '';
-        setZone({mode: mode.value, shader, outline: mode.value === 'outline' ? (zone.outline || {...outlineDefaults}) : undefined});
+        setZone({mode: mode.value, shader, outline: mode.value === 'outline' ? (zone.outline || ZoneOutline.neon) : undefined});
       }},
         Object.entries(modes).map(([value, label]) => option(value, label)));
       function numeric(min, max, step, change) {
@@ -109,16 +105,10 @@
       const level = numeric(0, 1, 'any', value => setZone({level: value}));
       const period = numeric(.1, 60, 'any', value => setZone({period: value}));
       const phase = numeric(0, 1, 'any', value => setZone({phase: value}));
-      const setOutline = patch => setZone({outline: {...outlineDefaults, ...selected().outline, ...patch}});
-      const outlineStyle = el('select', {onchange: () => setOutline({style: outlineStyle.value})},
-        outlineStyles.map(([value, label]) => option(value, label)));
-      const outlineInputs = {};
-      const outlineBox = el('div', {class: 'pz-fields'}, field('Outline style', outlineStyle),
-        Object.entries(outlineFields).map(([key, [label, min, max]]) => {
-          const input = numeric(min, max, 'any', value => setOutline({[key]: value}));
-          outlineInputs[key] = input;
-          return field(label, input);
-        }));
+      const outline = ZoneOutline.create((settings, tint) => setZone({
+        outline: {...ZoneOutline.defaults, ...selected().outline, ...settings},
+        ...(tint ? {color: tint} : {}),
+      }));
       const color = el('input', {type: 'color', onchange: () => setZone({color: color.value})});
       const color2 = el('input', {type: 'color', onchange: () => setZone({color2: color2.value})});
       const primary = field('Color', color), secondary = field('Second color', color2);
@@ -160,13 +150,14 @@
       remove.classList.add('bad');
       const inspector = el('div', {class: 'pz-inspector'},
         el('div', {class: 'pz-fields'}, field('Name', name), field('Content', mode), field('Enabled', on)),
-        shaderField, outlineBox,
+        shaderField, outline.el,
         el('div', {class: 'pz-fields'}, primary, secondary, brightness), timing, source, keys,
         el('div', {class: 'pz-toolbar'}, insert, removeVertex, el('span', {class: 'sp'}), remove));
       const contourTab = button('Contours', () => view(false));
       const timelineTab = button('Zone timelines', () => view(true));
       const contour = el('div', {},
         el('div', {class: 'pz-toolbar'}, add, mask, finish, cancel, grid),
+        el('div', {class: 'pz-toolbar pj-views'}, chartButton, previousChart, nextChart),
         el('div', {class: 'pz-frame'}, canvas), status, list, inspector);
       const timeline = ZoneActs.create({
         playhead, settings: timelineSettings,
@@ -187,6 +178,16 @@
       function setZone(patch) {
         if (!selected()) return;
         commit(zones.map((zone, index) => index === selection ? {...zone, ...patch} : zone));
+      }
+      function selectContour(index, vertex = -1) {
+        const changed = selection !== index;
+        selection = index;
+        handle = vertex;
+        if (chart && changed) calibrate(index);
+      }
+      function cycleChart(step) {
+        selectContour((selection + step + zones.length) % zones.length);
+        sync(); paint();
       }
       function commit(next) {
         if (App.live.active) return;
@@ -245,6 +246,7 @@
           pointsOnScreen(points);
           ctx.closePath();
           const cutout = zone.mode === 'mask';
+          ctx.globalAlpha = chart && index !== chart.zone ? .23 : 1;
           ctx.fillStyle = cutout ? '#090d16' : zone.color + '42';
           if (zone.enabled && zone.mode !== 'outline') ctx.fill();
           ctx.strokeStyle = cutout ? '#b2bfce' : zone.color;
@@ -252,14 +254,24 @@
           ctx.lineWidth = index === selection ? 2.5 : 1.25;
           ctx.stroke();
         }
+        ctx.globalAlpha = 1;
         ctx.setLineDash([]);
         const zone = selected();
         (drag?.points || zone?.points || []).forEach(([x, y], i) => {
           ctx.beginPath();
-          ctx.arc(x * viewWidth, y * viewHeight, i === handle ? 6 : 4, 0, Math.PI * 2);
-          ctx.fillStyle = i === handle ? '#8fc5ff' : '#f3f7fd';
+          const numbered = chart?.zone === selection;
+          const radius = numbered ? (i === handle ? 11 : 9) : (i === handle ? 6 : 4);
+          ctx.arc(x * viewWidth, y * viewHeight, radius, 0, Math.PI * 2);
+          ctx.fillStyle = numbered ? (i ? '#52e2ff' : '#ffae51') : (i === handle ? '#8fc5ff' : '#f3f7fd');
           ctx.fill();
           ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.5; ctx.stroke();
+          if (numbered) {
+            ctx.fillStyle = '#080d13';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(i + 1), x * viewWidth, y * viewHeight);
+          }
         });
         if (draft?.points.length) {
           pointsOnScreen(draft.hover ? [...draft.points, draft.hover] : draft.points);
@@ -319,7 +331,7 @@
         }
         const hit = hitPoint(point, e.pointerType === 'touch' ? 20 : 12);
         if (!hit) return;
-        selection = hit.index; handle = hit.vertex;
+        selectContour(hit.index, hit.vertex);
         drag = {index: selection, vertex: handle, id: e.pointerId, points: selected().points};
         canvas.setPointerCapture(e.pointerId);
         sync(); paint();
@@ -407,7 +419,13 @@
         finish.disabled = !draft || !valid(draft.points);
         grid.classList.toggle('on', pattern);
         grid.setAttribute('aria-pressed', String(pattern));
+        chartButton.disabled = !zone || !!draft || !outputEnabled;
+        chartButton.classList.toggle('on', chart?.zone === selection);
+        chartButton.setAttribute('aria-pressed', String(chart?.zone === selection));
+        previousChart.hidden = nextChart.hidden = !chart || zones.length < 2;
+        previousChart.disabled = nextChart.disabled = !!draft;
         const help = draft ? 'Tap along the contour, then select Close contour or tap the first point.' :
+          chart ? 'Vertex 1 is the contour origin. The arrow on the projector marks the first edge.' :
           (zone ? 'Drag vertices to align the contour. Arrow keys nudge the selected vertex. Use [ or ] to select a vertex.' :
             'Trace a surface or a cutout in the projector image.');
         if (status.textContent !== help) status.textContent = help;
@@ -416,7 +434,7 @@
           listSignature = sig;
           list.replaceChildren(...zones.map((z, index) => {
             const swatch = el('span', {class: 'pz-swatch', style: {backgroundColor: z.mode === 'mask' ? '#657083' : z.mode === 'shader' ? '#9b7bff' : z.color}});
-            const select = button('', () => { selection = index; handle = -1; sync(); paint(); });
+            const select = button('', () => { selectContour(index); sync(); paint(); });
             select.append(swatch, z.name);
             return select;
           }));
@@ -435,15 +453,14 @@
         if (!zone) return;
         const values = [[name, zone.name], [mode, zone.mode], [shaderSelect, zone.shader], [level, zone.level], [period, zone.period],
           [phase, zone.phase], [color, zone.color], [color2, zone.color2],
-          ...Object.entries(sourceInputs).map(([key, input]) => [input, zone.source[key]]),
-          [outlineStyle, {...outlineDefaults, ...zone.outline}.style],
-          ...Object.entries(outlineInputs).map(([key, input]) => [input, {...outlineDefaults, ...zone.outline}[key]])];
+          ...Object.entries(sourceInputs).map(([key, input]) => [input, zone.source[key]])];
         for (const [input, value] of values) if (document.activeElement !== input) input.value = value;
         on.checked = zone.enabled;
         const isMask = zone.mode === 'mask';
         const isShader = zone.mode === 'shader';
         shaderField.hidden = !isShader;
-        outlineBox.hidden = zone.mode !== 'outline';
+        outline.el.hidden = zone.mode !== 'outline';
+        if (!outline.el.hidden) outline.render(zone.outline);
         const shaderZones = zones.filter(z => z.mode === 'shader').length;
         mode.querySelector('option[value=shader]').disabled = !isShader && shaderZones >= shaderLimit;
         source.hidden = !['scene', 'shader'].includes(zone.mode);
@@ -459,11 +476,13 @@
 
       return {
         el: root,
-        render(next, visible, nextAspect, testPattern) {
+        render(next, visible, nextAspect, testPattern, calibration, enabled) {
           active = visible;
           root.hidden = !active;
           if (!active) return;
           pattern = testPattern;
+          chart = calibration;
+          outputEnabled = enabled;
           if (aspect !== nextAspect || !canvas.style.aspectRatio) {
             aspect = nextAspect;
             canvas.style.aspectRatio = String(aspect);

@@ -12,7 +12,10 @@
     },
     toggle() {
       this.active = !this.active;
-      if (this.active) A.learn.cancel();
+      if (this.active) {
+        A.learn.cancel();
+        if (A.state?.zoneCalibration) A.output({action: 'calibrate', zone: null});
+      }
       document.body.classList.toggle('is-direct', this.active);
       document.getElementById('direct').setAttribute('aria-pressed', String(this.active));
       for (const panel of A.panels) panel.btn.disabled = !this.allowed(panel.id);

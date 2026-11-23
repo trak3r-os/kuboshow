@@ -4,7 +4,7 @@ import re
 
 import proyeccion
 from zone_outline import validate_outline
-from zone_timeline import validate_acts
+from zone_timeline import check_video_capacity, validate_acts
 
 MAX_ZONES = 16
 MAX_POINTS = 16
@@ -136,6 +136,7 @@ def validate_zones(zones):
             raise ValueError(f"Projection zone {index + 1}: {error}") from error
     if sum(zone["mode"] == "shader" for zone in result) > MAX_SHADER_ZONES:
         raise ValueError(f"At most {MAX_SHADER_ZONES} zones can run a shader")
+    check_video_capacity(result)
     return result
 
 

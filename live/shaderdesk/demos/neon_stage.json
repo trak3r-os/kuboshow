@@ -1,0 +1,77 @@
+{
+  "name": "Neon Stage",
+  "duration": 18,
+  "loop": true,
+  "projectionCues": [
+    {"id": "trace", "name": "Trace the cube", "time": 0},
+    {"id": "current", "name": "Neon current", "time": 6},
+    {"id": "grid", "name": "Light cycle grid", "time": 12}
+  ],
+  "base": {"deckA": "grid", "mix": 0, "text": ""},
+  "outputs": [
+    {
+      "name": "Neon stage projector",
+      "zones": [
+        {
+          "name": "Cube top",
+          "mode": "outline",
+          "color": "#26dbff",
+          "outline": {"width": 3, "halo": 8, "glow": 0.3},
+          "points": [[0.5, 0.09], [0.69, 0.215], [0.5, 0.34], [0.31, 0.215]],
+          "acts": [
+            {"name": "Trace the cube", "start": 0, "end": 6, "content": "outline", "color": "#4eeaff",
+             "outline": {"style": "draw", "width": 4, "halo": 15, "speed": 0.18}},
+            {"name": "Cyan current", "start": 6, "end": 12, "content": "outline", "color": "#4eeaff", "crossfade": 0.6,
+             "outline": {"style": "chase", "width": 4, "halo": 18, "glow": 0.65, "speed": 0.48, "length": 0.23}},
+            {"name": "Signal train", "start": 12, "end": 18, "content": "outline", "color": "#54fff2", "crossfade": 0.7,
+             "outline": {"style": "dashes", "width": 4, "halo": 11, "speed": -0.32, "count": 8}}
+          ]
+        },
+        {
+          "name": "Cube left",
+          "mode": "outline",
+          "color": "#42a2ff",
+          "outline": {"width": 3, "halo": 8, "glow": 0.3},
+          "points": [[0.31, 0.215], [0.5, 0.34], [0.5, 0.65], [0.31, 0.525]],
+          "acts": [
+            {"name": "Trace the left face", "start": 0, "end": 6, "content": "outline", "color": "#408aff",
+             "outline": {"style": "draw", "width": 4, "halo": 12, "speed": 0.18, "phase": 0.1}},
+            {"name": "Counterflow", "start": 6, "end": 12, "content": "outline", "color": "#627bff", "crossfade": 0.6,
+             "outline": {"style": "chase", "width": 4, "halo": 15, "speed": -0.48, "phase": 0.25}},
+            {"name": "Violet signal", "start": 12, "end": 18, "content": "outline", "color": "#9a6dff", "crossfade": 0.7,
+             "outline": {"style": "dashes", "width": 4, "halo": 14, "speed": 0.32, "count": 7}}
+          ]
+        },
+        {
+          "name": "Cube right",
+          "mode": "outline",
+          "color": "#ff68bd",
+          "outline": {"width": 3, "halo": 8, "glow": 0.3},
+          "points": [[0.5, 0.34], [0.69, 0.215], [0.69, 0.525], [0.5, 0.65]],
+          "acts": [
+            {"name": "Trace the right face", "start": 0, "end": 6, "content": "outline", "color": "#ff5eaf",
+             "outline": {"style": "draw", "width": 4, "halo": 12, "speed": -0.18, "phase": 0.15}},
+            {"name": "Magenta current", "start": 6, "end": 12, "content": "outline", "color": "#ff58be", "crossfade": 0.6,
+             "outline": {"style": "chase", "width": 4, "halo": 16, "speed": 0.48, "phase": 0.5}},
+            {"name": "Magenta signal", "start": 12, "end": 18, "content": "outline", "color": "#ff58be", "crossfade": 0.7,
+             "outline": {"style": "dashes", "width": 4, "halo": 12, "speed": 0.32, "count": 8, "phase": 0.2}}
+          ]
+        },
+        {
+          "name": "Stage floor",
+          "mode": "color",
+          "color": "#000000",
+          "points": [[0.23, 0.74], [0.77, 0.74], [0.95, 0.94], [0.05, 0.94]],
+          "acts": [
+            {"name": "Trace the stage", "start": 3, "end": 8, "content": "outline", "color": "#5376ff",
+             "outline": {"style": "draw", "width": 4, "halo": 11, "speed": 0.23}},
+            {"name": "Sweep the perimeter", "start": 8, "end": 12, "content": "outline", "color": "#4eeaff", "crossfade": 0.6,
+             "outline": {"style": "chase", "width": 4, "halo": 18, "speed": 0.42}},
+            {"name": "Light cycle grid", "start": 12, "end": 18, "content": "shader",
+             "media": "light_cycle_arena_grid_st_576c6c665253", "fit": "cover", "crossfade": 0.7, "fadeOut": 0.3}
+          ]
+        }
+      ]
+    }
+  ]
+}

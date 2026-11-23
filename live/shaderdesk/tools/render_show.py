@@ -115,18 +115,21 @@ def render_frames(doc, width, height, start, frames, fps, output_index, media=No
     store.transport({'action': 'play'})
 
     with pbuffer(width, height):
-        renderer = Renderer("render_show", store, Path("neon.glsl"), output_index=output_index)
+        renderer = Renderer("render_show", store, Path("neon.glsl"), output_index=output_index, offline=True)
         renderer.init(width, height)
         gl = renderer._gl
 
-        for i in range(start + frames):
-            now[0] = i / fps
-            renderer.render(i, i / fps)
-            if i < start:
-                continue
-            raw = (gl.GLubyte * (width * height * 4))()
-            gl.glReadPixels(0, 0, width, height, gl.GL_RGBA, gl.GL_UNSIGNED_BYTE, raw)
-            yield flip_rgba(bytes(raw), width, height)
+        try:
+            for i in range(start + frames):
+                now[0] = i / fps
+                renderer.render(i, i / fps)
+                if i < start:
+                    continue
+                raw = (gl.GLubyte * (width * height * 4))()
+                gl.glReadPixels(0, 0, width, height, gl.GL_RGBA, gl.GL_UNSIGNED_BYTE, raw)
+                yield flip_rgba(bytes(raw), width, height)
+        finally:
+            renderer._output.release()
 
 
 def verify_loop(frames, count):

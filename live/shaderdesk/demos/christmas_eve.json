@@ -1,0 +1,81 @@
+{
+  "name": "Christmas Eve",
+  "duration": 36,
+  "loop": true,
+  "base": {"deckA": "grid", "mix": 0, "text": ""},
+  "outputs": [
+    {
+      "name": "Christmas facade",
+      "zones": [
+        {
+          "name": "Roof and sky",
+          "mode": "gradient",
+          "color": "#101739",
+          "color2": "#1d395c",
+          "points": [[0.04, 0.45], [0.22, 0.16], [0.50, 0.045], [0.78, 0.16], [0.96, 0.45]],
+          "acts": [
+            {"name": "Stars over the roof", "start": 0, "end": 6, "content": "sky"},
+            {
+              "name": "Santa crosses the sky", "start": 6, "end": 23, "content": "sleigh",
+              "motion": [
+                {"t": 0, "x": -0.22, "y": 0.77, "scale": 0.36, "rotation": -7, "curve": "ease"},
+                {"t": 4, "x": 0.24, "y": 0.64, "scale": 0.44, "rotation": -5},
+                {"t": 9, "x": 0.51, "y": 0.43, "scale": 0.51, "rotation": 0},
+                {"t": 13, "x": 0.74, "y": 0.64, "scale": 0.43, "rotation": 7},
+                {"t": 17, "x": 1.21, "y": 0.81, "scale": 0.27, "rotation": 9}
+              ]
+            },
+            {"name": "A quiet winter sky", "start": 23, "end": 36, "content": "sky"}
+          ]
+        },
+        {
+          "name": "Sleeping children",
+          "mode": "color",
+          "color": "#120e20",
+          "points": [[0.04, 0.46], [0.49, 0.46], [0.49, 0.94], [0.04, 0.94]],
+          "acts": [
+            {
+              "name": "Lights down in the attic", "start": 0, "end": 8, "content": "bedroom", "fit": "cover",
+              "motion": [{"t": 0, "scale": 1.06, "opacity": 0.90}, {"t": 8, "scale": 1.09, "opacity": 0.68}]
+            },
+            {
+              "name": "Christmas dreams", "start": 8, "end": 25, "content": "bedroom", "fit": "cover",
+              "motion": [
+                {"t": 0, "scale": 1.09, "opacity": 0.68, "curve": "ease"},
+                {"t": 9, "scale": 1.17, "opacity": 0.80, "curve": "ease"},
+                {"t": 17, "scale": 1.12, "opacity": 0.80}
+              ]
+            },
+            {
+              "name": "Warm lamplight", "start": 25, "end": 36, "content": "bedroom", "fit": "cover",
+              "motion": [{"t": 0, "scale": 1.12, "opacity": 0.80}, {"t": 11, "scale": 1.06, "opacity": 0.90}]
+            }
+          ]
+        },
+        {
+          "name": "The great city",
+          "mode": "color",
+          "color": "#0b192c",
+          "points": [[0.51, 0.46], [0.96, 0.46], [0.96, 0.94], [0.51, 0.94]],
+          "acts": [
+            {
+              "name": "The square at blue hour", "start": 0, "end": 12, "content": "city", "fit": "cover",
+              "motion": [{"t": 0, "scale": 1.05}, {"t": 12, "scale": 1.15, "x": 0.48}]
+            },
+            {
+              "name": "Snow falls over the city", "start": 12, "end": 29, "content": "city", "fit": "cover",
+              "motion": [
+                {"t": 0, "scale": 1.15, "x": 0.48, "curve": "ease"},
+                {"t": 17, "scale": 1.30, "x": 0.43, "y": 0.52}
+              ]
+            },
+            {
+              "name": "Christmas lights finale", "start": 29, "end": 36, "content": "city", "fit": "cover",
+              "motion": [{"t": 0, "scale": 1.30, "x": 0.43, "y": 0.52}, {"t": 7, "scale": 1.05}]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

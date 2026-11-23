@@ -8,7 +8,7 @@ import proyeccion
 from effects import active as active_effects
 from projection_zones import MAX_POINTS, ZONE_MODES, zone_geometry
 from zone_media import ACT_GLSL, ZoneMedia
-from zone_outline import DEFAULT_OUTLINE, OUTLINE_GLSL, outline_arc, upload_outline
+from zone_outline import DEFAULT_OUTLINE, OUTLINE_GLSL, outline_arc, outline_reach, upload_outline
 
 # Pasada final de salida: muestrea los decks A y B ya renderizados en sus FBO, los mezcla
 # (decks.GLSL_COMPOSICION) y aplica sobre ese resultado recorte, geometria (malla + homografia),
@@ -152,7 +152,12 @@ void main() {
     // Geometria, de pantalla a contenido: primero la malla (ajuste fino sobre la pared), luego la
     // homografia exacta de las 4 esquinas + keystone (outH* ya es la inversa; identidad = sin efecto).
 #ifdef ZONES
-    if (zoneMode != ZONE_OUTLINE && !insideZone(su)) discard;   // outlines also glow outside the contour
+    bool inside = insideZone(su);
+    bool hasOutline = zoneMode == ZONE_OUTLINE || act.mode == ACT_OUTLINE;
+#ifdef ACT_CROSSFADE
+    hasOutline = hasOutline || (previousActWeight > 0.0 && previousAct.mode == ACT_OUTLINE);
+#endif
+    if (!inside && (!hasOutline || zoneMode == ZONE_MASK || outTestPattern || outCalibrationPattern != 0)) discard;
     if (zoneMode == ZONE_MASK) {
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
@@ -207,7 +212,12 @@ void main() {
     vec4 color = vec4(0.0, 0.0, 0.0, 1.0);
     if (!blackout && outCalibrationPattern == 0) {
 #ifdef ZONES
-        if (zoneMode == ZONE_SCENE) {
+        vec2 edge = hasOutline ? outlinePosition(su) : vec2(0.0);
+        if (zoneMode == ZONE_OUTLINE) {
+            color.rgb = outlineColor(edge, inside, zoneColor, outlineStroke, outlineMotion, outlineStyle);
+        } else if (!inside) {
+            color.rgb = vec3(0.0);
+        } else if (zoneMode == ZONE_SCENE) {
 #endif
         color.rgb = componer(guv);                    // mezcla de los decks A y B
 
@@ -227,17 +237,14 @@ void main() {
             color.rgb = texture(zoneTex, vec2(sourceUv.x, 1.0 - sourceUv.y)).rgb;
         } else if (zoneMode == ZONE_PULSE) {
             color.rgb = mix(zoneColor2, zoneColor, zonePulse);
-        } else {
-            color.rgb = outlineColor(outlinePosition(su), su, zoneColor);
         }
-        color.rgb = applyAct(color.rgb, wuv);
+        color.rgb = applyAct(color.rgb, wuv, edge, inside);
+        bool transparentOutline = (zoneMode == ZONE_OUTLINE || !inside) && !outTestPattern;
+        if (transparentOutline && (max(color.r, max(color.g, color.b)) <= 0.0 || zoneLevel <= 0.0)) discard;
 #endif
         color.rgb = calibrarColor(color.rgb, blendUv, mask);
 #ifdef ZONES
         color.rgb *= zoneLevel;
-#endif
-#ifdef ZONES
-        if (zoneMode == ZONE_OUTLINE && max(color.r, max(color.g, color.b)) <= 0.0) discard;   // keep what lies under the glow
 #endif
     }
 
@@ -313,7 +320,8 @@ FRAGMENTO_SALIDA = fragmento_salida(False)
 FRAGMENTO_SALIDA_WARP = fragmento_salida(True)
 FRAGMENTO_SALIDA_WARP_LUT = fragmento_salida("lut")
 _FUENTES = {False: FRAGMENTO_SALIDA, True: FRAGMENTO_SALIDA_WARP, "lut": FRAGMENTO_SALIDA_WARP_LUT,
-            "zones": _SALIDA_CABECERA + _SALIDA_ZONAS + _SALIDA_CUERPO}
+            "zones": _SALIDA_CABECERA + _SALIDA_ZONAS + _SALIDA_CUERPO,
+            "zoneCrossfade": _SALIDA_CABECERA + "#define ACT_CROSSFADE\n" + _SALIDA_ZONAS + _SALIDA_CUERPO}
 
 # Como se dibuja la malla de deformacion: "lut" (LUT horneada, una lectura por pixel; es lo normal) o True
 # (inversa por punto fijo con uniforms: variante de referencia, 10 ms mas cara en la Pi; la usan las pruebas).
@@ -465,7 +473,7 @@ class OutputPass:
                 GL.glUniform2fv(self._loc("outWarp"), proyeccion.WARP_MAX * proyeccion.WARP_MAX, plano)
                 estado[2] = clave
 
-    def _draw_zones(self, zones, position, blackout, textures=None):
+    def _draw_zones(self, zones, position, blackout, textures=None, offline=False):
         """Draw each contour inside its bounding rectangle, with cutouts on top."""
         GL = self._gl
         GL.glClearColor(0.0, 0.0, 0.0, 1.0)
@@ -494,7 +502,12 @@ class OutputPass:
                     continue
                 left, top, right, bottom = bounds
                 style = zone.get("outline", DEFAULT_OUTLINE) if zone["mode"] == "outline" else None
-                reach = math.ceil(style["width"] + style["halo"]) + 2 if style else 0
+                act = zone.get("_act")
+                act_style = act["outline"] if act and act["content"] == "outline" else None
+                previous = act.get("_previous") if act else None
+                previous_style = previous["outline"] if previous and previous["content"] == "outline" else None
+                styles = tuple(item for item in (style, act_style, previous_style) if item is not None)
+                reach = math.ceil(max(map(outline_reach, styles), default=0))
                 x0 = max(0, math.floor(left * self._width) - reach)
                 x1 = min(self._width, math.ceil(right * self._width) + reach)
                 y0 = max(0, math.floor(top * self._height) - reach)
@@ -519,16 +532,17 @@ class OutputPass:
                         GL.glBindTexture(GL.GL_TEXTURE_2D, (textures or {}).get(zone["shader"], 0))
                         GL.glUniform1i(self._loc("zoneTex"), 5)
                         GL.glActiveTexture(GL.GL_TEXTURE0)
-                    if style:
+                    if styles:
                         GL.glUniform2fv(self._loc("zoneArc"), len(points), self._zone_arcs[index])
+                    if style:
                         upload_outline(GL, self._loc, style, position)
                     if zone["mode"] == "pulse":
                         cycles = position / zone["period"] + zone["phase"]
                         GL.glUniform1f(self._loc("zonePulse"), 0.5 - 0.5 * math.cos(math.tau * cycles))
                     if self._zone_media is not None:
                         aspect = (right - left) * self._width / ((bottom - top) * self._height)
-                        self._zone_media.bind(self._loc, index, zone.get("_act"), aspect, textures,
-                                              self._width / self._height)
+                        self._zone_media.bind(self._loc, index, act, aspect, textures,
+                                              self._width / self._height, offline)
                 GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
         finally:
             GL.glDisable(GL.GL_SCISSOR_TEST)
@@ -566,7 +580,14 @@ class OutputPass:
 
         # Si hay carta de calibracion activa, no aplicar efectos de posproceso
         enabled = () if (blackout or calibrating) else active_effects(snapshot)
-        estado = self._output_pass(enabled, "zones" if zones else con_warp)
+        variant = "zones" if zones else con_warp
+        if zones:
+            if any("_previous" in zone.get("_act", {}) for zone in zones):
+                variant = "zoneCrossfade"
+            elif out.get("_hasCrossfades"):
+                # Compile before the first dissolve. Ordinary frames keep the single-source shader.
+                self._output_pass(enabled, "zoneCrossfade")
+        estado = self._output_pass(enabled, variant)
         self._program, self._uniform_cache = estado[0], estado[1]
         GL.glUseProgram(self._program)
         GL.glBindVertexArray(self._vao)
@@ -656,7 +677,7 @@ class OutputPass:
 
         if zones:
             self._draw_zones(zones, snapshot.get("_projection_time", 0.0), blackout or not out["enabled"],
-                             snapshot.get("_zone_textures"))
+                             snapshot.get("_zone_textures"), snapshot.get("_offline", False))
         else:
             if self._zone_media is not None:
                 self._zone_media.retain(())

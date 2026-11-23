@@ -27,5 +27,7 @@ TMPDIR="$captures" "$python" tools/glrender.py
 "$python" tools/glclips.py
 "$python" tools/glproyeccion.py
 "$python" tools/glzones.py
+"$python" tools/glzone_calibration.py
+"$python" tools/glzoneacts.py
 "$python" tools/gldual.py
 "$python" tools/glwarplut.py warplut

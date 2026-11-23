@@ -15,6 +15,7 @@ class Store:
     def configure(self, p): self._c("configure", p)
     def project(self, p): self._c("project", p)
     def output(self, p): self._c("output", p)
+    def zone_cue(self, p): return self._c("zone-cue", p)
     def input(self, p): return self._c("input", p)
     def demo(self, n): return self._c("demo", n)
     def audio_preset(self, ident): return self._c("audio-preset", ident)
@@ -40,6 +41,7 @@ class Pruebas(unittest.TestCase):
     def test_rutas_registradas(self):
         esperadas = {"/api/update", "/api/transport", "/api/input", "/api/configure", "/api/project", "/api/shader",
                      "/api/output", "/api/demo", "/api/hub", "/api/triggers", "/api/launchpad", "/api/banner", "/api/escaletas", "/api/history",
+                     "/api/zone-cue",
                      "/api/quality", "/api/tempo", "/api/scene", "/api/morph", "/api/layers", "/api/preview", "/api/record", "/api/audio-preset",
                      "/api/av-output", "/api/venue", "/api/link", "/api/midi-clock", "/api/performance", "/api/timecode", "/api/exports", "/api/demo-stage"}
         self.assertEqual(set(RUTAS_POST), esperadas)
@@ -71,7 +73,7 @@ class Pruebas(unittest.TestCase):
             self.assertEqual(s.store.calls, [(nombre, {"k": 1})])
 
     def test_rutas_directas(self):
-        for ruta in ("input", "history", "quality", "tempo", "scene"):
+        for ruta in ("input", "history", "quality", "tempo", "scene", "zone-cue"):
             s = srv()
             self.assertEqual(RUTAS_POST["/api/" + ruta](s, {"k": 1}), {"r": ruta})
         s = srv()

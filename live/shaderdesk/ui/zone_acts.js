@@ -3,7 +3,7 @@
   const content = {
     base: 'Zone base', black: 'Black', solid: 'Solid color', sky: 'Winter sky',
     sleigh: 'Santa’s sleigh', bedroom: 'Sleeping children', city: 'Winter city',
-    image: 'Library image', video: 'MP4 clip', shader: 'Shader',
+    image: 'Library image', video: 'MP4 clip', shader: 'Shader', outline: 'Outline',
   };
   const motion = {
     x: ['Center X', .5, -2, 3], y: ['Center Y', .5, -2, 3], scale: ['Scale', 1, .02, 8],
@@ -31,6 +31,8 @@
     .za-clip[data-kind="city"]{background:#164e51}.za-clip[data-kind="bedroom"]{background:#65452b}
     .za-clip[data-kind="sleigh"]{background:#78334a}.za-clip.is-current{border-color:#e7f4ff}
     .za-clip[aria-pressed="true"]{background:#12665e;border-color:#53dece}
+    .za-clip[data-crossfade]::before{content:'';position:absolute;inset:0 auto 0 0;width:var(--za-crossfade);
+      background:repeating-linear-gradient(125deg,#d8e7fa45 0 1px,transparent 1px 5px);pointer-events:none}
     .za-console{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
     .za-fields label>input[type=number]{width:75px}
     .za-fields label>input[type=text]{width:155px}
@@ -72,9 +74,10 @@
       const previewImage = el('img', {alt: 'Projector output 1', hidden: true});
       const preview = el('details', {class: 'pz-details za-preview'}, el('summary', {}, 'Output monitor'),
         previewToggle, previewImage);
+      const projectionCues = ZoneCues.create({editable: true});
       const root = el('div', {class: 'za', hidden: true}, preview,
         el('div', {class: 'za-toolbar'}, label('Show duration (s)', time), label('Loop show', loop), add, refresh),
-        lanes, tips, details);
+        projectionCues.root, lanes, tips, details);
 
       async function loadMedia() {
         requested = true;
@@ -105,13 +108,21 @@
       function save(next, selected) {
         next.sort((a, b) => a.start - b.start);
         let previousEnd = 0;
-        for (const act of next) {
+        let removedCrossfade = false;
+        next = next.slice();
+        for (let i = 0; i < next.length; i++) {
+          let act = next[i];
           const length = act.end - act.start;
           if (act.start < previousEnd || length < .01 - 1e-9 || act.end > duration + 1e-9) {
             renderDetails(true);
             return fail('Acts need distinct, non-overlapping times within the show.');
           }
-          if (act.fadeIn + act.fadeOut > length + 1e-9 || act.motion.some(key => key.t > length + 1e-9)) {
+          if (act.crossfade && (!i || act.start - previousEnd > 1e-9)) {
+            next[i] = act = {...act, crossfade: 0};
+            removedCrossfade = true;
+          }
+          if (Math.max(act.fadeIn, act.crossfade || 0) + act.fadeOut > length + 1e-9 ||
+              act.motion.some(key => key.t > length + 1e-9)) {
             renderDetails(true);
             return fail('Adjust the fades or move the motion keys inside the act.');
           }
@@ -119,6 +130,7 @@
         }
         selectedStart = selected;
         setActs(next);
+        if (removedCrossfade) App.toast('Crossfade cleared because the acts no longer touch.');
       }
 
       function addAct() {
@@ -140,7 +152,8 @@
 
       function renderLanes() {
         const signature = JSON.stringify([duration, selection, selectedStart, zones.map(zone =>
-          [zone.name, zone.mode, zone.enabled, zone.acts?.map(({name, start, end, content}) => [name, start, end, content])])]);
+          [zone.name, zone.mode, zone.enabled, zone.acts?.map(({name, start, end, content, crossfade}) =>
+            [name, start, end, content, crossfade])])]);
         if (signature === laneSignature) return;
         laneSignature = signature;
         laneParts = [];
@@ -173,6 +186,11 @@
             clip.style.left = percent(start, duration);
             clip.style.width = percent(width, duration);
             clip.title = `${act.name} · ${seconds(act.start)}–${seconds(act.end)} s`;
+            if (act.crossfade && width) {
+              clip.dataset.crossfade = 'true';
+              clip.style.setProperty('--za-crossfade', percent(Math.min(act.crossfade, width), width));
+              clip.title += ` · Crossfade ${seconds(act.crossfade)} s`;
+            }
             clip.setAttribute('aria-pressed', String(index === selection && act.start === selectedStart));
             track.append(clip);
             spans.push({act, clip});
@@ -235,12 +253,21 @@
 
       function renderDetails(force = false) {
         const act = current();
-        const signature = JSON.stringify([selection, act, duration, mediaVersion]);
+        const actIndex = acts().indexOf(act);
+        const previousAct = act && acts()[actIndex - 1];
+        const previous = previousAct && Math.abs(previousAct.end - act.start) <= 1e-9 ? previousAct : null;
+        const following = act && acts()[actIndex + 1];
+        const fadesToNext = following?.crossfade ? following.name : null;
+        const signature = JSON.stringify([selection, act, previous?.name, fadesToNext, duration, mediaVersion]);
         if (!force && signature === detailsSignature) return;
         detailsSignature = signature;
         details.hidden = !act;
         if (!act) return;
         const length = act.end - act.start;
+        const maxCrossfade = Math.max(0, length - act.fadeOut);
+        const transition = previous && (maxCrossfade > 1e-9 || act.crossfade) ? choose('Start transition',
+          {fade: 'Fade from zone base', crossfade: `Crossfade from ${previous.name}`}, act.crossfade ? 'crossfade' : 'fade',
+          kind => patch({crossfade: kind === 'crossfade' ? Math.min(.5, maxCrossfade) : 0})) : null;
         const libraries = {
           video: Object.fromEntries(media.clips.map(value => [value, value])),
           image: Object.fromEntries(media.images.map(value => [value, value])),
@@ -250,6 +277,11 @@
         const actModes = Object.fromEntries(Object.entries(content).filter(([kind]) =>
           kind === act.content || !libraries[kind] || Object.keys(libraries[kind]).length));
         const movable = ['sleigh', 'bedroom', 'city', 'image', 'video', 'shader'].includes(act.content);
+        const outline = act.content === 'outline' ? ZoneOutline.create((settings, tint) => patch({
+          outline: {...ZoneOutline.defaults, ...act.outline, ...settings},
+          ...(tint ? {color: tint} : {}),
+        })) : null;
+        if (outline) outline.render(act.outline);
         const name = el('input', {type: 'text', value: act.name, maxLength: 48, onchange: event => {
           const value = event.currentTarget.value.trim();
           if (value) patch({name: value});
@@ -267,21 +299,31 @@
             choose('Act content', actModes, act.content, kind => patch({
               content: kind, media: Object.keys(libraries[kind] || {})[0] || '',
               fit: ['city', 'bedroom'].includes(kind) ? 'cover' : 'contain',
+              outline: kind === 'outline' ? ZoneOutline.neon : undefined,
             })),
             library && choose('Media', {[act.media]: act.media, ...library},
               act.media, value => patch({media: value})),
-            act.content === 'solid' && label('Act color', el('input', {type: 'color', value: act.color,
+            (act.content === 'solid' || outline) && label('Act color', el('input', {type: 'color', value: act.color,
               onchange: event => patch({color: event.currentTarget.value})})),
             movable && choose('Fit', {contain: 'Contain', cover: 'Cover'}, act.fit, fit => patch({fit}))),
           el('div', {class: 'za-toolbar'},
             number('Start (s)', act.start, 0, duration, start => patch({start})),
             number('End (s)', act.end, 0, duration, end => patch({end})),
-            number('Fade in (s)', act.fadeIn, 0, length, fadeIn => patch({fadeIn})),
-            number('Fade out (s)', act.fadeOut, 0, length, fadeOut => patch({fadeOut}))),
+            transition,
+            act.crossfade
+              ? number('Crossfade duration (s)', act.crossfade, 0, maxCrossfade, crossfade => patch({crossfade}))
+              : number('Fade in (s)', act.fadeIn, 0, length, fadeIn => patch({fadeIn})),
+            number('Fade out (s)', act.fadeOut, 0, length, fadeOut => patch({fadeOut})),
+            fadesToNext && el('span', {class: 'pj-note'}, `Crossfades into ${fadesToNext}`)),
+          outline?.el,
           ['video', 'shader'].includes(act.content) ? el('div', {class: 'za-fields'},
             number('Media offset (s)', act.offset, 0, 86400, offset => patch({offset})),
             number('Media speed', act.speed, .1, 4, speed => patch({speed}))) : '',
           el('div', {class: 'za-toolbar'}, button('Go to act start', () => App.transport('seek', {position: act.start})),
+            button('Move to playhead', () => {
+              const start = snapTime(playhead());
+              patch({start, end: start + length});
+            }),
             duplicate, remove),
           movable && keyEditor(act) || el('span', {}));
       }
@@ -291,6 +333,7 @@
         render(next, index, visible) {
           root.hidden = !visible;
           if (!visible) return;
+          projectionCues.render(App.state);
           if (!requested) loadMedia();
           if (index !== selection || next[index]?.name !== zones[selection]?.name) selectedStart = null;
           zones = next;

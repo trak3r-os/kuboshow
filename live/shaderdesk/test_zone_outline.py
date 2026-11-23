@@ -1,7 +1,8 @@
 import unittest
 
 from projection_zones import validate_zones
-from zone_outline import DEFAULT_OUTLINE, STYLES, outline_arc, validate_outline
+from zone_outline import DEFAULT_OUTLINE, NEON_OUTLINE, STYLES, outline_arc, validate_outline
+from zone_timeline import active_act, validate_acts
 
 SQUARE = [[.2, .2], [.8, .2], [.8, .8], [.2, .8]]
 
@@ -40,6 +41,16 @@ class ZoneOutlineTest(unittest.TestCase):
         for i in range(3):
             self.assertAlmostEqual(starts[i] + fractions[i], starts[i + 1])
         self.assertGreater(fractions[0], fractions[1])  # the top edge is wider than the side
+
+    def test_outline_acts_default_to_chase_and_accept_independent_styles(self):
+        acts = validate_acts([
+            {"start": 0, "end": 1, "content": "outline"},
+            {"start": 2, "end": 3, "content": "outline", "outline": {"style": "dashes", "speed": -.5}},
+        ])
+        self.assertEqual(acts[0]["outline"], NEON_OUTLINE)
+        self.assertEqual(active_act(acts, 2.5)["local"], .5)
+        self.assertEqual(acts[1]["outline"]["style"], "dashes")
+        self.assertEqual(acts[1]["outline"]["speed"], -.5)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@
   let sel = 0, local = null, editUntil = 0;
   let cv, ctx, cw = 0, ch = 0, chips, pane, ovInput, btnAdd, btnDel;
   let venueSel, venueLoad;
+  let mappingControls;
   let aspect = DEFAULT_ASPECT, projectorAspect = DEFAULT_ASPECT;
   let outs = [], drag = null;
   const render = {};
@@ -20,6 +21,7 @@
   let colsIn, rowsIn, meshBtn, modeBtns = {}, copyBox, copyLbl, meshInfo;
   let calibSel, calibFinish;
   let zonesEditor, zonesOpen = false, zonesBtn, canvasBtn, projectorTools, leftCard;
+  let chartBar, chartLabel, chartSends = Promise.resolve();
 
   const cur = () => outs[Math.min(sel, outs.length - 1)];
 
@@ -27,6 +29,7 @@
   let pend = {}, timer = null, lastSend = 0;
   let zoneSends = Promise.resolve();
   let zoneRequests = 0;
+  const outputRequests = new Set();
   const flush = () => {
     clearTimeout(timer);
     timer = null; const todo = pend; pend = {}; lastSend = Date.now();
@@ -35,7 +38,11 @@
       if ('zones' in command.patch) {
         zoneRequests++;
         zoneSends = zoneSends.then(() => App.output(command)).finally(() => { zoneRequests--; });
-      } else App.output(command);
+      } else {
+        const request = App.output(command);
+        outputRequests.add(request);
+        request.finally(() => outputRequests.delete(request));
+      }
     });
   };
   function edit(patch, index = sel) {
@@ -367,7 +374,97 @@
   function afterZoneEdits(action) {
     zonesEditor.close();
     flush();
-    return zoneSends.then(action);
+    const pending = zoneRequests ? [zoneSends, ...outputRequests] : [...outputRequests];
+    return Promise.all(pending).then(action);
+  }
+  function projectZoneChart(zone) {
+    if (App.live.active) return;
+    const index = sel;
+    flush();
+    const pending = [zoneSends, ...outputRequests];
+    chartSends = chartSends.then(async () => {
+      await Promise.all(pending);
+      if (App.live.active) return;
+      const state = await App.output({action: 'calibrate', index, zone});
+      if (zone !== null && App.live.active) await App.output({action: 'calibrate', zone: null});
+      return state;
+    });
+    return chartSends;
+  }
+  function createMappingControls() {
+    const el = App.el;
+    const name = el('input', { type: 'text', maxLength: 64, placeholder: 'e.g. Main stage', 'aria-label': 'Mapping name' });
+    const list = el('select', { 'aria-label': 'Saved mapping' });
+    let names = [], busy = false;
+    const save = el('button', { class: 'btn sm', type: 'submit' }, 'Save mapping');
+    const apply = el('button', { class: 'btn sm', type: 'button', onclick: () => request('apply-mapping', list.value) }, 'Apply mapping');
+    const form = el('form', { class: 'pj-row', onsubmit: event => {
+      event.preventDefault();
+      request('save-mapping', name.value.trim());
+    } }, name, save);
+    const box = el('details', { class: 'pz-details pj-mappings' }, el('summary', {}, 'Mapping templates'),
+      el('p', { class: 'pj-note' }, 'Reuse projector calibration and contours. Existing zones keep their acts. New surfaces start disabled.'),
+      form, el('div', { class: 'pj-row' }, list, apply));
+    function sync() {
+      const update = names.includes(name.value.trim());
+      save.textContent = update ? 'Update mapping' : 'Save mapping';
+      save.disabled = busy || !name.value.trim();
+      apply.disabled = busy || !list.value;
+      name.disabled = list.disabled = busy;
+    }
+    function render(next) {
+      if (next.length !== names.length || next.some((item, index) => item !== names[index])) {
+        names = next;
+        const keep = list.value;
+        list.replaceChildren(el('option', { value: '' }, 'Select mapping'),
+          ...names.map(item => el('option', { value: item }, item)));
+        list.value = names.includes(keep) ? keep : '';
+      }
+      sync();
+    }
+    async function request(action, selected) {
+      if (!selected || busy || App.live.active) return;
+      const focused = document.activeElement;
+      const pendingChart = chartSends;
+      busy = true;
+      pane.inert = true;
+      sync();
+      try {
+        const next = await afterZoneEdits(async edits => {
+          await pendingChart;
+          if (App.live.active) return;
+          if (edits.some(receipt => !receipt)) {
+            App.toast('Resolve the pending projection edits, then try the mapping again.', 'bad');
+            return;
+          }
+          return App.post('/api/venue', { action, name: selected });
+        });
+        if (!next) return;
+        render(next.mappingTemplates || []);
+        list.value = selected;
+        if (action === 'save-mapping') {
+          App.toast('Mapping saved');
+        } else {
+          local = outs = JSON.parse(JSON.stringify(next.show.outputs));
+          editUntil = Date.now() + 600;
+          select(Math.min(sel, outs.length - 1));
+          const {matched, added, kept} = next.mappingResult;
+          App.toast(`Mapping applied. ${matched} matched, ${added} added, ${kept} kept.`);
+        }
+      } finally {
+        busy = false;
+        pane.inert = false;
+        sync();
+        if (!App.live.active && document.activeElement === document.body && pane.contains(focused)) {
+          focused.focus({preventScroll: true});
+        }
+      }
+    }
+    name.addEventListener('input', sync);
+    list.addEventListener('change', sync);
+    list.append(el('option', { value: '' }, 'Select mapping'));
+    sync();
+    return {box, render};
   }
   function buildChips() {
     chips.replaceChildren(...outs.map((o, i) => App.el('button', {
@@ -401,7 +498,15 @@
     zonesBtn.setAttribute('aria-pressed', String(zonesOpen));
     projectorTools.hidden = zonesOpen;
     leftCard.classList.toggle('pj-zones-open', zonesOpen);
-    zonesEditor.render(o.zones || [], zonesOpen, projectorAspect, o.testPattern);
+    const chart = App.state?.zoneCalibration;
+    chartBar.hidden = !chart;
+    if (chart) {
+      const label = 'Output ' + (chart.output + 1) + ' · ' + chart.name +
+        (App.state.values.blackout ? ' · Blackout' : '');
+      if (chartLabel.textContent !== label) chartLabel.textContent = label;
+    }
+    zonesEditor.render(o.zones || [], zonesOpen, projectorAspect, o.testPattern,
+      chart?.output === sel ? chart : null, o.enabled);
   }
 
   App.addCSS(`
@@ -429,6 +534,9 @@
     .pj-row input[type=number]{width:52px;padding:3px 6px}
     .pj-note{color:var(--dim);font-size:11px;margin-top:6px}
     .pj-views{margin:12px 0}
+    .pj-chart{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+      padding:8px 10px;margin-bottom:10px;border:1px solid var(--accent);border-radius:8px}
+    .pj-chart[hidden]{display:none}
     .pz-root[hidden],.pz-root [hidden]{display:none}
     .pz-toolbar,.pz-list{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
     .pz-frame{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#090d16}
@@ -448,6 +556,7 @@
     .pz-details[open] summary{margin-bottom:8px}
     .pz-details>.btn{margin:8px 0}
     .pz-key{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:6px}
+    .pj-mappings{margin-top:10px}.pj-mappings input,.pj-mappings select{flex:1;min-width:8em;padding:5px 7px}
   `);
 
   App.panel({
@@ -478,6 +587,7 @@
       zonesEditor = ProjectionZones.create({
         update: zones => { if (!App.live.active) edit({ zones }); },
         test: () => { if (!App.live.active) { edit({ testPattern: !cur().testPattern }); syncAll(); } },
+        calibrate: projectZoneChart,
         playhead: () => App.state?.position || 0,
         timelineSettings: patch => afterZoneEdits(async () => {
           const next = await App.configure({...App.show(), ...patch});
@@ -485,8 +595,12 @@
         }),
       });
       projectorTools = App.el('div', {}, App.el('div', { class: 'pj-cv' }, cv), bar2, hint);
-      leftCard = App.el('div', { class: 'card' }, bar,
-        App.el('div', { class: 'pj-seg pj-views' }, canvasBtn, zonesBtn), projectorTools, zonesEditor.el);
+      mappingControls = createMappingControls();
+      chartLabel = App.el('span', {role: 'status'});
+      chartBar = App.el('div', {class: 'pj-chart', hidden: true}, chartLabel,
+        App.el('button', {type: 'button', class: 'btn sm', onclick: () => projectZoneChart(null)}, 'Finish zone chart'));
+      leftCard = App.el('div', { class: 'card' }, bar, mappingControls.box,
+        App.el('div', { class: 'pj-seg pj-views' }, canvasBtn, zonesBtn), chartBar, projectorTools, zonesEditor.el);
 
       nameIn = App.el('input', { type: 'text', maxLength: 24, onchange: () => { const v = nameIn.value.trim(); if (v) { edit({ name: v }); flush(); buildChips(); } } });
       enChk = App.el('input', { type: 'checkbox', onchange: () => { edit({ enabled: enChk.checked }); flush(); buildChips(); } });
@@ -584,6 +698,7 @@
       aspect = nextAspect;
       projectorAspect = projectionWidth && projectionHeight ? projectionWidth / projectionHeight : aspect;
       if (!drag) syncAll();
+      mappingControls.render(state.mappingTemplates || []);
       const venues = state.venues || [];
       const vsig = venues.join('|');
       if (vsig !== render.vsig) {

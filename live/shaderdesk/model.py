@@ -11,6 +11,7 @@ from layers import validate_layers
 from morph import validate_morph
 from performance_model import control_spec, validate_performance
 from tempo import PHRASE_BARS
+from zone_cues import validate_zone_cues
 
 # ---------------------------------------------------------------------------
 # Parameter specifications
@@ -537,7 +538,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers", "launchpad", "performance"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers", "launchpad", "performance", "projectionCues", "projectionCueHold"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -592,6 +593,10 @@ def validate(doc):
 
     # --- outputs (parsed before bindings so binding routes can be checked) ---
     outputs = _validate_outputs(doc.get("outputs"))
+    projection_cues = validate_zone_cues(doc.get("projectionCues", []), duration)
+    cue_hold = doc.get("projectionCueHold", True)
+    if type(cue_hold) is not bool:
+        raise ValueError("Projection cue hold must be true or false.")
 
     # --- bindings ---
     raw_bindings = doc.get("bindings", [])
@@ -651,6 +656,8 @@ def validate(doc):
         "tracks": tracks,
         "bindings": bindings,
         "outputs": outputs,
+        **({"projectionCues": projection_cues} if projection_cues else {}),
+        **({"projectionCueHold": False} if not cue_hold else {}),
         "triggers": triggers,
         "scenes": scenes,
         "cues": cues,

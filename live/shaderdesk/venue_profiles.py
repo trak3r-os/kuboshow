@@ -1,14 +1,14 @@
 import os
 import json
-import shutil
 import tempfile
 from pathlib import Path
 from model import _validate_outputs
 
 
 class VenueProfiles:
-    def __init__(self, root=None):
+    def __init__(self, root=None, *, normalize=_validate_outputs):
         self.root = Path(root) if root else None
+        self._normalize = normalize
         self._memory = {}
 
     def _validate_name(self, name):
@@ -26,7 +26,7 @@ class VenueProfiles:
 
     def save(self, name, outputs):
         self._validate_name(name)
-        validated = _validate_outputs(outputs)
+        validated = self._normalize(outputs)
         profile = {"name": name, "outputs": validated}
         if self.root is None:
             self._memory[name] = json.loads(json.dumps(profile))
@@ -64,7 +64,7 @@ class VenueProfiles:
             raise ValueError("invalid profile file")
         if not isinstance(data, dict) or data.get("name") != name:
             raise ValueError("name mismatch")
-        outputs = _validate_outputs(data.get("outputs", []))
+        outputs = self._normalize(data.get("outputs", []))
         return {"name": name, "outputs": outputs}
 
     def list(self):
@@ -78,7 +78,7 @@ class VenueProfiles:
                 with open(p, "r", encoding="utf-8") as f:
                     data = json.load(f)
                 if isinstance(data, dict) and "name" in data and "outputs" in data:
-                    _validate_outputs(data["outputs"])
+                    self._normalize(data["outputs"])
                     names.append(data["name"])
             except (json.JSONDecodeError, UnicodeDecodeError, ValueError):
                 continue

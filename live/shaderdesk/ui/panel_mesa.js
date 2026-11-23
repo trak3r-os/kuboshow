@@ -53,7 +53,7 @@
 
   let root, fields, controls = {}, shaders = [], lastSignature = '';
 
-  let preview, stagedPreview, cues, tapTempo, quality, performance, history, avOutput, starterControls;
+  let preview, stagedPreview, cues, projectionCues, tapTempo, quality, performance, history, avOutput, starterControls;
 
   function initPreview(root) {
     const toggle = App.el('button', {
@@ -212,10 +212,12 @@
       App.el('span', { class: 'mesa-clock', 'aria-label': 'Tiempo transcurrido' })
     );
     cues = App.cueControls();
+    projectionCues = ZoneCues.create();
     tapTempo = App.tempoTap();
     quality = App.qualityControls();
     history = App.historyControls();
     root.append(App.el('div', { class: 'mesa-tools' }, transport, cues.root, tapTempo.root));
+    root.append(projectionCues.root);
     initPreview(root);
     starterControls = App.starterControls();
     root.append(starterControls.root);
@@ -240,6 +242,7 @@
     starterControls.render(state);
     avOutput.render();
     cues.render(state);
+    projectionCues.render(state);
     tapTempo.render(state);
     quality.render(state);
     history.render(state);

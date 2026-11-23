@@ -5,9 +5,11 @@ from math import isfinite
 import re
 
 from video_library import ClipLibrary
+from zone_outline import NEON_OUTLINE, validate_outline
 
 MAX_ACTS = 48
-ACT_CONTENTS = ("base", "black", "solid", "sky", "sleigh", "bedroom", "city", "image", "video", "shader")
+MAX_VIDEO_ZONES = 4
+ACT_CONTENTS = ("base", "black", "solid", "sky", "sleigh", "bedroom", "city", "image", "video", "shader", "outline")
 MOTION = {
     "x": (0.5, -2.0, 3.0),
     "y": (0.5, -2.0, 3.0),
@@ -17,7 +19,7 @@ MOTION = {
 }
 DEFAULT_MOTION = tuple(spec[0] for spec in MOTION.values())
 _ACT_FIELDS = {"name", "start", "end", "content", "media", "color", "fit", "fadeIn",
-               "fadeOut", "offset", "speed", "motion"}
+               "fadeOut", "crossfade", "offset", "speed", "motion", "outline"}
 
 
 def _numeric(value, name, lo, hi):
@@ -77,17 +79,23 @@ def validate_acts(raw):
             raise ValueError("Invalid act color")
         fade_in = _numeric(act.get("fadeIn", 0), "Fade in", 0, duration + 1e-9)
         fade_out = _numeric(act.get("fadeOut", 0), "Fade out", 0, duration + 1e-9)
-        if fade_in + fade_out > duration + 1e-9:
+        crossfade = _numeric(act.get("crossfade", 0), "Crossfade", 0, duration + 1e-9)
+        if max(fade_in, crossfade) + fade_out > duration + 1e-9:
             raise ValueError("Act fades exceed its duration")
         acts.append({"name": name.strip(), "start": start, "end": end, "content": content,
                      "media": media if content in ("image", "video", "shader") else "", "color": color.lower(),
                      "fit": fit, "fadeIn": fade_in, "fadeOut": fade_out,
                      "offset": _numeric(act.get("offset", 0), "Media offset", 0, 86400),
                      "speed": _numeric(act.get("speed", 1), "Media speed", .1, 4),
-                     "motion": _motion_keys(act.get("motion", []), duration + 1e-9)})
+                     "motion": _motion_keys(act.get("motion", []), duration + 1e-9),
+                     **({"crossfade": crossfade} if crossfade else {}),
+                     **({"outline": validate_outline(act.get("outline", NEON_OUTLINE))} if content == "outline" else {})})
     acts.sort(key=lambda act: act["start"])
     if any(left["end"] > right["start"] for left, right in zip(acts, acts[1:])):
         raise ValueError("Acts on the same zone cannot overlap")
+    if any(act.get("crossfade") and (i == 0 or act["start"] - acts[i - 1]["end"] > 1e-9)
+           for i, act in enumerate(acts)):
+        raise ValueError("A crossfade needs an immediately preceding act on the same zone")
     return acts
 
 
@@ -105,14 +113,43 @@ def motion_at(keys, position):
     return tuple(left[name] + fraction * (right[name] - left[name]) for name in MOTION)
 
 
+def _act_frame(act, local, envelope):
+    return {**act, "local": local, "envelope": envelope, "transform": motion_at(act["motion"], local)}
+
+
 def active_act(acts, position):
-    """Return active act data, sequential local time, and envelope on the show playhead."""
+    """Resolve the active act and its outgoing source during a direct crossfade."""
     index = bisect_right(acts, position, key=lambda act: act["start"]) - 1
     if index < 0 or position >= acts[index]["end"]:
         return None
     act = acts[index]
     local = position - act["start"]
     remaining = act["end"] - position
-    envelope = min(1.0, local / act["fadeIn"] if act["fadeIn"] else 1.0,
-                   remaining / act["fadeOut"] if act["fadeOut"] else 1.0)
-    return {**act, "local": local, "envelope": envelope, "transform": motion_at(act["motion"], local)}
+    crossfade = act.get("crossfade", 0)
+    fade_in = 0 if crossfade else act["fadeIn"]
+    next_crossfade = index + 1 < len(acts) and acts[index + 1].get("crossfade", 0)
+    fade_out = 0 if next_crossfade else act["fadeOut"]
+    envelope = min(1.0, local / fade_in if fade_in else 1.0,
+                   remaining / fade_out if fade_out else 1.0)
+    frame = _act_frame(act, local, envelope)
+    if index and local < crossfade:
+        previous = acts[index - 1]
+        frame["_previous"] = _act_frame(previous, position - previous["start"], 1.0)
+        frame["_crossfade_mix"] = local / crossfade
+    return frame
+
+
+def check_video_capacity(zones):
+    events = []
+    for zone in zones:
+        if zone["enabled"] and zone["mode"] != "mask":
+            acts = zone.get("acts", ())
+            for index, act in enumerate(acts):
+                if act["content"] == "video":
+                    extension = acts[index + 1].get("crossfade", 0) if index + 1 < len(acts) else 0
+                    events.extend(((act["start"], 1), (act["end"] + extension, -1)))
+    active = 0
+    for _, change in sorted(events):
+        active += change
+        if active > MAX_VIDEO_ZONES:
+            raise ValueError(f"One output can play at most {MAX_VIDEO_ZONES} MP4 acts at the same time")
