@@ -54,7 +54,8 @@
     const liveGroup = App.el('div', { class: 'cue-group' },
       App.el('span', { class: 'cue-group-label' }, 'Live'),
       prev, next, liveStatus);
-    const stagedGroup = App.el('div', { class: 'cue-group' },
+    // Stage/Take is an operator workflow; the basic view keeps only Previous/Next.
+    const stagedGroup = App.el('div', { class: 'cue-group advanced' },
       App.el('span', { class: 'cue-group-label' }, 'Staged'),
       stageNext, take, clear, stagedStatus);
 
@@ -198,10 +199,13 @@
       }));
       pads.replaceChildren(...(refs.length ? refs.map((launchButton, index) => {
         const name = scenes[index].name;
-        return App.el('div', { class: 'scene-row' }, launchButton, button('Stage', () => command('stage', { name }), { class: 'btn stage-row-btn', 'aria-label': 'Stage scene ' + name }));
+        return App.el('div', { class: 'scene-row' }, launchButton, button('Stage', () => command('stage', { name }), { class: 'btn stage-row-btn advanced', 'aria-label': 'Stage scene ' + name }));
       }) : [App.el('p', { class: 'dim' }, 'Guarda el estado de la Mesa para crear una escena.')]));
       const previous = bank.value;
-      bank.replaceChildren(...scenes.map(({ name }) => App.el('option', { value: name }, name)));
+      bank.disabled = !scenes.length;
+      bank.replaceChildren(...(scenes.length
+        ? scenes.map(({ name }) => App.el('option', { value: name }, name))
+        : [App.el('option', { value: '' }, 'Primero guarda una escena')]));
       if (scenes.some(s => s.name === previous)) bank.value = previous;
     }
     const nextCues = JSON.stringify(cues);
@@ -211,12 +215,14 @@
       list.replaceChildren(...rows.map((control, i) => App.el('li', {},
         App.el('div', { class: 'scene-row' }, control,
           button(`Stage cue ${i + 1} [${cues[i]}]`, () => command('stage', { index: i }), {
-            class: 'btn stage-row-btn',
+            class: 'btn stage-row-btn advanced',
             'aria-label': `Stage cue ${i + 1} ${cues[i]}`
           }),
           button('↑', () => editCue(i, -1), { 'aria-label': `Subir cue ${i + 1}`, class: 'btn edit-only', disabled: i === 0 }),
           button('↓', () => editCue(i, 1), { 'aria-label': `Bajar cue ${i + 1}`, class: 'btn edit-only', disabled: i === rows.length - 1 }),
           button('×', () => editCue(i, 0), { 'aria-label': `Quitar cue ${i + 1}`, class: 'btn edit-only' })))));
+      if (!rows.length) list.replaceChildren(App.el('li', { class: 'dim', style: 'list-style:none' },
+        'Sin cues. Elige una escena y pulsa «Añadir cue»: Anterior y Siguiente recorren la lista en orden.'));
     }
     refs.forEach((element, i) => pressed(element, scenes[i].name === current));
     rows.forEach((element, i) => pressed(element, i === cue));

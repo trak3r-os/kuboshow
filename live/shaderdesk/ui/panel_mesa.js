@@ -216,8 +216,8 @@
     tapTempo = App.tempoTap();
     quality = App.qualityControls();
     history = App.historyControls();
-    // Hidden in the basic view: zone cues, tap tempo, recording, export and render quality.
-    for (const part of [projectionCues.root, tapTempo.root, quality.root]) part.classList.add('advanced');
+    // Hidden in the basic view: the Live/Staged cue bar, zone cues, tap tempo, recording, export and render quality.
+    for (const part of [cues.root, projectionCues.root, tapTempo.root, quality.root]) part.classList.add('advanced');
     root.append(App.el('div', { class: 'mesa-tools' }, transport, cues.root, tapTempo.root));
     root.append(projectionCues.root);
     initPreview(root);

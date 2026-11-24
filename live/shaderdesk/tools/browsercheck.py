@@ -18,6 +18,8 @@ from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+# The desk opens on Guía with the basic rail; the checks drive every panel, so start on Mesa with all of them.
+FULL_VIEW = "try { localStorage.setItem('desk.view', 'all') } catch (_) {}"
 
 
 @contextmanager
@@ -71,11 +73,12 @@ def main():
     with servidor() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        page.add_init_script(FULL_VIEW)
         page.set_default_timeout(5000)
         errores = []
         page.on("pageerror", lambda error: errores.append(str(error)))
         page.on("console", lambda message: errores.append(message.text) if message.type == "error" else None)
-        page.goto(url, wait_until="domcontentloaded")
+        page.goto(url + "/#mesa", wait_until="domcontentloaded")
         probar_monitor(page)
         probar_controles(page)
         probar_directo(page)
@@ -100,6 +103,7 @@ def main():
     with servidor(token, seed=preparar_video) as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page()
+        page.add_init_script(FULL_VIEW)
         page.set_default_timeout(5000)
         probar_acceso(page, url, token)
         probar_video(page, url)
@@ -137,7 +141,7 @@ def test_projection_zones(page):
     page.get_by_text("Brightness keyframes", exact=True).click()
     page.get_by_role("button", name="Add keyframe at playhead").click()
     level = page.locator(".pz-root").get_by_label("Level", exact=True)
-    level.fill(".4")
+    level.fill("40")  # 0..1 fields show 0..100
     level.press("Tab")
     draw("Draw mask", [(0.35, 0.5), (0.45, 0.5), (0.45, 0.6), (0.35, 0.6)])
     page.wait_for_function("""() => {
@@ -299,10 +303,11 @@ def capturar(browser, url, folder):
     folder.mkdir(parents=True, exist_ok=True)
     for suffix, width, height in (("", 1440, 960), ("-movil", 390, 844)):
         page = browser.new_page(viewport={"width": width, "height": height}, is_mobile=bool(suffix))
+        page.add_init_script(FULL_VIEW)
         page.request.post(url + "/api/update", data={
             "deckA": "neon", "deckB": "object", "mix": .32, "text": "Mesa VJ"
         })
-        page.goto(url)
+        page.goto(url + "/#mesa")
         toggle = page.get_by_role("button", name="Monitor de salida")
         if toggle.get_attribute("aria-pressed") == "false":
             toggle.click()
@@ -567,7 +572,7 @@ def probar_enlaces_de_salida(page):
     lfo = page.locator(".pin-card").filter(has_text="lfo.1")
     lfo.get_by_role("button", name="Enlazar").click()
     lfo.locator(".pin-bindsel").select_option("outputs.0.gamma")
-    lfo.get_by_role("button", name="OK", exact=True).click()
+    lfo.get_by_role("button", name="Aplicar", exact=True).click()
     expect(page.locator(".pin-brow").filter(has_text="lfo.1")).to_contain_text("Gamma")
     assert estado(page)["show"]["bindings"][-1]["param"] == "outputs.0.gamma"
 

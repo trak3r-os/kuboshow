@@ -21,7 +21,7 @@
     { id: 'guide', title: 'Guía',
       summary: 'Los pasos para crear un proyecto, de la primera escena al directo, con un glosario de términos.',
       items: [
-        ['Vista básica', 'La barra lateral muestra solo los paneles básicos. «Ver todo», al final de la barra, enseña los paneles avanzados y, en Mesa, la grabación, la exportación, el tap tempo y los cues de zona. La elección se recuerda en este navegador.'],
+        ['Vista básica', 'La barra lateral muestra solo los paneles básicos. «Ver todo», al final de la barra, enseña los paneles avanzados y, en Mesa, la barra Live/Staged, la grabación, la exportación, el tap tempo y los cues de zona; en Escenas y Biblioteca, los botones Stage/Take; en Entradas, el simulador. La elección se recuerda en este navegador.'],
         ['Valores', 'Los valores de 0 a 1 se muestran de 0 a 100. La rueda del ratón sobre un campo o deslizador lo mueve; con Mayús, en pasos finos.'],
       ] },
     { id: 'mesa', title: 'Mesa',

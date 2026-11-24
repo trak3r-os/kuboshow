@@ -415,8 +415,8 @@
             }));
           }
           card.append(App.el('button', {
-            type: 'button', class: 'btn sm',
-            'aria-label': t.title,
+            type: 'button', class: 'btn sm pri',
+            'aria-label': 'Cargar ' + t.title,
             onclick: async () => {
               if (!confirm('¿Cargar "' + t.title + '"? Se reemplazará el show actual.')) return;
               const receipt = await App.demo(t.id);
@@ -425,10 +425,11 @@
                 App.toast('Show: ' + t.title, 'ok');
               }
             }
-          }, t.title));
+          }, 'Cargar'));
           card.append(App.el('button', {
-            type: 'button', class: 'btn sm',
+            type: 'button', class: 'btn sm advanced',
             'aria-label': 'Stage ' + t.title,
+            title: 'Prepara el show en la vista previa sin tocar la salida',
             onclick: async () => {
               if (await App.post('/api/demo-stage', { name: t.id })) App.select('mesa');
             }
@@ -461,8 +462,9 @@
           }, fmtDemo(n));
           demosBox.append(btn);
           demosBox.append(App.el('button', {
-            class: 'btn sm',
+            class: 'btn sm advanced',
             'aria-label': 'Stage ' + fmtDemo(n),
+            title: 'Prepara la demo en la vista previa sin tocar la salida',
             onclick: async () => {
               if (await App.post('/api/demo-stage', { name: n })) App.select('mesa');
             }

@@ -122,7 +122,7 @@
     meter.append(bar);
 
     const sel = App.el('select', { class: P + '-sel ' + P + '-bindsel' });
-    const okBtn = App.el('button', { class: 'btn sm ' + P + '-ok', disabled: true }, 'OK');
+    const okBtn = App.el('button', { class: 'btn sm ' + P + '-ok', disabled: true, title: 'Enlaza esta fuente al parámetro elegido' }, 'Aplicar');
     const linkBtn = App.el('button', { class: 'btn sm ' + P + '-link' }, 'Enlazar');
 
     const toggle = () => {
@@ -312,6 +312,7 @@
   .${P}-bindsel{flex:1;min-width:0;font-size:12px;padding:5px 6px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:calc(var(--r) - 3px)}
   .${P}-bindsel:not(.on){display:none}
   .${P}-bindsel.on{display:block}
+  .${P}-bindsel:not(.on) + .${P}-ok{display:none}
   .${P}-grouplabel{grid-column:1/-1;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:6px 0 2px;display:flex;align-items:center;gap:8px}
   .${P}-grouplabel::after{content:'';flex:1;height:1px;background:var(--line)}
   .${P}-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
@@ -405,7 +406,9 @@
       simCard.append(App.el('div', { class: 'row' }, App.el('span', {}, 'Probar fuente'), App.el('span', { class: 'sp' }), App.el('span', { class: 'dim' }, 'simulador')),
         App.el('div', { class: P + '-sim' }, simSrc, simRange, simVal, simBtn, simHint));
 
-      rootEl.append(legend, monCard, learnCard, bindCard, simCard);
+      // Easiest flow first: learn a control, then see what is linked, then the raw sources.
+      simCard.classList.add('advanced');
+      rootEl.append(legend, learnCard, bindCard, monCard, simCard);
       root.append(rootEl);
 
       // ---- estado interno ----

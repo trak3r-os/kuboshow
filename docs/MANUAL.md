@@ -111,7 +111,7 @@ The **?** button in the top bar (or the **?** / **F1** key) opens a help drawer 
 
 The desk opens on **Guía**, a page that walks through building a project step by step (start a show, pick the look, save scenes, fit the projection and zones, animate over time, connect controllers, save, perform) with a button to each panel and a glossary. Its text lives in `ui/panel_guide.js`.
 
-The rail starts in a basic view with the panels needed to build and run a show: Guía, Mesa, Escenas, Proyección, Entradas, Dispositivos, Timeline and Biblioteca. **Ver todo** at the end of the rail adds the advanced panels and, in Mesa, recording, video export, tap tempo, zone cues and render quality. The browser remembers the choice.
+The rail starts in a basic view with the panels needed to build and run a show: Guía, Mesa, Escenas, Proyección, Entradas, Dispositivos, Timeline and Biblioteca. **Ver todo** at the end of the rail adds the advanced panels and, in Mesa, the Live/Staged cue bar, recording, video export, tap tempo, zone cues and render quality; in Escenas and Biblioteca, the Stage/Take buttons; in Entradas, the source simulator. The browser remembers the choice.
 
 Values that range from 0 to 1 appear from 0 to 100 in the browser; the API and saved shows keep 0 to 1. With the pointer over a number field or slider, the mouse wheel moves it one step, and Shift with the wheel moves it a tenth of a step.
 

@@ -71,7 +71,7 @@
     init(root) {
       root.append(
         E('h1', {}, 'Cómo se crea un proyecto'),
-        E('p', { class: 'gd-lead' }, 'Un proyecto es tu show guardado con nombre. Se monta en este orden; cada paso tiene un botón que te lleva al panel. La barra lateral muestra solo los paneles básicos: «Ver todo», al final de la barra, enseña los paneles avanzados (Launchpad, macros, disparadores, capas…) y, en Mesa, la grabación, la exportación de vídeo, el tap tempo y los cues de zona.'),
+        E('p', { class: 'gd-lead' }, 'Un proyecto es tu show guardado con nombre. Se monta en este orden; cada paso tiene un botón que te lleva al panel. La barra lateral muestra solo los paneles básicos: «Ver todo», al final de la barra, enseña los paneles avanzados (Launchpad, macros, disparadores, capas…) y otros controles para operar: en Mesa, la barra Live/Staged, la grabación, la exportación de vídeo, el tap tempo y los cues de zona; en Escenas y Biblioteca, los botones Stage/Take; en Entradas, el simulador de fuentes.'),
         E('ol', {}, STEPS.map(step => E('li', {},
           E('h2', {}, step.title), E('p', {}, step.text), E('div', { class: 'gd-go', 'data-panels': step.panels.join(' ') })))),
         E('div', { class: 'gd-tips' },
