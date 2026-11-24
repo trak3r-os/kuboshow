@@ -216,14 +216,18 @@
     tapTempo = App.tempoTap();
     quality = App.qualityControls();
     history = App.historyControls();
+    // Hidden in the basic view: zone cues, tap tempo, recording, export and render quality.
+    for (const part of [projectionCues.root, tapTempo.root, quality.root]) part.classList.add('advanced');
     root.append(App.el('div', { class: 'mesa-tools' }, transport, cues.root, tapTempo.root));
     root.append(projectionCues.root);
     initPreview(root);
     starterControls = App.starterControls();
     root.append(starterControls.root);
     avOutput = App.avOutput();
-    root.append(avOutput.root);
-    root.append(App.avExport().root);
+    const avExport = App.avExport();
+    avOutput.root.classList.add('advanced');
+    avExport.root.classList.add('advanced');
+    root.append(avOutput.root, avExport.root);
 
     // Shader selector
     const shaderSelect = App.el('select', { class: 'shader-select edit-only', 'aria-label': 'Shader', onchange: (e) => App.shader(e.target.value) });
@@ -357,7 +361,7 @@
         oninput: (e) => {
           const v = App.clamp(parseFloat(e.target.value), min, max);
           e.target.value = v;
-          valueEl.textContent = v.toFixed(step < 0.1 ? 2 : 1);
+          valueEl.textContent = App.fmtValue(v, min, max, step);
           App.set({ [key]: v });
         },
         onpointerdown: () => control.dataset.dragging = 'true',
@@ -367,11 +371,11 @@
         ondblclick: () => {
           App.set({ [key]: def });
           inputEl.value = def;
-          valueEl.textContent = def.toFixed(step < 0.1 ? 2 : 1);
+          valueEl.textContent = App.fmtValue(def, min, max, step);
         }
       });
 
-      valueEl = App.el('span', { class: 'control-value' }, value.toFixed(step < 0.1 ? 2 : 1));
+      valueEl = App.el('span', { class: 'control-value' }, App.fmtValue(value, min, max, step));
     }
     else if (type === 'bool') {
       inputEl = App.el('button', {
@@ -485,7 +489,7 @@
 
     if (param.type === 'number') {
       inputEl.value = value;
-      if (valueEl) valueEl.textContent = value.toFixed(param.step < 0.1 ? 2 : 1);
+      if (valueEl) valueEl.textContent = App.fmtValue(value, param.min, param.max, param.step);
     }
     else if (param.type === 'bool') {
       inputEl.classList.toggle('on', value);

@@ -627,9 +627,9 @@
       const calibGroup = group('Calibración de color',
         App.el('div', { class: 'pj-row', style: { marginTop: 0 } }, calibBtn, calibSel, calibFinish),
         App.el('div', { class: 'pj-note' }, 'Iguala el nivel de negro dentro y fuera del solape. Usa Grises para igualar brillo y medios tonos, y RGB para comprobar cada canal.'),
-        slider('Negro R', o => o.blackLevel.r, v => sub('blackLevel', 'r', v), 0, 0.25, 0.005, 0, dec),
-        slider('Negro G', o => o.blackLevel.g, v => sub('blackLevel', 'g', v), 0, 0.25, 0.005, 0, dec),
-        slider('Negro B', o => o.blackLevel.b, v => sub('blackLevel', 'b', v), 0, 0.25, 0.005, 0, dec),
+        slider('Negro R', o => o.blackLevel.r, v => sub('blackLevel', 'r', v), 0, 0.25, 0.005, 0, pct),
+        slider('Negro G', o => o.blackLevel.g, v => sub('blackLevel', 'g', v), 0, 0.25, 0.005, 0, pct),
+        slider('Negro B', o => o.blackLevel.b, v => sub('blackLevel', 'b', v), 0, 0.25, 0.005, 0, pct),
         slider('Gamma R', o => o.gammaRGB.r, v => sub('gammaRGB', 'r', v), 0.5, 2.5, 0.05, 1, dec),
         slider('Gamma G', o => o.gammaRGB.g, v => sub('gammaRGB', 'g', v), 0.5, 2.5, 0.05, 1, dec),
         slider('Gamma B', o => o.gammaRGB.b, v => sub('gammaRGB', 'b', v), 0.5, 2.5, 0.05, 1, dec));

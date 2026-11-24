@@ -444,7 +444,7 @@
         simSrc.classList.remove('bad');
         App.input(src, clamp(num(simRange.value, 0), 0, 1));
       };
-      simRange.addEventListener('input', () => { simVal.textContent = num(simRange.value, 0).toFixed(2); });
+      simRange.addEventListener('input', () => { simVal.textContent = App.fmtValue(num(simRange.value, 0), 0, 1, .01); });
       simBtn.addEventListener('click', simSend);
       simSrc.addEventListener('keydown', e => { if (e.key === 'Enter') simSend(); });
 

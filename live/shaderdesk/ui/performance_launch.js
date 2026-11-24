@@ -37,7 +37,7 @@
     } },
     el('div', { class: 'music-grid' }, field('Clip pad', existing), field('Pad name', name),
       field('Library clip', clip), field('Loop length in bars (0 = native)', measures),
-      field('Loop in (0–1)', vin), field('Loop out (0–1)', vout),
+      field('Loop in (0–100)', vin), field('Loop out (0–100)', vout),
       field('Launch phase', mode), field('Destination', layer)),
     el('div', { class: 'music-actions' }, el('button', { class: 'btn pri', type: 'submit' }, 'Save pad'), remove), library);
 

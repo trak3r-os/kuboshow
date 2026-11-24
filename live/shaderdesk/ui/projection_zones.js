@@ -68,7 +68,7 @@
         setZone({keys: [...zone.keys, {t: time, value: zone.level, curve: 'linear'}].sort((a, b) => a.t - b.t)});
       });
       const play = button('Play', () => App.transport(App.state.playing ? 'pause' : 'play'));
-      const seek = el('input', {type: 'range', min: 0, max: 1, step: '0.01',
+      const seek = el('input', {type: 'range', min: 0, max: 60, step: '0.01',
         'aria-label': 'Zone animation playhead', onchange: () => App.transport('seek', {position: +seek.value})});
       const clock = el('output', {class: 'mono'});
       const keys = el('details', {class: 'pz-details'}, el('summary', {}, 'Brightness keyframes'),
@@ -112,8 +112,8 @@
       const color = el('input', {type: 'color', onchange: () => setZone({color: color.value})});
       const color2 = el('input', {type: 'color', onchange: () => setZone({color2: color2.value})});
       const primary = field('Color', color), secondary = field('Second color', color2);
-      const timing = el('div', {class: 'pz-fields'}, field('Period (s)', period), field('Phase (cycles)', phase));
-      const brightness = field('Brightness (0–1)', level);
+      const timing = el('div', {class: 'pz-fields'}, field('Period (s)', period), field('Phase (0–100)', phase));
+      const brightness = field('Brightness (0–100)', level);
       const insert = button('Insert vertex', () => {
         const points = selected().points.slice();
         const index = Math.max(0, handle);

@@ -125,10 +125,10 @@
     function makeMacro(macro, state) {
       const current = state.musical.macros[macro.id] ?? macro.value;
       const range = el('input', { type: 'range', min: 0, max: 1, step: .001, value: current });
-      const readout = el('output', {}, Number(current).toFixed(2));
+      const readout = el('output', {}, App.fmtValue(Number(current), 0, 1, .01));
       let timer = 0;
       range.addEventListener('input', () => {
-        readout.value = Number(range.value).toFixed(2);
+        readout.value = App.fmtValue(Number(range.value), 0, 1, .01);
         clearTimeout(timer);
         timer = setTimeout(() => App.post('/api/performance', {
           action: 'macro', id: macro.id, value: range.valueAsNumber
@@ -149,7 +149,7 @@
       for (const [key, control] of sliders) {
         if (document.activeElement === control.range) continue;
         control.range.value = state.musical.macros[key];
-        control.readout.value = Number(control.range.value).toFixed(2);
+        control.readout.value = App.fmtValue(Number(control.range.value), 0, 1, .01);
       }
       editor?.render(state);
       links?.render(state);

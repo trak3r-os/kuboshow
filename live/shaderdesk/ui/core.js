@@ -17,14 +17,65 @@ const App = (() => {
       else n.setAttribute(k, v === true ? '' : v);
     }
     for (const c of kids.flat(9)) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(String(c)));
+    if (tag === 'input') A.percent(n);
     return n;
   };
+
+  /* Fractions on screen as 0..100: a number or range input whose whole range lies in 0..1 shows percent, while
+     its value and valueAsNumber keep reading and writing 0..1, so panel code and the API stay unchanged. */
+  const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const nativeNumber = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'valueAsNumber');
+  const tidy = v => Math.round(v * 1e6) / 1e6;
+  A.percent = input => {
+    if (!['number', 'range'].includes(input.type) || input.dataset.percent) return input;
+    const min = parseFloat(input.getAttribute('min')), max = parseFloat(input.getAttribute('max'));
+    if (!(min >= 0 && max <= 1 && max > min)) return input;
+    const current = nativeValue.get.call(input), step = input.getAttribute('step');
+    input.dataset.percent = '1';
+    input.min = tidy(min * 100);
+    input.max = tidy(max * 100);
+    input.step = step && step !== 'any' ? tidy(parseFloat(step) * 100) : 'any';
+    Object.defineProperty(input, 'value', {
+      configurable: true,
+      get() { const raw = nativeValue.get.call(this); return raw === '' ? '' : String(tidy(parseFloat(raw) / 100)); },
+      set(v) { const n = parseFloat(v); nativeValue.set.call(this, Number.isFinite(n) ? String(tidy(n * 100)) : ''); },
+    });
+    Object.defineProperty(input, 'valueAsNumber', {
+      configurable: true,
+      get() { return nativeNumber.get.call(this) / 100; },
+      set(v) { nativeNumber.set.call(this, v * 100); },
+    });
+    input.value = current;
+    return input;
+  };
+
+  /* The mouse wheel over a number field or slider moves it one step (Shift: a tenth of a step). */
+  const wheelChange = new WeakMap();
+  document.addEventListener('wheel', e => {
+    const input = e.target;
+    if (!(input instanceof HTMLInputElement) || !['number', 'range'].includes(input.type) || input.disabled || input.readOnly) return;
+    e.preventDefault();
+    if (document.activeElement !== input) input.focus({ preventScroll: true });  // panels leave focused fields alone
+    const min = parseFloat(input.min), max = parseFloat(input.max), step = parseFloat(input.step);
+    const unit = (Number.isFinite(step) && step > 0 ? step : (Number.isFinite(min) && Number.isFinite(max) && max - min <= 10 ? (max - min) / 100 : 1)) * (e.shiftKey ? 0.1 : 1);
+    const now = parseFloat(nativeValue.get.call(input));
+    let next = (Number.isFinite(now) ? now : (Number.isFinite(min) ? min : 0)) + (e.deltaY < 0 || e.deltaX < 0 ? unit : -unit);
+    if (Number.isFinite(min)) next = Math.max(min, next);
+    if (Number.isFinite(max)) next = Math.min(max, next);
+    nativeValue.set.call(input, String(tidy(next)));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    clearTimeout(wheelChange.get(input));
+    wheelChange.set(input, setTimeout(() => input.dispatchEvent(new Event('change', { bubbles: true })), 250));
+  }, { passive: false });
   A.addCSS = css => document.head.append(A.el('style', {}, css));
   A.toast = (msg, kind = 'ok') => {
     const t = A.el('div', { class: 'toast ' + kind }, msg);
     document.getElementById('toasts').append(t); setTimeout(() => t.remove(), 3200);
   };
   A.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* Text for a value next to its control: fractions (a 0..1 range) as 0..100, like their inputs. */
+  A.fmtValue = (v, min, max, step) => min >= 0 && max <= 1 && max > min
+    ? (v * 100).toFixed(step && step < 0.01 ? 1 : 0) : v.toFixed(step < 0.1 ? 2 : 1);
   A.fmtTime = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
   A.debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 
@@ -99,7 +150,24 @@ const App = (() => {
   A.unbind = param => { const d = A.show(); d.bindings = d.bindings.filter(b => b.param !== param); return A.configure(d); };
 
   /* ---- paneles ---- */
-  A.panel = def => A.panels.push(def);       // {id,title,icon,order,init(root),render(state)}
+  A.panel = def => A.panels.push(def);
+  /* Basic view: the rail shows only what it takes to build and run a show; "Ver todo" adds the advanced panels. */
+  const BASIC = new Set(['guide', 'mesa', 'scenes', 'proj', 'timeline', 'inputs', 'lib', 'devices']);
+  A.view = {
+    all: (() => { try { return localStorage.getItem('desk.view') === 'all'; } catch (_) { return false; } })(),
+    apply() {
+      const extra = A.panels.filter(p => !BASIC.has(p.id));
+      extra.forEach(p => { p.btn.hidden = !this.all && p.id !== A.current; });
+      this.btn.textContent = this.all ? 'Ver lo básico' : 'Ver todo (+' + extra.length + ')';
+      this.btn.setAttribute('aria-pressed', String(this.all));
+      document.body.classList.toggle('basic-view', !this.all);
+    },
+    toggle() {
+      this.all = !this.all;
+      try { localStorage.setItem('desk.view', this.all ? 'all' : 'basic'); } catch (_) {}
+      this.apply();
+    },
+  };       // {id,title,icon,order,init(root),render(state)}
   A.select = id => {
     if (!A.live.allowed(id)) return;
     A.panels.forEach(p => {
@@ -110,6 +178,7 @@ const App = (() => {
       else p.btn.removeAttribute('aria-current');
     });
     A.current = id; try { history.replaceState(null, '', '#' + id); } catch (_) {}
+    if (A.view.btn) A.view.apply();
     const p = A.panels.find(x => x.id === id); if (p && A.state && p.render) safe(p, 'render');
   };
   const safe = (p, fn) => { try { p[fn](fn === 'render' ? A.state : p.root); } catch (x) { console.error('PANEL ' + p.id + ' ' + fn + ': ' + x.stack); } };
@@ -133,6 +202,8 @@ const App = (() => {
         A.el('span', { class: 'ic' }, icon), p.title);
       rail.append(p.btn); safe(p, 'init');
     });
+    A.view.btn = A.el('button', { class: 'rail-more', type: 'button', onclick: () => A.view.toggle() });
+    rail.append(A.view.btn);
     A.on('state', s => {
       const c = document.getElementById('clock'); c.textContent = A.fmtTime(s.position) + ' / ' + A.fmtTime(s.show.duration);
       const cur = A.panels.find(p => p.id === A.current); if (cur && cur.render) safe(cur, 'render');

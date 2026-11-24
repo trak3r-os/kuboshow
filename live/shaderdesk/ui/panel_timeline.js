@@ -44,7 +44,7 @@
     if (sp.type === 'bool') return f > .5;
     return old;
   };
-  const fmtV = (sp, v) => sp.type === 'number' ? (+v).toFixed(2) : sp.type === 'bool' ? (v ? 'ON' : 'OFF') : String(v).slice(0, 14);
+  const fmtV = (sp, v) => sp.type === 'number' ? App.fmtValue(+v, sp.min, sp.max, sp.step) : sp.type === 'bool' ? (v ? 'ON' : 'OFF') : String(v).slice(0, 14);
   const step = W => STEPS.find(s => s / view.span * W >= 70) || STEPS[STEPS.length - 1];
   const fmtTick = (t, s) => s < 1 ? t.toFixed(2).replace(/0$/, '') + 's' : Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2, '0');
 

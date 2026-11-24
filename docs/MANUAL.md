@@ -109,6 +109,12 @@ It sets the CPU governor to `performance` at every boot, turns off Wi-Fi power s
 
 The **?** button in the top bar (or the **?** / **F1** key) opens a help drawer on the right. It lists what every panel does, with the panel you are on first, plus the keyboard shortcuts. The drawer follows you as you switch panels, has a search box to filter topics, and closes with **Esc** or the **?** button. In Live mode it also notes which panels are locked. The text is in Spanish and lives in `ui/help.js`.
 
+The desk opens on **Guía**, a page that walks through building a project step by step (start a show, pick the look, save scenes, fit the projection and zones, animate over time, connect controllers, save, perform) with a button to each panel and a glossary. Its text lives in `ui/panel_guide.js`.
+
+The rail starts in a basic view with the panels needed to build and run a show: Guía, Mesa, Escenas, Proyección, Entradas, Dispositivos, Timeline and Biblioteca. **Ver todo** at the end of the rail adds the advanced panels and, in Mesa, recording, video export, tap tempo, zone cues and render quality. The browser remembers the choice.
+
+Values that range from 0 to 1 appear from 0 to 100 in the browser; the API and saved shows keep 0 to 1. With the pointer over a number field or slider, the mouse wheel moves it one step, and Shift with the wheel moves it a tenth of a step.
+
 ## Scenes and Cues
 
 Save the visible configuration from **Scenes**. Each scene keeps the shader, the decks, and their parameters, including text and object/image layers. **Fade** indicates the seconds until the new scene. A zero value cuts immediately. Blackout has priority over any fade.
