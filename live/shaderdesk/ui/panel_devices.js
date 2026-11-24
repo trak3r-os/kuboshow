@@ -1,6 +1,6 @@
 /* ============================================================
-   panel_devices.js — Panel "Dispositivos" para mesa VJ web
-   Vanilla JS · ES2020 · sin dependencias · estilo oscuro
+   panel_devices.js — "Devices" panel for web VJ desk
+   Vanilla JS · ES2020 · no dependencies · dark style
    ============================================================ */
 
 /* ---------- CSS (prefijo dv-) ---------- */
@@ -89,7 +89,7 @@ App.addCSS(`
 
 App.panel({
   id: 'devices',
-  title: 'Dispositivos',
+  title: 'Devices',
   icon: '🎛',
   order: 35,
 
@@ -177,7 +177,7 @@ App.panel({
       const mp = normPort(c.midi.port);
       const msel = r.midiPort;
       msel.innerHTML = '';
-      msel.appendChild(App.el('option', { value: '' }, 'Cualquier puerto'));
+      msel.appendChild(App.el('option', { value: '' }, 'Any port'));
       (S.detect?.midi || []).forEach((p) => msel.appendChild(App.el('option', { value: p.port }, p.name ? `${p.name} · ${p.port}` : p.port)));
       if (mp && !(S.detect?.midi || []).some((p) => normPort(p.port) === mp)) {
         msel.appendChild(App.el('option', { value: mp }, `(no detectado) ${mp}`));
@@ -188,7 +188,7 @@ App.panel({
       const mo = String(c.midi.out || '');
       const osel = r.midiOut;
       osel.innerHTML = '';
-      osel.appendChild(App.el('option', { value: '' }, 'Sin salida'));
+      osel.appendChild(App.el('option', { value: '' }, 'No output'));
       (S.detect?.midiOut || []).forEach((p) => osel.appendChild(App.el('option', { value: p.port }, p.name ? `${p.name} · ${p.port}` : p.port)));
       if (mo && !(S.detect?.midiOut || []).some((p) => p.port === mo)) {
         osel.appendChild(App.el('option', { value: mo }, `(no detectado) ${mo}`));
@@ -199,8 +199,8 @@ App.panel({
       const ad = norm(c.audio.device);
       const asel = r.audioDevice;
       asel.innerHTML = '';
-      asel.appendChild(App.el('option', { value: 'auto' }, 'Automático (interfaz USB)'));
-      asel.appendChild(App.el('option', { value: 'default' }, 'Predeterminado'));
+      asel.appendChild(App.el('option', { value: 'auto' }, 'Automatic (USB interface)'));
+      asel.appendChild(App.el('option', { value: 'default' }, 'Default'));
       (S.detect?.audio || []).forEach((d) => asel.appendChild(App.el('option', { value: d.device }, d.name ? `${d.name} · ${d.device}` : d.device)));
       if (ad && ad !== 'default' && ad !== 'auto' && !(S.detect?.audio || []).some((d) => norm(d.device) === ad)) {
         asel.appendChild(App.el('option', { value: ad }, `(no detectado) ${ad}`));
@@ -214,7 +214,7 @@ App.panel({
       const jp = String((c.joystick || {}).path || '');
       const jsel = r.joystickPath;
       jsel.innerHTML = '';
-      jsel.appendChild(App.el('option', { value: '' }, 'Automático (primer mando)'));
+      jsel.appendChild(App.el('option', { value: '' }, 'Automatic (first knob)'));
       (S.detect?.joystick || []).forEach((d) => jsel.appendChild(App.el('option', { value: d.path }, d.name ? `${d.name} · ${d.path}` : d.path)));
       if (jp && !(S.detect?.joystick || []).some((d) => d.path === jp)) jsel.appendChild(App.el('option', { value: jp }, `(no detectado) ${jp}`));
       jsel.value = jp;
@@ -243,49 +243,49 @@ App.panel({
 
     const updateOscNote = () => {
       const p = parseInt(S.refs.oscPort.value, 10);
-      S.refs.oscNote.textContent = Number.isFinite(p) ? `Escucha UDP en ${p} · datos como /ruta valor` : 'Escucha UDP en — · datos como /ruta valor';
+      S.refs.oscNote.textContent = Number.isFinite(p) ? `Listen UDP on ${p} · data like /path value` : 'Listens to UDP on — · data as /path value';
     };
 
     const validateGpio = () => {
       const raw = S.refs.gpioPins.value;
-      if (!raw.trim()) { setErr('gpio', 'Introduce al menos un pin'); return false; }
+      if (!raw.trim()) { setErr('gpio', 'Introduce at least one pin'); return false; }
       const parts = raw.split(',').map((s) => s.trim()).filter(Boolean);
-      if (!parts.length) { setErr('gpio', 'Introduce al menos un pin'); return false; }
+      if (!parts.length) { setErr('gpio', 'Introduce at least one pin'); return false; }
       const nums = [];
       for (const p of parts) {
-        if (!/^\d+$/.test(p)) { setErr('gpio', 'Solo números enteros separados por comas'); return false; }
+        if (!/^\d+$/.test(p)) { setErr('gpio', 'Only integers separated by commas'); return false; }
         const n = parseInt(p, 10);
-        if (n < 2 || n > 27) { setErr('gpio', `Pin fuera de rango (BCM 2–27): ${n}`); return false; }
+        if (n < 2 || n > 27) { setErr('gpio', `Pin out of range (BCM 2–27): ${n}`); return false; }
         nums.push(n);
       }
-      if (new Set(nums).size !== nums.length) { setErr('gpio', 'Hay pines repetidos'); return false; }
+      if (new Set(nums).size !== nums.length) { setErr('gpio', 'There are duplicate pins'); return false; }
       setErr('gpio', '');
       return true;
     };
 
     const validateOsc = () => {
       const p = parseInt(S.refs.oscPort.value, 10);
-      if (!Number.isFinite(p) || p < 1024 || p > 65535) { setErr('osc', 'Puerto entre 1024 y 65535'); return false; }
+      if (!Number.isFinite(p) || p < 1024 || p > 65535) { setErr('osc', 'Port between 1024 and 65535'); return false; }
       setErr('osc', '');
       return true;
     };
 
     const validateUniverse = (key, lo, hi) => {
       const n = parseInt(S.refs[key + 'Universe'].value, 10);
-      if (!Number.isFinite(n) || n < lo || n > hi) { setErr(key, `Universo entre ${lo} y ${hi}`); return false; }
+      if (!Number.isFinite(n) || n < lo || n > hi) { setErr(key, `Universe between ${lo} and ${hi}`); return false; }
       setErr(key, '');
       return true;
     };
 
-    /* ---------- carga de datos ---------- */
+    /* ---------- data loading ---------- */
     const loadStatus = async () => {
       try {
         const res = await fetch('/api/hub', { headers: { Accept: 'application/json' } });
         if (!res.ok) return;
         const data = await res.json();
         S.status = data;
-        if (!S.dirty) S.cfg = data.config || S.cfg; // el sondeo no pisa el formulario con cambios sin aplicar
-      } catch (e) { /* red: sin lanzar */ }
+        if (!S.dirty) S.cfg = data.config || S.cfg; // the polling does not overwrite the form with unsaved changes
+      } catch (e) { /* red: without throwing */ }
     };
 
     const loadDetect = async () => {
@@ -293,7 +293,7 @@ App.panel({
         const res = await fetch('/api/hub/detect', { headers: { Accept: 'application/json' } });
         if (!res.ok) return;
         S.detect = await res.json();
-      } catch (e) { /* red: sin lanzar */ }
+      } catch (e) { /* red: without throwing */ }
     };
 
     const loadAll = async () => {
@@ -329,9 +329,9 @@ App.panel({
           S.cfg = st.config || cfg;
           syncForm();
           setDirty(false);
-          App.toast('Hub reiniciado', 'ok');
+          App.toast('Hub restarted', 'ok');
         } else {
-          setDirty(true); // App.post ya mostró el toast de error
+          setDirty(true); // App.post has already shown the error toast
         }
       } finally {
         S.applying = false; updateDirty();
@@ -340,25 +340,25 @@ App.panel({
 
     const doDetect = async () => {
       const btn = S.refs.detectBtn;
-      if (btn) { btn.disabled = true; btn.textContent = 'Detectando…'; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Detecting…'; }
       await loadDetect();
-      syncForm(); // refresca selects conservando el valor elegido
-      if (btn) { btn.disabled = false; btn.textContent = 'Detectar de nuevo'; }
+      syncForm(); // refresh selects preserving the chosen value
+      if (btn) { btn.disabled = false; btn.textContent = 'Detect again'; }
     };
 
-    /* ---------- render de estado ---------- */
+    /* ---------- state render ---------- */
     const renderStatus = () => {
       const st = S.status;
       const dot = S.refs.dot, title = S.refs.title, sub = S.refs.sub;
       if (!st) {
-        dot.className = 'dv-dot'; title.textContent = 'Cargando…'; sub.textContent = '';
+        dot.className = 'dv-dot'; title.textContent = 'Loading…'; sub.textContent = '';
         return;
       }
       let cls, txt, subtxt;
-      if (st.running) { cls = 'ok'; txt = `Hub activo · pid ${st.pid ?? '—'}`; subtxt = 'Hub en ejecución'; }
-      else if (st.last_error) { cls = 'err'; txt = 'Hub con error'; subtxt = st.last_error; }
-      else if (!st.enabled) { cls = ''; txt = 'Sin dispositivos activados'; subtxt = 'Activa al menos un dispositivo y aplica los cambios'; }
-      else { cls = ''; txt = 'Hub detenido'; subtxt = 'Configurado pero no en ejecución'; }
+      if (st.running) { cls = 'ok'; txt = `Hub active · pid ${st.pid ?? '—'}`; subtxt = 'Hub running'; }
+      else if (st.last_error) { cls = 'err'; txt = 'Hub with error'; subtxt = st.last_error; }
+      else if (!st.enabled) { cls = ''; txt = 'No active devices'; subtxt = 'Activate at least one device and apply changes'; }
+      else { cls = ''; txt = 'Hub stopped'; subtxt = 'Configured but not running'; }
       dot.className = 'dv-dot' + (cls ? ' ' + cls : '');
       title.textContent = txt;
       sub.textContent = subtxt;
@@ -382,7 +382,7 @@ App.panel({
       S.refs.stopBtn.disabled = !st.running || S.applying;
     };
 
-    /* ---------- construcción del DOM ---------- */
+    /* ---------- DOM construction ---------- */
     const devCard = (key, icon, name, desc, body, ...extra) => {
       const sw = App.el('label', { class: 'dv-switch' },
         App.el('input', { type: 'checkbox', onchange: () => { setBodyDisabled(key, !S.refs[key].checked); setDirty(true); } }),
@@ -405,19 +405,19 @@ App.panel({
 
     const missingNote = (key, label) => App.el('div', { class: 'dv-missing', style: { display: 'none' } }, '⚠️ ', App.el('b', {}, label), ' (sudo apt install alsa-utils)');
 
-    // --- tarjeta de estado ---
+    // --- status card ---
     const statusCard = App.el('div', { class: 'card dv-status' },
       App.el('span', { class: 'dv-dot' }),
       App.el('div', { class: 'dv-status-main' },
-        App.el('div', { class: 'dv-status-title' }, 'Cargando…'),
+        App.el('div', { class: 'dv-status-title' }, 'Loading…'),
         App.el('div', { class: 'dv-status-sub' })),
       App.el('div', { class: 'dv-status-actions' },
-        App.el('button', { class: 'btn sm', onclick: () => doAction('restart') }, 'Reiniciar'),
-        App.el('button', { class: 'btn sm bad', onclick: () => doAction('stop') }, 'Detener')),
+        App.el('button', { class: 'btn sm', onclick: () => doAction('restart') }, 'Restart'),
+        App.el('button', { class: 'btn sm bad', onclick: () => doAction('stop') }, 'Stop')),
       App.el('details', { class: 'dv-log' },
-        App.el('summary', {}, 'Registro'),
+        App.el('summary', {}, 'Log'),
         App.el('div', { class: 'dv-logerr' }),
-        App.el('div', { class: 'dv-logempty' }, 'Sin entradas de registro'),
+        App.el('div', { class: 'dv-logempty' }, 'No log entries'),
         App.el('div', { class: 'dv-loglist' })));
 
     S.refs.dot = statusCard.querySelector('.dv-dot');
@@ -430,32 +430,32 @@ App.panel({
     S.refs.logList = statusCard.querySelector('.dv-loglist');
 
     // --- MIDI ---
-    const midiCard = devCard('midi', '🎹', 'MIDI', 'Entrada de control MIDI (aseqdump)',
+    const midiCard = devCard('midi', '🎹', 'MIDI', 'MIDI control input (aseqdump)',
       App.el('div', { class: 'dv-field' },
-        App.el('label', { class: 'dv-label' }, 'Puerto'),
+        App.el('label', { class: 'dv-label' }, 'Port'),
         App.el('select', { class: 'dv-select', onchange: () => setDirty(true) })),
-      missingNote('midi', 'Falta aseqdump'),
+      missingNote('midi', 'Missing aseqdump'),
       App.el('div', { class: 'dv-field' },
-        App.el('label', { class: 'dv-label' }, 'Salida (LEDs)'),
+        App.el('label', { class: 'dv-label' }, 'Output (LEDs)'),
         App.el('select', { class: 'dv-select dv-select-out', onchange: () => setDirty(true) }),
-        App.el('div', { class: 'dv-dev-desc' }, 'Puerto amidi que recibe los colores de los pads. El Launchpad Mini MK3 muestra dos puertos: prueba el segundo si los LEDs no responden.')));
+        App.el('div', { class: 'dv-dev-desc' }, 'amidi port that receives the colors of the pads. The Launchpad Mini MK3 shows two ports: test the second one if the LEDs do not respond.')));
     S.refs.midiPort = midiCard.querySelector('.dv-dev-body .dv-select');
     S.refs.midiOut = midiCard.querySelector('.dv-select-out');
     S.refs.midiMissing = midiCard.querySelector('.dv-missing');
 
     // --- Audio ---
-    const audioCard = devCard('audio', '🎧', 'Audio', 'Captura de audio (arecord)',
+    const audioCard = devCard('audio', '🎧', 'Audio', 'Audio capture (arecord)',
       App.el('div', { class: 'dv-field' },
-        App.el('label', { class: 'dv-label' }, 'Dispositivo'),
+        App.el('label', { class: 'dv-label' }, 'Device'),
         App.el('select', { class: 'dv-select', onchange: () => setDirty(true) })),
-      missingNote('audio', 'Falta arecord'));
+      missingNote('audio', 'Missing arecord'));
     S.refs.audioDevice = audioCard.querySelector('.dv-select');
     S.refs.audioMissing = audioCard.querySelector('.dv-missing');
 
     // --- OSC ---
-    const oscCard = devCard('osc', '📡', 'OSC', 'Recepción de mensajes OSC por UDP',
+    const oscCard = devCard('osc', '📡', 'OSC', 'Reception of OSC messages by UDP',
       App.el('div', { class: 'dv-field' },
-        App.el('label', { class: 'dv-label' }, 'Puerto UDP'),
+        App.el('label', { class: 'dv-label' }, 'UDP port'),
         App.el('input', { class: 'dv-input', type: 'number', min: 1024, max: 65535, oninput: () => { updateOscNote(); setDirty(true); } }),
         App.el('div', { class: 'dv-err' })),
       App.el('div', { class: 'dv-note' }));
@@ -465,38 +465,38 @@ App.panel({
     S.refs.oscNote = oscCard.querySelector('.dv-note');
 
     // --- GPIO ---
-    const gpioCard = devCard('gpio', '🔌', 'GPIO', 'Pines de entrada (BCM 2–27)',
+    const gpioCard = devCard('gpio', '🔌', 'GPIO', 'Input pins (BCM 2–27)',
       App.el('div', { class: 'dv-field' },
         App.el('label', { class: 'dv-label' }, 'Pines BCM'),
         App.el('input', { class: 'dv-input', type: 'text', placeholder: '17, 27', oninput: () => setDirty(true) }),
         App.el('div', { class: 'dv-err' })),
-      App.el('div', { class: 'dv-note' }, 'Pines BCM 2–27, separados por comas. Ej.: ', App.el('b', {}, '17, 27')));
+      App.el('div', { class: 'dv-note' }, 'BCM pins 2–27, separated by commas. Ex.: ', App.el('b', {}, '17, 27')));
     S.refs.gpioPins = gpioCard.querySelector('.dv-input');
     S.refs.gpioInput = S.refs.gpioPins;
     S.refs.gpioErr = gpioCard.querySelector('.dv-err');
 
     // --- Gamepad / Art-Net / sACN / ADC ---
-    const joyCard = devCard('joystick', '🎮', 'Mando / gamepad', 'Ejes y botones USB o Bluetooth (pad.a / pad.b)',
+    const joyCard = devCard('joystick', '🎮', 'Knob / gamepad', 'USB or Bluetooth axes and buttons (pad.a / pad.b)',
       App.el('div', { class: 'dv-field' },
-        App.el('label', { class: 'dv-label' }, 'Dispositivo'),
+        App.el('label', { class: 'dv-label' }, 'Device'),
         App.el('select', { class: 'dv-select', onchange: () => setDirty(true) })),
-      App.el('div', { class: 'dv-note' }, 'Se reconecta solo si lo desenchufas. Empareja el mando Bluetooth con bluetoothctl antes.'));
+      App.el('div', { class: 'dv-note' }, 'Reconnects only if you unplug it. Pair the Bluetooth knob with bluetoothctl first.'));
     S.refs.joystickPath = joyCard.querySelector('.dv-select');
 
     const uniCard = (key, icon, name, desc, def) => {
       const c = devCard(key, icon, name, desc,
         App.el('div', { class: 'dv-field' },
-          App.el('label', { class: 'dv-label' }, 'Universo'),
+          App.el('label', { class: 'dv-label' }, 'Universe'),
           App.el('input', { class: 'dv-input', type: 'number', min: 0, max: 63999, value: def, oninput: () => setDirty(true) }),
           App.el('div', { class: 'dv-err' })),
-        App.el('div', { class: 'dv-note' }, 'Los canales llegan como ', App.el('b', {}, 'dmx.1 … dmx.512'), '.'));
+        App.el('div', { class: 'dv-note' }, 'Channels arrive as ', App.el('b', {}, 'dmx.1 … dmx.512'), '.'));
       S.refs[key + 'Universe'] = c.querySelector('.dv-input');
       S.refs[key + 'Input'] = S.refs[key + 'Universe'];
       S.refs[key + 'Err'] = c.querySelector('.dv-err');
       return c;
     };
-    const artnetCard = uniCard('artnet', '💡', 'Art-Net', 'Mesa de luces por red (UDP 6454)', 0);
-    const sacnCard = uniCard('sacn', '🎛', 'sACN / E1.31', 'Mesa de luces por red (UDP 5568, multicast)', 1);
+    const artnetCard = uniCard('artnet', '💡', 'Art-Net', 'Light desk over network (UDP 6454)', 0);
+    const sacnCard = uniCard('sacn', '🎛', 'sACN / E1.31', 'Light desk over network (UDP 5568, multicast)', 1);
 
     const numField = (label, min, max, ref, def) => {
       const f = App.el('div', { class: 'dv-field' },
@@ -505,21 +505,21 @@ App.panel({
       S.refs[ref] = f.querySelector('.dv-input');
       return f;
     };
-    const adcCard = devCard('adc', '🎚', 'ADS1115 (I²C)', 'Potenciómetros y faders analógicos (adc.0 … adc.3)',
-      App.el('div', { class: 'dv-field' }, numField('Bus I²C', 0, 9, 'adcBus', 1), numField('Dirección (48–75 decimal = 0x30–0x4B)', 72, 75, 'adcAddr', 72)),
-      App.el('div', { class: 'dv-note' }, 'Activa I²C con raspi-config. Dirección por defecto 72 (0x48).'));
+    const adcCard = devCard('adc', '🎚', 'ADS1115 (I²C)', 'Analog potentiometers and faders (adc.0 … adc.3)',
+      App.el('div', { class: 'dv-field' }, numField('Bus I²C', 0, 9, 'adcBus', 1), numField('Address (48–75 decimal = 0x30–0x4B)', 72, 75, 'adcAddr', 72)),
+      App.el('div', { class: 'dv-note' }, 'Enable I²C with raspi-config. Default address 72 (0x48).'));
 
-    // --- Ensayo (simulate) ---
-    const simCard = devCard('simulate', '🧪', 'Ensayo', 'Genera fuentes MIDI/audio ficticias, sin hardware',
-      App.el('div', { class: 'dv-note' }, 'Útil para probar la mesa sin conectar hardware real.'));
+    // --- Rehearsal (simulate) ---
+    const simCard = devCard('simulate', '🧪', 'Rehearsal', 'Generates fake MIDI/audio sources, without hardware',
+      App.el('div', { class: 'dv-note' }, 'Useful for testing the desk without connecting real hardware.'));
 
-    // --- barra de acciones ---
-    const dirtyEl = App.el('span', { class: 'dv-dirty' }, App.el('span', { class: 'dv-dot' }), 'Cambios sin aplicar');
+    // --- action bar ---
+    const dirtyEl = App.el('span', { class: 'dv-dirty' }, App.el('span', { class: 'dv-dot' }), 'Unapplied changes');
     const actions = App.el('div', { class: 'dv-actions' },
-      App.el('button', { class: 'btn sm', onclick: doDetect }, 'Detectar de nuevo'),
+      App.el('button', { class: 'btn sm', onclick: doDetect }, 'Detect again'),
       dirtyEl,
       App.el('span', { class: 'dv-spacer' }),
-      App.el('button', { class: 'btn pri sm', onclick: doApply }, 'Aplicar y reiniciar'));
+      App.el('button', { class: 'btn pri sm', onclick: doApply }, 'Apply and restart'));
     S.refs.detectBtn = actions.querySelector('.btn.sm');
     S.refs.dirty = dirtyEl;
     S.refs.apply = actions.querySelector('.btn.pri');
@@ -546,14 +546,14 @@ App.panel({
     root.appendChild(App.el('div', { class: 'dv-wrap' },
       statusCard,
       netCard,
-      App.el('div', { class: 'dv-sec' }, 'Dispositivos de entrada'),
+      App.el('div', { class: 'dv-sec' }, 'Input devices'),
       App.el('div', { class: 'dv-devs' }, midiCard, audioCard, oscCard, joyCard, artnetCard, sacnCard, adcCard, gpioCard, simCard),
       actions));
 
     updateOscNote();
     updateDirty();
 
-    /* ---------- render (cada ~120 ms) ---------- */
+    /* ---------- render (every ~120 ms) ---------- */
     let lastSig = '', lastPoll = 0, started = false;
     const poll = async () => {
       lastPoll = Date.now();
@@ -572,8 +572,8 @@ App.panel({
     this._S = S;
   },
 
-  // render() se invoca cada ~120 ms: aquí solo sondeamos el estado del hub cada 2 s
-  // y reconstruimos el DOM únicamente cuando cambia (ver poll()).
+  // render() is invoked every ~120 ms: here we only poll the hub's state every 2 s
+  // and we rebuild the DOM only when it changes (see poll()).
   render() {
     const S = this._S;
     if (!S) return;

@@ -103,15 +103,15 @@ It sets the CPU governor to `performance` at every boot, turns off Wi-Fi power s
 
 ![Live mode with the editing panels locked](img/directo.png)
 
-**Live** locks the editing panels in that tab and keeps the deck controls, mixer, color, and transport. The master blackout remains visible above the panels and also turns off the color card. Press **B** to turn off or restore the image, **Space** to play or pause, and **Alt + 1–9** to switch panels. **Ctrl + Z** undoes an edit and **Ctrl + Shift + Z** redoes it. The history keeps 30 steps, groups fader movements, and maintains the master blackout when undoing.
+**Perform** locks the editing panels in that tab and keeps the deck controls, mixer, color, and transport. The master blackout remains visible above the panels and also turns off the color card. Press **B** to turn off or restore the image, **Space** to play or pause, and **Alt + 1–9** to switch panels. **Ctrl + Z** undoes an edit and **Ctrl + Shift + Z** redoes it. The history keeps 30 steps, groups fader movements, and maintains the master blackout when undoing.
 
 ## Built-in help
 
-The **?** button in the top bar (or the **?** / **F1** key) opens a help drawer on the right. It lists what every panel does, with the panel you are on first, plus the keyboard shortcuts. The drawer follows you as you switch panels, has a search box to filter topics, and closes with **Esc** or the **?** button. In Live mode it also notes which panels are locked. The text is in Spanish and lives in `ui/help.js`.
+The **?** button in the top bar (or the **?** / **F1** key) opens a help drawer on the right. It lists what every panel does, with the panel you are on first, plus the keyboard shortcuts. The drawer follows you as you switch panels, has a search box to filter topics, and closes with **Esc** or the **?** button. In Perform mode it also notes which panels are locked. The text lives in `ui/help.js`.
 
-The desk opens on **Guía**, a page that walks through building a project step by step (start a show, pick the look, save scenes, fit the projection and zones, animate over time, connect controllers, save, perform) with a button to each panel and a glossary. Its text lives in `ui/panel_guide.js`.
+The desk opens on **Guide**, a page that walks through building a project step by step (start a show, pick the look, save scenes, fit the projection and zones, animate over time, connect controllers, save, perform) with a button to each panel and a glossary. Its text lives in `ui/panel_guide.js`.
 
-The rail starts in a basic view with the panels needed to build and run a show: Guía, Mesa, Escenas, Proyección, Entradas, Dispositivos, Timeline and Biblioteca. **Ver todo** at the end of the rail adds the advanced panels and, in Mesa, the Live/Staged cue bar, recording, video export, tap tempo, zone cues and render quality; in Escenas and Biblioteca, the Stage/Take buttons; in Entradas, the source simulator. The browser remembers the choice.
+The rail starts in a basic view with the panels needed to build and run a show: Guide, Desk, Scenes, Projection, Inputs, Devices, Timeline and Library. **Show all** at the end of the rail adds the advanced panels and, in Desk, the Live/Staged cue bar, recording, video export, tap tempo, zone cues and render quality; in Scenes and Library, the Stage/Take buttons; in Inputs, the source simulator. **Show basic** goes back. The browser remembers the choice.
 
 Values that range from 0 to 1 appear from 0 to 100 in the browser; the API and saved shows keep 0 to 1. With the pointer over a number field or slider, the mouse wheel moves it one step, and Shift with the wheel moves it a tenth of a step.
 
@@ -487,7 +487,7 @@ An **Outline** zone draws only the contour line, in the zone colour, and the sty
 
 New outlines in the browser start in **Chase (comet)**. Use **Neon chase preset** to apply a cyan chase with a soft halo to an existing outline. Motion follows the show playhead. For a preset change during a show, choose **Outline** as the content of an act and set its own color, style, and motion controls. Each act starts its motion clock at its start time.
 
-Load **Neon stage** from **Biblioteca → Demos** for an 18-second sequence with three cube faces and a floor. It traces the outlines, runs chasing pulses, then switches to marching dashes while the floor shows **Light Cycle Arena Grid**. The demo includes three GO cues and direct crossfades on the cube faces and floor.
+Load **Neon stage** from **Library → Demos** for an 18-second sequence with three cube faces and a floor. It traces the outlines, runs chasing pulses, then switches to marching dashes while the floor shows **Light Cycle Arena Grid**. The demo includes three GO cues and direct crossfades on the cube faces and floor.
 
 For a ready-made 12-second sequence, load **Facade Mapping** from **Library → Demos** and press **Play** in **Zones**. The gable pulses, the wall fades, the door outline comes on partway through, and the two window masks stay dark.
 
@@ -495,11 +495,11 @@ For a ready-made 12-second sequence, load **Facade Mapping** from **Library → 
 
 In **Projection → Zones → Contours**, select a surface and press **Project zone chart**. That projector shows the selected contour and numbered vertices against black. Vertex **1** is amber and the arrow identifies the first edge, the reference for an outline's phase and direction. The other projectors continue their usual output.
 
-Use **Previous zone**, **Next zone**, or the contour buttons to change the chart. You can drag the vertices while the chart is on. Select **Finish zone chart** to restore the show. Starting playback, launching a GO cue, or entering Direct mode also clears the chart. The chart is temporary and respects blackout.
+Use **Previous zone**, **Next zone**, or the contour buttons to change the chart. You can drag the vertices while the chart is on. Select **Finish zone chart** to restore the show. Starting playback, launching a GO cue, or entering Perform mode also clears the chart. The chart is temporary and respects blackout.
 
 ### Zone timelines
 
-Open **Proyección → Zones → Zone timelines** to schedule what each contour displays. Every lit zone has its own lane. All lanes share the show's playhead and follow its pause, seek, and loop controls.
+Open **Projection → Zones → Zone timelines** to schedule what each contour displays. Every lit zone has its own lane. All lanes share the show's playhead and follow its pause, seek, and loop controls.
 
 1. Set the show duration and select a zone. Move the playhead to the desired time and choose **Add act**. Set its start, end, content, and fade times. Act bars select the editor, and **Go to act start** seeks to the selected act.
 2. Choose a built-in animation, a shader, a library image, or an MP4 uploaded in **Clips**. **Refresh media** updates the lists. MP4 acts use video only and support a source offset and playback speed. There can be up to four simultaneous MP4 acts per projector.
@@ -516,7 +516,7 @@ Place the two acts end to start on the same lane. Select the incoming act, choos
 
 Line up the acts you want to launch together at the same show time. Move the playhead there and select **Add cue at playhead**. Name the cue and use **Edit cue list** to adjust its time when needed. Save the show to retain the cue list.
 
-Choose an **Armed projection cue** and press **GO** in **Zone timelines** or **Mesa**, including in Direct mode. GO starts the shared playhead at the armed cue across every projector and arms the next cue. **Hold for next GO** is on by default. It pauses the playhead just before the next cue, or the show end after the last cue. Turn it off for continuous playback. Pressing the regular **Play** button resumes playback without the current hold.
+Choose an **Armed projection cue** and press **GO** in **Zone timelines** or **Desk**, including in Perform mode. GO starts the shared playhead at the armed cue across every projector and arms the next cue. **Hold for next GO** is on by default. It pauses the playhead just before the next cue, or the show end after the last cue. Turn it off for continuous playback. Pressing the regular **Play** button resumes playback without the current hold.
 
 GO is disabled while the show follows MIDI clock or is locked to external timecode. In either case the external transport controls the shared playhead.
 

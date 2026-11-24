@@ -1,4 +1,4 @@
-"""Clips compartidos y conversión de escaletas a escenas de Shader Desk."""
+"""Shared clips and conversion of rundowns to Shader Desk scenes."""
 import json
 import os
 import tempfile
@@ -38,11 +38,11 @@ class ClipLibrary:
 
     def upload(self, name, stream, length):
         if not self._valid_name(name):
-            raise ValueError("Nombre de clip inválido")
+            raise ValueError("Invalid clip name")
         if type(length) is not int or not 0 < length <= MAX_UPLOAD:
-            raise ValueError("Tamaño de subida inválido")
+            raise ValueError("Invalid upload size")
         if not self._slots.acquire(blocking=False):
-            raise RuntimeError("Hay otras subidas en curso")
+            raise RuntimeError("There are other uploads in progress")
         target = self.media / name
         temp = None
         try:
@@ -54,13 +54,13 @@ class ClipLibrary:
                 while remaining:
                     part = stream.read(min(65536, remaining))
                     if not part:
-                        raise ValueError("La subida se interrumpió")
+                        raise ValueError("The upload was interrupted")
                     output.write(part)
                     remaining -= len(part)
                 output.flush()
                 os.fsync(output.fileno())
             if not _mp4_ok(temp):
-                raise ValueError("El archivo no parece un MP4 válido")
+                raise ValueError("The file does not seem to be a valid MP4")
             os.link(temp, target)
             return target
         finally:
@@ -72,7 +72,7 @@ class ClipLibrary:
 
     def _read_project(self, ident):
         if not isinstance(ident, str) or not ID_RE.fullmatch(ident):
-            raise ValueError("Identificador de escaleta no válido")
+            raise ValueError("Invalid Rundown identifier")
         path = self.root / (ident + ".json")
         try:
             fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
@@ -85,7 +85,7 @@ class ClipLibrary:
                 raise ValueError
             return project
         except (OSError, ValueError, RecursionError):
-            raise ValueError("No se pudo leer la escaleta") from None
+            raise ValueError("Could not read the rundown") from None
 
     def catalog(self):
         projects = []
@@ -112,7 +112,7 @@ class ClipLibrary:
             shader = "neon"
             if kind == "video":
                 if not self.resolve(source):
-                    raise ValueError(f"Falta el clip {source}")
+                    raise ValueError(f"Missing clip {source}")
                 values.update(deckB="live", mix=1., clip=source)
             elif source == "grid":
                 values["deckA"] = "grid"
@@ -121,7 +121,7 @@ class ClipLibrary:
             scenes.append({"name": name, "shader": shader, "base": values, "fade": 0.})
             names.append(name)
         if not scenes:
-            raise ValueError("La escaleta no contiene clips ni escenas compatibles")
+            raise ValueError("The rundown does not contain compatible clips or scenes")
         title = _name(project["name"], 96)
         doc = {"name": title, "base": scenes[0]["base"], "scenes": scenes,
                "cues": names, "duration": 180., "loop": False}
@@ -129,7 +129,7 @@ class ClipLibrary:
 
 
 def _name(raw, limit):
-    return "".join(ch if ch.isprintable() else " " for ch in raw[:limit]).strip() or "Escaleta"
+    return "".join(ch if ch.isprintable() else " " for ch in raw[:limit]).strip() or "Rundown"
 
 
 def _unique_name(raw, names):

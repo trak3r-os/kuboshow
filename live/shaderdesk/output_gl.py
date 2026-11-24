@@ -1,4 +1,4 @@
-"""Pasada de salida, rótulo 2D y variantes de posproceso."""
+"""Output pass, 2D label and post-process variants."""
 
 
 import math
@@ -11,9 +11,9 @@ from zone_shaders import zone_shader_key
 from zone_media import ACT_GLSL, ZoneMedia
 from zone_outline import DEFAULT_OUTLINE, OUTLINE_GLSL, outline_arc, outline_reach, upload_outline
 
-# Pasada final de salida: muestrea los decks A y B ya renderizados en sus FBO, los mezcla
-# (decks.GLSL_COMPOSICION) y aplica sobre ese resultado recorte, geometria (malla + homografia),
-# solape, region, titulo, gamma/brillo y carta de ajuste.
+# Final output pass: samples the already rendered decks A and B in their FBOs, mixes them
+# (decks.GLSL_COMPOSICION) and applies to that result crop, geometry (mesh + homography),
+# overlap, region, title, gamma/brightness and adjustment card.
 _SALIDA_CABECERA = """#version 300 es
 precision highp float;
 uniform vec3 iResolution;
@@ -31,18 +31,18 @@ uniform vec3 outGammaRGB;
 uniform float outBrightness;
 uniform vec3 outBlackLevel;
 uniform int outCalibrationPattern; // 0=off, 1=black, 2=gray, 3=rgb
-uniform vec3 outHx;                               // homografia INVERSA (pantalla -> contenido), por filas
+uniform vec3 outHx;                               // inverse homography (screen -> content), by rows
 uniform vec3 outHy;
 uniform vec3 outHw;
 uniform bool outTestPattern;
 """
 
-# Malla de deformacion (solo en la variante #define WARP): superficie bicubica Catmull-Rom sobre una
-# rejilla de hasta 9x9 nodos que guardan su desplazamiento. Se invierte con iteracion de punto fijo.
-# Debe coincidir con proyeccion.warp_desplazamiento / warp_inverso (las pruebas lo comparan).
+# Mesh deformation (only in the #define WARP variant): bicubic Catmull-Rom surface over a
+# grid of up to 9x9 nodes that store their displacement. It is inverted with fixed-point iteration.
+# Must match proyeccion.warp_desplazamiento / warp_inverso (tests compare it).
 _SALIDA_WARP = """
-uniform vec2 outWarp[81];                         // desplazamiento de cada nodo, fila-mayor
-uniform ivec2 outWarpN;                           // columnas, filas
+uniform vec2 outWarp[81];                         // displacement of each node, row-major
+uniform ivec2 outWarpN;                           // columns, rows
 
 vec2 warpNodo(int i, int j) {
     return outWarp[clamp(j, 0, outWarpN.y - 1) * outWarpN.x + clamp(i, 0, outWarpN.x - 1)];
@@ -73,8 +73,8 @@ vec2 warpInverso(vec2 s) {
 }
 """
 
-# Variante con la inversa de la malla ya horneada (warplut_*.py): una sola lectura bilineal por pixel.
-# El texel i de la LUT cae en x = i/(N-1); la LUT guarda el desplazamiento respecto a la identidad.
+# Variant with the already baked mesh inverse (warplut_*.py): one single bilinear read per pixel.
+# The texel i of the LUT falls in x = i/(N-1); the LUT stores the displacement relative to the identity.
 _SALIDA_WARP_LUT = """
 uniform highp sampler2D outWarpLut;
 
@@ -120,7 +120,7 @@ vec3 calibrarColor(vec3 rgb, vec2 wuv, float mask) {
     rgb = pow(max(rgb, 0.0), outGammaRGB);
     if (any(greaterThan(outBlackLevel, vec3(0.0)))) {
         vec4 distancia = vec4(wuv.x, 1.0 - wuv.x, wuv.y, 1.0 - wuv.y);
-        // El negro digital sube solo donde no se suma la luz de otro proyector.
+        // Digital black rises only where the light of another projector is not added.
         if (all(greaterThanEqual(distancia, outBlend))) {
             rgb = mix(rgb, vec3(1.0), outBlackLevel);
         }
@@ -129,10 +129,10 @@ vec3 calibrarColor(vec3 rgb, vec2 wuv, float mask) {
 }
 
 void main() {
-    vec2 uv = gl_FragCoord.xy / iResolution.xy;       // GL: y hacia arriba
-    vec2 su = vec2(uv.x, 1.0 - uv.y);                 // pantalla del proyector: y hacia abajo (como la UI)
+    vec2 uv = gl_FragCoord.xy / iResolution.xy;       // GL: y upwards
+    vec2 su = vec2(uv.x, 1.0 - uv.y);                 // projector screen: y downwards (like the UI)
 
-    // Recorte: los margenes (l,r,t,b) quedan negros y el contenido ocupa el resto.
+    // Crop: the margins (l,r,t,b) remain black and the content occupies the rest.
     vec2 csize = vec2(1.0 - outCrop.x - outCrop.y, 1.0 - outCrop.z - outCrop.w);
     if (csize.x <= 0.0 || csize.y <= 0.0) {
 #ifdef ZONES
@@ -150,8 +150,8 @@ void main() {
         return;
     }
 
-    // Geometria, de pantalla a contenido: primero la malla (ajuste fino sobre la pared), luego la
-    // homografia exacta de las 4 esquinas + keystone (outH* ya es la inversa; identidad = sin efecto).
+    // Geometry, from screen to content: first the mesh (fine adjustment on the wall), then the
+    // exact homography of the 4 corners + keystone (outH* is already the inverse; identity = no effect).
 #ifdef ZONES
     bool inside = insideZone(su);
     bool hasOutline = zoneMode == ZONE_OUTLINE || act.mode == ACT_OUTLINE;
@@ -174,7 +174,7 @@ void main() {
 #ifdef ZONES
     if (abs(hp.z) < 1e-8) discard;
 #else
-    if (hp.z <= 1e-4) {                               // al otro lado de la linea de fuga: fuera de la imagen
+    if (hp.z <= 1e-4) {                               // on the other side of the vanishing line: outside the image
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
@@ -189,9 +189,9 @@ void main() {
     }
 #endif
 
-    // Mascara de solape: smoothstep por borde (l,r,t,b), elevada a blendPower y corregida con 1/blendGamma.
-    // Se calcula sobre la coordenada de CONTENIDO (ya corregida la geometria): la rampa sigue a los bordes
-    // de la imagen en la pared y la suma de dos proyectores sigue valiendo 1 aunque haya esquinas o malla.
+    // Overlap mask: smoothstep by edge (l,r,t,b), raised to blendPower and corrected with 1/blendGamma.
+    // It is calculated on the CONTENT coordinate (already corrected geometry): the ramp follows the edges
+    // of the image on the wall and the sum of two projectors still equals 1 even if there are corners or mesh.
 #ifdef ZONES
     vec2 blendUv = cuv;
     vec2 sourceUv = zoneSource.xy + wuv * zoneSource.zw;
@@ -206,9 +206,9 @@ void main() {
     if (outBlend.w > 0.0) mask *= pow(smoothstep(0.0, outBlend.w, 1.0 - blendUv.y), outBlendPower);
     mask = pow(mask, 1.0 / outBlendGamma);
 
-    // Region = porcion del lienzo virtual que cubre este proyector (la UI la dibuja sobre el lienzo).
-    vec2 puv = outRegion.xy + sourceUv * outRegion.zw; // coordenada de lienzo, y hacia abajo
-    vec2 guv = vec2(puv.x, 1.0 - puv.y);              // coordenada GL para los decks / titulo
+    // Region = portion of the virtual canvas covered by this projector (the UI draws it over the canvas).
+    vec2 puv = outRegion.xy + sourceUv * outRegion.zw; // canvas coordinate, y downwards
+    vec2 guv = vec2(puv.x, 1.0 - puv.y);              // GL coordinate for the decks / title
 
     vec4 color = vec4(0.0, 0.0, 0.0, 1.0);
     if (!blackout && outCalibrationPattern == 0) {
@@ -220,9 +220,9 @@ void main() {
             color.rgb = vec3(0.0);
         } else if (zoneMode == ZONE_SCENE) {
 #endif
-        color.rgb = componer(guv);                    // mezcla de los decks A y B
+        color.rgb = componer(guv);                    // mix of decks A and B
 
-        // Titulo.
+        // Title.
         vec2 tuv = (guv - titleUvMin) / (titleUvMax - titleUvMin);
         if (tuv.x >= 0.0 && tuv.x <= 1.0 && tuv.y >= 0.0 && tuv.y <= 1.0) {
             float a = texture(titleTex, tuv).r;
@@ -251,7 +251,7 @@ void main() {
 
     // Test pattern overlay.
     if (outTestPattern && !blackout && outCalibrationPattern == 0) {
-        vec2 tp = wuv;                                // la carta sigue la geometria: en la pared se ve la rejilla corregida
+        vec2 tp = wuv;                                // the card follows the geometry: on the wall you see the corrected grid
         // Grid lines.
         float gx = abs(fract(tp.x * 8.0) - 0.5);
         float gy = abs(fract(tp.y * 8.0) - 0.5);
@@ -271,17 +271,17 @@ void main() {
         color.rgb = mix(color.rgb, tpColor, 0.5);
     }
 
-    // Carta de calibracion: reemplaza la escena si esta activa.
+    // Calibration chart: replaces the scene if it is active.
     if (outCalibrationPattern > 0 && !blackout) {
         vec3 chartColor;
         if (outCalibrationPattern == 1) {
-            // Black: nivel de negro ajustado
+            // Black: adjusted black level
             chartColor = vec3(0.0);
         } else if (outCalibrationPattern == 2) {
             // Gray ramp: puv.x
             chartColor = vec3(puv.x);
         } else {
-            // RGB ramp: puv.x y tercios de puv.y
+            // RGB ramp: puv.x and thirds of puv.y
             float val = puv.x;
             if (puv.y < 1.0/3.0) {
                 chartColor = vec3(val, 0.0, 0.0);
@@ -301,9 +301,9 @@ void main() {
 
 
 def fragmento_salida(warp=False) -> str:
-    """Fuente GLSL de la pasada de salida. Sin malla (False) el shader no paga nada por ella (los
-    proyectores sin malla activa usan la variante simple). warp=True: malla evaluada por pixel con
-    uniforms; warp="lut": la inversa de la malla se lee de una textura horneada (WarpLut)."""
+    """GLSL source of the output pass. Without mesh (False) the shader does not pay anything for it (the
+    projectors without active mesh use the simple variant). warp=True: mesh evaluated per pixel with
+    uniforms; warp="lut": the inverse of the mesh is read from a baked texture (WarpLut)."""
     if not warp:
         return _SALIDA_CABECERA + _SALIDA_CUERPO
     if warp == "lut":
@@ -324,8 +324,8 @@ _FUENTES = {False: FRAGMENTO_SALIDA, True: FRAGMENTO_SALIDA_WARP, "lut": FRAGMEN
             "zones": _SALIDA_CABECERA + _SALIDA_ZONAS + _SALIDA_CUERPO,
             "zoneCrossfade": _SALIDA_CABECERA + "#define ACT_CROSSFADE\n" + _SALIDA_ZONAS + _SALIDA_CUERPO}
 
-# Como se dibuja la malla de deformacion: "lut" (LUT horneada, una lectura por pixel; es lo normal) o True
-# (inversa por punto fijo con uniforms: variante de referencia, 10 ms mas cara en la Pi; la usan las pruebas).
+# How to draw the deformation mesh: "lut" (baked LUT, one read per pixel; the normal) or True
+# (inverse by fixed point with uniforms: reference variant, 10 ms more expensive on the Pi; used by tests).
 MODO_WARP = "lut"
 
 
@@ -335,8 +335,8 @@ def _nueva_lut(gl):
 
 
 def _recorte_efectivo(crop, snapshot):
-    """Calcula los margenes efectivos (l, r, t, b) combinando el recorte de pantalla del output,
-    los margenes globales y el intervalo horizontal cropStart/cropEnd. Devuelve (l, r, t, b)."""
+    """Calculates the effective margins (l, r, t, b) by combining the output screen crop,
+    the global margins and the horizontal cropStart/cropEnd interval. Returns (l, r, t, b)."""
     l, r, t, b = (crop[key] for key in "lrtb") if crop else (0.0, 0.0, 0.0, 0.0)
     ancho, alto = 1.0 - l - r, 1.0 - t - b
     wl = l + ancho * snapshot.get("left", 0.0)
@@ -353,7 +353,7 @@ def _recorte_efectivo(crop, snapshot):
 
 
 def _calibration_pattern_value(pattern):
-    """Convierte el nombre del patron de calibracion a su valor entero para el shader."""
+    """Converts the calibration pattern name to its integer value for the shader."""
     if pattern == "black":
         return 1
     elif pattern == "gray":
@@ -370,7 +370,7 @@ class OutputPass:
         self._vao = vao
         self._post = None
         self._variantes = {}            # {warp: [programa, cache de uniforms, ultima malla subida]}
-        self._lut, self._lut_clave = None, None     # LUT horneada de la malla (modo "lut") y su malla
+        self._lut, self._lut_clave = None, None     # Baked LUT of the mesh ("lut" mode) and its mesh
         self._zone_key = None
         self._zone_geometry = ()
         self._zone_arcs = ()
@@ -380,7 +380,7 @@ class OutputPass:
         self._text_last = None
         self._text_size = (512, 32)
         self._text_tex_id = self._build_text_texture()
-        self._calibrating = False       # si el output seleccionado esta calibrando en este draw
+        self._calibrating = False       # if the selected output is calibrating in this draw
 
     def _build_program(self, variant=False):
         """Compile an output shader on first use."""
@@ -388,7 +388,7 @@ class OutputPass:
                                        _FUENTES[variant])
 
     def _usar_variante(self, warp):
-        """Variante simple o de malla sin efectos de posproceso (se compila al primer uso)."""
+        """Simple or mesh variant without post-processing effects (compiled on first use)."""
         if warp not in self._variantes:
             self._variantes[warp] = [self._build_program(warp), {}, None]
         return self._variantes[warp]
@@ -440,8 +440,8 @@ class OutputPass:
         return loc
 
     def _output_pass(self, enabled, warp):
-        """(programa, cache de uniforms, estado de malla) de la variante pedida: con o sin malla de
-        deformacion, con o sin efectos de posproceso. El estado de malla recuerda lo ya subido."""
+        """(program, uniforms cache, mesh state) of the requested variant: with or without deformation mesh,
+        with or without post-processing effects. The mesh state remembers what has already been uploaded."""
         if not enabled:
             return self._usar_variante(warp)
         if self._post is None:
@@ -450,8 +450,8 @@ class OutputPass:
         return self._post.program(enabled, _FUENTES[warp], warp)
 
     def _subir_geometria(self, estado, corners, keystone, warp, con_warp):
-        """Homografia inversa (esquinas + keystone) y, si esta activa, la malla de deformacion.
-        `estado` es la lista [programa, cache, ultima malla] de la variante en uso."""
+        """Inverse homography (corners + keystone) and, if active, the deformation mesh.
+        `estado` is the list [program, cache, last mesh] of the variant in use."""
         GL = self._gl
         h = proyeccion.homografia_inversa(corners or [[0.0, 0.0]] * 4, keystone)
         for nombre, fila in zip(("outHx", "outHy", "outHw"), h):
@@ -460,7 +460,7 @@ class OutputPass:
             clave = (warp["cols"], warp["rows"], tuple(map(tuple, warp["points"])))
             if self._lut is None:
                 self._lut = _nueva_lut(GL)
-            if self._lut_clave != clave:              # se hornea solo cuando cambia la malla
+            if self._lut_clave != clave:              # is baked only when the mesh changes
                 self._lut.bake(warp["cols"], warp["rows"], warp["points"])
                 self._lut_clave = clave
             GL.glActiveTexture(GL.GL_TEXTURE4)
@@ -469,7 +469,7 @@ class OutputPass:
         elif con_warp:
             plano = proyeccion.aplanar_warp(warp)
             clave = (warp["cols"], warp["rows"], tuple(plano))
-            if estado[2] != clave:                    # los uniforms persisten: solo se suben si cambian
+            if estado[2] != clave:                    # the uniforms persist: they are only uploaded if they change
                 GL.glUniform2i(self._loc("outWarpN"), int(warp["cols"]), int(warp["rows"]))
                 GL.glUniform2fv(self._loc("outWarp"), proyeccion.WARP_MAX * proyeccion.WARP_MAX, plano)
                 estado[2] = clave
@@ -559,8 +559,8 @@ class OutputPass:
             self._render_text(text)
             self._text_last = text
 
-        # Salida elegida (la de este proyector) y variante del shader: con malla de deformacion
-        # activa se usa la variante #define WARP; si no, la simple, sin coste.
+        # Chosen output (this projector's) and shader variant: with deformation mesh
+        # active uses the #define WARP variant; if not, the simple one, without cost.
         outputs = snapshot.get("outputs") or []
         out = None
         if outputs:
@@ -572,14 +572,14 @@ class OutputPass:
         warp = out.get("warp") if out else None
         con_warp = MODO_WARP if not zones and proyeccion.warp_activo(warp) else False
 
-        # Determinar si el output seleccionado esta calibrando
+        # Determine if the selected output is calibrating
         calibrating = False
         if out:
             pattern = out.get("calibrationPattern", "off")
             calibrating = pattern in ("black", "gray", "rgb")
         self._calibrating = calibrating
 
-        # Si hay carta de calibracion activa, no aplicar efectos de posproceso
+        # If there is an active calibration card, do not apply post-processing effects
         enabled = () if (blackout or calibrating) else active_effects(snapshot)
         variant = "zones" if zones else con_warp
         if zones:
@@ -616,7 +616,7 @@ class OutputPass:
             GL.glUniform1f(self._loc("outBlendGamma"), float(out["blendGamma"]))
             GL.glUniform1f(self._loc("outBlendPower"), float(out["blendPower"]))
 
-            # Gamma: multiplicar escalar por gammaRGB por canal
+            # Gamma: multiply scalar by gammaRGB per channel
             gamma_scalar = float(out.get("gamma", 1.0))
             gamma_rgb = out.get("gammaRGB", {"r": 1.0, "g": 1.0, "b": 1.0})
             gr = gamma_scalar * float(gamma_rgb.get("r", 1.0))
@@ -650,8 +650,8 @@ class OutputPass:
                 GL.glUniform1f(self._loc(name), 1.0)
             self._subir_geometria(estado, None, 0.0, None, False)
 
-        # Mezcla de decks: unidad 1 = deck A, unidad 2 = deck B (en modo A o B se enlaza la
-        # misma textura en las dos); unidad 0 = titulo.
+        # Mix of decks: unit 1 = deck A, unit 2 = deck B (in mode A or B the
+        # same texture in both); unit 0 = title.
         GL.glActiveTexture(GL.GL_TEXTURE1)
         GL.glBindTexture(GL.GL_TEXTURE_2D, resultado.tex_a)
         GL.glActiveTexture(GL.GL_TEXTURE2)

@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
-"""Verificaciones numericas de la capa de objetos 3D (decks_object.py) con GLES REAL (Mesa/EGL).
+"""Numeric verifications of the 3D objects layer (decks_object.py) with REAL GLES (Mesa/EGL).
 
-Uso (desde live/shaderdesk):
+Usage (from live/shaderdesk):
     python3 tools/globject.py [--salida DIR] [--solo a,b,c,d,e,f,g,h,i]
 
-  a  los 7 modelos de assets/models aparecen (cobertura > 0), centrados, sin error GL; la fuente
-     deja FBO, VAO, viewport y profundidad como los encontro; una sola llamada de dibujo por objeto.
-  b  rotY gira el objeto, scale lo agranda (proporcional), posX/posY lo desplazan por pantalla,
-     rotZ lo hace rodar.
-  c  giro automatico (spin): avanza con el reloj, la rotacion manual SE SUMA, no depende de la
-     velocidad, dos render en el mismo instante son identicos (decks A y B comparten fuente).
-  d  pulso: golpe de escala inmediato y caida.
-  e  materiales: los cinco cambian el color medio, hue tine solo holograma/cromo, luz y level
-     cambian el sombreado.
-  f  fondo transparente: rgba = 0 fuera del objeto, color premultiplicado, bordes suaves con MSAA.
-  g  el objeto sobre un shader (neon) con el Renderer completo a mix .5 (normal/add/screen)
-     coincide con la formula de mezcla y se ve; audio.bass -> scale por el Store llega al render.
-  h  la capa 3D reutilizable (Escena3D): mallas propias, profundidad con varios objetos, indices
-     de 32 bits (mas de 65535 vertices), cache LRU libera buffers, fallback sin MSAA.
-  i  rendimiento informativo (analisis de OBJ y fotogramas en Mesa; NO vale para la Pi).
+  a  the 7 models from assets/models appear (coverage > 0), centered, without GL error; the source
+     leaves FBO, VAO, viewport and depth as it found them; one draw call per object.
+  b  rotY rotates the object, scale enlarges it (proportionally), posX/posY moves it on screen,
+     rotZ rolls it.
+  c  auto rotation (spin): advances with the clock, manual rotation IS ADDED, does not depend on the
+     speed, two renders at the same time are identical (decks A and B share source).
+  d  pulse: immediate scale hit and fall.
+  e  materials: the five change the average color, hue has only hologram/chrome, light and level
+     change the shading.
+  f  transparent background: rgba = 0 outside the object, premultiplied color, soft edges with MSAA.
+  g  the object over a shader (neon) with the complete Renderer at mix .5 (normal/add/screen)
+     matches the mix formula and is visible; audio.bass -> scale by the Store reaches the render.
+  h  the reusable 3D layer (Scene3D): own meshes, depth with several objects, 32-bit indices
+     (more than 65535 vertices), LRU cache frees buffers, fallback without MSAA.
+  i  performance information (OBJ analysis and frames in Mesa; NOT valid for the Pi).
 
-Sale con codigo 0 si todo pasa. Las imagenes se guardan en --salida."""
+Exits with code 0 if everything passes. Images are saved in --salida."""
 import argparse
 import ctypes as C
 import math
@@ -60,10 +60,10 @@ def informar(ok, texto):
 
 
 # ---------------------------------------------------------------------------------------
-# Shim ampliado: buffers, renderbuffers, blit, matrices y glDrawElements
+# Extended shim: buffers, renderbuffers, blit, matrices, and glDrawElements
 # ---------------------------------------------------------------------------------------
 def _direccion(datos):
-    """Direccion de memoria de un array ctypes, bytes o None (para los parametros void*)."""
+    """Memory address of a ctypes array, bytes, or None (for void* parameters)."""
     if datos is None:
         return None
     if isinstance(datos, (bytes, bytearray)):
@@ -72,7 +72,7 @@ def _direccion(datos):
 
 
 class ShimObj(glshim.Shim):
-    """glshim.Shim mas lo que necesita la capa de objetos, con firmas estilo PyOpenGL."""
+    """glshim.Shim plus what the object layer needs, with PyOpenGL-style signatures."""
 
     def __init__(self):
         super().__init__()
@@ -101,7 +101,7 @@ class ShimObj(glshim.Shim):
         arr = (C.c_uint * len(lista))(*lista)
         getattr(self.g, nombre)(len(lista), arr)
 
-    # --- buffers y VAO ---
+    # --- buffers and VAO ---
     def glGenBuffers(self, n):
         return self._generar("glGenBuffers")
 
@@ -136,7 +136,7 @@ class ShimObj(glshim.Shim):
     def glUniformMatrix3fv(self, loc, n, transponer, valor):
         self.g.glUniformMatrix3fv(loc, n, transponer, _direccion(valor))
 
-    # --- renderbuffers, profundidad y blit ---
+    # --- renderbuffers, depth and blit ---
     def glGenRenderbuffers(self, n):
         return self._generar("glGenRenderbuffers")
 
@@ -178,10 +178,10 @@ class ShimObj(glshim.Shim):
 
 
 class ShimSinMSAA(ShimObj):
-    """Como un driver sin renderbuffers multimuestra: la escena debe caer sola a sin MSAA."""
+    """Like a driver without multisample renderbuffers: the scene must fall to no MSAA on its own."""
 
     def glRenderbufferStorageMultisample(self, *a):
-        raise RuntimeError("sin multimuestra (simulado)")
+        raise RuntimeError("no multisampling (simulated)")
 
 
 def abrir(clase=ShimObj):
@@ -194,10 +194,10 @@ def abrir(clase=ShimObj):
 
 
 # ---------------------------------------------------------------------------------------
-# Utilidades de imagen
+# Image utilities
 # ---------------------------------------------------------------------------------------
 def leer_textura(gl, tex):
-    """Pixeles RGBA (H, W, 4) uint8 de una textura, de arriba abajo, sin tocar el FBO activo."""
+    """RGBA pixels (H, W, 4) uint8 of a texture, top to bottom, without touching the active FBO."""
     previo = gl.glGetIntegerv(gl.GL_FRAMEBUFFER_BINDING)
     fbo = gl.glGenFramebuffers(1)
     gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, fbo)
@@ -209,14 +209,14 @@ def leer_textura(gl, tex):
 
 
 def sobre_fondo(rgba, fondo=(34, 38, 48)):
-    """RGBA premultiplicado -> RGB sobre un fondo liso (para verlo en un PNG)."""
+    """Premultiplied RGBA -> RGB over a solid background (to see it in a PNG)."""
     a = rgba[..., 3:4].astype(np.float32) / 255.0
     rgb = rgba[..., :3].astype(np.float32) + (1.0 - a) * np.array(fondo, np.float32)
     return np.clip(rgb, 0, 255).astype(np.uint8)
 
 
 def caja(rgba, umbral=16):
-    """(x0, y0, x1, y1) de los pixeles con alfa > umbral, o None."""
+    """(x0, y0, x1, y1) of the pixels with alpha > threshold, or None."""
     ys, xs = np.nonzero(rgba[..., 3] > umbral)
     if not len(xs):
         return None
@@ -236,7 +236,7 @@ def cobertura(rgba):
 
 
 def color_medio(rgba, umbral=250):
-    """Color medio (0..255) de los pixeles del objeto (alfa casi completo)."""
+    """Average color (0..255) of the object's pixels (almost full alpha)."""
     m = rgba[..., 3] >= umbral
     if not m.any():
         return np.zeros(3)
@@ -260,7 +260,7 @@ def guardar(nombre, *imagenes):
 
 
 def mosaico(nombre, imagenes, columnas):
-    """Rejilla de imagenes HxWx3 reducidas a la mitad."""
+    """Grid of HxWx3 images reduced by half."""
     pequenas = [np.asarray(Image.fromarray(i).resize((W // 2, H // 2), Image.LANCZOS)) for i in imagenes]
     while len(pequenas) % columnas:
         pequenas.append(np.zeros_like(pequenas[0]))
@@ -271,7 +271,7 @@ def mosaico(nombre, imagenes, columnas):
 
 
 # ---------------------------------------------------------------------------------------
-# Banco: la fuente "object" real con un Contexto como el de decks.py
+# Bank: the real "object" source with a Context like the one in decks.py
 # ---------------------------------------------------------------------------------------
 BASE = dict(model="torus", material="cian", rotX=0.0, rotY=0.0, rotZ=0.0, scale=1.0, posX=0.0, posY=0.0,
             spin=0.0, pulse=0.0, luz=35.0, hue=0.5, level=0.7, speed=1.0)
@@ -295,7 +295,7 @@ class Banco:
         self._soltar()
 
     def _soltar(self):
-        """Deja FBO 0 y VAO 0 enlazados, como los encuentra un Renderer nuevo (otras pruebas dependen de ello)."""
+        """Leaves FBO 0 and VAO 0 linked, as a new Renderer finds them (other tests depend on this)."""
         self.gl.glBindFramebuffer(self.gl.GL_FRAMEBUFFER, 0)
         self.gl.glBindVertexArray(0)
 
@@ -320,7 +320,7 @@ class Banco:
                            and list(gl.glGetIntegerv(gl.GL_VIEWPORT)) == [0, 0, W, H]
                            and not gl.glIsEnabled(gl.GL_DEPTH_TEST) and not gl.glIsEnabled(gl.GL_BLEND))
         if not isinstance(tex, int):
-            raise AssertionError("render debe devolver el id de la textura de la escena, no %r" % (tex,))
+            raise AssertionError("render must return the scene texture id, not %r" % (tex,))
         img = leer_textura(gl, tex)
         self._soltar()
         return img
@@ -338,10 +338,10 @@ MODELOS = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(os.path
 # ---------------------------------------------------------------------------------------
 def prueba_a(gl):
     import decks_object
-    print("\n[a] los %d modelos" % len(MODELOS))
+    print("\n[a] the %d models" % len(MODELOS))
     b = Banco(gl)
     informar(sorted(decks_object.modelos_disponibles()) == sorted(MODELOS),
-             "modelos_disponibles() == los OBJ esperados: %s" % decks_object.modelos_disponibles())
+             "modelos_disponibles() == expected OBJ: %s" % decks_object.modelos_disponibles())
     imgs = []
     for nombre in MODELOS:
         img = b.pintar(0.0, model=nombre, material="cian")
@@ -356,8 +356,8 @@ def prueba_a(gl):
         informar(cobertura(img) > 0.015 and centrado and "error" not in est and est["modelo"] == nombre,
                  "%-13s cobertura %.1f%%, caja %dx%d centro (%.0f,%.0f), %d triangulos, muestras=%d"
                  % (nombre, 100 * cobertura(img), w, h, cx, cy, est["triangulos"], est["muestras"]))
-        informar(b.elementos == 1, "%-13s una sola llamada de dibujo (%d)" % (nombre, b.elementos))
-        informar(b.restaurado, "%-13s FBO, VAO, viewport, profundidad y blend restaurados" % nombre)
+        informar(b.elementos == 1, "%-13s a single draw call (%d)" % (nombre, b.elementos))
+        informar(b.restaurado, "%-13s FBO, VAO, viewport, depth and blend restored" % nombre)
         imgs.append(sobre_fondo(img))
         guardar("modelo_%s.png" % nombre, imgs[-1])
     mosaico("modelos.png", imgs, 4)
@@ -366,10 +366,10 @@ def prueba_a(gl):
     b.pintar(0.0, model="no_existe")
     est2 = b.fuente.estado()
     informar("error" in est2 and est2["modelo"] == MODELOS[-1],
-             "modelo desconocido: sigue con el anterior y avisa (%s)" % est2.get("error"))
+             "unknown model: continue with the previous one and notify (%s)" % est2.get("error"))
     b.pintar(0.0, model="../../etc/passwd")
-    informar("error" in b.fuente.estado(), "modelo con ruta traversal rechazado")
-    informar(gl.glGetError() == 0, "glGetError == 0 tras los modelos invalidos")
+    informar("error" in b.fuente.estado(), "model with path traversal rejected")
+    informar(gl.glGetError() == 0, "glGetError == 0 after invalid models")
     b.liberar()
 
 
@@ -382,11 +382,11 @@ def prueba_b(gl):
     base = b.pintar(0.0, model="trefoil_knot", material="cobre")
     gira = b.pintar(0.0, model="trefoil_knot", material="cobre", rotY=40.0)
     d = dif_media(base, gira)
-    informar(d > 1.0, "rotY 0 -> 40 cambia la imagen (dif. media %.2f)" % d)
+    informar(d > 1.0, "rotY 0 -> 40 changes the image (avg. diff. %.2f)" % d)
     informar(dif_media(base, b.pintar(0.0, model="trefoil_knot", material="cobre")) < 0.01,
-             "mismos parametros -> misma imagen")
+             "same parameters -> same image")
     inclina = b.pintar(0.0, model="trefoil_knot", material="cobre", rotX=50.0)
-    informar(dif_media(base, inclina) > 1.0, "rotX 50 cambia la imagen (%.2f)" % dif_media(base, inclina))
+    informar(dif_media(base, inclina) > 1.0, "rotX 50 changes the image (%.2f)" % dif_media(base, inclina))
     guardar("b_rotaciones.png", sobre_fondo(base), sobre_fondo(gira), sobre_fondo(inclina))
 
     w0 = ancho_alto(caja(base))
@@ -403,11 +403,11 @@ def prueba_b(gl):
         anchos[esc] = ancho_alto(caja(b.pintar(0.0, model="icosphere", material="cobre", scale=esc)))[0]
     for esc in (0.5, 1.5, 2.0):
         r = anchos[esc] / float(anchos[1.0])
-        informar(abs(r - esc) <= 0.12 * esc, "scale %.1f: ancho %d px, %.2fx el de scale=1 (esperado ~%.1f)"
+        informar(abs(r - esc) <= 0.12 * esc, "scale %.1f: width %d px, %.2fx that of scale=1 (expected ~%.1f)"
                  % (esc, anchos[esc], r, esc))
     guardar("b_escala.png", *imgs[:3])
     cob = [cobertura(b.pintar(0.0, model="icosphere", scale=s)) for s in (1.0, 2.0)]
-    informar(2.8 < cob[1] / cob[0] < 4.6, "cobertura x%.2f al duplicar scale (esperado ~4)" % (cob[1] / cob[0]))
+    informar(2.8 < cob[1] / cob[0] < 4.6, "coverage x%.2f when doubling scale (expected ~4)" % (cob[1] / cob[0]))
 
     ref = caja(b.pintar(0.0, model="icosphere", scale=0.4))
     cx0, cy0 = centro(ref)
@@ -416,15 +416,15 @@ def prueba_b(gl):
         cx, cy = centro(caja(img))
         ex, ey = cx0 + px * W / 2.0, cy0 - py * H / 2.0
         informar(abs(cx - ex) <= 8 and abs(cy - ey) <= 8,
-                 "posX=%+.1f posY=%+.1f: centro (%.0f,%.0f), esperado (%.0f,%.0f)" % (px, py, cx, cy, ex, ey))
+                 "posX=%+.1f posY=%+.1f: center (%.0f,%.0f), expected (%.0f,%.0f)" % (px, py, cx, cy, ex, ey))
     borde = b.pintar(0.0, model="icosphere", scale=0.5, posX=1.0, posY=-1.0)
-    informar(cobertura(borde) > 0.0005, "posX=1 posY=-1 deja el objeto en la esquina visible (%.2f%%)"
+    informar(cobertura(borde) > 0.0005, "posX=1 posY=-1 leaves the object in the visible corner (%.2f%%)"
              % (100 * cobertura(borde)))
 
     v = b.pintar(0.0, model="prism", rotZ=0.0)
     h2 = b.pintar(0.0, model="prism", rotZ=90.0)
     (wv, hv), (wh, hh) = ancho_alto(caja(v)), ancho_alto(caja(h2))
-    informar(hv > wv and wh > hh, "rotZ 0 -> 90 voltea el prisma: %dx%d -> %dx%d" % (wv, hv, wh, hh))
+    informar(hv > wv and wh > hh, "rotZ 0 -> 90 flips the prism: %dx%d -> %dx%d" % (wv, hv, wh, hh))
     informar(gl.glGetError() == 0, "glGetError == 0")
     b.liberar()
 
@@ -438,10 +438,10 @@ def prueba_c(gl):
     par = dict(model="trefoil_knot", material="cobre")
     quieto = b.pintar(0.0, spin=0.0, **par)
     quieto2 = b.pintar(5.0, spin=0.0, **par)
-    informar(dif_media(quieto, quieto2) < 0.01, "spin=0: el objeto no se mueve con el tiempo")
-    # spin=1 durante 1 s en pasos de 0.25 s (el tope de dt es 0.25) = 36 grados
+    informar(dif_media(quieto, quieto2) < 0.01, "spin=0: the object does not move with time")
+    # spin=1 for 1 s in steps of 0.25 s (the dt limit is 0.25) = 36 degrees
     def estatico(rot_y):
-        """Referencia: la misma pose con una fuente nueva y spin=0 (una fuente que ya giro conserva su angulo)."""
+        """Reference: the same pose with a new source and spin=0 (a source that has already spun keeps its angle)."""
         e = Banco(gl)
         img = e.pintar(1.0, spin=0.0, rotY=rot_y, **par)
         e.liberar()
@@ -452,47 +452,47 @@ def prueba_c(gl):
     for k in range(1, 5):
         auto = b.pintar(0.25 * k, spin=1.0, **par)
     estatico36 = estatico(36.0)
-    informar(dif_media(auto, quieto) > 1.0, "spin=1 durante 1 s cambia la imagen (%.2f)" % dif_media(auto, quieto))
+    informar(dif_media(auto, quieto) > 1.0, "spin=1 during 1 s changes the image (%.2f)" % dif_media(auto, quieto))
     d = dif_media(auto, estatico36)
     informar(d < 0.3, "spin=1 durante 1 s == rotY=36 estatico (dif. media %.3f)" % d)
-    # la rotacion manual SE SUMA al giro automatico
+    # the manual rotation IS ADDED to the automatic spin
     mas = b.pintar(1.0, spin=1.0, rotY=36.0, **par)
     est72 = estatico(72.0)
     informar(dif_media(mas, est72) < 0.3, "spin (36) + rotY=36 == rotY=72 (dif. media %.3f)" % dif_media(mas, est72))
-    informar(dif_media(mas, estatico36) > 1.0, "la suma se distingue de solo el spin (%.2f)" % dif_media(mas, estatico36))
-    # dos render en el mismo instante (decks A y B con la misma fuente) son identicos
+    informar(dif_media(mas, estatico36) > 1.0, "the sum is distinguishable from just the spin (%.2f)" % dif_media(mas, estatico36))
+    # two renders at the same time (decks A and B with the same source) are identical
     otra = b.pintar(1.0, spin=1.0, rotY=36.0, **par)
-    informar(dif_media(mas, otra) < 0.01, "segundo render del mismo fotograma identico (dt = 0)")
-    # sentido negativo
+    informar(dif_media(mas, otra) < 0.01, "second render of the same identical frame (dt = 0)")
+    # negative direction
     b2 = Banco(gl)
     b2.pintar(0.0, spin=-1.0, **par)
     for k in range(1, 5):
         neg = b2.pintar(0.25 * k, spin=-1.0, **par)
     est_neg = estatico(-36.0)
-    informar(dif_media(neg, est_neg) < 0.3, "spin=-1 gira al reves (== rotY=-36, dif. %.3f)" % dif_media(neg, est_neg))
-    # un salto de reloj grande no da un latigazo: dt acotado a 0.25 s
+    informar(dif_media(neg, est_neg) < 0.3, "spin=-1 rotates in reverse (== rotY=-36, diff %.3f)" % dif_media(neg, est_neg))
+    # a large clock jump does not give a whiplash: dt bounded to 0.25 s
     b3 = Banco(gl)
     b3.pintar(0.0, spin=1.0, **par)
     salto = b3.pintar(100.0, spin=1.0, **par)
     est9 = estatico(9.0)
-    informar(dif_media(salto, est9) < 0.3, "salto de reloj de 100 s: giro acotado a dt=0.25 s (9 grados)")
-    # spin=0 despues de girar congela el objeto donde esta (sin salto de vuelta)
+    informar(dif_media(salto, est9) < 0.3, "clock jump of 100 s: rotation limited to dt=0.25 s (9 degrees)")
+    # spin=0 after spinning freezes the object where it is (no return jump)
     b5 = Banco(gl)
     b5.pintar(0.0, spin=1.0, **par)
     b5.pintar(0.25, spin=1.0, **par)
     congelado = b5.pintar(0.5, spin=0.0, **par)
     b5.pintar(0.75, spin=0.0, **par)
     informar(dif_media(congelado, b5.pintar(5.0, spin=0.0, **par)) < 0.01,
-             "spin -> 0 congela el objeto en su angulo (sin volver a 0)")
+             "spin -> 0 freezes the object at its angle (without returning to 0)")
     b5.liberar()
     guardar("c_giro.png", sobre_fondo(quieto), sobre_fondo(auto), sobre_fondo(mas))
-    # el giro no depende de ctx.speed ni de ctx.tiempo
+    # the rotation does not depend on ctx.speed or ctx.tiempo
     b4 = Banco(gl)
     b4.ctx.speed = 3.0
     b4.pintar(0.0, spin=1.0, speed=3.0, **par)
     for k in range(1, 5):
         v3 = b4.pintar(0.25 * k, spin=1.0, speed=3.0, **par)
-    informar(dif_media(v3, auto) < 0.3, "el giro no depende de la velocidad global")
+    informar(dif_media(v3, auto) < 0.3, "the rotation does not depend on the global speed")
     informar(gl.glGetError() == 0, "glGetError == 0")
     for x in (b, b2, b3, b4):
         x.liberar()
@@ -507,14 +507,14 @@ def prueba_d(gl):
     par = dict(model="icosphere", material="cobre")
     w0 = ancho_alto(caja(b.pintar(0.0, pulse=0.0, **par)))[0]
     w1 = ancho_alto(caja(b.pintar(0.04, pulse=1.0, **par)))[0]
-    informar(abs(w1 / float(w0) - 1.30) <= 0.06, "pulse=1: +30%% de escala al instante (%.3fx)" % (w1 / float(w0)))
+    informar(abs(w1 / float(w0) - 1.30) <= 0.06, "pulse=1: +30%% scale instantly (%.3fx)" % (w1 / float(w0)))
     w2 = ancho_alto(caja(b.pintar(0.24, pulse=0.0, **par)))[0]
-    informar(1.0 < w2 / float(w0) < w1 / float(w0), "tras 0.2 s cae por el camino (%.3fx)" % (w2 / float(w0)))
+    informar(1.0 < w2 / float(w0) < w1 / float(w0), "after 0.2 s it falls down the path (%.3fx)" % (w2 / float(w0)))
     w3 = ancho_alto(caja(b.pintar(0.74, pulse=0.0, **par)))[0]
-    informar(abs(w3 / float(w0) - 1.0) <= 0.03, "tras 0.5 s mas casi ha vuelto (%.3fx)" % (w3 / float(w0)))
+    informar(abs(w3 / float(w0) - 1.0) <= 0.03, "after 0.5 s more almost back (%.3fx)" % (w3 / float(w0)))
     ref = b.pintar(2.0, pulse=0.0, **par)
     pul = b.pintar(2.04, pulse=1.0, **par)
-    informar(color_medio(pul).sum() > color_medio(ref).sum(), "el pulso refuerza el brillo del borde (%.0f > %.0f)"
+    informar(color_medio(pul).sum() > color_medio(ref).sum(), "the pulse reinforces the border brightness (%.0f > %.0f)"
              % (color_medio(pul).sum(), color_medio(ref).sum()))
     informar(gl.glGetError() == 0, "glGetError == 0")
     b.liberar()
@@ -541,34 +541,34 @@ def prueba_e(gl):
         guardar("material_%s.png" % m, imgs[-1])
     minimo = min((np.linalg.norm(colores[a] - colores[c]), a, c) for i, a in enumerate(MATERIALES)
                  for c in MATERIALES[i + 1:])
-    informar(minimo[0] > 10, "los materiales se distinguen por pares (minimo %.1f entre %s y %s)" % minimo)
+    informar(minimo[0] > 10, "the materials are distinguishable by pairs (minimum %.1f between %s and %s)" % minimo)
     mosaico("materiales.png", imgs, 3)
-    # el mismo toro con cada material, para ver tambien la textura
+    # the same torus with each material, to also see the texture
     toros = [sobre_fondo(b.pintar(1.0, model="torus", material=m)) for m in MATERIALES]
     mosaico("materiales_toro.png", toros, 3)
 
-    # hue: tine holograma y cromo, no las texturas
+    # hue: has hologram and chrome, not the textures
     for m, debe in (("weave", False), ("cian", False), ("holograma", True), ("cromo", True)):
         a = color_medio(b.pintar(1.0, model="icosphere", material=m, hue=0.0))
         c = color_medio(b.pintar(1.0, model="icosphere", material=m, hue=0.5))
         dif = float(np.abs(a - c).max())
-        informar((dif > 12) if debe else (dif < 1.0), "hue 0 -> .5 en %-9s: dif. de color %.1f (%s)"
-                 % (m, dif, "tine" if debe else "no debe tintar"))
-    # luz y level
+        informar((dif > 12) if debe else (dif < 1.0), "hue 0 -> .5 in %-9s: color difference %.1f (%s)"
+                 % (m, dif, "tine" if debe else "should not tint"))
+    # light and level
     l1 = b.pintar(1.0, model="icosphere", material="cobre", luz=35.0)
     l2 = b.pintar(1.0, model="icosphere", material="cobre", luz=-100.0)
-    informar(dif_media(l1, l2) > 1.0, "luz 35 -> -100 mueve el sombreado (dif. media %.2f)" % dif_media(l1, l2))
+    informar(dif_media(l1, l2) > 1.0, "light 35 -> -100 moves the shading (avg. diff %.2f)" % dif_media(l1, l2))
     ys, xs = np.nonzero(l1[..., 3] > 200)
     mitad = xs.mean()
     izq = lambda im: im[..., :3].astype(np.float32).mean(axis=2)[:, :int(mitad)][im[:, :int(mitad), 3] > 200].mean()
     der = lambda im: im[..., :3].astype(np.float32).mean(axis=2)[:, int(mitad):][im[:, int(mitad):, 3] > 200].mean()
     informar(der(l1) > izq(l1) and izq(l2) > der(l2),
-             "la luz ilumina el lado correcto: luz 35 -> derecha %.0f > izq. %.0f; luz -100 -> izq. %.0f > der. %.0f"
+             "the light illuminates the correct side: light 35 -> right %.0f > left %.0f; light -100 -> left %.0f > right %.0f"
              % (der(l1), izq(l1), izq(l2), der(l2)))
     lo = color_medio(b.pintar(1.0, model="icosphere", material="cobre", level=0.0)).sum()
     hi = color_medio(b.pintar(1.0, model="icosphere", material="cobre", level=1.0)).sum()
-    informar(hi > lo * 1.15, "level modula la intensidad de la luz (%.0f -> %.0f)" % (lo, hi))
-    informar(b.fuente.estado().get("error") is None, "sin errores de compilacion de shaders/texturas")
+    informar(hi > lo * 1.15, "level modulates the light intensity (%.0f -> %.0f)" % (lo, hi))
+    informar(b.fuente.estado().get("error") is None, "no shader/texture compilation errors")
     informar(gl.glGetError() == 0, "glGetError == 0")
     b.liberar()
 
@@ -577,26 +577,26 @@ def prueba_e(gl):
 # f) fondo transparente
 # ---------------------------------------------------------------------------------------
 def prueba_f(gl):
-    print("\n[f] fondo transparente y MSAA")
+    print("\n[f] transparent background and MSAA")
     for muestras in (None, 0):
         b = Banco(gl, muestras)
         etiqueta = "MSAA %d" % b.fuente.estado()["muestras"]
         img = b.pintar(0.0, model="torus", material="cobre")
         esquinas = [img[0, 0], img[0, -1], img[-1, 0], img[-1, -1]]
-        informar(all(int(p.max()) == 0 for p in esquinas), "%s: las esquinas son rgba = 0,0,0,0" % etiqueta)
+        informar(all(int(p.max()) == 0 for p in esquinas), "%s: the corners are rgba = 0,0,0,0" % etiqueta)
         fuera = img[..., 3] == 0
         informar(int(img[..., :3][fuera].max()) == 0 and fuera.mean() > 0.5,
-                 "%s: %.1f%% de pixeles con alfa 0 y rgb 0" % (etiqueta, 100 * fuera.mean()))
+                 "%s: %.1f%% of pixels with alpha 0 and rgb 0" % (etiqueta, 100 * fuera.mean()))
         dentro = img[..., 3] > 0
         informar(bool((img[..., :3].astype(np.int16)[dentro] <= img[..., 3:4].astype(np.int16)[dentro] + 1).all()),
                  "%s: color premultiplicado (rgb <= alfa)" % etiqueta)
         parcial = float(((img[..., 3] > 0) & (img[..., 3] < 255)).sum()) / max(1, int(dentro.sum()))
         niveles = len(np.unique(img[..., 3]))
         if muestras == 0:
-            informar(niveles <= 2, "%s: bordes duros (alfa de %d niveles)" % (etiqueta, niveles))
+            informar(niveles <= 2, "%s: hard edges (alpha with %d levels)" % (etiqueta, niveles))
         else:
             informar(niveles >= 4 and parcial > 0.005,
-                     "%s: bordes suavizados (%d niveles de alfa, %.1f%% del objeto con alfa parcial)"
+                     "%s: soft edges (%d alpha levels, %.1f%% of the object with partial alpha)"
                      % (etiqueta, niveles, 100 * parcial))
         guardar("f_fondo_%s.png" % etiqueta.replace(" ", ""), img[..., :3], np.repeat(img[..., 3:4], 3, axis=2))
         b.liberar()
@@ -604,7 +604,7 @@ def prueba_f(gl):
 
 
 # ---------------------------------------------------------------------------------------
-# g) sobre un shader con el Renderer completo y audio.bass
+# g) on a shader with the complete Renderer and audio.bass
 # ---------------------------------------------------------------------------------------
 def nuevo_store(**params):
     import show
@@ -640,7 +640,7 @@ class BancoRenderer:
 
 def prueba_g(gl):
     import decks
-    print("\n[g] objeto sobre neon (Renderer completo) y audio.bass")
+    print("\n[g] object over neon (full Renderer) and audio.bass")
     obj = dict(deckA="neon", deckB="object", model="trefoil_knot", material="cian", spin=0.0, scale=1.0)
     st = nuevo_store(mix=0.0, **obj)
     b = BancoRenderer(gl, st)
@@ -648,13 +648,13 @@ def prueba_g(gl):
     st.update({"mix": 1.0})
     o_solo = b.pintar(2.0)
     informar(b.elementos == 1 and b.dibujos == 1,
-             "mix=1: solo el deck B: 1 glDrawElements + la pasada final (%d glDrawArrays); el neon no se dibuja"
+             "mix=1: B deck only: 1 glDrawElements + final pass (%d glDrawArrays); neon is not drawn"
              % b.dibujos)
     en_objeto = o_solo.sum(axis=2) > 30
-    informar(0.02 < en_objeto.mean() < 0.6, "el objeto se ve a mix=1 (%.1f%% de la pantalla)" % (100 * en_objeto.mean()))
+    informar(0.02 < en_objeto.mean() < 0.6, "the object is visible at mix=1 (%.1f%% of the screen)" % (100 * en_objeto.mean()))
     st.update({"mix": 0.0})
     informar(dif_media(b.pintar(2.0), a_solo) < 0.01 and b.elementos == 0,
-             "mix=0: solo neon, la capa 3D no dibuja nada (glDrawElements=%d)" % b.elementos)
+             "mix=0: only neon, the 3D layer does not draw anything (glDrawElements=%d)" % b.elementos)
     a, ob = a_solo / 255.0, o_solo / 255.0
     guardar("g_neon_solo.png", a_solo)
     for blend in ("add", "screen", "normal"):
@@ -666,8 +666,8 @@ def prueba_g(gl):
         visible = float(np.abs(real - a_solo)[en_objeto].mean())
         fondo = float(real[fuera].mean() / max(1e-6, a_solo[fuera].mean()))
         informar(dmax <= 3 and visible > 8,
-                 "%-6s mix .5: coincide con la formula (dif. max %.1f) y el objeto se ve (dif. media %.1f sobre "
-                 "el neon); fondo fuera del objeto = %.2fx el neon" % (blend, dmax, visible, fondo))
+                 "%-6s mix .5: matches the formula (max diff %.1f) and the object is visible (avg diff %.1f over "
+                 "the neon); background outside the object = %.2fx the neon" % (blend, dmax, visible, fondo))
         guardar("objeto_sobre_neon_%s.png" % blend, a_solo, o_solo, real)
     st.update({"mix": 0.5, "blend": "add"})
     mezcla = b.pintar(2.0)
@@ -675,8 +675,8 @@ def prueba_g(gl):
     informar(gl.glGetError() == 0, "glGetError == 0")
     b.liberar()
 
-    # audio.bass -> scale por el Store real hasta el pixel
-    print("  audio.bass enlazado a scale (low .5, high 2.0)")
+    # audio.bass -> scale by the real Store until the pixel
+    print("  audio.bass linked to scale (low .5, high 2.0)")
     st = nuevo_store(mix=1.0, deckA="neon", deckB="object", model="icosphere", material="cobre", spin=0.0)
     st.configure({"duration": 1, "loop": False,
                   "base": {"mix": 1.0, "deckB": "object", "model": "icosphere", "material": "cobre",
@@ -693,12 +693,12 @@ def prueba_g(gl):
     esperados = {0.0: 0.5, 0.5: 1.25, 1.0: 2.0}
     for v in (0.0, 0.5, 1.0):
         informar(abs(anchos[v][1] - esperados[v]) < 1e-6,
-                 "audio.bass=%.1f -> scale=%.3f en el Store (esperado %.2f), ancho en pantalla %d px"
+                 "audio.bass=%.1f -> scale=%.3f in the Store (expected %.2f), width on screen %d px"
                  % (v, anchos[v][1], esperados[v], anchos[v][0]))
-    informar(anchos[0.0][0] < anchos[0.5][0] < anchos[1.0][0], "el tamano en pantalla crece con audio.bass: %s"
+    informar(anchos[0.0][0] < anchos[0.5][0] < anchos[1.0][0], "the on-screen size grows with audio.bass: %s"
              % [int(anchos[v][0]) for v in (0.0, 0.5, 1.0)])
     r = anchos[1.0][0] / float(anchos[0.0][0])
-    informar(3.2 < r < 4.8, "la relacion de anchos bass 1 / bass 0 es %.2f (esperado ~4 = 2.0/.5)" % r)
+    informar(3.2 < r < 4.8, "the bass 1 / bass 0 width ratio is %.2f (expected ~4 = 2.0/.5)" % r)
     informar(gl.glGetError() == 0, "glGetError == 0")
     b.liberar()
 
@@ -716,7 +716,7 @@ def plano(cuadrado, z=0.0, nombre="plano"):
 
 
 def esfera_plana(n_lon, n_lat):
-    """Esfera con vertices NO compartidos (sombreado plano): muchos vertices con pocos triangulos."""
+    """Sphere with unshared vertices (flat shading): many vertices with few triangles."""
     import decks_object as o
     pos, nor, uv, idx = [], [], [], []
 
@@ -747,9 +747,9 @@ def prueba_h(gl):
     gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, fbo)
     gl.glViewport(0, 0, W, H)
     esc = o.Escena3D(gl, W, H)
-    informar(esc.muestras >= 2, "destino con MSAA %dx" % esc.muestras)
+    informar(esc.muestras >= 2, "destination with MSAA %dx" % esc.muestras)
 
-    # profundidad: el plano cercano gana sobre el lejano aunque se dibuje antes o despues
+    # depth: the near plane wins over the far plane even if it is drawn before or after
     cerca = esc.subir_malla(plano(0.8, 0.0))
     lejos = esc.subir_malla(plano(1.6, -1.0))
     solo = {}
@@ -771,52 +771,52 @@ def prueba_h(gl):
     zona = solo["cerca"][..., 3] > 250
     for (img, n), orden in zip(resultados, ("cerca,lejos", "lejos,cerca")):
         d = float(np.abs(img[..., :3].astype(np.int16) - solo["cerca"][..., :3].astype(np.int16))[zona].mean())
-        informar(d < 3 and n == 2, "profundidad (orden %s): en el solape se ve el cercano (dif. %.2f), %d dibujos"
+        informar(d < 3 and n == 2, "depth (order %s): in overlap, the near one is visible (diff. %.2f), %d drawings"
                  % (orden, d, n))
     informar(float(np.abs(resultados[0][0].astype(np.int16) - resultados[1][0].astype(np.int16)).max()) <= 2,
-             "el orden de dibujo no cambia la imagen")
+             "the drawing order does not change the image")
     guardar("h_profundidad.png", sobre_fondo(solo["cerca"]), sobre_fondo(solo["lejos"]),
             sobre_fondo(resultados[1][0]))
-    informar(cerca.tipo_indice == "H", "malla pequena: indices de 16 bits")
+    informar(cerca.tipo_indice == "H", "small mesh: 16-bit indices")
 
-    # indices de 32 bits (mas de 65535 vertices)
+    # 32-bit indices (more than 65535 vertices)
     grande = esfera_plana(150, 85)
     informar(grande.n_vertices > 65535 and grande.triangulos <= o.MAX_TRIANGULOS,
-             "esfera de prueba: %d vertices, %d triangulos" % (grande.n_vertices, grande.triangulos))
+             "test sphere: %d vertices, %d triangles" % (grande.n_vertices, grande.triangulos))
     mg = esc.subir_malla(grande)
     esc.comenzar()
     esc.dibujar_malla(mg, o.Escena3D.matriz_modelo(escala=1.2), "cobre")
     img = leer_textura(gl, esc.terminar())
-    informar(mg.tipo_indice == "I" and cobertura(img) > 0.1, "indices de 32 bits: tipo %s, cobertura %.1f%%"
+    informar(mg.tipo_indice == "I" and cobertura(img) > 0.1, "32-bit indices: type %s, coverage %.1f%%"
              % (mg.tipo_indice, 100 * cobertura(img)))
     guardar("h_malla_grande.png", sobre_fondo(img))
 
-    # camara y luz
+    # camera and light
     esc.camara.ojo = (0.0, 0.0, 8.0)
     esc.comenzar()
     esc.dibujar_malla(cerca, o.Escena3D.matriz_modelo(), "cobre")
     lejana = leer_textura(gl, esc.terminar())
     informar(ancho_alto(caja(lejana))[0] < 0.7 * ancho_alto(caja(solo["cerca"]))[0],
-             "alejar la camara encoge el objeto (%d -> %d px)" % (ancho_alto(caja(solo["cerca"]))[0],
+             "moving the camera away shrinks the object (%d -> %d px)" % (ancho_alto(caja(solo["cerca"]))[0],
                                                                   ancho_alto(caja(lejana))[0]))
     esc.camara.ojo = (0.0, 0.0, 4.0)
     px, py, pz = esc.posicion_pantalla(1.0, 1.0)
     informar(abs(px - 4.0 * math.tan(math.radians(20)) * W / H) < 1e-6 and abs(py - 4.0 * math.tan(math.radians(20))) < 1e-6,
-             "posicion_pantalla(1,1) = (%.3f, %.3f): borde de la pantalla en z=0" % (px, py))
+             "posicion_pantalla(1,1) = (%.3f, %.3f): screen edge at z=0" % (px, py))
 
-    # la cache libera los buffers que expulsa
+    # the cache frees the buffers it evicts
     esc2 = o.Escena3D(gl, W, H, 0)
     esc2.cache.max_mallas = 2
     gl.borrados["buffers"] = gl.borrados["vaos"] = 0
     for nombre in MODELOS[:4]:
         esc2.malla_obj(nombre, o.ruta_modelo(nombre))
     informar(len(esc2.cache) == 2 and gl.borrados["buffers"] == 4 and gl.borrados["vaos"] == 2,
-             "cache LRU de 2 mallas: expulso 2 y libero %d buffers y %d VAO" % (gl.borrados["buffers"], gl.borrados["vaos"]))
+             "LRU cache of 2 meshes: evict 2 and free %d buffers and %d VAO" % (gl.borrados["buffers"], gl.borrados["vaos"]))
     esc2.liberar()
     esc.liberar()
-    informar(gl.glGetError() == 0, "glGetError == 0 tras liberar")
+    informar(gl.glGetError() == 0, "glGetError == 0 after releasing")
 
-    # fallback sin MSAA con un driver que no lo admite
+    # fallback without MSAA with a driver that does not support it
     gl2 = abrir(ShimSinMSAA)
     gl2.glBindVertexArray(gl2.glGenVertexArrays(1))
     esc3 = o.Escena3D(gl2, W, H, 4)
@@ -825,28 +825,28 @@ def prueba_h(gl):
     esc3.dibujar_malla(m, o.Escena3D.matriz_modelo(), "weave")
     img = leer_textura(gl2, esc3.terminar())
     informar(esc3.muestras == 0 and cobertura(img) > 0.05 and gl2.glGetError() == 0,
-             "sin renderbuffers multimuestra: cae a sin MSAA, dibuja y no deja error GL")
+             "no multisample renderbuffers: falls to no MSAA, draws and does not leave GL error")
     esc3.liberar()
 
 
 # ---------------------------------------------------------------------------------------
-# j) alambre y rayos X
+# j) wireframe and X-rays
 # ---------------------------------------------------------------------------------------
 def prueba_j(gl):
-    print("\n[j] materiales de alambre")
+    print("\n[j] wireframe materials")
     res = {}
     for mat in ("cian", "alambre", "rayosx"):
         b = Banco(gl)
         img = b.pintar(0.0, model="torus", material=mat)
         res[mat] = img
-        informar(b.restaurado, "%s: estado GL restaurado" % mat)
+        informar(b.restaurado, "%s: GL state restored" % mat)
         informar(gl.glGetError() == 0, "%s: glGetError == 0" % mat)
         guardar("j_%s.png" % mat, img[..., :3], np.repeat(img[..., 3:4], 3, axis=2))
         b.liberar()
     cob = {k: cobertura(v) for k, v in res.items()}
     print("  cobertura: " + ", ".join("%s %.1f%%" % (k, 100 * v) for k, v in cob.items()))
-    informar(0.01 < cob["alambre"] < 0.8 * cob["cian"], "alambre: solo lineas (cobertura bastante menor que la solida)")
-    informar(cob["rayosx"] > cob["alambre"] * 1.2, "rayosx: se ven tambien las aristas de atras (mas lineas que alambre)")
+    informar(0.01 < cob["alambre"] < 0.8 * cob["cian"], "wireframe: only lines (coverage much less than solid)")
+    informar(cob["rayosx"] > cob["alambre"] * 1.2, "x-rays: also see the back edges (more lines than wireframe)")
     verde = res["alambre"][..., 1].astype(int)[res["alambre"][..., 3] > 0]
     informar(len(verde) > 0 and verde.mean() > 80, "alambre: color cian-verdoso visible")
 
@@ -856,13 +856,13 @@ def prueba_j(gl):
 # ---------------------------------------------------------------------------------------
 def prueba_i(gl):
     import decks_object as o
-    print("\n[i] tiempos informativos (Mesa en el PC; NO extrapolables a la Pi 4)")
+    print("\n[i] informative times (Desk on PC; NOT extrapolable to Pi 4)")
     print("  " + gl.descripcion)
     for nombre in MODELOS:
         t0 = time.perf_counter()
         d = o.cargar_obj(o.ruta_modelo(nombre))
         t = (time.perf_counter() - t0) * 1000
-        print("  analisis %-13s %5d vertices %5d triangulos: %6.1f ms" % (nombre, d.n_vertices, d.triangulos, t))
+        print("  analysis %-13s %5d vertices %5d triangles: %6.1f ms" % (nombre, d.n_vertices, d.triangulos, t))
     for muestras in (4, 0):
         b = Banco(gl, muestras)
         b.pintar(0.0, model="trefoil_knot")
@@ -872,7 +872,7 @@ def prueba_i(gl):
         for k in range(n):
             b.pintar(k * 0.04, model="trefoil_knot", spin=1.0)
         gl.glFinish()
-        print("  fotograma completo trefoil_knot (4800 triangulos), MSAA %d: %.1f ms (incluye lectura a CPU de la prueba)"
+        print("  full frame trefoil_knot (4800 triangles), MSAA %d: %.1f ms (includes CPU read of the test)"
               % (muestras, (time.perf_counter() - t0) / n * 1000))
         b.liberar()
     t0 = time.perf_counter()
@@ -880,7 +880,7 @@ def prueba_i(gl):
     b.pintar(0.0, model="supershape")
     b.pintar(0.0, model="torus")
     gl.glFinish()
-    print("  cambio de modelo (analisis + subida + primer dibujo): %.1f ms" % ((time.perf_counter() - t0) * 1000))
+    print("  model change (analysis + upload + first draw): %.1f ms" % ((time.perf_counter() - t0) * 1000))
     b.liberar()
     informar(gl.glGetError() == 0, "glGetError == 0")
 
@@ -892,8 +892,8 @@ PRUEBAS = dict(a=prueba_a, b=prueba_b, c=prueba_c, d=prueba_d, e=prueba_e, f=pru
 def main():
     global SALIDA
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--salida", default=SALIDA, help="directorio de los PNG")
-    ap.add_argument("--solo", default=",".join(PRUEBAS), help="pruebas a ejecutar, p. ej. a,c,g")
+    ap.add_argument("--salida", default=SALIDA, help="directory of the PNGs")
+    ap.add_argument("--solo", default=",".join(PRUEBAS), help="tests to run, e.g. a,c,g")
     args = ap.parse_args()
     SALIDA = args.salida
     os.makedirs(SALIDA, exist_ok=True)
@@ -902,7 +902,7 @@ def main():
     print("GL: " + gl.descripcion)
     for k in args.solo.split(","):
         PRUEBAS[k.strip()](gl)
-    print("\n%s: %d fallos" % ("TODO OK" if not fallos else "HAY FALLOS", len(fallos)))
+    print("\n%s: %d failures" % ("ALL OK" if not fallos else "THERE ARE FAILURES", len(fallos)))
     for f in fallos:
         print("  - " + f)
     return 1 if fallos else 0

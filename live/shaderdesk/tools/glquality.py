@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verifica resolución interna, MSAA y profundidad del texto con Mesa."""
+"""Verifies internal resolution, MSAA, and text depth with Mesa."""
 import ctypes
 from pathlib import Path
 from unittest.mock import patch

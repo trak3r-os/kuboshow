@@ -1,4 +1,4 @@
-"""Edición deshacible, coalescencia y prioridad del blackout."""
+"""Undoable editing, coalescence, and blackout priority."""
 import unittest
 
 from show import Store

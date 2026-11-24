@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decodifica un MP4 compartido y comprueba su mezcla con GLSL en Mesa."""
+"""Decodes a shared MP4 and checks its mix with GLSL on Desk."""
 import ctypes
 import time
 from pathlib import Path
@@ -47,7 +47,7 @@ def main():
                     clip = pure.getpixel((x, y))
                     result = mixed.getpixel((x, y))
                     assert all(abs(a - b) <= 1 for a, b in zip(result, ((255 + clip[0]) / 2, clip[1]/2, clip[2]/2)))
-            print("OK MP4 compartido decodificado y mezclado con shader al 50 %")
+            print("OK shared MP4 decoded and mixed with shader at 50%")
         finally:
             renderer._decks.liberar()
 

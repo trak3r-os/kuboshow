@@ -92,7 +92,7 @@ class Pruebas(unittest.TestCase):
         s = srv()
         for malo in ({}, {"enabled": 1}, {"enabled": "x"}):
             with self.assertRaises(HttpError) as c: RUTAS_POST["/api/preview"](s, malo)
-            self.assertEqual((c.exception.status, c.exception.mensaje), (400, "enabled debe ser un booleano"))
+            self.assertEqual((c.exception.status, c.exception.mensaje), (400, "enabled must be a boolean"))
         self.assertEqual(s.store.calls, [])
         RUTAS_POST["/api/preview"](s, {"enabled": False}); self.assertEqual(s.store.calls, [("preview", False)])
 

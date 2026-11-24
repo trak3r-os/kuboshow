@@ -1,7 +1,7 @@
-"""MIDI de extremo a extremo sin hardware: simulador -> Midi Through -> aseqdump -> hub.py -> /api/input -> parámetro.
+"""End-to-end MIDI without hardware: simulator -> Midi Through -> aseqdump -> hub.py -> /api/input -> parameter.
 
-Es la misma ruta que seguiría un controlador real (UA-25), con el puerto 14:0 de ALSA como cable.
-Se salta si el sistema no tiene secuenciador ALSA ni alsa-utils.
+It's the same path a real controller (UA-25) would follow, with ALSA port 14:0 as a cable.
+Skipped if the system doesn't have ALSA sequencer or alsa-utils.
 """
 import os
 import shutil
@@ -40,7 +40,7 @@ def espera(cond, limite=6.0):
 
 
 class FormatoSMFTest(unittest.TestCase):
-    """No necesita ALSA: comprueba que el .mid generado es válido."""
+    """No ALSA needed: checks that the generated .mid is valid."""
 
     def test_cabecera_y_mensajes(self):
         import tempfile
@@ -53,8 +53,8 @@ class FormatoSMFTest(unittest.TestCase):
         self.assertIn(b"MTrk", datos)
         self.assertTrue(datos.endswith(b"\xff\x2f\x00"))
         self.assertIn(b"\x99\x24\x5a", datos)      # note on canal 10, nota 36, vel 90
-        self.assertIn(b"\xb0\x07\x7f", datos)      # CC 7 = 127 en el canal 1
-        self.assertLess(datos.index(b"\x99\x24"), datos.index(b"\xb0\x07"))   # ordenado por tiempo
+        self.assertIn(b"\xb0\x07\x7f", datos)      # CC 7 = 127 on channel 1
+        self.assertLess(datos.index(b"\x99\x24"), datos.index(b"\xb0\x07"))   # sorted by time
 
     def test_vlq(self):
         self.assertEqual(midi_sim._vlq(0), b"\x00")
@@ -66,7 +66,7 @@ class FormatoSMFTest(unittest.TestCase):
         self.assertEqual(midi_sim.evento_pitch(1, 8192), b"\xe0\x00\x40")
 
 
-@unittest.skipUnless(_hay_alsa(), "sin secuenciador ALSA / alsa-utils / Midi Through")
+@unittest.skipUnless(_hay_alsa(), "no ALSA sequencer / alsa-utils / Midi Through")
 class MidiSimuladoTest(unittest.TestCase):
     def setUp(self):
         from operator_access import Access
@@ -87,11 +87,11 @@ class MidiSimuladoTest(unittest.TestCase):
              "--midi", PUERTO],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             env=dict(os.environ, KUBOSHOW_OPERATOR_TOKEN="t" * 30), start_new_session=True)
-        time.sleep(1.2)   # deja que aseqdump se suscriba al puerto
+        time.sleep(1.2)   # allows aseqdump to subscribe to the port
 
     def tearDown(self):
         try:
-            os.killpg(self.hub.pid, signal.SIGKILL)   # el hub y su aseqdump hijo, para no dejar huérfanos
+            os.killpg(self.hub.pid, signal.SIGKILL)   # the hub and its aseqdump child, to avoid leaving orphans
         except ProcessLookupError:
             pass
         self.hub.wait()
@@ -104,18 +104,18 @@ class MidiSimuladoTest(unittest.TestCase):
     def test_un_fader_mueve_su_parametro(self):
         self.assertAlmostEqual(self.valor("mix"), 0.5, places=2)
         midi_sim.reproducir([(0.0, midi_sim.evento_cc(1, 7, 127))], PUERTO)
-        self.assertTrue(espera(lambda: abs(self.valor("mix") - 1.0) < 0.01), "CC 127 no llegó al parámetro")
+        self.assertTrue(espera(lambda: abs(self.valor("mix") - 1.0) < 0.01), "CC 127 did not reach the parameter")
         midi_sim.reproducir([(0.0, midi_sim.evento_cc(1, 7, 0))], PUERTO)
-        self.assertTrue(espera(lambda: self.valor("mix") < 0.01), "CC 0 no llegó al parámetro")
+        self.assertTrue(espera(lambda: self.valor("mix") < 0.01), "CC 0 did not reach the parameter")
 
     def test_un_pad_usa_la_velocidad(self):
         midi_sim.reproducir([(0.0, midi_sim.evento_nota(10, 36, 64)), (0.3, midi_sim.evento_nota(10, 36, 0, activa=False))], PUERTO)
-        # tras note off el valor vuelve a 0; durante la nota fue 64/127
-        self.assertTrue(espera(lambda: "midi.note.10.36" in self.server.store._seen), "la nota no llegó")
-        self.assertTrue(espera(lambda: self.valor("hue") < 0.01), "el note off no soltó el pad")
+        # after note off, the value returns to 0; during the note it was 64/127
+        self.assertTrue(espera(lambda: "midi.note.10.36" in self.server.store._seen), "the note did not arrive")
+        self.assertTrue(espera(lambda: self.valor("hue") < 0.01), "the note off did not release the pad")
 
     def test_canal_distinto_no_se_confunde(self):
-        midi_sim.reproducir([(0.0, midi_sim.evento_cc(2, 7, 127))], PUERTO)   # canal 2, no el enlazado
+        midi_sim.reproducir([(0.0, midi_sim.evento_cc(2, 7, 127))], PUERTO)   # channel 2, not the linked one
         self.assertTrue(espera(lambda: "midi.cc.2.7" in self.server.store._seen))
         self.assertAlmostEqual(self.valor("mix"), 0.5, places=2)
 
@@ -123,8 +123,8 @@ class MidiSimuladoTest(unittest.TestCase):
         midi_sim.reproducir(midi_sim.demo(), PUERTO)
         vistos = set(self.server.store._seen)
         for fuente in ("midi.cc.1.7", "midi.cc.1.1", "midi.note.10.36", "midi.note.10.37", "midi.note.10.38", "midi.pitch.1"):
-            self.assertIn(fuente, vistos, fuente + " no llegó")
-        self.assertGreater(self.valor("mix"), 0.9)   # el barrido de CC 7 acaba arriba
+            self.assertIn(fuente, vistos, fuente + " did not arrive")
+        self.assertGreater(self.valor("mix"), 0.9)   # the sweep of CC 7 ends up
 
 
 if __name__ == "__main__":

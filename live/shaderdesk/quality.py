@@ -18,27 +18,27 @@ def _is_number(value):
 
 def validate_quality(raw):
     if not isinstance(raw, dict):
-        raise ValueError("La calidad debe ser un diccionario.")
+        raise ValueError("The quality must be a dictionary.")
     allowed = {"mode", "scale", "msaa", "textDepth"}
     unknown = set(raw) - allowed
     if unknown:
-        raise ValueError("Campos no válidos en la calidad: %s" % ", ".join(sorted(unknown)))
+        raise ValueError("Invalid fields in the quality: %s" % ", ".join(sorted(unknown)))
 
     mode = raw.get("mode", "manual")
     if mode not in ("manual", "auto"):
-        raise ValueError("El modo debe ser 'manual' o 'auto'.")
+        raise ValueError("The mode must be 'manual' or 'auto'.")
 
     scale = raw.get("scale", 1.0)
     if not _is_number(scale) or scale not in VALID_SCALES:
-        raise ValueError("La escala debe ser uno de: 1, 0.85, 0.67, 0.5.")
+        raise ValueError("The scale must be one of: 1, 0.85, 0.67, 0.5.")
 
     msaa = raw.get("msaa", None)
     if msaa is not None and (type(msaa) is not int or msaa not in VALID_MSAA):
-        raise ValueError("MSAA debe ser predeterminado, 0, 2 o 4.")
+        raise ValueError("MSAA must be default, 0, 2, or 4.")
 
     text_depth = raw.get("textDepth", 1.0)
     if not _is_number(text_depth) or not .25 <= text_depth <= 1:
-        raise ValueError("La profundidad de texto debe estar entre 0.25 y 1.")
+        raise ValueError("The text depth must be between 0.25 and 1.")
 
     return {"mode": mode, "scale": scale, "msaa": msaa, "textDepth": text_depth}
 
@@ -47,7 +47,7 @@ DEFAULT_QUALITY = validate_quality({})
 
 
 class Governor:
-    """Mide el intervalo real entre fotogramas y ajusta la calidad por ventanas."""
+    """Measures the real interval between frames and adjusts the quality by windows."""
 
     def __init__(self, window=25, lower_windows=2, raise_windows=4):
         self.window = window
@@ -101,7 +101,7 @@ class Governor:
         return True
 
     def _adjust(self, fps):
-        """Baja pronto y sube con retroceso: si una subida falla enseguida, la siguiente espera el doble."""
+        """Go down soon and up with backup: if an upload fails immediately, the next one waits double."""
         self._since_move += 1
         self._slow = self._slow + 1 if fps < 23 else 0
         self._fast = self._fast + 1 if fps >= 24.5 else 0

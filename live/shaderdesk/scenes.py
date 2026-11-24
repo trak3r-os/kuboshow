@@ -8,38 +8,38 @@ _MAX_NAME_LEN = 64
 
 def scene_name(raw):
     if not isinstance(raw, str):
-        raise ValueError("El nombre de la escena debe ser texto.")
+        raise ValueError("The scene name must be text.")
     name = raw.strip()
     if not name:
-        raise ValueError("El nombre de la escena no puede estar vacío.")
+        raise ValueError("The scene name cannot be empty.")
     if len(name) > _MAX_NAME_LEN:
-        raise ValueError("El nombre de la escena no puede superar 64 caracteres.")
+        raise ValueError("The scene name cannot exceed 64 characters.")
     for ch in name:
         if ord(ch) < 32 or ord(ch) == 127:
-            raise ValueError("El nombre de la escena no puede contener caracteres de control.")
+            raise ValueError("The scene name cannot contain control characters.")
     return name
 
 
 def _validate_shader(raw):
     if not isinstance(raw, str):
-        raise ValueError("El shader debe ser texto.")
+        raise ValueError("The shader must be text.")
     shader = raw.strip()
     if not shader or len(shader) > 64 or not _NAME_RE.fullmatch(shader):
-        raise ValueError("El shader debe usar solo letras ASCII, dígitos, guion bajo o guion.")
+        raise ValueError("The shader must use only ASCII letters, digits, underscore, or hyphen.")
     return shader
 
 
 def _validate_fade(raw):
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ValueError("El fundido debe ser un número entre 0 y 15 segundos.")
+        raise ValueError("The fade must be a number between 0 and 15 seconds.")
     if not 0 <= raw <= 15:
-        raise ValueError("El fundido debe estar entre 0 y 15 segundos.")
+        raise ValueError("The fade must be between 0 and 15 seconds.")
     return float(raw)
 
 
 def _scene_base(raw, validate_base):
     if not isinstance(raw, dict):
-        raise ValueError("Los parámetros de la escena deben ser un objeto.")
+        raise ValueError("Scene parameters must be an object.")
     values = validate_base({k: v for k, v in raw.items() if k != "blackout"})
     values.pop("blackout", None)
     return values
@@ -47,24 +47,24 @@ def _scene_base(raw, validate_base):
 
 def _validate_cues(raw, names):
     if not isinstance(raw, list) or len(raw) > _MAX_CUES:
-        raise ValueError("La lista admite hasta 256 cues.")
+        raise ValueError("The list supports up to 256 cues.")
     cues = [scene_name(name) for name in raw]
     if any(name not in names for name in cues):
-        raise ValueError("El cue hace referencia a una escena inexistente.")
+        raise ValueError("The cue refers to a non-existent scene.")
     return cues
 
 
 def validate_scenes(raw_scenes, raw_cues, validate_base, validate_binding=None, binding_limit=0,
                     validate_layers=None):
     if not isinstance(raw_scenes, list) or len(raw_scenes) > _MAX_SCENES:
-        raise ValueError("El proyecto admite hasta 64 escenas.")
+        raise ValueError("The project supports up to 64 scenes.")
     scenes, seen = [], set()
     for entry in raw_scenes:
         if not isinstance(entry, dict):
-            raise ValueError("Cada escena debe ser un objeto.")
+            raise ValueError("Each scene must be an object.")
         name = scene_name(entry.get("name"))
         if name in seen:
-            raise ValueError("Los nombres de escena deben ser únicos.")
+            raise ValueError("Scene names must be unique.")
         seen.add(name)
         scene = {
             "name": name,
@@ -93,7 +93,7 @@ def validate_scenes(raw_scenes, raw_cues, validate_base, validate_binding=None, 
 
 
 class SceneBank:
-    """Posición de la escaleta y reloj del fundido. El Store protege el acceso."""
+    """Position of the rundown and fade clock. The Store protects access."""
 
     def __init__(self, clock, validate_base):
         self._clock = clock
@@ -201,7 +201,7 @@ class SceneBank:
 
     def command(self, cmd, doc, shader, current_values):
         if not isinstance(cmd, dict):
-            raise ValueError("El comando de escena debe ser un objeto.")
+            raise ValueError("The scene command must be an object.")
         action = cmd.get("action")
         scenes, cues = doc["scenes"], doc["cues"]
         if action == "save":
@@ -220,7 +220,7 @@ class SceneBank:
                 scenes[index] = entry
             else:
                 if len(scenes) >= _MAX_SCENES or len(cues) >= _MAX_CUES:
-                    raise ValueError("Se ha alcanzado el máximo de escenas o cues.")
+                    raise ValueError("Maximum number of scenes or cues reached.")
                 scenes.append(entry)
                 cues.append(name)
             self._staged = None
@@ -235,7 +235,7 @@ class SceneBank:
         if action == "delete":
             name = scene_name(cmd.get("name"))
             if name not in by_name:
-                raise ValueError("La escena indicada no existe.")
+                raise ValueError("The specified scene does not exist.")
             scenes.remove(by_name[name])
             doc["cues"] = [cue for cue in cues if cue != name]
             if self._current == name:
@@ -289,4 +289,4 @@ class SceneBank:
             self._staged = None
             return self._launch(by_name[name], index, dict(current_values, shader=shader))
 
-        raise ValueError("Acción de escena desconocida.")
+        raise ValueError("Unknown scene action.")

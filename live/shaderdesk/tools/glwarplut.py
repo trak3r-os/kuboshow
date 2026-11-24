@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Contrato de la LUT de la malla de deformacion (bloque 2): comprueba un modulo candidato.
+"""Contract of the LUT of the deformation mesh (block 2): checks a candidate module.
 
-Uso:  python tools/glwarplut.py warplut
+Usage:  python tools/glwarplut.py warplut
 
-El modulo debe definir la clase WarpLut(gl, ancho=64, alto=36) con:
-    .texture            nombre GL de una textura RG16F ancho x alto, LINEAR, CLAMP_TO_EDGE
-    .bake(cols, rows, puntos)   puntos = lista de [dx, dy] (cols*rows, fila-mayor)
+The module must define the class WarpLut(gl, width=64, height=36) with:
+    .texture            GL name of a RG16F texture width x height, LINEAR, CLAMP_TO_EDGE
+    .bake(cols, rows, points)   points = list of [dx, dy] (cols*rows, row-major)
     .destroy()
-Contenido del texel (i, j): (x, y) = (i/(ancho-1), j/(alto-1));  (u, v) = warp_inverso(x, y)
-con proyeccion.WARP_ITERACIONES iteraciones; el texel guarda (u - x, v - y).
-bake() no deja rastro en el estado GL (FBO, viewport, programa, VAO, texturas, blend).
+Content of the texel (i, j): (x, y) = (i/(width-1), j/(height-1));  (u, v) = warp_inverso(x, y)
+with proyeccion.WARP_ITERACIONES iterations; the texel stores (u - x, v - y).
+bake() does not leave a trace in the GL state (FBO, viewport, program, VAO, textures, blend).
 """
 import ctypes as C
 import math
@@ -32,12 +32,12 @@ from glproyeccion import malla_senoidal
 W, H = 640, 360
 LW, LH = 64, 36
 TOL_TEXEL_PX = 0.15     # error en texeles (media precision): < 0,15 px a 640x360
-TOL_BILINEAL_PX = 0.5   # error de interpolar la LUT en puntos arbitrarios: < 0,5 px
+TOL_BILINEAL_PX = 0.5   # error of interpolating the LUT at arbitrary points: < 0.5 px
 
 fallos = []
 
 
-SILENCIO = bool(os.environ.get("WARPLUT_SILENCIO"))   # solo los fallos, por stderr (para autofix)
+SILENCIO = bool(os.environ.get("WARPLUT_SILENCIO"))   # only the failures, by stderr (for autofix)
 
 
 def comprobar(cond, msg):
@@ -55,12 +55,12 @@ def malla_nodo(cols, rows, i, j, dx, dy):
 
 
 def leer_lut(gl, tex, ancho, alto):
-    """Lee la textura RG16F entera como lista de (r, g) float por texel (fila 0 primero)."""
+    """Reads the entire RG16F texture as a list of (r, g) floats per texel (row 0 first)."""
     fbo = gl.glGenFramebuffers(1)
     gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, fbo)
     gl.glFramebufferTexture2D(gl.GL_FRAMEBUFFER, gl.GL_COLOR_ATTACHMENT0, gl.GL_TEXTURE_2D, tex, 0)
     estado = gl.glCheckFramebufferStatus(gl.GL_FRAMEBUFFER)
-    assert estado == gl.GL_FRAMEBUFFER_COMPLETE, "FBO de lectura incompleto: 0x%x" % estado
+    assert estado == gl.GL_FRAMEBUFFER_COMPLETE, "Incomplete read FBO: 0x%x" % estado
     gl.g.glPixelStorei(gl.GL_PACK_ALIGNMENT, 1)
     buf = (C.c_float * (ancho * alto * 4))()
     gl.g.glReadPixels(0, 0, ancho, alto, gl.GL_RGBA, gl.GL_FLOAT, buf)
@@ -70,7 +70,7 @@ def leer_lut(gl, tex, ancho, alto):
 
 
 def muestrear(datos, ancho, alto, x, y):
-    """Lectura bilineal con texel i <-> x = i/(ancho-1) (como hara el shader de salida)."""
+    """Bilinear reading with texel i <-> x = i/(width-1) (as the output shader will do)."""
     fx = min(max(x, 0.0), 1.0) * (ancho - 1)
     fy = min(max(y, 0.0), 1.0) * (alto - 1)
     i0 = min(int(fx), ancho - 2)
@@ -106,7 +106,7 @@ def estado_gl(gl):
 
 
 def preparar_estado_ajeno(gl):
-    """Deja un estado reconocible (FBO propio, viewport raro, texturas en cada unidad, VAO)."""
+    """Leaves a recognizable state (own FBO, strange viewport, textures in each unit, VAO)."""
     tex = []
     for u in range(6):
         gl.glActiveTexture(gl.GL_TEXTURE0 + u)
@@ -148,7 +148,7 @@ def main():
     rng = random.Random(7)
     for nombre, m in mallas:
         lut.bake(m["cols"], m["rows"], m["points"])
-        comprobar(gl.glGetError() == 0, "%s: sin error GL tras bake" % nombre)
+        comprobar(gl.glGetError() == 0, "%s: no GL error after bake" % nombre)
         datos = leer_lut(gl, lut.texture, LW, LH)
         peor_texel = 0.0
         for j in range(LH):
@@ -165,18 +165,18 @@ def main():
             peor_bil = max(peor_bil, error_px(d, (u - x, v - y)))
         comprobar(peor_bil < TOL_BILINEAL_PX, "%s: error bilineal %.4f px < %.2f" % (nombre, peor_bil, TOL_BILINEAL_PX))
 
-    # la malla nula da una LUT de ceros y cambiar de malla cambia el contenido
+    # the null mesh gives a zero LUT and changing the mesh changes the content
     lut.bake(5, 4, [[0.0, 0.0]] * 20)
     ceros = leer_lut(gl, lut.texture, LW, LH)
-    comprobar(max(max(abs(a), abs(b)) for a, b in ceros) * W < 1e-3, "malla nula -> LUT de ceros")
+    comprobar(max(max(abs(a), abs(b)) for a, b in ceros) * W < 1e-3, "null mesh -> zero LUT")
     m = malla_senoidal(5, 4, 0.06)
     lut.bake(5, 4, m["points"])
     a = leer_lut(gl, lut.texture, LW, LH)
     lut.bake(5, 4, [[p[0] * 2, p[1] * 2] for p in m["points"]])
     b = leer_lut(gl, lut.texture, LW, LH)
-    comprobar(a != b and a != ceros, "bake sucesivo con mallas distintas cambia el contenido")
+    comprobar(a != b and a != ceros, "successive bake with different meshes changes the content")
 
-    # el parametrizado de la textura
+    # the parameterization of the texture
     gl.glActiveTexture(gl.GL_TEXTURE4)
     gl.glBindTexture(gl.GL_TEXTURE_2D, lut.texture)
     pv = (C.c_int * 1)()
@@ -189,7 +189,7 @@ def main():
     gl.glBindTexture(gl.GL_TEXTURE_2D, 0)
     gl.glActiveTexture(gl.GL_TEXTURE0)
 
-    # estado GL intacto, con blend apagado y encendido
+    # intact GL state, with blend off and on
     for blend in (False, True):
         tex, fbo, vao = preparar_estado_ajeno(gl)
         (gl.glEnable if blend else gl.glDisable)(gl.GL_BLEND)
@@ -197,12 +197,12 @@ def main():
         m = malla_senoidal(9, 9, 0.05 + 0.01 * blend)
         lut.bake(m["cols"], m["rows"], m["points"])
         despues = estado_gl(gl)
-        comprobar(gl.glGetError() == 0, "estado (blend=%s): sin error GL" % blend)
+        comprobar(gl.glGetError() == 0, "status (blend=%s): no GL error" % blend)
         for k in antes:
-            comprobar(antes[k] == despues[k], "estado (blend=%s): %s restaurado (%s)" % (blend, k, despues[k]))
+            comprobar(antes[k] == despues[k], "status (blend=%s): %s restored (%s)" % (blend, k, despues[k]))
         liberar_estado_ajeno(gl, tex, fbo, vao)
 
-    # tiempo (informativo; el limite solo caza barbaridades)
+    # time (informative; the limit only hunts atrocities)
     m = malla_senoidal(9, 9, 0.08)
     t0 = time.perf_counter()
     n = 20
@@ -211,14 +211,14 @@ def main():
         lut.bake(9, 9, pts)
     gl.glFinish()
     ms = (time.perf_counter() - t0) / n * 1000
-    print("tiempo: %.2f ms por bake 9x9 (PC, Mesa software)" % ms)
-    comprobar(ms < 120.0, "bake 9x9 < 120 ms en el PC (%.1f ms)" % ms)
+    print("time: %.2f ms per bake 9x9 (PC, Mesa software)" % ms)
+    comprobar(ms < 120.0, "bake 9x9 < 120 ms on the PC (%.1f ms)" % ms)
 
-    # destroy libera la textura
+    # destroy releases the texture
     tex = lut.texture
     lut.destroy()
-    comprobar(not gl.g.glIsTexture(tex), "destroy() borra la textura")
-    comprobar(gl.glGetError() == 0, "destroy(): sin error GL")
+    comprobar(not gl.g.glIsTexture(tex), "destroy() deletes the texture")
+    comprobar(gl.glGetError() == 0, "destroy(): no GL error")
     print("%d fallos" % len(fallos), file=sys.stderr if fallos and SILENCIO else sys.stdout)
     return 1 if fallos else 0
 

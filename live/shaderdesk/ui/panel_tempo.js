@@ -1,5 +1,5 @@
 (() => {
-  const waves = { '': 'Apagado', sine: 'Seno', triangle: 'Triángulo', ramp: 'Rampa', random: 'Aleatorio' };
+  const waves = { '': 'Blackout', sine: 'Sine', triangle: 'Triangle', ramp: 'Ramp', random: 'Random' };
   const options = entries => entries.map(([value, label]) => App.el('option', { value }, label));
   const field = (label, control) => App.el('label', {}, label, control);
   const tap = () => App.post('/api/tempo', { action: 'tap' });
@@ -53,7 +53,7 @@
       field('Enable clock', enabled), field('Clock source', mode), field('Manual BPM', bpm),
       App.el('p', { class: 'dim tempo-midi-note' },
         'For MIDI Clock, enable the MIDI input in Devices. In Inputs, bind a clock phase to an effect for a cycle of 1, 2, 4, 8 or 16 bars.'),
-      field('Timecode activo', timecodeEnabled), field('Offset timecode (s)', timecodeOffset),
+      field('Timecode active', timecodeEnabled), field('Offset timecode (s)', timecodeOffset),
       ...lfos.map(({ id, wave, beats }) => App.el('div', { class: 'tempo-lfo' },
         field(`LFO ${id} wave`, wave), field('Beats per cycle', beats))),
       App.el('div', { class: 'tempo-actions' },

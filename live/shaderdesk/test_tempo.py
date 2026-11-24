@@ -1,4 +1,4 @@
-"""Reloj musical, modulaciones y disparadores cuantizados con reloj simulado."""
+"""Musical clock, modulations and quantized triggers with simulated clock."""
 import unittest
 
 from model import validate

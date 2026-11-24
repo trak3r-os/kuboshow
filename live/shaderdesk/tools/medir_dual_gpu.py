@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mide el coste GPU de dos proyecciones 720p con solape y malla en una Pi."""
+"""Measures the GPU cost of two 720p projections with overlap and mesh on a Pi."""
 import argparse
 import hashlib
 import json
@@ -51,7 +51,7 @@ def main():
 
     sample_times = [t + i / 25 for t in (1.0, 5.0, 12.0) for i in range(4)]
     with pbuffer(*display), args.resultados.open("a", encoding="utf-8", buffering=1) as results:
-        renderer = Renderer("medición GPU dual", store, args.motor / "neon.glsl")
+        renderer = Renderer("dual GPU measurement", store, args.motor / "neon.glsl")
         gl = renderer._ensure_gl()
         targets = [decks.crear_fbo(gl, *projection)[0] for _ in range(2)]
         displays = [decks.crear_fbo(gl, *display)[0] for _ in range(2)]
@@ -77,9 +77,9 @@ def main():
             ms = None
             if not error and active.get("shader") == path.stem:
                 samples = [render(frame, t) for frame, t in enumerate(sample_times, start=7)]
-                ms = max(samples)  # P95 por rango más cercano para 12 muestras.
+                ms = max(samples)  # P95 by closest range for 12 samples.
             else:
-                error = error or "el shader solicitado no quedó activo"
+                error = error or "the requested shader did not become active"
             row = {"id": path.stem, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                    "ms_p95": ms, "error": error}
             results.write(json.dumps(row, ensure_ascii=False) + "\n")

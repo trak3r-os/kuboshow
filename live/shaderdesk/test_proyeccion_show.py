@@ -1,4 +1,4 @@
-"""Integracion de la malla de deformacion ('warp') y de las esquinas con el Store y el JSON del show."""
+"""Integration of the deformation mesh ('warp') and corners with the Store and the show's JSON."""
 import json
 import unittest
 
@@ -37,9 +37,9 @@ class TestWarpSalida(unittest.TestCase):
     def test_validacion(self):
         s = Store()
         malos = [
-            {"cols": 2, "rows": 3, "points": [[0, 0]] * 6},                  # menos de 3 nodos
-            {"cols": 10, "rows": 3, "points": [[0, 0]] * 30},                # mas de 9
-            {"cols": 3, "rows": 3, "points": [[0, 0]] * 8},                  # faltan puntos
+            {"cols": 2, "rows": 3, "points": [[0, 0]] * 6},                  # fewer than 3 nodes
+            {"cols": 10, "rows": 3, "points": [[0, 0]] * 30},                # more than 9
+            {"cols": 3, "rows": 3, "points": [[0, 0]] * 8},                  # missing points
             {"cols": 3, "rows": 3, "points": [[0.6, 0.0]] + [[0, 0]] * 8},   # desplazamiento > 0.5
             {"cols": 3, "rows": 3, "points": [[float("nan"), 0.0]] + [[0, 0]] * 8},
             {"cols": 3, "rows": 3, "points": [[True, 0.0]] + [[0, 0]] * 8},
@@ -51,7 +51,7 @@ class TestWarpSalida(unittest.TestCase):
             with self.subTest(m=m):
                 with self.assertRaises(ValueError):
                     s.output({"action": "set", "index": 0, "patch": {"warp": m}})
-        self.assertNotIn("warp", s.state()["show"]["outputs"][0])        # nada a medias
+        self.assertNotIn("warp", s.state()["show"]["outputs"][0])        # nothing half-baked
 
     def test_add_con_malla_y_reset(self):
         s = Store()

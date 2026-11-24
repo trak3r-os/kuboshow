@@ -1,4 +1,4 @@
-"""Contexto EGL fuera de pantalla para ensayar la Mesa en un PC."""
+"""Offscreen EGL context (Mesa) to try the desk on a PC."""
 import os
 import time
 from contextlib import contextmanager
@@ -25,7 +25,7 @@ def pbuffer(width, height, desktop=False):
         config, count = (EGL.EGLConfig * 1)(), EGL.EGLint()
         EGL.eglChooseConfig(display, attribs, config, 1, count)
         if count.value != 1:
-            raise RuntimeError("Sin configuración EGL para el modo solicitado")
+            raise RuntimeError("No EGL configuration for requested mode")
         surface = EGL.eglCreatePbufferSurface(display, config[0], (EGL.EGLint * 5)(
             EGL.EGL_WIDTH, width, EGL.EGL_HEIGHT, height, EGL.EGL_NONE,
         ))
@@ -48,9 +48,9 @@ def dimensions(mode):
     try:
         width, height = map(int, mode.lower().split("x"))
     except ValueError:
-        raise ValueError("El modo debe tener el formato ANCHOxALTO") from None
+        raise ValueError("The mode must have the format WIDTHxHEIGHT") from None
     if width < 1 or height < 1:
-        raise ValueError("El ancho y el alto deben ser positivos")
+        raise ValueError("Width and height must be positive")
     return width, height
 
 
@@ -61,7 +61,7 @@ def run(store, args):
     limit = args.frames or 0
     refresh = 25 if args.refresh is None else args.refresh
     if refresh <= 0 or limit < 0:
-        raise ValueError("La frecuencia debe ser positiva y los fotogramas, no negativos")
+        raise ValueError("The frequency must be positive and the frames, non-negative")
     with pbuffer(width, height):
         renderer = Renderer("mesa", store, Path(args.shader), output_index=args.output)
         renderer.init(width, height)

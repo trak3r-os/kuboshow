@@ -1,4 +1,4 @@
-"""Autorización de operador para las interfaces HTTP de la LAN."""
+"""Operator authorization for LAN HTTP interfaces."""
 import hashlib
 import hmac
 import ipaddress
@@ -26,7 +26,7 @@ class Access:
         self._clock = clock
         self._wall = wall_clock
         if token is not None and (not isinstance(token, str) or not _TOKEN.fullmatch(token)):
-            raise ValueError("El token debe tener entre 22 y 128 caracteres alfanuméricos, guiones o guiones bajos")
+            raise ValueError("The token must have between 22 and 128 alphanumeric characters, hyphens, or underscores")
         self.token = token
         self.enabled = bool(self.token)
         self._lock = threading.Lock()
@@ -37,7 +37,7 @@ class Access:
             "other": (250, 5.0),
         }
 
-    # ---------- verificación de credenciales ----------
+    # ---------- credential verification ----------
     def verify(self, token):
         if not self.enabled or not isinstance(token, str):
             return False
@@ -45,7 +45,7 @@ class Access:
             return False
         return secrets.compare_digest(self.token, token)
 
-    # ---------- cookie firmada con expiración ----------
+    # ---------- signed cookie with expiry ----------
     def _sign(self, exp):
         msg = f"operator-cookie:{exp}".encode("ascii")
         return hmac.new(self.token.encode("ascii"), msg, hashlib.sha256).hexdigest()
@@ -117,7 +117,7 @@ def _read_token(path):
     with os.fdopen(fd, "rb") as stream:
         metadata = os.fstat(stream.fileno())
         if not stat.S_ISREG(metadata.st_mode) or stat.S_IMODE(metadata.st_mode) != 0o600:
-            raise ValueError("El fichero del token debe ser regular y tener permisos 0600")
+            raise ValueError("The token file must be regular and have permissions 0600")
         return stream.read(256).decode("ascii").strip()
 
 
@@ -168,7 +168,7 @@ _DISABLED = Access()
 
 
 class OperatorMixin:
-    """Control de peticiones compartido por la Mesa, vídeo y selector."""
+    """Shared request control by the Desk, video, and selector."""
 
     @property
     def operator_access(self):
@@ -195,13 +195,13 @@ class OperatorMixin:
             return False
         access = self.operator_access
         if not origin_ok(self.headers):
-            self._operator_json(403, {"error": "Origen no permitido"})
+            self._operator_json(403, {"error": "Origin not allowed"})
         elif path == "/api/logout":
             self._operator_json(200, {"operator": not access.enabled}, access.cookie(expired=True))
         elif not access.enabled:
             self._operator_json(200, {"operator": True})
         elif not access.allow(self.client_address[0], "login"):
-            self._operator_json(429, {"error": "Espera un minuto antes de intentarlo de nuevo"})
+            self._operator_json(429, {"error": "Wait a minute before trying again"})
         else:
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -210,28 +210,28 @@ class OperatorMixin:
                 self.connection.settimeout(5)
                 data = json.loads(self.rfile.read(length))
             except (ValueError, OSError):
-                self._operator_json(400, {"error": "Credencial no válida"})
+                self._operator_json(400, {"error": "Invalid credentials"})
                 return True
             if isinstance(data, dict) and access.verify(data.get("token")):
-                _AUDIT.info("operador: sesión iniciada")
+                _AUDIT.info("operator: session started")
                 self._operator_json(200, {"operator": True}, access.cookie())
             else:
-                _AUDIT.warning("operador: acceso rechazado")
-                self._operator_json(401, {"error": "Token no válido"})
+                _AUDIT.warning("operator: access denied")
+                self._operator_json(401, {"error": "Invalid token"})
         return True
 
     def _permit_write(self, path):
         access = self.operator_access
         if not origin_ok(self.headers):
-            self._operator_json(403, {"error": "Origen no permitido"})
+            self._operator_json(403, {"error": "Origin not allowed"})
             return False
         if not access.authorized(self.headers):
-            self._operator_json(401, {"error": "Se requiere acceso de operador"})
+            self._operator_json(401, {"error": "Operator access required"})
             return False
         if access.enabled:
             kind = "input" if path in ("/api/input", "/api/link", "/api/timecode", "/api/morph", "/api/midi-clock", "/api/performance") else "other"
             if not access.allow(self.client_address[0], kind):
-                self._operator_json(429, {"error": "Demasiadas peticiones"})
+                self._operator_json(429, {"error": "Too many requests"})
                 return False
             if kind != "input":
                 action = path.strip("/").split("/", 2)[:2]

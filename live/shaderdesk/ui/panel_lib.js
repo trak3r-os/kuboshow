@@ -1,4 +1,4 @@
-/* ui/panel_lib.js — Biblioteca: shaders, demos y proyectos */
+/* ui/panel_lib.js — Library: shaders, demos, and projects */
 (() => {
   'use strict';
 
@@ -70,11 +70,11 @@
     return true;
   }
 
-  const COST = { low: ['ok', 'bajo'], medium: ['warn', 'medio'], high: ['bad', 'alto'] };
+  const COST = { low: ['ok', 'low'], medium: ['warn', 'medium'], high: ['bad', 'high'] };
 
   App.panel({
     id: P,
-    title: 'Biblioteca',
+    title: 'Library',
     icon: '📚',
     order: 50,
 
@@ -87,22 +87,22 @@
       const shadersBar = App.el('div', { class: `${P}-bar` });
       const searchInput = App.el('input', {
         type: 'search',
-        'aria-label': 'Buscar shaders',
-        placeholder: 'Buscar título o autor…',
+        'aria-label': 'Search shaders',
+        placeholder: 'Search title or author…',
         oninput: () => { state.search = searchInput.value; renderShaders(); }
       });
       const costSel = App.el('select', {
         onchange: () => { state.cost = costSel.value; renderShaders(); }
       });
-      costSel.append(App.el('option', { value: '' }, 'Todos los costes'));
-      costSel.append(App.el('option', { value: 'low' }, 'Bajo'));
-      costSel.append(App.el('option', { value: 'medium' }, 'Medio'));
-      costSel.append(App.el('option', { value: 'high' }, 'Alto'));
+      costSel.append(App.el('option', { value: '' }, 'All costs'));
+      costSel.append(App.el('option', { value: 'low' }, 'Low'));
+      costSel.append(App.el('option', { value: 'medium' }, 'Medium'));
+      costSel.append(App.el('option', { value: 'high' }, 'High'));
       const licenseSel = App.el('select', {
         onchange: () => { state.license = licenseSel.value; renderShaders(); }
       });
-      licenseSel.append(App.el('option', { value: '' }, 'Todas las licencias'));
-      licenseSel.append(App.el('option', { value: 'commercial' }, 'Uso comercial'));
+      licenseSel.append(App.el('option', { value: '' }, 'All licenses'));
+      licenseSel.append(App.el('option', { value: 'commercial' }, 'Commercial use'));
       const favToggle = App.el('button', {
         type: 'button', class: 'btn sm',
         'aria-pressed': 'false',
@@ -111,11 +111,11 @@
           favToggle.setAttribute('aria-pressed', String(state.favOnly));
           renderShaders();
         }
-      }, 'Favoritos');
+      }, 'Favorites');
       shadersBar.append(searchInput, costSel, licenseSel, favToggle);
       const shadersGrid = App.el('div', { class: `${P}-grid` });
       const shadersNote = App.el('div', { class: `${P}-note` },
-        'Los shaders de Shadertoy con CC BY-NC-SA 3.0 son de uso no comercial.'
+        'Shadertoy shaders with CC BY-NC-SA 3.0 are for non-commercial use.'
       );
       shadersSec.append(shadersH, shadersBar, shadersGrid, shadersNote);
 
@@ -132,18 +132,18 @@
       demosSec.append(demosH, demosBox);
 
       const audioPresets = App.el('div', { class: `${P}-sec` },
-        App.el('h2', {}, 'Presets de audio'),
-        App.el('p', { class: `${P}-note` }, 'Selecciona una entrada de audio o activa Ensayo en Dispositivos.'));
+        App.el('h2', {}, 'Audio presets'),
+        App.el('p', { class: `${P}-note` }, 'Select an audio input or activate Rehearsal in Devices.'));
       const audioPresetList = App.el('div', { class: `${P}-plist` });
       for (const preset of App.state.audioPresets || []) {
         const apply = App.el('button', {
           class: 'btn sm',
-          'aria-label': 'Cargar ' + preset.name,
+          'aria-label': 'Load ' + preset.name,
           onclick: async () => {
-            if (!confirm('¿Cargar «' + preset.name + '»? Se reemplazará el show actual.')) return;
-            if (await App.post('/api/audio-preset', { id: preset.id })) App.toast('Preset cargado · ' + preset.name, 'ok');
+            if (!confirm('Load "' + preset.name + '”? The current show will be replaced.')) return;
+            if (await App.post('/api/audio-preset', { id: preset.id })) App.toast('Preset loaded · ' + preset.name, 'ok');
           }
-        }, 'Cargar');
+        }, 'Load');
         audioPresetList.append(App.el('div', { class: `${P}-prow` },
           App.el('div', {}, App.el('div', { class: `${P}-title` }, preset.name),
             App.el('div', { class: `${P}-author` }, preset.description)), apply));
@@ -152,34 +152,34 @@
 
       /* ---------- PROYECTOS ---------- */
       const projSec = App.el('div', { class: `${P}-sec` });
-      const projH = App.el('h2', {}, 'Proyectos');
+      const projH = App.el('h2', {}, 'Projects');
       const projBar = App.el('div', { class: `${P}-proj` });
       const projInput = App.el('input', {
         type: 'text',
-        placeholder: 'Nombre del proyecto',
+        placeholder: 'Project name',
         maxlength: 96
       });
       const saveBtn = App.el('button', {
         class: 'btn pri sm',
         onclick: () => {
           const n = projInput.value.trim();
-          if (!validProjectName(n)) { App.toast('Nombre inválido (no vacío, sin / \\ ni control, ≤96)', 'bad'); return; }
+          if (!validProjectName(n)) { App.toast('Invalid name (not empty, no / \\ or control, ≤96)', 'bad'); return; }
           App.project('save', n);
-          App.toast('Proyecto guardado: ' + n, 'ok');
+          App.toast('Project saved: ' + n, 'ok');
         }
-      }, 'Guardar');
+      }, 'Save');
       projBar.append(projInput, saveBtn);
       const projList = App.el('div', { class: `${P}-plist` });
       projSec.append(projH, projBar, projList);
 
       /* ---------- EXPORTAR / IMPORTAR ---------- */
       const ioSec = App.el('div', { class: `${P}-sec` });
-      const ioH = App.el('h2', {}, 'Exportar / importar show');
+      const ioH = App.el('h2', {}, 'Export / import show');
       const ioBar = App.el('div', { class: `${P}-io` });
       const dlBtn = App.el('button', {
         class: 'btn sm',
         onclick: () => {
-          if (!App.state || !App.state.show) { App.toast('No hay show para exportar', 'bad'); return; }
+          if (!App.state || !App.state.show) { App.toast('No show to export', 'bad'); return; }
           const blob = new Blob([JSON.stringify(App.state.show, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = App.el('a', { href: url, download: 'shaderdesk-show.json' });
@@ -187,7 +187,7 @@
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          App.toast('Show descargado', 'ok');
+          App.toast('Show downloaded', 'ok');
         }
       }, 'Descargar JSON');
       const fileInput = App.el('input', {
@@ -200,13 +200,13 @@
           reader.onload = () => {
             let doc;
             try { doc = JSON.parse(String(reader.result)); }
-            catch (e) { App.toast('JSON inválido: ' + e.message, 'bad'); fileInput.value = ''; return; }
-            if (!doc || typeof doc !== 'object') { App.toast('JSON no es un objeto', 'bad'); fileInput.value = ''; return; }
+            catch (e) { App.toast('Invalid JSON: ' + e.message, 'bad'); fileInput.value = ''; return; }
+            if (!doc || typeof doc !== 'object') { App.toast('JSON is not an object', 'bad'); fileInput.value = ''; return; }
             App.configure(doc);
-            App.toast('Show importado', 'ok');
+            App.toast('Show imported', 'ok');
             fileInput.value = '';
           };
-          reader.onerror = () => { App.toast('No se pudo leer el archivo', 'bad'); fileInput.value = ''; };
+          reader.onerror = () => { App.toast('Could not read the file', 'bad'); fileInput.value = ''; };
           reader.readAsText(f);
         }
       });
@@ -216,7 +216,7 @@
       wrap.append(startSec, audioPresets, shadersSec, demosSec, App.videoLibrary(), projSec, ioSec);
       root.append(wrap);
 
-      /* ---------- estado local del panel ---------- */
+      /* ---------- local panel state ---------- */
       const shaderCards = new Map();
       const state = {
         search: '',
@@ -254,7 +254,7 @@
         if (!note) return false;
         const n = String(note).toLowerCase();
         if (n.includes('nc') || n.includes('non-commercial') || n.includes('no comercial')) return false;
-        return n.includes('mit') || n.includes('cc0') || n.includes('public domain') || n.includes('dominio público');
+        return n.includes('mit') || n.includes('cc0') || n.includes('public domain') || n.includes('public domain');
       }
 
       async function loadShaders() {
@@ -296,7 +296,7 @@
         shadersGrid.textContent = '';
         shaderCards.clear();
         if (state.shadersErr) {
-          shadersGrid.append(App.el('div', { class: `${P}-empty` }, 'No se pudo cargar la biblioteca. ',
+          shadersGrid.append(App.el('div', { class: `${P}-empty` }, 'Could not load the library. ',
             App.el('button', { type: 'button', class: 'btn', onclick: () => {
               state.fetched = false;
               loadShaders();
@@ -304,11 +304,11 @@
           return;
         }
         if (state.shaders == null) {
-          shadersGrid.append(App.el('div', { class: `${P}-empty` }, 'Cargando shaders…'));
+          shadersGrid.append(App.el('div', { class: `${P}-empty` }, 'Loading shaders…'));
           return;
         }
         if (!filtered.length) {
-          shadersGrid.append(App.el('div', { class: `${P}-empty` }, 'Sin resultados.'));
+          shadersGrid.append(App.el('div', { class: `${P}-empty` }, 'No results.'));
           return;
         }
         const active = App.state && App.state.shader;
@@ -343,13 +343,13 @@
           chips.append(App.el('span', { class: `chip ${c[0]}` }, c[1]));
           if (Number.isFinite(s.dual_gpu_ms)) {
             const ms = s.dual_gpu_ms.toLocaleString('es', { maximumFractionDigits: 1 });
-            chips.append(App.el('span', { class: 'chip ok', title: 'Dos pasadas de proyección en GPU, con malla y solape' }, `${ms} ms GPU`));
+            chips.append(App.el('span', { class: 'chip ok', title: 'Two GPU projection passes, with mesh and overlap' }, `${ms} ms GPU`));
           } else if (Number.isFinite(s.drm_fps)) {
             const fps = s.drm_fps.toLocaleString('es', { maximumFractionDigits: 1 });
-            chips.append(App.el('span', { class: 'chip ok', title: 'Mínimo medido en la Pi 4 a 720p' }, `${fps} fps`));
+            chips.append(App.el('span', { class: 'chip ok', title: 'Minimum measured on the Pi 4 at 720p' }, `${fps} fps`));
           }
           if (s.uses_channels) chips.append(App.el('span', { class: 'chip acc' }, 'canales'));
-          if (!runnable) chips.append(App.el('span', { class: 'chip bad' }, 'NO ejecutable'));
+          if (!runnable) chips.append(App.el('span', { class: 'chip bad' }, 'NOT executable'));
           if (s.license_note) chips.append(App.el('span', { class: 'chip' }, s.license_note));
           body.append(chips);
 
@@ -357,7 +357,7 @@
 
           const favBtn = App.el('button', {
             type: 'button', class: `${P}-fav${favs.has(s.id) ? ' on' : ''}`,
-            'aria-label': (favs.has(s.id) ? 'Quitar de favoritos: ' : 'Añadir a favoritos: ') + (s.title || s.id),
+            'aria-label': (favs.has(s.id) ? 'Remove from favorites: ' : 'Add to favorites: ') + (s.title || s.id),
             'aria-pressed': String(favs.has(s.id)),
             onclick: (ev) => {
               ev.stopPropagation();
@@ -365,7 +365,7 @@
               saveFavs(favs);
               favBtn.classList.toggle('on', favs.has(s.id));
               favBtn.setAttribute('aria-pressed', String(favs.has(s.id)));
-              favBtn.setAttribute('aria-label', (favs.has(s.id) ? 'Quitar de favoritos: ' : 'Añadir a favoritos: ') + (s.title || s.id));
+              favBtn.setAttribute('aria-label', (favs.has(s.id) ? 'Remove from favorites: ' : 'Add to favorites: ') + (s.title || s.id));
               renderShaders();
             }
           }, favs.has(s.id) ? '★' : '☆');
@@ -416,20 +416,20 @@
           }
           card.append(App.el('button', {
             type: 'button', class: 'btn sm pri',
-            'aria-label': 'Cargar ' + t.title,
+            'aria-label': 'Load ' + t.title,
             onclick: async () => {
-              if (!confirm('¿Cargar "' + t.title + '"? Se reemplazará el show actual.')) return;
+              if (!confirm('Load "' + t.title + '"? The current show will be replaced.')) return;
               const receipt = await App.demo(t.id);
               if (await receipt) {
                 App.select('mesa');
                 App.toast('Show: ' + t.title, 'ok');
               }
             }
-          }, 'Cargar'));
+          }, 'Load'));
           card.append(App.el('button', {
             type: 'button', class: 'btn sm advanced',
             'aria-label': 'Stage ' + t.title,
-            title: 'Prepara el show en la vista previa sin tocar la salida',
+            title: 'Prepares the show in the preview without touching the output',
             onclick: async () => {
               if (await App.post('/api/demo-stage', { name: t.id })) App.select('mesa');
             }
@@ -446,7 +446,7 @@
         renderStart();
         demosBox.textContent = '';
         if (!demos.length) {
-          demosBox.append(App.el('div', { class: `${P}-empty` }, 'No hay demos disponibles.'));
+          demosBox.append(App.el('div', { class: `${P}-empty` }, 'No demos available.'));
           return;
         }
         const templateIds = new Set(TEMPLATES.map(t => t.id));
@@ -455,7 +455,7 @@
           const btn = App.el('button', {
             class: 'btn sm',
             onclick: () => {
-              if (!confirm('¿Cargar la demo "' + fmtDemo(n) + '"? Se reemplazará el show actual.')) return;
+              if (!confirm('Load the demo "' + fmtDemo(n) + '"? The current show will be replaced.')) return;
               App.demo(n);
               App.toast('Demo: ' + fmtDemo(n), 'ok');
             }
@@ -464,7 +464,7 @@
           demosBox.append(App.el('button', {
             class: 'btn sm advanced',
             'aria-label': 'Stage ' + fmtDemo(n),
-            title: 'Prepara la demo en la vista previa sin tocar la salida',
+            title: 'Prepares the demo in the preview without touching the output',
             onclick: async () => {
               if (await App.post('/api/demo-stage', { name: n })) App.select('mesa');
             }
@@ -496,7 +496,7 @@
         state.sigProjects = sig;
         projList.textContent = '';
         if (!projects.length) {
-          projList.append(App.el('div', { class: `${P}-empty` }, 'No hay proyectos guardados.'));
+          projList.append(App.el('div', { class: `${P}-empty` }, 'No saved projects.'));
           return;
         }
         for (const n of projects) {
@@ -506,14 +506,14 @@
             class: 'btn sm',
             onclick: () => {
               App.project('load', n);
-              App.toast('Proyecto cargado: ' + n, 'ok');
+              App.toast('Project loaded: ' + n, 'ok');
             }
-          }, 'Cargar'));
+          }, 'Load'));
           projList.append(row);
         }
       }
 
-      /* precarga nombre del show actual en el input (solo si el usuario no ha escrito) */
+      /* preload current show name in the input (only if the user hasn't typed) */
       function prefillProjectName() {
         if (!App.state || !App.state.show) return;
         if (projInput.value) return;
@@ -530,10 +530,10 @@
         prefillProjectName();
       }
 
-      /* exponer para el render del panel */
+      /* expose for panel render */
       root._libRender = render;
 
-      /* carga inicial de shaders */
+      /* initial loading of shaders */
       loadShaders();
     },
 

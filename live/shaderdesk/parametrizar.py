@@ -25,8 +25,8 @@ _HEADER_RE = re.compile(r'//\s*Mando:\s*([1-4])\s*=\s*(.*)$')
 
 
 def _strip_comments(src):
-    """Devuelve una copia de src con comentarios reemplazados por espacios,
-    preservando longitud y saltos de linea (para poder indexar posiciones)."""
+    """Returns a copy of src with comments replaced by spaces,
+    preserving length and line breaks (to be able to index positions)."""
     out = []
     i = 0
     n = len(src)
@@ -148,7 +148,7 @@ def parametrizar(src, max_mandos=4):
         if max_mandos > 4:
             max_mandos = 4
 
-        # Idempotencia: si ya hay cabeceras // Mando:
+        # Idempotency: if there are already headers // Knob:
         headers = []
         for line in src.splitlines():
             m = _HEADER_RE.match(line.strip())
@@ -162,7 +162,7 @@ def parametrizar(src, max_mandos=4):
 
         clean = _strip_comments(src)
 
-        # Regla 6: si ya hay identificadores mando1..mando4 en el codigo (fuera de comentarios)
+        # Rule 6: if there are already identifiers knob1..knob4 in the code (outside comments)
         if _MANDO_RE.search(clean):
             return (src, {})
 
@@ -326,27 +326,27 @@ def parametrizar(src, max_mandos=4):
 
 
 # ---------------------------------------------------------------------------
-# Mandos universales: valen para CUALQUIER shader (transforman la entrada o la
-# salida de mainImage), de modo que ninguno se quede sin parametros enlazables.
-# Con el mando a 0.5 el resultado es identico al original.
+# Universal knobs: valid for ANY shader (transform the input or the
+# output of mainImage), so none remains without linkable parameters.
+# With the knob at 0.5, the result is identical to the original.
 
 _UNIVERSALES = (
     ("Zoom", "    float z = exp2(({m} - 0.5) * 2.0);\n"
              "    p = p / z;\n"),
-    ("Rotacion", "    float a = ({m} - 0.5) * 6.2831853;\n"
+    ("Rotation", "    float a = ({m} - 0.5) * 6.2831853;\n"
                  "    p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p;\n"),
-    ("Desplazar X", "    p.x += ({m} - 0.5) * iResolution.x;\n"),
-    ("Contraste", None),   # post: se aplica al color de salida
+    ("Shift X", "    p.x += ({m} - 0.5) * iResolution.x;\n"),
+    ("Contrast", None),   # post: applied to the output color
 )
 _MAIN_RE = re.compile(r'\bmainImage\b')
 
 
 def parametrizar_universal(src, controles):
-    """Rellena los mandos libres (los que `controles` no usa) con efectos universales.
+    """Fills the free knobs (those that `controles` does not use) with universal effects.
 
-    Devuelve (src2, controles2). Renombra el mainImage original a mainImage_orig y anade un
-    envoltorio mainImage que deforma fragCoord (zoom, rotacion, desplazamiento) y/o el contraste.
-    Si no queda ningun mando libre, o el shader ya usa mando1..4, devuelve la entrada intacta.
+    Returns (src2, controls2). Renames the original mainImage to mainImage_orig and adds a
+    wrapper mainImage that deforms fragCoord (zoom, rotation, displacement) and/or the contrast.
+    If there are no free knobs left, or the shader already uses knob1..4, returns the input intact.
     """
     try:
         libres = [k for k in range(1, 5) if f"mando{k}" not in controles]
@@ -373,7 +373,7 @@ def parametrizar_universal(src, controles):
             "    mainImage_orig(fragColor, p + c0);\n" + post + "}\n")
         cab = "".join(f"// Mando: {k} = {etq}\n"
                       for k, etq in sorted((int(m[-1]), e) for m, e in nuevos.items()))
-        # las cabeceras de los mandos ya existentes se quedan arriba; las nuevas se anaden delante
+        # the headers of the existing knobs stay above; the new ones are added in front
         out = cab + cuerpo + envoltorio
         ctl2 = dict(controles)
         ctl2.update(nuevos)
@@ -383,6 +383,6 @@ def parametrizar_universal(src, controles):
 
 
 def parametrizar_todo(src):
-    """Constantes del propio shader primero; mandos universales en los huecos."""
+    """Shader's own constants first; universal knobs in the gaps."""
     s1, c1 = parametrizar(src)
     return parametrizar_universal(s1, c1)

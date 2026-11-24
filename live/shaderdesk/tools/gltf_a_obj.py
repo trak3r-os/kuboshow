@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Convierte glTF 2.0 (.gltf o .glb) a OBJ usando solo la biblioteca estándar.
+"""Converts glTF 2.0 (.gltf or .glb) to OBJ using only the standard library.
 
-Uso: python3 gltf_a_obj.py ENTRADA.gltf|.glb SALIDA.obj
+Usage: python3 gltf_a_obj.py INPUT.gltf|.glb OUTPUT.obj
 
-Soporta:
-- .gltf con buffers externos (.bin relativos) o data: URIs base64.
-- .glb con cabecera de 12 bytes y chunks JSON + BIN.
-- Recorrido de la escena por defecto (scene, o 0, o todos los nodos raíz).
-- Transformaciones por nodo: matrix (column-major) o TRS (translation, rotation xyzw, scale).
-- Primitivas mode 4 (triángulos) o sin mode.
-- POSITION obligatorio, NORMAL opcional.
-- Índices 5121/5123/5125; si no hay índices, triángulos consecutivos.
-- Normales transformadas con la inversa transpuesta de la 3x3 y renormalizadas.
-- Si det(3x3) < 0, se invierte el orden de los vértices de cada triángulo.
+Supports:
+- .gltf with external buffers (.bin relative) or data: URIs base64.
+- .glb with 12-byte header and JSON + BIN chunks.
+- Default scene traversal (scene, or 0, or all root nodes).
+- Node transformations: matrix (column-major) or TRS (translation, rotation xyzw, scale).
+- Primitives mode 4 (triangles) or no mode.
+- POSITION required, NORMAL optional.
+- Indices 5121/5123/5125; if no indices, consecutive triangles.
+- Normals transformed with the inverse transpose of the 3x3 and renormalized.
+- If det(3x3) < 0, the order of the vertices of each triangle is reversed.
 """
 
 import argparse
@@ -25,19 +25,19 @@ import sys
 
 
 # ---------------------------------------------------------------------------
-# Carga de glTF / glb
+# Load glTF / glb
 # ---------------------------------------------------------------------------
 
 def _leer_glb(ruta):
     with open(ruta, "rb") as f:
         datos = f.read()
     if len(datos) < 12:
-        raise ValueError("GLB demasiado corto")
+        raise ValueError("GLB too short")
     magic, version, length = struct.unpack("<III", datos[:12])
     if magic != 0x46546C67:  # 'glTF'
-        raise ValueError("Cabecera GLB inválida")
+        raise ValueError("Invalid GLB header")
     if version != 2:
-        raise ValueError("Versión GLB no soportada: %d" % version)
+        raise ValueError("Unsupported GLB version: %d" % version)
     pos = 12
     json_chunk = None
     bin_chunk = None
@@ -51,7 +51,7 @@ def _leer_glb(ruta):
         elif ctype == 0x004E4942:  # 'BIN'
             bin_chunk = chunk
     if json_chunk is None:
-        raise ValueError("GLB sin chunk JSON")
+        raise ValueError("GLB without JSON chunk")
     gltf = json.loads(json_chunk.decode("utf-8"))
     buffers = []
     if bin_chunk is not None:
@@ -112,7 +112,7 @@ _NUM_COMPONENTES = {
 
 
 def leer_accessor(gltf, buffers, idx):
-    """Devuelve una lista de tuplas (o escalares) con los valores del accessor."""
+    """Returns a list of tuples (or scalars) with the values of the accessor."""
     acc = gltf["accessors"][idx]
     ct = acc["componentType"]
     tipo = acc["type"]
@@ -121,7 +121,7 @@ def leer_accessor(gltf, buffers, idx):
     fmt, size = _COMPONENTES[ct]
 
     if "bufferView" not in acc:
-        # accessor sin bufferView: valores por defecto (0)
+        # accessor without bufferView: default values (0)
         return [tuple([0] * ncomp) if ncomp > 1 else 0 for _ in range(count)]
 
     bv = gltf["bufferViews"][acc["bufferView"]]
@@ -151,7 +151,7 @@ def _identidad():
 
 
 def mult4(a, b):
-    """Multiplica dos matrices 4x4 (listas de listas)."""
+    """Multiplies two 4x4 matrices (lists of lists)."""
     r = [[0.0] * 4 for _ in range(4)]
     for i in range(4):
         for j in range(4):
@@ -163,7 +163,7 @@ def mult4(a, b):
 
 
 def matriz_nodo(nodo):
-    """Construye la matriz 4x4 del nodo (column-major si viene en 'matrix')."""
+    """Builds the 4x4 matrix of the node (column-major if it comes in 'matrix')."""
     if "matrix" in nodo:
         m = nodo["matrix"]
         # glTF: column-major, 16 floats
@@ -179,7 +179,7 @@ def matriz_nodo(nodo):
     s = nodo.get("scale", [1.0, 1.0, 1.0])
 
     x, y, z, w = q
-    # Quaternion -> matriz de rotación (column-major en glTF; aquí fila-major)
+    # Quaternion -> rotation matrix (column-major in glTF; row-major here)
     xx, yy, zz = x * x, y * y, z * z
     xy, xz, yz = x * y, x * z, y * z
     wx, wy, wz = w * x, w * y, w * z
@@ -206,7 +206,7 @@ def _det3(m):
 
 
 def _inv_transpuesta3(m):
-    """Inversa transpuesta de la submatriz 3x3 (para normales)."""
+    """Inverse transpose of the 3x3 submatrix (for normals)."""
     a, b, c = m[0][0], m[0][1], m[0][2]
     d, e, f = m[1][0], m[1][1], m[1][2]
     g, h, i = m[2][0], m[2][1], m[2][2]
@@ -247,11 +247,11 @@ def _aplicar_normal(nm, n):
 
 
 # ---------------------------------------------------------------------------
-# Conversión
+# Conversion
 # ---------------------------------------------------------------------------
 
 def _recorrer_nodos(gltf, nodos, idx, matriz_padre, visitados):
-    """Recorre un nodo y sus hijos acumulando la transformación."""
+    """Traverses a node and its children accumulating the transformation."""
     if idx in visitados:
         return
     visitados.add(idx)
@@ -270,7 +270,7 @@ def _raices(gltf):
         if s_idx >= len(escenas):
             s_idx = 0
         return escenas[s_idx].get("nodes", [])
-    # Sin escenas: todos los nodos que no son hijos de otro
+    # Without scenes: all nodes that are not children of another
     hijos = set()
     for n in nodos:
         for c in n.get("children", []):
@@ -284,8 +284,8 @@ def convertir(entrada, salida):
     meshes = gltf.get("meshes", [])
 
     vertices = []   # (x, y, z)
-    normales = []   # (x, y, z) o None
-    caras = []      # (a, b, c) índices 0-based dentro de vertices
+    normales = []   # (x, y, z) or None
+    caras = []      # (a, b, c) 0-based indices within vertices
     hay_normales = True
 
     visitados = set()
@@ -335,9 +335,9 @@ def convertir(entrada, salida):
                         a, b, c = a, c, b
                     caras.append((a, b, c))
 
-    # Escribir OBJ
+    # Write OBJ
     with open(salida, "w", encoding="utf-8") as f:
-        f.write("# Convertido con gltf_a_obj.py\n")
+        f.write("# Converted with gltf_a_obj.py\n")
         for v in vertices:
             f.write("v %.6f %.6f %.6f\n" % v)
         if hay_normales:
@@ -351,13 +351,13 @@ def convertir(entrada, salida):
             else:
                 f.write("f %d %d %d\n" % (a + 1, b + 1, c + 1))
 
-    sys.stderr.write("Vértices: %d\nTriángulos: %d\n" % (len(vertices), len(caras)))
+    sys.stderr.write("Vertices: %d\nTriangles: %d\n" % (len(vertices), len(caras)))
 
 
 def main():
-    ap = argparse.ArgumentParser(description="glTF 2.0 -> OBJ (solo stdlib)")
-    ap.add_argument("entrada", help="archivo .gltf o .glb")
-    ap.add_argument("salida", help="archivo .obj de salida")
+    ap = argparse.ArgumentParser(description="glTF 2.0 -> OBJ (stdlib only)")
+    ap.add_argument("entrada", help=".gltf or .glb file")
+    ap.add_argument("salida", help="output .obj file")
     args = ap.parse_args()
     convertir(args.entrada, args.salida)
     return 0

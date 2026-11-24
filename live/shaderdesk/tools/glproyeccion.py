@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Verifica con GLES REAL (Mesa/EGL) la geometria de proyeccion: esquinas, keystone y malla de deformacion.
+"""Verifies with REAL GLES (Mesa/EGL) the projection geometry: corners, keystone, and deformation mesh.
 
-Uso (desde live/shaderdesk):
+Usage (from live/shaderdesk):
     python3 tools/glproyeccion.py [DIRECTORIO_PNG]
 
-El Renderer REAL pinta un shader que codifica la coordenada de contenido en el color (R = u, G = v,
-y hacia abajo) y se compara, pixel a pixel, con la referencia matematica en Python (proyeccion.py).
-Pruebas:
-  1. identidad: sin esquinas ni malla la imagen es la de siempre (R,G = coordenada de pantalla).
-  2. malla casi neutra: la variante WARP del shader da lo mismo que la simple (error < 1 nivel).
-  3. esquinas: el shader coincide con la homografia de referencia y la imagen cae donde se arrastro.
-  4. keystone: igual, con la semantica de signos documentada.
-  5. malla: el shader coincide con warp_inverso (y un nodo desplazado hace aterrizar el contenido en
-     su sitio, con el error medido en pixeles).
-  6. pared a 30 grados + cilindro: esquinas + malla dejan una rejilla rectangular en la pared simulada.
-  7. area: la superficie iluminada es la del cuadrilatero (shoelace) y la carta de ajuste la sigue.
-  8. solape: la rampa de mezcla se calcula en coordenada de contenido (sigue a la imagen deformada).
-  9. glGetError == 0 en todo.
-Sale con codigo 1 si falla alguna. Con DIRECTORIO_PNG guarda imagenes (rejilla en cada caso)."""
+The REAL Renderer paints a shader that encodes the content coordinate in the color (R = u, G = v,
+and downward) and is compared, pixel by pixel, with the mathematical reference in Python (proyeccion.py).
+Tests:
+  1. identity: without corners or mesh, the image is the same as always (R,G = screen coordinate).
+  2. almost neutral mesh: the WARP variant of the shader gives the same as the simple one (error < 1 level).
+  3. corners: the shader matches the reference homography and the image falls where it was dragged.
+  4. keystone: same, with the documented sign semantics.
+  5. mesh: the shader matches warp_inverso (and a displaced node makes the content land
+     in its place, with the error measured in pixels).
+  6. wall at 30 degrees + cylinder: corners + mesh leave a rectangular grid on the simulated wall.
+  7. area: the illuminated surface is that of the quadrilateral (shoelace) and the color grade follows.
+  8. overlap: the mix ramp is calculated in content coordinate (follows the deformed image).
+  9. glGetError == 0 everywhere.
+Exits with code 1 if any fail. With DIRECTORIO_PNG, saves images (grid in each case)."""
 import math
 import os
 import sys
@@ -31,10 +31,10 @@ import numpy as np                      # noqa: E402
 
 import glshim                           # noqa: E402
 
-W, H = 640, 360                         # la resolucion real de la Pi
-PASO = 4                                # se compara 1 de cada PASO pixeles en cada eje
-TOL = 0.02                              # tolerancia de color (0..1): cuantizacion 8 bits + filtrado
-MARGEN = 0.012                          # banda alrededor del borde de la imagen que no se compara
+W, H = 640, 360                         # the real resolution of the Pi
+PASO = 4                                # compares 1 of every STEP pixels on each axis
+TOL = 0.02                              # color tolerance (0..1): 8-bit quantization + filtering
+MARGEN = 0.012                          # band around the edge of the image that is not compared
 
 UV = ("void mainImage(out vec4 c, in vec2 f){ vec2 u = f / iResolution.xy; "
       "c = vec4(u.x, 1.0 - u.y, 0.0, 1.0); }\n")
@@ -62,7 +62,7 @@ def ok(cond, texto):
 
 
 class Montaje:
-    """Un Store y un Renderer reales con un shader de prueba; `pintar(patch, keystone)` devuelve el fotograma."""
+    """A real Store and Renderer with a test shader; `pintar(patch, keystone)` returns the frame."""
 
     def __init__(self, gl, ident):
         import show
@@ -74,7 +74,7 @@ class Montaje:
         self.rend = glshim.crear_renderer(gl, self.st, 0)
         self.rend.render(0, 0.0)
         self.frame = 1
-        self.espejo = None          # otro Montaje que repite cada captura con nombre (para las figuras de la documentacion)
+        self.espejo = None          # another Mount that repeats each named capture (for the figures in the documentation)
 
     def pintar(self, patch=None, keystone=0.0, nombre=None):
         import model
@@ -95,7 +95,7 @@ class Montaje:
 
 
 def referencia(corners, keystone, warp=None):
-    """Para cada pixel muestreado: (xs, ys, wx, wy, margen) de la cadena pantalla -> malla -> homografia."""
+    """For each sampled pixel: (xs, ys, wx, wy, margin) from the chain screen -> mesh -> homography."""
     import proyeccion
     m = proyeccion.homografia_inversa(corners or [[0.0, 0.0]] * 4, keystone)
     activo = proyeccion.warp_activo(warp)
@@ -120,7 +120,7 @@ def referencia(corners, keystone, warp=None):
 
 
 def comparar(img, corners, keystone, warp, texto, tol=TOL):
-    """Compara el fotograma (shader UV) con la referencia. Devuelve el error maximo de color en la imagen."""
+    """Compares the frame (shader UV) with the reference. Returns the maximum color error in the image."""
     xs, ys, wx, wy, margen = referencia(corners, keystone, warp)
     dentro = margen > MARGEN
     fuera = margen < -MARGEN
@@ -129,7 +129,7 @@ def comparar(img, corners, keystone, warp, texto, tol=TOL):
     e_dentro = float(err[dentro].max()) if dentro.any() else 0.0
     e_fuera = float(muestra[fuera].max()) if fuera.any() else 0.0
     ok(e_dentro < tol and e_fuera < 0.02,
-       "%s: error max dentro %.4f (%.2f px de contenido), negro fuera %.3f  [%d + %d muestras]"
+       "%s: max error inside %.4f (%.2f px of content), black outside %.3f  [%d + %d samples]"
        % (texto, e_dentro, e_dentro * W, e_fuera, int(dentro.sum()), int(fuera.sum())))
     return e_dentro
 
@@ -154,13 +154,13 @@ def area_quad(corners, keystone):
     return abs(s) / 2.0
 
 
-HOJA = (("0_identidad", "Sin correccion"), ("1_esquinas", "4 esquinas (homografia exacta)"),
-        ("2_keystone_+0.3", "Keystone +0,30"), ("3_nodo", "Malla 5x4, un nodo movido"),
-        ("4_pared30", "Pared a 30 grados"), ("5_pared30_cilindro", "Pared a 30 grados + cilindro"))
+HOJA = (("0_identidad", "No correction"), ("1_esquinas", "4 corners (exact homography)"),
+        ("2_keystone_+0.3", "Keystone +0,30"), ("3_nodo", "5x4 mesh, one node moved"),
+        ("4_pared30", "Wall at 30 degrees"), ("5_pared30_cilindro", "Wall at 30 degrees + cylinder"))
 
 
 def hoja(carpeta):
-    """Hoja de contacto 3x2 con la rejilla de ajuste en cada caso (figura de la documentacion)."""
+    """Contact sheet 3x2 with the adjustment grid in each case (figure from the documentation)."""
     from PIL import Image, ImageDraw, ImageFont
     ims = [(Image.open(os.path.join(carpeta, "proy_rej_%s.png" % n)).convert("RGB"), t) for n, t in HOJA]
     w, h = ims[0][0].size
@@ -198,101 +198,101 @@ def main():
 
     print("1. identidad")
     img = uv.pintar(nombre="0_identidad")
-    comparar(img, None, 0.0, None, "sin esquinas ni malla")
-    # El valor en el centro de cada pixel es (x+0.5)/W: la imagen no se mueve ni un pixel.
-    ok(abs(img[H // 2, W // 4, 0] - (W // 4 + 0.5) / W) < 0.006, "R en x=W/4 es la coordenada de pantalla")
+    comparar(img, None, 0.0, None, "no corners or mesh")
+    # The value at the center of each pixel is (x+0.5)/W: the image does not move even one pixel.
+    ok(abs(img[H // 2, W // 4, 0] - (W // 4 + 0.5) / W) < 0.006, "R at x=W/4 is the screen coordinate")
 
-    print("2. malla casi neutra == sin malla (la variante WARP no altera nada)")
+    print("2. almost neutral mesh == no mesh (the WARP variant does not alter anything)")
     casi = proyeccion.nodos_neutros(5, 4)
     casi = {"cols": 5, "rows": 4, "points": [list(p) for p in casi["points"]] if isinstance(casi, dict)
             else [list(p) for p in casi]}
     casi["points"][7] = [1e-6, 0.0]
-    ok(proyeccion.warp_activo(casi), "con un desplazamiento minimo la malla se considera activa")
+    ok(proyeccion.warp_activo(casi), "with a minimum displacement the mesh is considered active")
     img_w = uv.pintar(dict(warp=casi))
     dif = np.abs(img_w - img)
-    ok(float(dif.max()) <= 1.0 / 255 + 1e-9, "dif. max con la variante simple: %.1f niveles" % (dif.max() * 255))
+    ok(float(dif.max()) <= 1.0 / 255 + 1e-9, "max diff with the simple variant: %.1f levels" % (dif.max() * 255))
 
-    print("3. esquinas (homografia exacta)")
+    print("3. corners (exact homography)")
     esq = [[0.06, 0.05], [-0.04, 0.02], [-0.07, -0.05], [0.03, -0.08]]
     img = uv.pintar(dict(corners=esq), nombre="1_esquinas")
-    comparar(img, esq, 0.0, None, "4 esquinas arrastradas")
-    # Arrastrar TL a (0.06, 0.05): el contenido (0,0) debe verse en ese pixel (error en px de pantalla).
+    comparar(img, esq, 0.0, None, "4 dragged corners")
+    # Drag TL to (0.06, 0.05): the content (0,0) should be visible at that pixel (error in screen px).
     q = proyeccion.cuadrilatero(esq)
     for nombre, (qx, qy), (cu, cv) in zip(("TL", "TR", "BR", "BL"), q, ((0, 0), (1, 0), (1, 1), (0, 1))):
         px, py = int(round(qx * W - 0.5)), int(round(qy * H - 0.5))
         px, py = min(max(px, 2), W - 3), min(max(py, 2), H - 3)
-        # Se busca, en un entorno de 3 px, el pixel dentro de la imagen mas cercano a la esquina del contenido.
+        # It searches, within a 3 px environment, the pixel within the image closest to the corner of the content.
         ventana = img[py - 2:py + 3, px - 2:px + 3]
         cerca = np.abs(ventana[..., 0] - cu) + np.abs(ventana[..., 1] - cv)
-        ok(float(cerca.min()) < 0.04, "esquina %s: el contenido (%d,%d) cae en (%d,%d) +-2 px" % (nombre, cu, cv, px, py))
+        ok(float(cerca.min()) < 0.04, "corner %s: the content (%d,%d) falls in (%d,%d) +-2 px" % (nombre, cu, cv, px, py))
 
     print("4. keystone")
     for k in (0.3, -0.3):
         img = uv.pintar(keystone=k, nombre="2_keystone_%+.1f" % k)
         comparar(img, None, k, None, "keystone %+.1f" % k)
-    # k>0: se estrecha el borde superior; con k<0 el inferior.
+    # k>0: narrows the top edge; with k<0 the bottom.
     sup = uv.pintar(keystone=0.3)
     def ancho(im, fila):
         return int((im[fila, :, :2].sum(axis=1) > 0.02).sum())
-    ok(ancho(sup, 3) < ancho(sup, H - 4) * 0.95, "keystone +0.3: arriba (%d px) mas estrecho que abajo (%d px)"
+    ok(ancho(sup, 3) < ancho(sup, H - 4) * 0.95, "keystone +0.3: top (%d px) narrower than bottom (%d px)"
        % (ancho(sup, 3), ancho(sup, H - 4)))
     inf = uv.pintar(keystone=-0.3)
-    ok(ancho(inf, H - 4) < ancho(inf, 3) * 0.95, "keystone -0.3: abajo (%d px) mas estrecho que arriba (%d px)"
+    ok(ancho(inf, H - 4) < ancho(inf, 3) * 0.95, "keystone -0.3: bottom (%d px) narrower than top (%d px)"
        % (ancho(inf, H - 4), ancho(inf, 3)))
     ext = uv.pintar(dict(corners=[[0.3, 0], [-0.3, 0], [0, 0], [0, 0]]), keystone=0.6)
-    ok(float(np.abs(ext - uv.pintar()).max()) < 1e-9 + 1.0 / 255, "combinacion que cruza esquinas -> vuelve a identidad")
+    ok(float(np.abs(ext - uv.pintar()).max()) < 1e-9 + 1.0 / 255, "combination that crosses corners -> returns to identity")
 
-    print("5. malla de deformacion (Catmull-Rom bicubica)")
+    print("5. deformation mesh (Catmull-Rom bicubic)")
     for cols, rows in ((3, 3), (5, 4), (9, 9)):
         malla = malla_senoidal(cols, rows, 0.03)
         img = uv.pintar(dict(warp=malla), nombre="3_malla_%dx%d" % (cols, rows))
-        comparar(img, None, 0.0, malla, "malla %dx%d vs warp_inverso Python" % (cols, rows), tol=0.025)
-    # La malla va por LUT 64x36 (output_gl.MODO_WARP). Con amplitud 0.10 (el limite documentado de la LUT:
-    # error bilineal < 0,5 px, medido en tools/glwarplut.py) debe seguir coincidiendo con el Python y con la
-    # variante antigua de uniforms (mismo fotograma hasta cuantizacion de 8 bits + 0,5 px de la LUT).
+        comparar(img, None, 0.0, malla, "mesh %dx%d vs Python warp_inverso" % (cols, rows), tol=0.025)
+    # The mesh goes through LUT 64x36 (output_gl.MODO_WARP). With amplitude 0.10 (the documented limit of the LUT:
+    # bilinear error < 0.5 px, measured in tools/glwarplut.py) must continue to match with Python and with the
+    # old variant of uniforms (same frame until 8-bit quantization + 0.5 px of the LUT).
     import output_gl
-    ok(output_gl.MODO_WARP == "lut", "la malla se dibuja con la LUT (MODO_WARP = %r)" % (output_gl.MODO_WARP,))
+    ok(output_gl.MODO_WARP == "lut", "the mesh is drawn with the LUT (MODO_WARP = %r)" % (output_gl.MODO_WARP,))
     for cols, rows in ((5, 4), (9, 9)):
         malla = malla_senoidal(cols, rows, 0.10)
         img = uv.pintar(dict(warp=malla), nombre="3_malla_%dx%d_amp10" % (cols, rows))
-        comparar(img, None, 0.0, malla, "malla %dx%d amplitud 0.10 (LUT) vs warp_inverso Python" % (cols, rows), tol=0.025)
+        comparar(img, None, 0.0, malla, "mesh %dx%d amplitude 0.10 (LUT) vs warp_inverso Python" % (cols, rows), tol=0.025)
         modo, output_gl.MODO_WARP = output_gl.MODO_WARP, True
         try:
             antigua = uv.pintar(dict(warp=malla))
         finally:
             output_gl.MODO_WARP = modo
         dif = float(np.abs(img - antigua).max())
-        ok(dif < 0.012, "malla %dx%d amplitud 0.10: LUT vs uniforms antiguos, dif. max %.4f (%.1f px)" % (cols, rows, dif, dif * W))
-    # Un nodo central desplazado: el contenido del centro aterriza donde lo arrastramos.
+        ok(dif < 0.012, "mesh %dx%d amplitude 0.10: LUT vs old uniforms, max diff %.4f (%.1f px)" % (cols, rows, dif, dif * W))
+    # A displaced central node: the center content lands where we drag it.
     pts = [[0.0, 0.0] for _ in range(25)]
     pts[12] = [0.06, -0.04]
     malla = {"cols": 5, "rows": 5, "points": pts}
     img = uv.pintar(dict(warp=malla), nombre="3_nodo")
     px, py = int(round((0.5 + 0.06) * W - 0.5)), int(round((0.5 - 0.04) * H - 0.5))
     err_px = math.hypot((img[py, px, 0] - 0.5) * W, (img[py, px, 1] - 0.5) * H)
-    ok(err_px < 6.0, "nodo central desplazado (+0.06,-0.04): el contenido (0.5,0.5) cae a %.1f px (2 iteraciones)" % err_px)
+    ok(err_px < 6.0, "central node displaced (+0.06,-0.04): the content (0.5,0.5) falls to %.1f px (2 iterations)" % err_px)
     malla_xy = {"cols": 5, "rows": 5, "points": [[0.0, 0.0]] * 25}
-    ok(not proyeccion.warp_activo(malla_xy), "malla neutra = sin coste (variante simple)")
+    ok(not proyeccion.warp_activo(malla_xy), "neutral mesh = no cost (simple variant)")
 
-    print("6. pared a 30 grados + cilindro (esquinas + malla)")
-    # Proyector a 30 grados de la normal: la imagen en la pared es una homografia W; se precompensa con
-    # las esquinas que dan W^-1 y la rejilla debe salir rectangular EN LA PARED (no en el proyector).
+    print("6. wall at 30 degrees + cylinder (corners + mesh)")
+    # Projector at 30 degrees from the normal: the image on the wall is a homography W; it is pre-compensated with
+    # the corners that give W^-1 and the grid must come out rectangular ON THE WALL (not on the projector).
     c30, s30 = math.cos(math.radians(30)), math.sin(math.radians(30))
     def pared(x, y):
-        """Pixel de proyector (0..1) -> posicion en la pared (0..1), proyeccion con giro de 30 grados en vertical."""
+        """Projector pixel (0..1) -> position on the wall (0..1), projection with a 30-degree vertical rotation."""
         xc, yc = x - 0.5, y - 0.5
         d = 1.0 + 0.9 * s30 * xc / c30 * 0.55
         return (xc / d / (1.0 + 0.0) + 0.5, yc / d + 0.5)
-    # Esquinas que cumplen pared(esquina) = esquina del contenido (la homografia inversa de la pared).
+    # Corners that satisfy wall(corner) = corner of the content (the inverse homography of the wall).
     en_pared = [pared(x, y) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))]
-    # El rectangulo mas grande inscrito en lo que alcanza el proyector, centrado.
+    # The largest inscribed rectangle in what the projector reaches, centered.
     x0 = max(en_pared[0][0], en_pared[3][0]); x1 = min(en_pared[1][0], en_pared[2][0])
     y0 = max(en_pared[0][1], en_pared[1][1]); y1 = min(en_pared[2][1], en_pared[3][1])
-    # Inversa de `pared`: pixel de proyector para cada esquina del rectangulo de pared.
+    # Inverse of `pared`: projector pixel for each corner of the wall rectangle.
     def inv_pared(px, py):
         xc, yc = px - 0.5, py - 0.5
         k = s30 / c30 * 0.9 * 0.55
-        # px-0.5 = xc/d con d = 1 + k*xc -> xc = (px-.5)/(1-k*(px-.5)); yc = (py-.5)*d
+        # px-0.5 = xc/d with d = 1 + k*xc -> xc = (px-.5)/(1-k*(px-.5)); yc = (py-.5)*d
         xp = xc / (1.0 - k * xc)
         d = 1.0 + k * xp
         return (xp + 0.5, yc * d + 0.5)
@@ -301,11 +301,11 @@ def main():
         sx, sy = inv_pared(rx, ry)
         esq30.append([sx - cx, sy - cy])
     mx = max(abs(v) for c in esq30 for v in c)
-    ok(mx <= 0.3, "esquinas de compensacion dentro del rango de la UI (max |d| = %.3f <= 0.3)" % mx)
+    ok(mx <= 0.3, "compensation corners within the UI range (max |d| = %.3f <= 0.3)" % mx)
     img = uv.pintar(dict(corners=esq30), nombre="4_pared30")
-    comparar(img, esq30, 0.0, None, "pared 30 grados: shader == homografia de referencia")
-    # Medida en la PARED: para cada pixel dentro de la imagen, el punto de pared pared(p) debe ser
-    # (x0 + u*(x1-x0), y0 + v*(y1-y0)). Error en pixeles de pared (misma escala que el proyector).
+    comparar(img, esq30, 0.0, None, "30-degree wall: shader == reference homography")
+    # Measurement on the WALL: for each pixel within the image, the wall point wall(p) must be
+    # (x0 + u*(x1-x0), y0 + v*(y1-y0)). Error in wall pixels (same scale as the projector).
     xs = np.arange(8, W, 8); ys = np.arange(8, H, 8)
     errores = []
     for y in ys:
@@ -317,30 +317,30 @@ def main():
             errores.append(math.hypot((pwx - (x0 + r * (x1 - x0))) * W, (pwy - (y0 + g * (y1 - y0))) * H))
     e_max = max(errores) if errores else 1e9
     e_med = sum(errores) / max(len(errores), 1)
-    ok(len(errores) > 500 and e_max < 3.0, "rejilla rectangular en la pared: error medio %.2f px, max %.2f px  [%d muestras]"
+    ok(len(errores) > 500 and e_max < 3.0, "rectangular grid on the wall: avg. error %.2f px, max %.2f px [%d samples]"
        % (e_med, e_max, len(errores)))
-    # Cilindro: la superficie curva se corrige con la malla (u' = u + a*sin(pi u)); referencia Python exacta.
+    # Cylinder: the curved surface is corrected with the mesh (u' = u + a*sin(pi u)); exact Python reference.
     cil = {"cols": 9, "rows": 3, "points": [[0.045 * math.sin(math.pi * i / 8) * (1 if j == 1 else 0.6), 0.0]
                                              for j in range(3) for i in range(9)]}
     img = uv.pintar(dict(corners=esq30, warp=cil), nombre="5_pared30_cilindro")
-    comparar(img, esq30, 0.0, cil, "pared 30 grados + cilindro (esquinas + malla)", tol=0.03)
+    comparar(img, esq30, 0.0, cil, "30-degree wall + cylinder (corners + mesh)", tol=0.03)
 
-    print("7. area iluminada y carta de ajuste")
+    print("7. illuminated area and adjustment card")
     bl = Montaje(gl, "prueba_blanco")
     for etiqueta, parche, ks in (("esquinas", dict(corners=esq), 0.0), ("keystone", {}, 0.35),
-                                 ("esquinas + keystone", dict(corners=esq), -0.2)):
+                                 ("corners + keystone", dict(corners=esq), -0.2)):
         img = bl.pintar(parche, ks)
         luz = float((img[..., 0] > 0.5).mean())
         esperado = area_quad(parche.get("corners") or [[0, 0]] * 4, ks)
-        ok(abs(luz - esperado) < 0.01, "%s: area iluminada %.4f vs cuadrilatero %.4f" % (etiqueta, luz, esperado))
+        ok(abs(luz - esperado) < 0.01, "%s: lit area %.4f vs quadrilateral %.4f" % (etiqueta, luz, esperado))
     plano = bl.pintar(dict(testPattern=True))
     carta = bl.pintar(dict(testPattern=True, corners=esq), nombre="6_carta")
     xs, ys, wx, wy, margen = referencia(esq, 0.0, None)
     fuera = margen < -MARGEN
-    ok(float(carta[np.ix_(ys, xs)][fuera].max()) < 0.02, "la carta de ajuste no se pinta fuera del cuadrilatero")
-    ok(float(np.abs(carta - plano).max()) > 0.2, "la carta sigue a la deformacion (distinta de la plana)")
+    ok(float(carta[np.ix_(ys, xs)][fuera].max()) < 0.02, "the adjustment card is not painted outside the quadrilateral")
+    ok(float(np.abs(carta - plano).max()) > 0.2, "the card follows the deformation (different from the flat)")
 
-    print("8. mascara de solape en coordenada de contenido")
+    print("8. overlap mask in content coordinates")
     mascara = dict(blend={"l": 0.25, "r": 0.0, "t": 0.0, "b": 0.0}, blendGamma=1.0, blendPower=1.0)
     img = bl.pintar(dict(mascara, corners=esq), nombre="7_mascara")
     xs, ys, wx, wy, margen = referencia(esq, 0.0, None)
@@ -348,30 +348,30 @@ def main():
     t = np.clip(wx / 0.25, 0.0, 1.0)
     esperado = t * t * (3 - 2 * t)
     err = np.abs(img[np.ix_(ys, xs)][..., 0] - esperado)[dentro].max()
-    ok(float(err) < 0.03, "rampa de solape sobre la imagen deformada: error max %.4f" % err)
+    ok(float(err) < 0.03, "overlap ramp over the deformed image: max error %.4f" % err)
 
-    print("8b. malla + posproceso (variantes de salida con efectos)")
+    print("8b. mesh + post-process (output variants with effects)")
     parche = dict(corners=esq30, warp=cil)
     base = uv.pintar(parche)
     uv.st.update({"vignette": 0.8})
     img = uv.pintar(parche)
     visible = base.sum(axis=2) > 0.15
     razon = img.sum(axis=2)[visible] / base.sum(axis=2)[visible]
-    ok(float(razon.max()) <= 1.01 and float(razon.min()) >= 0.15, "la viñeta solo oscurece (razon %.2f..%.2f) y deja la geometria"
+    ok(float(razon.max()) <= 1.01 and float(razon.min()) >= 0.15, "the vignette only darkens (ratio %.2f..%.2f) and leaves the geometry"
        % (razon.min(), razon.max()))
-    ok(float(razon.min()) < 0.8 and float(np.abs(img - base).max()) > 0.05, "la viñeta se nota sobre la imagen deformada")
-    ok(bool((img[~(base.sum(axis=2) > 0.02)].sum(axis=1) < 0.02).all()), "fuera del cuadrilatero sigue negro")
+    ok(float(razon.min()) < 0.8 and float(np.abs(img - base).max()) > 0.05, "the vignette is noticeable over the distorted image")
+    ok(bool((img[~(base.sum(axis=2) > 0.02)].sum(axis=1) < 0.02).all()), "outside the quad remains black")
     uv.st.update({"vignette": 0.0, "feedback": 0.6})
-    for _ in range(3):                                   # la estela usa la textura de historia de la variante con malla
+    for _ in range(3):                                   # the trail uses the history texture of the variant with mesh
         img = uv.pintar(parche)
-    ok(bool(np.isfinite(img).all()) and float(img.max()) > 0.3, "estela + malla: fotogramas validos")
+    ok(bool(np.isfinite(img).all()) and float(img.max()) > 0.3, "trail + mesh: valid frames")
     uv.st.update({"feedback": 0.0})
     vuelta = uv.pintar(parche)
-    ok(float(np.abs(vuelta - base).max()) <= 1.0 / 255 + 1e-9, "sin efectos vuelve a ser identica a la variante de malla")
+    ok(float(np.abs(vuelta - base).max()) <= 1.0 / 255 + 1e-9, "without effects it becomes identical to the mesh variant")
     ok(float(np.abs(uv.pintar(dict(corners=esq30)) - uv.pintar(dict(corners=esq30, warp=None))).max()) == 0.0,
-       "alternar con y sin malla no deja estado en los uniforms")
+       "toggling with and without mesh does not leave state in uniforms")
 
-    print("Q: márgenes y recorte global")
+    print("Q: margins and global crop")
     uv.st.update(dict(left=.1, right=.2, top=.3, bottom=.1, cropStart=.2, cropEnd=.9))
     crop = {"l": .1, "r": .2, "t": .1, "b": .05}
     img = uv.pintar(dict(crop=crop))
@@ -379,16 +379,16 @@ def main():
     ys = (np.arange(H) + .5) / H
     x0, x1, y0, y1 = .268, .611, .355, .865
     inside = ((xs > x0) & (xs < x1))[None, :] & ((ys > y0) & (ys < y1))[:, None]
-    ok(float(img[~inside].max()) == 0, "márgenes combinados dejan negro fuera")
+    ok(float(img[~inside].max()) == 0, "combined margins leave black outside")
     expected_x = np.broadcast_to((xs - x0) / (x1 - x0), (H, W))
     expected_y = np.broadcast_to(((ys - y0) / (y1 - y0))[:, None], (H, W))
     error = np.maximum(abs(img[..., 0] - expected_x), abs(img[..., 1] - expected_y))
-    ok(float(error[inside].max()) < .01, "el contenido llena el rectángulo de recorte combinado")
+    ok(float(error[inside].max()) < .01, "the content fills the combined crop rectangle")
     if dir_png:
         from PIL import Image
         Image.fromarray(np.rint(img * 255).astype(np.uint8)).save(os.path.join(dir_png, "proy_recorte_global.png"))
 
-    # Referencia de un píxel: el recorte ocurre antes de la malla, la homografía y la región.
+    # Pixel reference: the crop occurs before the mesh, homography, and region.
     region = {"x": .2, "y": .1, "w": .7, "h": .6}
     img = uv.pintar(dict(crop=crop, corners=esq30, warp=cil, region=region), keystone=.1)
     px, py = 280, 180
@@ -397,31 +397,31 @@ def main():
     u, v = proyeccion.aplicar(proyeccion.homografia_inversa(esq30, .1), u, v)
     ref = (.2 + .7 * u, .1 + .6 * v)
     ok(float(np.abs(img[py, px, :2] - ref).max()) < .012,
-       "recorte antes de la malla, homografía y región")
+       "crop before mesh, homography and region")
 
     uv.st.update(dict(left=0, right=0, top=0, bottom=0, cropStart=.499, cropEnd=.501))
     img = uv.pintar()
     expected = (xs[320] - .499) / .002
     ok(abs(img[H // 2, 320, 0] - expected) < .013,
-       "un recorte inferior al 1 % mantiene su escala")
+       "a crop less than 1% maintains its scale")
     uv.st.update(dict(cropStart=.8, cropEnd=.2, feedback=.8))
     img = uv.pintar(dict(testPattern=True, warp=cil))
-    ok(float(img.max()) == 0, "intervalo invertido apaga la imagen, incluida la carta y la estela")
+    ok(float(img.max()) == 0, "inverted interval turns off the image, including the card and the trail")
     uv.st.update(dict(cropStart=0, cropEnd=1, feedback=0))
 
-    print("Q: calibración de negro y gamma por canal")
+    print("Q: black level and gamma calibration per channel")
     gris = Montaje(gl, "prueba_gris")
     rgb = {"r": 2.0, "g": 1.0, "b": .5}
     black = {"r": .1, "g": .05, "b": .15}
     esperados = np.array([.5 ** 3, .5 ** 1.5, .5 ** .75]) * .8
     img = gris.pintar(dict(gamma=1.5, gammaRGB=rgb, brightness=.8))
     ok(float(np.abs(img[H // 2, W // 2] - esperados).max()) < .01,
-       "gamma escalar × RGB y brillo modifican el gris por canal")
+       "scalar gamma × RGB and brightness modify gray per channel")
     img = gris.pintar(dict(blackLevel=black))
     ok(float(np.abs(img[H // 2, W // 2] - [.55, .525, .575]).max()) < .01,
-       "el ajuste de negro también alcanza los medios tonos")
+       "the black level adjustment also affects mid-tones")
     img = bl.pintar(dict(blackLevel=black))
-    ok(float(img[H // 2, W // 2].min()) > .99, "el ajuste de negro conserva el blanco")
+    ok(float(img[H // 2, W // 2].min()) > .99, "the black level adjustment preserves white")
 
     crop = {"l": .1, "r": .1, "t": .1, "b": .1}
     blend = {"l": .25, "r": 0, "t": .2, "b": 0}
@@ -429,26 +429,26 @@ def main():
                    blend=blend, testPattern=True, warp=cil)
     img = gris.pintar(ajustes)
     ok(float(np.abs(img[H // 2, W // 2] - list(black.values())).max()) < .006,
-       "la carta negra permite ver el nivel elevado fuera del solape")
+       "the black card allows seeing the elevated level outside the overlap")
     ok(float(img[H // 2, W // 5].max()) == 0 and float(img[H // 5, W // 2].max()) == 0,
-       "el nivel digital dentro del solape permanece negro en ambos ejes")
-    ok(float(img[H // 2, 0].max()) == 0, "la compensación no invade los márgenes")
+       "the digital level within the overlap remains black on both axes")
+    ok(float(img[H // 2, 0].max()) == 0, "the compensation does not invade the margins")
     gris.st.update({"blackout": True})
     img = gris.pintar(ajustes)
-    ok(float(img.max()) == 0, "el blackout también apaga la carta calibrada")
+    ok(float(img.max()) == 0, "the blackout also turns off the calibrated card")
     gris.st.update({"blackout": False})
 
     region = {"x": .4, "y": 0, "w": .4, "h": 1}
     img = gris.pintar(dict(calibrationPattern="gray", region=region, gammaRGB=rgb, testPattern=True))
     u = .4 + .4 * (W // 2 + .5) / W
     ok(float(np.abs(img[H // 2, W // 2] - [u ** 2, u, u ** .5]).max()) < .01,
-       "la rampa gris comparte coordenada del lienzo y gamma con la señal")
+       "the gray ramp shares canvas coordinates and gamma with the signal")
     img = gris.pintar(dict(calibrationPattern="rgb"))
     for row, channel in ((H // 6, 0), (H // 2, 1), (5 * H // 6, 2)):
         expected = np.zeros(3)
         expected[channel] = (W // 2 + .5) / W
         ok(float(np.abs(img[row, W // 2] - expected).max()) < .01,
-           "la carta RGB aísla el canal %d" % channel)
+           "the RGB card isolates channel %d" % channel)
     if dir_png:
         from PIL import Image
         Image.fromarray(np.rint(img * 255).astype(np.uint8)).save(os.path.join(dir_png, "proy_calibracion_rgb.png"))
@@ -456,15 +456,15 @@ def main():
     gris.st.update({"feedback": .95, "vignette": .8})
     gris.pintar(dict(calibrationPattern="gray"))
     img = gris.pintar(dict(calibrationPattern="black"))
-    ok(float(img.max()) == 0, "la estela no contamina la carta de calibración")
+    ok(float(img.max()) == 0, "the trail does not contaminate the calibration card")
     img = gris.pintar()
-    ok(float(img[H // 2, W // 2].min()) > .45, "la carta no contamina la estela del show al salir")
+    ok(float(img[H // 2, W // 2].min()) > .45, "the card does not contaminate the show trail when exiting")
 
     print("9. errores GL")
     ok(gl.glGetError() == 0, "glGetError == 0")
     if dir_png:
         hoja(dir_png)
-    print("todo correcto" if not fallos else "FALLOS: %d" % len(fallos))
+    print("everything correct" if not fallos else "FAILURES: %d" % len(fallos))
     return 1 if fallos else 0
 
 

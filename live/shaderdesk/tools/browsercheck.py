@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prueba de interacción de la Mesa en Chromium headless (Playwright)."""
+"""Test Desk interaction in Chromium headless (Playwright)."""
 import argparse
 import io
 import json
@@ -18,7 +18,7 @@ from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-# The desk opens on Guía with the basic rail; the checks drive every panel, so start on Mesa with all of them.
+# The Desk opens on Guide with the basic rail; the checks drive every panel, so start on Desk with all of them.
 FULL_VIEW = "try { localStorage.setItem('desk.view', 'all') } catch (_) {}"
 
 
@@ -54,7 +54,7 @@ def servidor(token=None, seed=None):
                         except URLError:
                             time.sleep(.05)
                     else:
-                        raise RuntimeError("La Mesa no responde")
+                        raise RuntimeError("The Desk is not responding")
                     if process.poll() is not None:
                         log.seek(0)
                         raise RuntimeError(log.read())
@@ -68,7 +68,7 @@ def servidor(token=None, seed=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--capturas", type=Path, help="directorio para las capturas de escritorio y móvil")
+    parser.add_argument("--capturas", type=Path, help="directory for desktop and mobile captures")
     args = parser.parse_args()
     with servidor() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -108,14 +108,14 @@ def main():
         probar_acceso(page, url, token)
         probar_video(page, url)
         browser.close()
-    print("OK Chromium móvil: monitor, blackout, decks, objeto, texto, canales, disparadores, Directo, cues, acceso y mezcla de clips")
+    print("OK Chromium mobile: monitor, blackout, decks, object, text, channels, triggers, Perform, cues, access and clip mixing")
 
 
 def test_projection_zones(page):
     url = page.url.split("#", 1)[0].rstrip("/")
     previous = page.request.get(url + "/api/state").json()["show"]
     assert page.request.post(url + "/api/configure", data={"duration": 8}).ok
-    page.locator('#rail button[aria-label="Proyección"]').click()
+    page.locator('#rail button[aria-label="Projection"]').click()
     page.reload()
     page.get_by_role("button", name="Zones", exact=True).click()
     canvas = page.get_by_label("Projector contour editor")
@@ -213,7 +213,7 @@ def test_zone_crossfades(page):
         ]},
     ]}]}).ok
     page.reload()
-    page.get_by_role("button", name="Proyección", exact=True).click()
+    page.get_by_role("button", name="Projection", exact=True).click()
     page.get_by_role("button", name="Zones", exact=True).click()
     page.get_by_role("button", name="Zone timelines", exact=True).click()
     page.get_by_role("button", name="Blue wash", exact=True).click()
@@ -240,7 +240,7 @@ def test_zone_chart(page):
         {"name": "Wall", "points": [[.1, .2], [.4, .2], [.4, .6], [.1, .6]]},
         {"name": "Door", "points": [[.6, .2], [.9, .2], [.9, .6], [.6, .6]]},
     ]}]}).ok
-    page.locator('#rail button[aria-label="Proyección"]').click()
+    page.locator('#rail button[aria-label="Projection"]').click()
     page.reload()
     page.get_by_role("button", name="Zones", exact=True).click()
     page.get_by_role("button", name="Project zone chart", exact=True).click()
@@ -253,9 +253,9 @@ def test_zone_chart(page):
     expect(page.locator(".pj-chart")).to_be_hidden()
     page.get_by_role("button", name="Project zone chart", exact=True).click()
     expect(page.locator(".pj-chart")).to_contain_text("Wall")
-    page.get_by_role("button", name="Modo Directo", exact=True).click()
+    page.get_by_role("button", name="Perform mode", exact=True).click()
     page.wait_for_function("App.state.zoneCalibration === null")
-    page.get_by_role("button", name="Modo Directo", exact=True).click()
+    page.get_by_role("button", name="Perform mode", exact=True).click()
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 
@@ -268,7 +268,7 @@ def test_zone_projection_cues(page):
     ]}
     assert page.request.post(url + "/api/configure", data=fixture).ok
     assert page.request.post(url + "/api/transport", data={"action": "stop"}).ok
-    page.get_by_role("button", name="Proyección", exact=True).click()
+    page.get_by_role("button", name="Projection", exact=True).click()
     page.get_by_role("button", name="Zones", exact=True).click()
     page.get_by_role("button", name="Zone timelines", exact=True).click()
 
@@ -289,12 +289,12 @@ def test_zone_projection_cues(page):
       return !playing && position < 1.25 && position > 1.24 && zoneCues.holding && zoneCues.armed === 'first';
     }""")
 
-    page.get_by_role("button", name="Modo Directo", exact=True).click()
+    page.get_by_role("button", name="Perform mode", exact=True).click()
     live = page.locator(".p-mesa .zc")
     expect(live.get_by_label("Armed projection cue")).to_have_value("first")
     live.get_by_role("button", name="GO projection cue").click()
     page.wait_for_function("App.state.zoneCues.last === 'first' && App.state.zoneCues.armed === 'second'")
-    page.get_by_role("button", name="Modo Directo", exact=True).click()
+    page.get_by_role("button", name="Perform mode", exact=True).click()
     assert page.request.post(url + "/api/transport", data={"action": "stop"}).ok
     assert page.request.post(url + "/api/configure", data=previous).ok
 
@@ -308,21 +308,21 @@ def capturar(browser, url, folder):
             "deckA": "neon", "deckB": "object", "mix": .32, "text": "Mesa VJ"
         })
         page.goto(url + "/#mesa")
-        toggle = page.get_by_role("button", name="Monitor de salida")
+        toggle = page.get_by_role("button", name="Output monitor")
         if toggle.get_attribute("aria-pressed") == "false":
             toggle.click()
-        expect(page.get_by_role("img", name="Salida de proyección")).to_be_visible()
+        expect(page.get_by_role("img", name="Projection output")).to_be_visible()
         page.screenshot(path=folder / f"mesa{suffix}.png", animations="disabled")
         if not suffix:
-            page.get_by_role("button", name="Biblioteca", exact=True).click()
+            page.get_by_role("button", name="Library", exact=True).click()
             page.wait_for_function("document.querySelector('.lib-banner img')?.naturalWidth === 320")
             page.screenshot(path=folder / "biblioteca.png", animations="disabled")
         page.close()
 
 
 def probar_monitor(page):
-    toggle = page.get_by_role("button", name="Monitor de salida")
-    image = page.get_by_role("img", name="Salida de proyección")
+    toggle = page.get_by_role("button", name="Output monitor")
+    image = page.get_by_role("img", name="Projection output")
     expect(toggle).to_have_attribute("aria-pressed", "false")
     expect(image).to_be_hidden()
     toggle.click()
@@ -336,13 +336,13 @@ def probar_monitor(page):
     )
     assert maximo_jpeg(page) > 30
     page.locator("#bo").click()
-    expect(page.locator("#bo")).to_contain_text("APAGADO")
+    expect(page.locator("#bo")).to_contain_text("BLACKOUT")
     for _ in range(20):
         if maximo_jpeg(page) <= 2:
             break
         time.sleep(.05)
     else:
-        raise AssertionError("El monitor no muestra el blackout")
+        raise AssertionError("The monitor does not show the blackout")
     page.locator("#bo").click()
     toggle.click()
     expect(toggle).to_have_attribute("aria-pressed", "false")
@@ -363,31 +363,31 @@ def probar_controles(page):
         )
         assert estado(page)["values"][key] == value
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
-        page.get_by_label("Título", exact=True).fill("Prueba en directo")
-    page.wait_for_function("App.state.values.text === 'Prueba en directo'")
-    assert estado(page)["values"]["text"] == "Prueba en directo"
-    fader = page.get_by_label("Profundidad del texto", exact=True)
+        page.get_by_label("Title", exact=True).fill("Live test")
+    page.wait_for_function("App.state.values.text === 'Live test'")
+    assert estado(page)["values"]["text"] == "Live test"
+    fader = page.get_by_label("Text depth", exact=True)
     fader.focus()
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
         fader.press("ArrowRight")
     page.wait_for_function("App.state.values.depth > .25")
     assert estado(page)["values"]["depth"] > .25
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
-        page.get_by_label("Tipografía", exact=True).select_option("serif")
+        page.get_by_label("Typography", exact=True).select_option("serif")
     assert estado(page)["values"]["font"] == "serif"
-    page.get_by_role("button", name="Disparadores", exact=True).click()
-    page.get_by_role("button", name="+ Nueva regla").click()
+    page.get_by_role("button", name="Triggers", exact=True).click()
+    page.get_by_role("button", name="+ New rule").click()
     page.wait_for_function("App.state.show.triggers.length === 1")
     assert len(estado(page)["show"]["triggers"]) == 1
 
 
 def probar_directo(page):
-    direct = page.get_by_role("button", name="Modo Directo")
+    direct = page.get_by_role("button", name="Perform mode")
     direct.click()
     expect(direct).to_have_attribute("aria-pressed", "true")
-    expect(page.get_by_role("button", name="Disparadores", exact=True)).to_be_disabled()
-    expect(page.get_by_label("Título", exact=True)).to_be_hidden()
-    mix = page.get_by_label("Mezcla", exact=True)
+    expect(page.get_by_role("button", name="Triggers", exact=True)).to_be_disabled()
+    expect(page.get_by_label("Title", exact=True)).to_be_hidden()
+    mix = page.get_by_label("Mix", exact=True)
     expect(mix).to_be_visible()
     mix.focus()
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
@@ -397,9 +397,9 @@ def probar_directo(page):
 
     direct.focus()
     page.keyboard.press("b")
-    expect(page.locator("#bo")).to_contain_text("APAGADO")
+    expect(page.locator("#bo")).to_contain_text("BLACKOUT")
     page.keyboard.press("b")
-    expect(page.locator("#bo")).to_contain_text("EN VIVO")
+    expect(page.locator("#bo")).to_contain_text("LIVE")
     page.evaluate("document.activeElement.blur()")
     playing = page.evaluate("App.state.playing")
     with page.expect_response(lambda r: r.url.endswith("/api/transport")):
@@ -409,13 +409,13 @@ def probar_directo(page):
         page.keyboard.press(" ")
     page.wait_for_function("p => App.state.playing === p", arg=playing)
     page.keyboard.press("Alt+2")
-    assert page.evaluate("App.current") == "scenes"  # en Directo solo hay Mesa y Escenas
+    assert page.evaluate("App.current") == "scenes"  # in Perform there is only Desk and Scenes
     page.keyboard.press("Alt+1")
     assert page.evaluate("App.current") == "mesa"
     direct.click()
     expect(direct).to_have_attribute("aria-pressed", "false")
-    expect(page.get_by_role("button", name="Disparadores", exact=True)).to_be_enabled()
-    expect(page.get_by_label("Título", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Triggers", exact=True)).to_be_enabled()
+    expect(page.get_by_label("Title", exact=True)).to_be_visible()
     page.set_viewport_size({"width": 320, "height": 640})
     for selector in ("#bo", "#direct"):
         box = page.locator(selector).bounding_box()
@@ -424,28 +424,28 @@ def probar_directo(page):
 
 
 def probar_escenas(page):
-    page.get_by_role("button", name="Escenas", exact=True).click()
-    label = page.get_by_label("Nombre de escena")
-    label.fill("Entrada")
-    page.get_by_role("button", name="Guardar escena").click()
-    expect(page.get_by_role("button", name="Lanzar Entrada")).to_be_visible()
+    page.get_by_role("button", name="Scenes", exact=True).click()
+    label = page.get_by_label("Scene name")
+    label.fill("Input")
+    page.get_by_role("button", name="Save scene").click()
+    expect(page.get_by_role("button", name="Launch Input")).to_be_visible()
     label.fill("Final")
-    page.get_by_role("button", name="Guardar escena").click()
-    expect(page.get_by_role("button", name="Lanzar Final")).to_be_visible()
-    page.get_by_role("button", name="Lanzar Entrada").click()
-    page.wait_for_function("App.state.scene.current === 'Entrada'")
-    page.get_by_role("button", name="Cue siguiente").click()
+    page.get_by_role("button", name="Save scene").click()
+    expect(page.get_by_role("button", name="Launch Final")).to_be_visible()
+    page.get_by_role("button", name="Launch Input").click()
+    page.wait_for_function("App.state.scene.current === 'Input'")
+    page.get_by_role("button", name="Next cue").click()
     page.wait_for_function("App.state.scene.current === 'Final'")
-    page.get_by_role("button", name="Modo Directo").click()
+    page.get_by_role("button", name="Perform mode").click()
     expect(label).to_be_hidden()
-    page.get_by_role("button", name="Cue anterior").click()
-    page.wait_for_function("App.state.scene.current === 'Entrada'")
-    page.get_by_role("button", name="Modo Directo").click()
+    page.get_by_role("button", name="Previous cue").click()
+    page.wait_for_function("App.state.scene.current === 'Input'")
+    page.get_by_role("button", name="Perform mode").click()
 
-    page.get_by_role("button", name="Disparadores", exact=True).click()
-    page.get_by_label("Tipo de acción").select_option("scene")
+    page.get_by_role("button", name="Triggers", exact=True).click()
+    page.get_by_label("Action type").select_option("scene")
     with page.expect_response(lambda r: r.url.endswith("/api/triggers")):
-        page.get_by_label("Escena a lanzar").select_option("Final")
+        page.get_by_label("Scene to launch").select_option("Final")
     base = page.url.split("#")[0].rstrip("/")
     page.request.post(base + "/api/input", data={"source": "audio.beat", "value": 1})
     page.wait_for_function("App.state.scene.current === 'Final'")
@@ -462,13 +462,13 @@ def probar_tempo(page):
     page.wait_for_function("App.state.show.tempo.lfos[0]?.wave === 'triangle'")
     assert estado(page)["show"]["tempo"]["bpm"] == 108
     page.wait_for_function("'lfo.1' in App.state.inputs")
-    page.get_by_role("button", name="Mesa", exact=True).click()
+    page.get_by_role("button", name="Desk", exact=True).click()
     expect(page.get_by_role("button", name="Tap tempo")).to_be_visible()
 
 
 def probar_grabacion(page):
     page.get_by_role("button", name="Timeline", exact=True).click()
-    boton = page.get_by_role("button", name="Grabar", exact=False)
+    boton = page.get_by_role("button", name="Record", exact=False)
     page.evaluate("App.transport('play')")
     page.wait_for_function("App.state.playing === true")
     boton.click()
@@ -476,25 +476,25 @@ def probar_grabacion(page):
     for i in range(6):
         page.evaluate("v => App.post('/api/update', { hue: v })", i / 5)
         page.wait_for_timeout(120)
-    page.get_by_role("button", name="Parar grabación").click()
+    page.get_by_role("button", name="Stop recording").click()
     page.wait_for_function("App.state.recording && !App.state.recording.active")
     assert any(t["param"] == "hue" for t in estado(page)["show"]["tracks"])
     page.evaluate("App.transport('stop')")
-    page.get_by_role("button", name="Mesa", exact=True).click()
+    page.get_by_role("button", name="Desk", exact=True).click()
 
 
 def probar_calidad(page):
     expect(page.locator("#performance")).to_contain_text("fps")
-    page.get_by_text("Rendimiento", exact=True).click()
-    page.get_by_label("Resolución interna").select_option("0.67")
+    page.get_by_text("Performance", exact=True).click()
+    page.get_by_label("Internal resolution").select_option("0.67")
     page.get_by_label("MSAA").select_option("0")
-    page.get_by_role("button", name="Aplicar calidad").click()
+    page.get_by_role("button", name="Apply quality").click()
     page.wait_for_function("App.state.performance?.width === 429")
     assert estado(page)["show"]["quality"]["msaa"] == 0
 
 
 def probar_efectos(page):
-    control = page.get_by_role("slider", name="Viñeta")
+    control = page.get_by_role("slider", name="Vignette")
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
         control.press("End")
     assert estado(page)["values"]["vignette"] == 1
@@ -505,7 +505,7 @@ def probar_efectos(page):
 
 def probar_historial_y_biblioteca(page):
     value = estado(page)["values"]["vignette"]
-    control = page.get_by_role("slider", name="Viñeta")
+    control = page.get_by_role("slider", name="Vignette")
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
         control.press("End")
     with page.expect_response(lambda r: r.url.endswith("/api/history")):
@@ -514,8 +514,8 @@ def probar_historial_y_biblioteca(page):
     with page.expect_response(lambda r: r.url.endswith("/api/history")):
         page.keyboard.press("Control+Shift+z")
     assert estado(page)["values"]["vignette"] == 1
-    page.get_by_role("button", name="Biblioteca", exact=True).click()
-    search = page.get_by_role("searchbox", name="Buscar shaders")
+    page.get_by_role("button", name="Library", exact=True).click()
+    search = page.get_by_role("searchbox", name="Search shaders")
     search.fill("Cintas De Luz")
     card = page.get_by_role("button", name="Cintas De Luz", exact=True)
     expect(card).to_be_visible()
@@ -524,29 +524,29 @@ def probar_historial_y_biblioteca(page):
     with page.expect_response(lambda r: r.url.endswith("/api/shader")):
         card.press("Enter")
     assert estado(page)["shader"] == "cintas_de_luz"
-    search.fill("sin coincidencias exactas")
-    expect(page.get_by_text("Sin resultados.", exact=True)).to_be_visible()
+    search.fill("no exact matches")
+    expect(page.get_by_text("No results.", exact=True)).to_be_visible()
 
 
 def probar_enlaces_de_salida(page):
     root = page.url.split("#")[0].rstrip("/")
     result = page.request.post(root + "/api/output", data={
-        "action": "add", "output": {"name": "Fondo", "brightness": .8},
+        "action": "add", "output": {"name": "Background", "brightness": .8},
     })
     assert result.ok
-    page.get_by_role("button", name="Entradas", exact=True).click()
+    page.get_by_role("button", name="Inputs", exact=True).click()
     target = "outputs.1.brightness"
     select = page.locator(".pin-learnsel")
-    expect(select.locator(f'option[value="{target}"]')).to_contain_text("Fondo")
+    expect(select.locator(f'option[value="{target}"]')).to_contain_text("Background")
     target_count = select.locator(f'option[value="{target}"]').count()
     assert target_count == 1
     select.select_option(target)
-    page.get_by_role("button", name="Aprender").click()
+    page.get_by_role("button", name="Learn").click()
     sim = page.locator(".pin-sim")
     sim.locator('input[type="text"]').fill("midi.cc.1.12")
-    sim.get_by_role("button", name="Enviar").click()
+    sim.get_by_role("button", name="Send").click()
     row = page.locator(".pin-brow").filter(has_text="midi.cc.1.12")
-    expect(row).to_contain_text("Fondo")
+    expect(row).to_contain_text("Background")
     expect(row.locator('input[type="number"]').nth(0)).to_have_value("0")
     high = row.locator('input[type="number"]').nth(1)
     expect(high).to_have_value("1.5")
@@ -558,33 +558,33 @@ def probar_enlaces_de_salida(page):
     assert estado(page)["show"]["outputs"][1]["brightness"] == .8
 
     page.request.post(root + "/api/output", data={
-        "action": "set", "index": 1, "patch": {"name": "Lateral"},
+        "action": "set", "index": 1, "patch": {"name": "Side"},
     })
-    expect(row).to_contain_text("Lateral")
-    expect(select.locator(f'option[value="{target}"]')).to_contain_text("Lateral")
+    expect(row).to_contain_text("Side")
+    expect(select.locator(f'option[value="{target}"]')).to_contain_text("Side")
 
-    # Los LFO internos se enlazan desde el monitor, sin entrar en el modo Aprender.
+    # The internal LFOs are linked from the monitor, without entering Learn mode.
     page.request.post(root + "/api/tempo", data={
         "action": "configure", "tempo": {"enabled": True, "lfos": [
             {"id": 1, "wave": "ramp", "beats": 1},
         ]},
     })
     lfo = page.locator(".pin-card").filter(has_text="lfo.1")
-    lfo.get_by_role("button", name="Enlazar").click()
+    lfo.get_by_role("button", name="Link").click()
     lfo.locator(".pin-bindsel").select_option("outputs.0.gamma")
-    lfo.get_by_role("button", name="Aplicar", exact=True).click()
+    lfo.get_by_role("button", name="Apply", exact=True).click()
     expect(page.locator(".pin-brow").filter(has_text="lfo.1")).to_contain_text("Gamma")
     assert estado(page)["show"]["bindings"][-1]["param"] == "outputs.0.gamma"
 
 def probar_calibracion_de_salida(page):
     panel = page.locator("#p-proj")
-    page.get_by_role("button", name="Proyección", exact=True).click()
-    panel.get_by_role("button", name="Calibrar color").click()
-    step = panel.get_by_role("combobox", name="Carta de calibración")
+    page.get_by_role("button", name="Projection", exact=True).click()
+    panel.get_by_role("button", name="Calibrate color").click()
+    step = panel.get_by_role("combobox", name="Calibration card")
     expect(step).to_be_visible()
     expect(step).to_have_value("black")
-    expect(panel.get_by_text("nivel de negro", exact=False).first).to_be_visible()
-    black = panel.get_by_label("Negro R", exact=True)
+    expect(panel.get_by_text("black level", exact=False).first).to_be_visible()
+    black = panel.get_by_label("Black R", exact=True)
     with page.expect_response(lambda r: r.url.endswith("/api/output")):
         black.focus()
         black.press("ArrowRight")
@@ -598,69 +598,69 @@ def probar_calibracion_de_salida(page):
     page.wait_for_function("App.state.show.outputs[0].gammaRGB.g > 1")
     step.select_option("rgb")
     page.wait_for_function("App.state.show.outputs[0].calibrationPattern === 'rgb'")
-    panel.get_by_role("button", name="Finalizar calibración").click()
+    panel.get_by_role("button", name="Finish calibration").click()
     page.wait_for_function("App.state.show.outputs[0].calibrationPattern === 'off'")
     state = estado(page)["show"]["outputs"]
     assert state[0]["blackLevel"]["r"] > 0 and state[0]["gammaRGB"]["g"] > 1
     assert state[1]["blackLevel"] == dict.fromkeys("rgb", 0)
     assert state[1]["gammaRGB"] == dict.fromkeys("rgb", 1)
 
-    panel.get_by_role("button", name="2 Lateral").click()
-    panel.get_by_role("button", name="Calibrar color").click()
+    panel.get_by_role("button", name="2 Side").click()
+    panel.get_by_role("button", name="Calibrate color").click()
     page.wait_for_function("App.state.show.outputs[1].calibrationPattern === 'black'")
     panel.get_by_role("button", name="1 main").click()
-    panel.get_by_role("button", name="2 Lateral").click()
+    panel.get_by_role("button", name="2 Side").click()
     expect(step).to_have_value("black")
-    panel.get_by_role("button", name="Finalizar calibración").click()
+    panel.get_by_role("button", name="Finish calibration").click()
     page.wait_for_function("App.state.show.outputs[1].calibrationPattern === 'off'")
 
 
 def preparar_video(folder):
     project = {
-        "id": "escaleta", "name": "Escaleta de prueba", "output": {"zoom": 1, "x": 0, "y": 0},
+        "id": "escaleta", "name": "Test rundown", "output": {"zoom": 1, "x": 0, "y": 0},
         "cues": [
-            {"name": "Retícula", "kind": "scene", "source": "grid", "hue": 180, "speed": 1},
-            {"name": "Órbita", "kind": "video", "source": "Toma.v1.mp4", "hue": 180, "speed": 1},
+            {"name": "Reticle", "kind": "scene", "source": "grid", "hue": 180, "speed": 1},
+            {"name": "Orbit", "kind": "video", "source": "Toma.v1.mp4", "hue": 180, "speed": 1},
         ],
     }
     (folder / "escaleta.json").write_text(json.dumps(project), encoding="utf-8")
 
 
 def probar_video(page, url):
-    page.get_by_role("button", name="Biblioteca", exact=True).click()
-    file = page.get_by_label("Archivo local")
+    page.get_by_role("button", name="Library", exact=True).click()
+    file = page.get_by_label("Local file")
     file.set_input_files({"name": "Toma.v1.mp4", "mimeType": "video/mp4",
                           "buffer": (ROOT / "assets/orbita.mp4").read_bytes()})
     with page.expect_response(lambda response: response.url.endswith("/api/clips/Toma.v1.mp4")) as result:
-        page.get_by_role("button", name="Subir MP4", exact=True).click()
+        page.get_by_role("button", name="Upload MP4", exact=True).click()
     assert result.value.status == 201
-    page.get_by_label("Escaleta de vídeo").select_option("escaleta")
-    page.get_by_role("button", name="Importar escaleta").click()
-    page.wait_for_function("App.state.scene.current === 'Retícula'")
+    page.get_by_label("Video rundown").select_option("escaleta")
+    page.get_by_role("button", name="Import rundown").click()
+    page.wait_for_function("App.state.scene.current === 'Reticle'")
     page.get_by_label("Clip MP4", exact=True).select_option("Toma.v1.mp4")
     with page.expect_response(lambda response: response.url.endswith("/api/update")):
-        page.get_by_role("button", name="Mezclar clip con shader").click()
+        page.get_by_role("button", name="Mix clip with shader").click()
     values = page.request.get(url + "/api/state").json()["values"]
     assert (values["deckA"], values["deckB"], values["mix"]) == ("neon", "live", .5)
 
 
 def probar_acceso(page, url, token):
     page.goto(url, wait_until="domcontentloaded")
-    expect(page.get_by_role("button", name="Acceso", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Access", exact=True)).to_be_visible()
     assert page.request.post(url + "/api/update", data={"hue": .8}).status == 401
     page.locator("#bo").click()
-    field = page.get_by_label("Token de operador")
+    field = page.get_by_label("Operator token")
     expect(field).to_be_visible()
     field.fill(token)
-    page.get_by_role("button", name="Entrar", exact=True).click()
-    expect(page.get_by_role("button", name="Operador", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Enter", exact=True).click()
+    expect(page.get_by_role("button", name="Operator", exact=True)).to_be_visible()
     page.locator("#bo").click()
-    expect(page.locator("#bo")).to_contain_text("APAGADO")
+    expect(page.locator("#bo")).to_contain_text("BLACKOUT")
     page.wait_for_function("'midi.cc.1.1' in App.state.inputs")
-    page.get_by_role("button", name="Operador", exact=True).click()
-    expect(page.get_by_role("button", name="Acceso", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Operator", exact=True).click()
+    expect(page.get_by_role("button", name="Access", exact=True)).to_be_visible()
     page.goto(url + "/#operator=" + token, wait_until="domcontentloaded")
-    expect(page.get_by_role("button", name="Operador", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Operator", exact=True)).to_be_visible()
     assert token not in page.url
 
 

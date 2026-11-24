@@ -1,24 +1,24 @@
-"""Especificacion de decks_text.py (fuente de deck "text": texto 3D extruido) sin GPU.
+"""Specification of decks_text.py (deck "text" source: extruded 3D text) without GPU.
 
-Contrato (modulo decks_text):
-    class Texto3D(decks.DeckSource)   nombre = "text"; se registra en decks.SOURCES["text"] al importar.
-        fabricar_escena(gl, w, h) -> Escena3D (gancho: las pruebas lo sustituyen por una falsa)
-        init(gl, w, h) / render(ctx) -> id de textura | None / release() / estado() -> dict
-    cargar_fuente() -> texto3d.Fuente   cacheada por proceso (las pruebas la sustituyen).
-    leer_parametros(params) -> dict     text, depth + los de decks_object (material, rotX/Y/Z, scale,
-        posX/posY, spin, pulse, luz, hue, level) saneados y acotados.
-Comportamiento:
-  - Texto = param "text" (str; si no es str -> "KuboShow"), truncado a 24 caracteres. Se sube la malla
-    (escena.subir_malla) solo cuando cambian (texto, profundidad redondeada a 3 decimales); la
-    anterior se libera con .liberar(). release() libera malla y escena.
-  - Un dibujo por fotograma (comenzar / dibujar_malla / terminar) y devuelve el id de textura.
-  - Sin geometria (texto vacio o solo espacios) -> None y sin dibujar (la malla anterior se libera). Sin fuente o con fallo al
-    construir la malla -> None, estado()["error"] con el mensaje, sin lanzar y SIN reintentar la misma
-    malla en cada fotograma.
-  - Autoajuste: la escala efectiva es scale * min(1, 4.4 / ancho_de_la_malla) (ancho = caja x de
-    las posiciones de DatosMalla), para que 24 caracteres anchos quepan en pantalla.
-  - pulse se pasa a dibujar_malla (ataque instantaneo, caida exponencial) como en Objeto3D.
-  - estado() -> {"texto": mostrado, "triangulos": n, ["error": str]}.
+Contract (module decks_text):
+    class Texto3D(decks.DeckSource)   name = "text"; registered in decks.SOURCES["text"] on import.
+        fabricar_escena(gl, w, h) -> Scene3D (hook: tests replace it with a fake one)
+        init(gl, w, h) / render(ctx) -> texture id | None / release() / state() -> dict
+    cargar_fuente() -> texto3d.Font   cached by process (tests replace it).
+    leer_parametros(params) -> dict     text, depth + those of decks_object (material, rotX/Y/Z, scale,
+        posX/posY, spin, pulse, light, hue, level) sanitized and bounded.
+Behavior:
+  - Text = param "text" (str; if not str -> "KuboShow"), truncated to 24 characters. The mesh
+    is uploaded (escena.subir_malla) only when it changes (text, depth rounded to 3 decimal places); the
+    previous one is released with .release(). release() releases mesh and scene.
+  - One drawing per frame (start / dibujar_malla / end) and returns the texture id.
+  - No geometry (empty text or only spaces) -> None and no drawing (the previous mesh is released). No font or error when
+    building the mesh -> None, state()["error"] with the message, without throwing and WITHOUT retrying the same
+    mesh in each frame.
+  - Auto-adjustment: the effective scale is scale * min(1, 4.4 / ancho_de_la_malla) (width = box x of
+    the positions of MeshData), so that 24 wide characters fit on the screen.
+  - pulse is passed to dibujar_malla (instant attack, exponential decay) as in 3DObject.
+  - state() -> {"text": displayed, "triangles": n, ["error": str]}.
 """
 import math
 import unittest
@@ -165,7 +165,7 @@ class Render(Base):
         self.assertEqual(len(self.src.estado()["texto"]), 24)
 
     def test_texto_no_str_no_rompe(self):
-        self.src.render(contexto({"text": 12345}))       # usa "KuboShow"; la fuente de prueba solo tiene H, W
+        self.src.render(contexto({"text": 12345}))       # uses "KuboShow"; the test source only has H, W
         self.assertEqual(self.src.estado()["texto"], "KuboShow")
 
     def test_estado(self):
@@ -179,7 +179,7 @@ class Render(Base):
 class Errores(Base):
     def test_sin_fuente_da_error_y_no_lanza(self):
         def mal():
-            raise FileNotFoundError("falta glyphs.json")
+            raise FileNotFoundError("missing glyphs.json")
         dt.cargar_fuente = mal
         self.assertIsNone(self.frame("H"))
         self.assertIn("glyphs.json", self.src.estado()["error"])
@@ -191,7 +191,7 @@ class Errores(Base):
 
         def mala(*a, **k):
             llamadas.append(1)
-            raise ValueError("malla rota")
+            raise ValueError("broken mesh")
         t3.malla_texto = mala
         try:
             for i in range(5):
@@ -199,7 +199,7 @@ class Errores(Base):
         finally:
             t3.malla_texto = original
         self.assertEqual(len(llamadas), 1)
-        self.assertIn("malla rota", self.src.estado()["error"])
+        self.assertIn("broken mesh", self.src.estado()["error"])
 
     def test_se_recupera_al_cambiar_el_texto(self):
         original = t3.malla_texto
@@ -239,7 +239,7 @@ class Colocacion(Base):
     def test_pulso_ataque_instantaneo_y_caida(self):
         self.frame("H", pulse=1.0)
         self.assertGreater(self.esc.dibujos[-1]["pulso"], 0.9)
-        for t in (0.25, 0.5, 0.75, 1.0):                  # el dt se acota a DT_MAX = 0.25 s por fotograma
+        for t in (0.25, 0.5, 0.75, 1.0):                  # the dt is bounded to DT_MAX = 0.25 s per frame
             self.frame("H", t=t, pulse=0.0)
         self.assertLess(self.esc.dibujos[-1]["pulso"], 0.1)
 
@@ -250,7 +250,7 @@ class Colocacion(Base):
     def test_posicion_va_a_la_matriz(self):
         self.frame("H", posX=0.5, posY=-0.5)
         m = self.modelo()
-        # la traslacion (columna 4) coincide con posicion_pantalla de la escena (falsa: x*2, y*1)
+        # the translation (column 4) matches the scene's posicion_pantalla (false: x*2, y*1)
         self.assertAlmostEqual(m[12], 1.0, places=5)
         self.assertAlmostEqual(m[13], -0.5, places=5)
 

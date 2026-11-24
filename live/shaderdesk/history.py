@@ -3,7 +3,7 @@ from functools import wraps
 
 
 class EditHistory:
-    """Historial de deshacer/rehacer para un proyecto VJ."""
+    """Undo/Redo history for a VJ Project."""
 
     def __init__(self, clock, limit=30):
         self._clock = clock
@@ -13,7 +13,7 @@ class EditHistory:
         self._last_time = None
 
     def record(self, before, group=None):
-        """Registra una edición real. Agrupa ediciones consecutivas del mismo grupo."""
+        """Logs a real edit. Groups consecutive edits of the same group."""
         now = self._clock()
         same = group is not None and group == self._last_group and self._last_time is not None
         if not same or now - self._last_time > .35:
@@ -22,9 +22,9 @@ class EditHistory:
         self._last_group, self._last_time = group, now
 
     def step(self, action, current):
-        """Devuelve la revisión anterior o siguiente, si existe."""
+        """Returns the previous or next revision, if it exists."""
         if action not in ("undo", "redo"):
-            raise ValueError("Acción de historial no válida")
+            raise ValueError("Invalid history action")
         self._last_group = self._last_time = None
         source, dest = (self._undo, self._redo) if action == "undo" else (self._redo, self._undo)
         if not source:
@@ -33,12 +33,12 @@ class EditHistory:
         return source.pop()
 
     def state(self):
-        """Estado booleano del historial."""
+        """Boolean state of the history."""
         return {"undo": bool(self._undo), "redo": bool(self._redo)}
 
 
 def document_edit(group=None, skip=None):
-    """Decorador que captura antes/después y registra ediciones reales."""
+    """Decorator that captures before/after and logs real edits."""
 
     def decorator(method):
         @wraps(method)

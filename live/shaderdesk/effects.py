@@ -1,15 +1,15 @@
-"""Variantes GLSL de posproceso para la pasada de salida."""
+"""GLSL post-processing variants for the output pass."""
 
 EFFECTS = (
-    ("bloom", "Resplandor"),
-    ("aberration", "Aberración cromática"),
-    ("kaleidoscope", "Caleidoscopio"),
-    ("pixelate", "Pixelado"),
-    ("feedback", "Estela"),
-    ("feedback_warp", "Estela Distorsionada"),
+    ("bloom", "Glow"),
+    ("aberration", "Chromatic aberration"),
+    ("kaleidoscope", "Kaleidoscope"),
+    ("pixelate", "Pixelated"),
+    ("feedback", "Trail"),
+    ("feedback_warp", "Distorted Trail"),
     ("slit_scan", "Slit Scan"),
-    ("vignette", "Viñeta"),
-    ("grain", "Grano"),
+    ("vignette", "Vignette"),
+    ("grain", "Grain"),
     ("ink_edges", "Ink Edges"),
     ("screen_print", "Screen Print"),
     ("stipple", "Stipple"),
@@ -223,7 +223,7 @@ def active(snapshot):
 
 
 def source(base, enabled):
-    """Añade solo los fragmentos y uniformes de los efectos activos."""
+    """Add only the fragments and uniforms of the active effects."""
     if not enabled:
         return base
     code = [f"uniform float fx_{key};" for key in enabled]

@@ -95,12 +95,12 @@ class Recorder:
         return out
 
     def _simplify_numeric(self, samples, eps, max_keys):
-        """Ramer–Douglas–Peucker iterativo (sin recursión: las muestras pueden ser miles)."""
+        """Iterative Ramer–Douglas–Peucker (no recursion: samples can be thousands)."""
         pts = list(samples)
         if len(pts) <= 2:
             return pts
-        eps = max(float(eps), 1e-9)  # con 0 el bucle de abajo no terminaría
-        max_keys = max(int(max_keys), 2)  # RDP conserva siempre los dos extremos
+        eps = max(float(eps), 1e-9)  # with 0 the loop below would not end
+        max_keys = max(int(max_keys), 2)  # RDP always preserves both ends
         while True:
             keep = {0, len(pts) - 1}
             stack = [(0, len(pts) - 1)]

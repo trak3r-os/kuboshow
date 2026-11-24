@@ -32,7 +32,7 @@ class MidiTest(unittest.TestCase):
     def test_nota(self):
         self.assertEqual(feedback.encode_midi("midi.note.1.60", 1.0), bytes([0x90, 60, 127]))
         self.assertEqual(feedback.encode_midi("midi.note.2.36", 0.5), bytes([0x91, 36, 64]))
-        # velocidad 0 = apagar el LED: nota apagada, no nota con velocidad 0
+        # speed 0 = turn off the LED: note off, not note with speed 0
         self.assertEqual(feedback.encode_midi("midi.note.1.60", 0.0), bytes([0x80, 60, 0]))
 
     def test_pitch(self):
@@ -170,12 +170,12 @@ class TrackerTest(unittest.TestCase):
         self.assertEqual(t.changes(st), [])
 
     def test_no_devuelve_lo_que_el_hub_acaba_de_recibir(self):
-        # un fader motorizado envía su posición: no se le devuelve (evita bucles)
+        # a motorized fader sends its position: it is not returned (avoids loops)
         t = feedback.Tracker(eps=0.004)
         b = [ligadura("midi.cc.1.1", "hue")]
         st = estado({"hue": 0.5}, b)
         self.assertEqual(t.changes(st, recent={"midi.cc.1.1": 0.5}), [])
-        # si el valor recibido difiere de verdad del actual, sí se refleja
+        # if the received value truly differs from the current one, it is reflected
         st2 = estado({"hue": 0.9}, b)
         self.assertEqual(len(t.changes(st2, recent={"midi.cc.1.1": 0.5})), 1)
 
@@ -259,14 +259,14 @@ class SalidaTest(unittest.TestCase):
 
     def test_midi_un_fallo_no_propaga(self):
         def run(cmd, **kw):
-            raise OSError("no hay amidi")
+            raise OSError("no amidi")
         out = feedback.MidiOut("hw:1,0,0", run=run)
         out.send(bytes([0xB0, 7, 127]))  # no lanza
         self.assertEqual(out.errors, 1)
 
 
 class IntegracionTest(unittest.TestCase):
-    """Store real -> Tracker -> hub.feedback_step -> salidas falsas."""
+    """Real Store -> Tracker -> hub.feedback_step -> fake outputs."""
 
     def setUp(self):
         from show import Store
@@ -303,31 +303,31 @@ class IntegracionTest(unittest.TestCase):
         self.store.update({"mix": 0.6, "material": "cobre"})
         self.paso()
         self.assertEqual(self.midi, [bytes([0xB0, 7, 127]) + bytes([0x90, 5, 127])])
-        self.paso()  # sin cambios: silencio
+        self.paso()  # no changes: silence
         self.assertEqual(len(self.midi), 1)
 
     def test_lo_que_manda_el_controlador_no_rebota(self):
         self.paso()
         del self.midi[:], self.osc[:]
         self.store.input({"source": "midi.cc.1.7", "value": 1.0})
-        self.sent["midi.cc.1.7"] = 1.0  # lo que registra el Sender del hub
+        self.sent["midi.cc.1.7"] = 1.0  # what the hub's Sender records
         self.paso()
         self.assertEqual(self.midi, [])
 
     def test_volver_al_valor_anterior_si_la_interfaz_movio_el_fader(self):
-        self.sent["midi.cc.1.7"] = 0.25  # el controlador estaba en 0.25 (mix=0.3)
+        self.sent["midi.cc.1.7"] = 0.25  # the controller was at 0.25 (mix=0.3)
         self.store.update({"mix": 0.3})
         self.paso()
         self.store.update({"mix": 0.6})
-        self.paso()  # el fader motorizado va a 1.0
+        self.paso()  # the motorized fader goes to 1.0
         del self.midi[:]
-        self.store.update({"mix": 0.3})  # y vuelve al valor que el hub recibió al principio
+        self.store.update({"mix": 0.3})  # and returns to the value that the hub received at the beginning
         self.paso()
         self.assertEqual(self.midi, [bytes([0xB0, 7, 32])])
 
 
 class HubRealTest(unittest.TestCase):
-    """hub.py como proceso, contra el servidor HTTP real con un Store, y un receptor UDP."""
+    """hub.py as a process, against the real HTTP server with a Store, and a UDP receiver."""
 
     def test_osc_out_de_extremo_a_extremo(self):
         import os
@@ -367,9 +367,9 @@ class HubRealTest(unittest.TestCase):
                             return True
                     return False
 
-                self.assertTrue(recibe(0.5), "no llegó el estado inicial")
+                self.assertTrue(recibe(0.5), "the initial state did not arrive")
                 server.store.update({"mix": 0.9})
-                self.assertTrue(recibe(0.9), "no llegó el cambio hecho desde la interfaz")
+                self.assertTrue(recibe(0.9), "the change made from the interface did not arrive")
             finally:
                 hub.kill()
                 hub.wait()

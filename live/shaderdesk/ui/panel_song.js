@@ -34,7 +34,7 @@ App.panel({
     });
     const markerSceneLabel = App.el('label', { for: 'marker-scene' }, 'Scene');
     const markerScene = App.el('select', { id: 'marker-scene' });
-    const markerLyricLabel = App.el('label', { for: 'marker-lyric' }, 'Lyric');
+    const markerLyricLabel = App.el('label', { for: 'marker-lyric' }, 'Lyrics');
     const markerLyric = App.el('input', { id: 'marker-lyric', type: 'text' });
     const addBtn = App.el('button', { class: 'btn', type: 'submit' }, 'Add marker');
     const beatBtn = App.el('button', { class: 'btn', type: 'button' }, 'Use nearest beat');

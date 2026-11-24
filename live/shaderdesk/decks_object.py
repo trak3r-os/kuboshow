@@ -1,76 +1,76 @@
-"""Capa de objetos 3D de Shader Desk: fuente de deck "object" y la clase reutilizable Escena3D.
+"""3D object layer of Shader Desk: "object" deck source and the reusable Scene3D class.
 
-Que hace
-    Dibuja un modelo OBJ (de assets/models/) con camara en perspectiva, una luz direccional mas
-    ambiente y un material seleccionable, sobre FONDO NEGRO TRANSPARENTE (rgba = 0,0,0,0): asi el
-    mezclador A/B lo compone sobre un shader (el compositor de decks.py solo lee rgb, por lo que
-    el color sale premultiplicado: lo que no es objeto aporta 0; con blend "add" o "screen" el
-    objeto se suma al shader, con "normal" a mix .5 lo oscurece a la mitad).
-    El deck FBO de decks.py no tiene profundidad: la escena crea su propio destino (textura RGBA8 +
-    renderbuffer de profundidad de 16 bits, con 4x MSAA si el driver lo admite) y la fuente
-    devuelve esa textura (decks.py admite que render() devuelva un id de textura).
+What it does
+    Draws an OBJ model (from assets/models/) with perspective camera, a directional light plus
+    ambient and a selectable material, over TRANSPARENT BLACK BACKGROUND (rgba = 0,0,0,0): thus the
+    A/B mixer composes it over a shader (the compositor of decks.py only reads rgb, so the color
+    comes premultiplied: what is not object contributes 0; with blend "add" or "screen" the
+    object is added to the shader, with "normal" to mix .5 it darkens it by half).
+    The FBO deck of decks.py does not have depth: the scene creates its own destination (RGBA8 texture +
+    16-bit depth renderbuffer, with 4x MSAA if the driver supports it) and the source
+    returns that texture (decks.py supports render() returning a texture id).
 
-Fuente "object" (se registra al importar este modulo; decks.py lo importa al final)
-    Objeto3D()                    clase de la fuente: init(gl, w, h) / render(ctx) -> id de textura /
-                                  release() / estado() -> {"modelo", "material", "triangulos",
-                                  "muestras"[, "error"]}.
-    Parametros del Store que lee (todos enlazables a MIDI/audio/OSC como cualquier otro):
-      model   enum  uno de los OBJ de assets/models (beveled_cube, icosphere, prism, supershape,
-                    terrain, torus, trefoil_knot). Se valida contra la carpeta: uno desconocido
-                    se ignora, se anota en estado()["error"] y se sigue con el anterior.
-      material enum weave | cobre | cian (texturas PPM) | holograma | cromo (procedurales).
-      rotX/rotY/rotZ  grados. SE SUMAN al giro automatico: rotY_efectivo = rotY + giro_auto.
-      spin    -2..2 giro automatico sobre Y; 1 = 36 grados/s (una vuelta cada 10 s). Se integra
-              con ctx.ahora (reloj real, no depende de la velocidad global) y acota el salto de dt.
-      scale   escala (0.2..3, efectiva acotada a 3.5 para no cruzar el plano cercano de la camara).
-      pulse   0..1 golpe de escala (+30 %) y de brillo de borde; con ataque instantaneo y caida
-              exponencial (~0.15 s), pensado para audio.beat.
-      posX/posY -1..1  el centro del objeto va de borde a borde de la pantalla.
-      luz     -180..180 acimut de la luz direccional (grados alrededor de Y).
-      hue, level  los globales: hue tine holograma/cromo (weave/cobre/cian
-                  conservan el color de su textura), level modula la intensidad de la luz.
+"object" source (registered when importing this module; decks.py imports it at the end)
+    Objeto3D()                    source class: init(gl, w, h) / render(ctx) -> texture id /
+                                  release() / state() -> {"model", "material", "triangles",
+                                  "samples"[, "error"]}.
+    Store parameters it reads (all linkable to MIDI/audio/OSC like any other):
+      model   enum  one of the OBJ in assets/models (beveled_cube, icosphere, prism, supershape,
+                    terrain, torus, trefoil_knot). Validated against the folder: an unknown one
+                    is ignored, noted in state()["error"] and continued with the previous one.
+      material enum weave | copper | cyan (PPM textures) | hologram | chrome (procedural).
+      rotX/rotY/rotZ  degrees. ADDED to the automatic rotation: rotY_efectivo = rotY + giro_auto.
+      spin    -2..2 automatic rotation over Y; 1 = 36 degrees/s (one turn every 10 s). Integrated
+              with ctx.ahora (real clock, does not depend on the global speed) and bounds the dt jump.
+      scale   scale (0.2..3, effective bounded to 3.5 to not cross the camera's near plane).
+      pulse   0..1 scale hit (+30 %) and edge brightness; with instantaneous attack and exponential decay
+              (~0.15 s), designed for audio.beat.
+      posX/posY -1..1  the center of the object goes from edge to edge of the screen.
+      light     -180..180 azimuth of the directional light (degrees around Y).
+      hue, level  the globals: hue affects hologram/chrome (weave/copper/cyan
+                  preserve their texture color), level modulates the light intensity.
 
-Escena3D: capa 3D reutilizable, SIN dependencias de interfaz (la usaran el texto 3D extruido
-(2.3 bis) y los disparadores de eventos). Solo necesita un contexto GL activo con la firma de
-PyOpenGL que usa decks.py. API publica:
-    esc = Escena3D(gl, ancho, alto, muestras=None)   crea destino y recursos GL (muestras: 0/1 sin
-                                                     MSAA, None = variable SHADERDESK_MSAA o 4)
-    esc.camara    Camara: .ojo .objetivo .arriba (tuplas), .fov (grados), .cerca, .lejos,
-                  .matriz_vista(), .matriz_proyeccion(aspecto). Por defecto ojo (0,0,4) mirando
-                  al origen, fov 40, cerca .25, lejos 16.
-    esc.luz       Luz: .acimut, .elevacion (grados), .color (rgb), .intensidad, .ambiente;
-                  .direccion() -> vector unitario hacia la luz.
-    esc.malla_obj(clave, ruta)         MallaGL de un OBJ, con cache LRU (max. 4 mallas y 120 000
-                                       triangulos); la cache libera las que expulsa.
-    esc.subir_malla(datos)             MallaGL desde DatosMalla propia (texto extruido...);
-                                       quien la sube es quien debe llamar a malla.liberar().
-    esc.comenzar(tiempo=0.0)           enlaza el destino, limpia color (0,0,0,0) y profundidad.
-    esc.dibujar_malla(malla, modelo, material="weave", tinte=None, pulso=0.0)
-                                       UN glDrawElements por objeto. `modelo` es una matriz 4x4
-                                       (lista de 16, columnas) p. ej. Escena3D.matriz_modelo(...).
-    esc.terminar() -> id de textura    resuelve MSAA, restaura FBO/viewport/VAO y estado GL;
-                                       la textura es de la escena (valida hasta el siguiente
-                                       comenzar), no se copia ni se lee a la CPU.
-    esc.liberar()                      libera todo (destino, programas, texturas, cache).
-    Escena3D.matriz_modelo(pos, rot_grados, escala, pose=None)   T * Rz * Rx * Ry * S * pose.
-    esc.posicion_pantalla(x, y)        x,y en -1..1 de pantalla -> posicion mundo en el plano z=0.
-  Mallas propias: DatosMalla(posiciones, normales, uvs, indices) con listas planas (xyz, xyz, uv,
-  triangulos de 3 indices). analizar_obj(texto) / cargar_obj(ruta) leen OBJ (v, vn, vt, f con
-  triangulos y poligonos en abanico, indices negativos; normales suaves si faltan).
+Scene3D: reusable 3D layer, WITHOUT UI dependencies (it will be used by the extruded 3D text
+(2.3 bis) and the event triggers). Only needs an active GL context with the PyOpenGL signature
+used by decks.py. Public API:
+    esc = Scene3D(gl, width, height, samples=None)   creates destination and GL resources (samples: 0/1 without
+                                                     MSAA, None = variable SHADERDESK_MSAA or 4)
+    esc.camara    Camera: .eye .target .up (tuples), .fov (degrees), .near, .far,
+                  .matriz_vista(), .matriz_proyeccion(aspect). By default eye (0,0,4) looking
+                  at the origin, fov 40, near .25, far 16.
+    esc.luz       Light: .azimuth, .elevation (degrees), .color (rgb), .intensity, .ambient;
+                  .direction() -> unit vector towards the light.
+    esc.malla_obj(key, path)         OBJ MeshGL, with LRU cache (max. 4 meshes and 120 000
+                                       triangles); the cache releases the ones it expels.
+    esc.subir_malla(data)             MeshGL from own MeshData (extruded text...);
+                                       who uploads it must call malla.liberar().
+    esc.comenzar(time=0.0)           binds the destination, clears color (0,0,0,0) and depth.
+    esc.dibujar_malla(mesh, model, material="weave", tint=None, pulse=0.0)
+                                       ONE glDrawElements per object. `modelo` is a 4x4 matrix
+                                       (list of 16, columns) e.g. Escena3D.matriz_modelo(...).
+    esc.terminar() -> texture id    resolves MSAA, restores FBO/viewport/VAO and GL state;
+                                       the texture is of the scene (valid until the next
+                                       begin), not copied nor read to the CPU.
+    esc.liberar()                      releases everything (destination, programs, textures, cache).
+    Escena3D.matriz_modelo(pos, rot_grados, scale, pose=None)   T * Rz * Rx * Ry * S * pose.
+    esc.posicion_pantalla(x, y)        x,y in -1..1 of screen -> world position in the z=0 plane.
+  Own meshes: MeshData(positions, normals, uvs, indices) with flat lists (xyz, xyz, uv,
+  triangles of 3 indices). analizar_obj(text) / cargar_obj(path) read OBJ (v, vn, vt, f with
+  triangles and fan polygons, negative indices; smooth normals if missing).
 
-Rendimiento (Raspberry Pi 4, 1 GB, 640x360 a 25 fps): una llamada de dibujo por objeto, indices
-de 16 bits si caben (si no, 32), VBO entrelazado de 32 bytes por vertice, sin lectura GPU->CPU y
-sin copias de la textura. Limite DURO del parser: 50 000 triangulos y 8 MB por OBJ (error claro).
-Recomendado <= 20 000 triangulos por escena (estimacion SIN MEDIR en la Pi: la fase de vertices de
-V3D mueve del orden de 1 triangulo por ciclo de reloj de sobra, pero no hay Pi para confirmarlo).
-Los modelos incluidos tienen de 24 a 4 800. Cambiar de modelo analiza el OBJ de forma sincrona
-(50-90 ms en el PC para los de 4 800 triangulos; en la Pi 4 sera varias veces mas, SIN MEDIR),
-asi que conviene hacerlo con el deck oculto; una vez en cache el cambio es gratis. El programa
-GLSL de cada familia de material se compila la primera vez que se usa (holograma y cromo cuestan
-un pequeno tiron la primera vez que se eligen). Sin culling (mallas abiertas como terrain, texto con
-orientacion dudosa): las normales se voltean hacia la camara en el fragmento.
-MSAA 4x: SHADERDESK_MSAA=0 lo desactiva (coste en la Pi sin medir; si el driver no lo admite se
-cae solo a sin MSAA).
+Performance (Raspberry Pi 4, 1 GB, 640x360 at 25 fps): one draw call per object, 16-bit indices if they fit
+(if not, 32), interleaved VBO of 32 bytes per vertex, no GPU->CPU read and
+no texture copies. HARD parser limit: 50 000 triangles and 8 MB per OBJ (clear error).
+Recommended <= 20 000 triangles per scene (estimation WITHOUT MEASURING on the Pi: the vertex phase of
+V3D moves the order of 1 triangle per clock cycle with plenty to spare, but there is no Pi to confirm it).
+The included models have from 24 to 4 800. Changing the model analyzes the OBJ synchronously
+(50-90 ms on the PC for the 4 800-triangle ones; on the Pi 4 it will be several times more, WITHOUT MEASURING),
+so it is advisable to do it with the hidden deck; once in cache the change is free. The
+GLSL program of each material family is compiled the first time it is used (hologram and chrome cost
+a small hitch the first time they are chosen). No culling (open meshes like terrain, text with
+doubtful orientation): the normals are flipped towards the camera in the fragment.
+MSAA 4x: SHADERDESK_MSAA=0 disables it (cost on the Pi unmeasured; if the driver does not support it it
+falls back to no MSAA).
 """
 import array
 import collections
@@ -87,20 +87,20 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 CARPETA_ASSETS = os.path.join(AQUI, "assets")
 CARPETA_MODELOS = os.path.join(CARPETA_ASSETS, "models")
 
-MAX_TRIANGULOS = 50000                  # limite duro por OBJ
+MAX_TRIANGULOS = 50000                  # hard limit by OBJ
 MAX_BYTES_OBJ = 8 * 1024 * 1024
-CACHE_MAX_MALLAS = 4                    # mallas residentes a la vez
-CACHE_MAX_TRIANGULOS = 120000           # suma de triangulos residentes
-ESCALA_MAX = 3.5                        # escala efectiva maxima (la camara esta a 4, cerca = .25)
-GRADOS_POR_SPIN = 36.0                  # grados/s con spin = 1
-PULSO_AMPLITUD = 0.30                   # +30 % de escala con pulse = 1
-PULSO_CAIDA = 6.5                       # 1/s: exp(-6.5 t) = 0.15 s de constante de tiempo
-DT_MAX = 0.25                           # tope del dt del giro automatico (pausas, bloqueos)
+CACHE_MAX_MALLAS = 4                    # meshes resident at the same time
+CACHE_MAX_TRIANGULOS = 120000           # sum of resident triangles
+ESCALA_MAX = 3.5                        # maximum effective scale (the camera is at 4, near = .25)
+GRADOS_POR_SPIN = 36.0                  # degrees/s with spin = 1
+PULSO_AMPLITUD = 0.30                   # +30 % scale with pulse = 1
+PULSO_CAIDA = 6.5                       # 1/s: exp(-6.5 t) = 0.15 s time constant
+DT_MAX = 0.25                           # dt limit of the automatic spin (pauses, blocks)
 
 _RE_NOMBRE = re.compile(r"^[A-Za-z0-9_\-]{1,48}$")
 
 # ---------------------------------------------------------------------------
-# Algebra 4x4 (listas de 16 flotantes, orden de columnas como espera OpenGL)
+# 4x4 algebra (lists of 16 floats, column order as expected by OpenGL)
 # ---------------------------------------------------------------------------
 
 
@@ -109,7 +109,7 @@ def mat_identidad():
 
 
 def mat_mul(a, b):
-    """a * b (se aplica primero b)."""
+    """a * b (b is applied first)."""
     r = [0.0] * 16
     for c in range(4):
         for f in range(4):
@@ -180,18 +180,18 @@ def mat_mirar(ojo, objetivo, arriba):
 
 
 def mat_normal(m):
-    """Matriz de normales (inversa traspuesta de la 3x3 superior) como 9 flotantes por columnas."""
+    """Normal matrix (inverse transpose of the upper 3x3) as 9 floats per column."""
     a, b, c = m[0], m[4], m[8]          # fila 0
     d, e, f = m[1], m[5], m[9]          # fila 1
     g, h, i = m[2], m[6], m[10]         # fila 2
     cof = [e * i - f * h, f * g - d * i, d * h - e * g,
            c * h - b * i, a * i - c * g, b * g - a * h,
-           b * f - c * e, c * d - a * f, a * e - b * d]       # cofactores por filas
+           b * f - c * e, c * d - a * f, a * e - b * d]       # cofactors by rows
     det = a * cof[0] + b * cof[1] + c * cof[2]
     if abs(det) < 1e-12:
         return [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
     k = 1.0 / det
-    # la inversa traspuesta es cof/det; GL espera columnas: columna j = fila j de cof
+    # the inverse transpose is cof/det; GL expects columns: column j = row j of cof
     return [x * k for x in cof]
 
 
@@ -210,7 +210,7 @@ def hsv_a_rgb(h, s=1.0, v=1.0):
 
 
 # ---------------------------------------------------------------------------
-# Malla en CPU y lector OBJ
+# Mesh in CPU and OBJ reader
 # ---------------------------------------------------------------------------
 
 
@@ -218,15 +218,15 @@ _CONSTANTES_EXTRA = {"GL_LINES": 1, "GL_POLYGON_OFFSET_FILL": 0x8037}
 
 
 def _cte(gl, nombre):
-    """Constante GL; algunos shims de desarrollo no traen las de alambre, se usan los valores del estandar."""
+    """GL constant; some development shims don't bring the wire ones, the standard values are used."""
     return getattr(gl, nombre, _CONSTANTES_EXTRA[nombre])
 
 
 class DatosMalla:
-    """Malla en CPU: vertices con posicion, normal y uv, y triangulos de 3 indices.
+    """Mesh in CPU: vertices with position, normal and uv, and triangles of 3 indices.
 
-    posiciones/normales: listas planas xyz; uvs: lista plana uv; indices: lista plana (3 por
-    triangulo). Se aceptan listas, tuplas o array.array."""
+    positions/normals: flat xyz lists; uvs: flat uv list; indices: flat list (3 per
+    triangle). Lists, tuples or array.array are accepted."""
 
     def __init__(self, posiciones, normales, uvs, indices, nombre="malla"):
         self.nombre = nombre
@@ -247,20 +247,20 @@ class DatosMalla:
     def validar(self):
         n = len(self.posiciones) // 3
         if len(self.posiciones) % 3 or len(self.normales) != 3 * n or len(self.uvs) != 2 * n:
-            raise ValueError("%s: tamanos incoherentes de posiciones/normales/uvs" % self.nombre)
+            raise ValueError("%s: inconsistent sizes of positions/normals/uvs" % self.nombre)
         if n == 0 or not self.indices or len(self.indices) % 3:
-            raise ValueError("%s: sin triangulos" % self.nombre)
+            raise ValueError("%s: no triangles" % self.nombre)
         if max(self.indices) >= n:
-            raise ValueError("%s: indice fuera de rango" % self.nombre)
+            raise ValueError("%s: index out of range" % self.nombre)
         if self.triangulos > MAX_TRIANGULOS:
             raise ValueError("%s: %d triangulos (maximo %d)" % (self.nombre, self.triangulos, MAX_TRIANGULOS))
 
     def tipo_indice(self):
-        """'H' (16 bits) si todos los vertices caben, 'I' (32 bits) si no."""
+        """'H' (16 bits) if all vertices fit, 'I' (32 bits) if not."""
         return "H" if self.n_vertices <= 65535 else "I"
 
     def entrelazado(self):
-        """array('f') con posicion(3) + normal(3) + uv(2) por vertice (32 bytes)."""
+        """array('f') with position(3) + normal(3) + uv(2) per vertex (32 bytes)."""
         n = self.n_vertices
         out = array.array("f", bytes(32 * n))
         out[0::8] = self.posiciones[0::3]
@@ -278,21 +278,21 @@ class DatosMalla:
 
 
 def _indice_obj(txt, cuantos, linea):
-    """Indice OBJ (base 1, o negativo relativo al final) a base 0; '' -> None."""
+    """OBJ index (base 1, or negative relative to the end) to base 0; '' -> None."""
     if txt == "":
         return None
     try:
         i = int(txt)
     except ValueError:
-        raise ValueError("linea %d: indice no numerico %r" % (linea, txt))
+        raise ValueError("line %d: non-numeric index %r" % (linea, txt))
     if i > 0:
         i -= 1
     elif i < 0:
         i += cuantos
     else:
-        raise ValueError("linea %d: indice 0 no valido" % linea)
+        raise ValueError("line %d: invalid index 0" % linea)
     if not 0 <= i < cuantos:
-        raise ValueError("linea %d: indice %s fuera de rango (hay %d)" % (linea, txt, cuantos))
+        raise ValueError("line %d: index %s out of range (there are %d)" % (linea, txt, cuantos))
     return i
 
 
@@ -300,25 +300,20 @@ def _flotante(txt, linea):
     try:
         v = float(txt)
     except ValueError:
-        raise ValueError("linea %d: numero no valido %r" % (linea, txt))
+        raise ValueError("line %d: invalid number %r" % (linea, txt))
     if not math.isfinite(v):
-        raise ValueError("linea %d: valor no finito" % linea)
+        raise ValueError("line %d: non-finite value" % linea)
     return v
 
 
 def analizar_obj(texto, normalizar=True, max_triangulos=MAX_TRIANGULOS, nombre="obj"):
-    """Convierte un OBJ en DatosMalla.
+    """Converts an OBJ to MeshData.
 
-    Entiende v, vn, vt y f (triangulos y poligonos, estos en abanico desde el primer vertice, lo
-    que es exacto para poligonos convexos); ignora el resto (o, g, s, usemtl...). Admite indices
-    negativos y las formas v, v/vt, v//vn y v/vt/vn. Falta de vn: normales suaves por posicion
-    (media ponderada por area). Falta de vt: uv planar sobre XY. `normalizar` centra el modelo y
-    lo escala a una esfera envolvente de radio 1 para que scale=1 ocupe lo mismo sea cual sea.
-    Lanza ValueError con la linea del problema o si hay mas de `max_triangulos` triangulos."""
+    Understands v, vn, vt, and f (triangles and polygons, these as fans from the first vertex, which is exact for convex polygons); ignores the rest (o, g, s, usemtl...). Supports negative indices and the forms v, v/vt, v//vn, and v/vt/vn. Lack of vn: smooth normals by position (weighted average by area). Lack of vt: planar uv over XY. `normalizar` centers the model and scales it to a unit sphere for scale=1 to occupy the same space regardless of the model's size. Raises ValueError with the problematic line or if there are more than `max_triangulos` triangles."""
     pos, nor, tex = [], [], []
-    mapa = {}                          # (v, vt, vn) -> indice de vertice de salida
-    mapa_texto = {}                    # "v/vt/vn" (solo indices positivos) -> (v, vt, vn) ya resuelto
-    salida = []                        # (iv, it, inn) por vertice de salida
+    mapa = {}                          # (v, vt, vn) -> output vertex index
+    mapa_texto = {}                    # "v/vt/vn" (only positive indices) -> (v, vt, vn) already resolved
+    salida = []                        # (iv, it, inn) per output vertex
     tris = []
     for numero, linea in enumerate(texto.splitlines(), 1):
         if "#" in linea:
@@ -329,38 +324,38 @@ def analizar_obj(texto, normalizar=True, max_triangulos=MAX_TRIANGULOS, nombre="
         clave = partes[0]
         if clave == "v":
             if len(partes) < 4:
-                raise ValueError("linea %d: v necesita x y z" % numero)
+                raise ValueError("line %d: v needs x, y, and z" % numero)
             pos.append((_flotante(partes[1], numero), _flotante(partes[2], numero),
                         _flotante(partes[3], numero)))
         elif clave == "vn":
             if len(partes) < 4:
-                raise ValueError("linea %d: vn necesita x y z" % numero)
+                raise ValueError("line %d: vn needs x, y, and z" % numero)
             nor.append((_flotante(partes[1], numero), _flotante(partes[2], numero),
                         _flotante(partes[3], numero)))
         elif clave == "vt":
             if len(partes) < 3:
-                raise ValueError("linea %d: vt necesita u v" % numero)
+                raise ValueError("line %d: vt needs u v" % numero)
             tex.append((_flotante(partes[1], numero), _flotante(partes[2], numero)))
         elif clave == "f":
             if len(partes) < 4:
-                raise ValueError("linea %d: una cara necesita al menos 3 vertices" % numero)
+                raise ValueError("line %d: a face needs at least 3 vertices" % numero)
             ids = []
             for p in partes[1:]:
                 k = mapa_texto.get(p)
                 if k is None:
-                    # Camino lento y completo (negativos, formas v, v/vt, v//vn, errores). Su
-                    # resultado se memoriza por texto: los OBJ repiten cada "v/vt/vn" en varias
-                    # caras y asi el coste de parsear cada vertice se paga una sola vez.
+                    # Slow and complete path (negatives, v shapes, v/vt, v//vn, errors). Its
+                    # result is stored as text: OBJ repeats each "v/vt/vn" in several
+                    # faces and thus the cost of parsing each vertex is paid only once.
                     trozos = p.split("/")
                     if len(trozos) > 3:
-                        raise ValueError("linea %d: vertice de cara no valido %r" % (numero, p))
+                        raise ValueError("line %d: invalid face vertex %r" % (numero, p))
                     trozos += [""] * (3 - len(trozos))
                     iv = _indice_obj(trozos[0], len(pos), numero)
                     if iv is None:
-                        raise ValueError("linea %d: cara sin indice de vertice" % numero)
+                        raise ValueError("line %d: face without vertex index" % numero)
                     k = (iv, _indice_obj(trozos[1], len(tex), numero),
                          _indice_obj(trozos[2], len(nor), numero))
-                    # Un indice negativo depende de cuantos datos hay ahora: no se memoriza.
+                    # A negative index depends on how many data there are now: it is not memorized.
                     if "-" not in p:
                         mapa_texto[p] = k
                 idx = mapa.get(k)
@@ -371,12 +366,12 @@ def analizar_obj(texto, normalizar=True, max_triangulos=MAX_TRIANGULOS, nombre="
             for j in range(1, len(ids) - 1):
                 tris.append((ids[0], ids[j], ids[j + 1]))
             if len(tris) > max_triangulos:
-                raise ValueError("%s: mas de %d triangulos (limite de la capa de objetos)"
+                raise ValueError("%s: more than %d triangles (limit of the object layer)"
                                  % (nombre, max_triangulos))
     if not tris:
-        raise ValueError("%s: el OBJ no tiene caras" % nombre)
+        raise ValueError("%s: the OBJ has no faces" % nombre)
 
-    # Normales suaves para los vertices sin vn: acumulacion por indice de posicion.
+    # Smooth normals for vertices without vn: accumulation by position index.
     acum = {}
     if any(k[2] is None for k in salida):
         for a, b, c in tris:
@@ -396,7 +391,7 @@ def analizar_obj(texto, normalizar=True, max_triangulos=MAX_TRIANGULOS, nombre="
         centro = [(mn[i] + mx[i]) * 0.5 for i in range(3)]
         radio = max(math.sqrt(sum((p[i] - centro[i]) ** 2 for i in range(3))) for p in p_out)
         if radio < 1e-9:
-            raise ValueError("%s: modelo degenerado (sin volumen)" % nombre)
+            raise ValueError("%s: degenerate model (no volume)" % nombre)
         escala = 1.0 / radio
     posiciones, normales, uvs = [], [], []
     for (iv, it, inn), p in zip(salida, p_out):
@@ -415,7 +410,7 @@ def analizar_obj(texto, normalizar=True, max_triangulos=MAX_TRIANGULOS, nombre="
 
 
 def cargar_obj(ruta, normalizar=True, max_triangulos=MAX_TRIANGULOS):
-    """Lee un OBJ del disco (rechaza ficheros de mas de MAX_BYTES_OBJ)."""
+    """Reads an OBJ from the disk (rejects files larger than MAX_BYTES_OBJ)."""
     nombre = os.path.splitext(os.path.basename(ruta))[0]
     if os.path.getsize(ruta) > MAX_BYTES_OBJ:
         raise ValueError("%s: fichero demasiado grande (maximo %d bytes)" % (nombre, MAX_BYTES_OBJ))
@@ -424,7 +419,7 @@ def cargar_obj(ruta, normalizar=True, max_triangulos=MAX_TRIANGULOS):
 
 
 def modelos_disponibles(carpeta=None):
-    """Nombres (sin .obj) de los modelos de assets/models, ordenados."""
+    """Names (without .obj) of the models in assets/models, sorted."""
     carpeta = CARPETA_MODELOS if carpeta is None else carpeta
     try:
         nombres = [f[:-4] for f in os.listdir(carpeta) if f.lower().endswith(".obj")]
@@ -434,7 +429,7 @@ def modelos_disponibles(carpeta=None):
 
 
 def ruta_modelo(nombre, carpeta=None):
-    """Ruta de un modelo validada contra la carpeta (sin separadores ni '..'); None si no existe."""
+    """Path of a validated model against the folder (no separators or '..'); None if it does not exist."""
     if not isinstance(nombre, str) or not _RE_NOMBRE.match(nombre):
         return None
     ruta = os.path.join(CARPETA_MODELOS if carpeta is None else carpeta, nombre + ".obj")
@@ -442,15 +437,15 @@ def ruta_modelo(nombre, carpeta=None):
 
 
 # ---------------------------------------------------------------------------
-# Cache de mallas (independiente de GL: solo necesita .triangulos y .liberar())
+# Mesh cache (independent of GL: only needs .triangles and .release())
 # ---------------------------------------------------------------------------
 
 
 class CacheMallas:
-    """LRU con tope de mallas y de triangulos totales; libera las que expulsa.
+    """LRU with a limit of meshes and total triangles; releases the ones it expels.
 
-    `obtener(clave, fabrica)` devuelve la malla en cache o la crea con `fabrica()` (que puede
-    lanzar: el error se propaga y no se guarda nada). Nunca expulsa la recien creada."""
+    `obtener(clave, fabrica)` returns the cached mesh or creates it with `fabrica()` (which can
+    throw: the error propagates and nothing is saved). Never expels the newly created one."""
 
     def __init__(self, max_mallas=CACHE_MAX_MALLAS, max_triangulos=CACHE_MAX_TRIANGULOS):
         self.max_mallas = max(1, int(max_mallas))
@@ -497,16 +492,16 @@ class CacheMallas:
         try:
             malla.liberar()
         except Exception as e:
-            _log("object: error al liberar una malla: %s" % e)
+            _log("object: error releasing a mesh: %s" % e)
 
 
 # ---------------------------------------------------------------------------
-# Texturas PPM y materiales
+# PPM textures and materials
 # ---------------------------------------------------------------------------
 
 
 def leer_ppm(ruta):
-    """PPM P3 (texto) o P6 (binario) de 8 bits -> (ancho, alto, bytes RGB)."""
+    """PPM P3 (text) or P6 (binary) of 8 bits -> (width, height, RGB bytes)."""
     with open(ruta, "rb") as f:
         datos = f.read()
     pos = 0
@@ -529,7 +524,7 @@ def leer_ppm(ruta):
 
     magia = siguiente()
     if magia not in (b"P3", b"P6"):
-        raise ValueError("%s: no es un PPM P3/P6" % os.path.basename(ruta))
+        raise ValueError("%s: not a PPM P3/P6" % os.path.basename(ruta))
     for _ in range(3):
         cabecera.append(int(siguiente()))
     ancho, alto, maximo = cabecera
@@ -537,7 +532,7 @@ def leer_ppm(ruta):
         raise ValueError("%s: dimensiones o maximo no admitidos" % os.path.basename(ruta))
     n = ancho * alto * 3
     if magia == b"P6":
-        pos += 1                                       # un unico espacio tras maxval
+        pos += 1                                       # a single space after maxval
         pix = datos[pos:pos + n]
     else:
         pix = bytes(int(siguiente()) for _ in range(n))
@@ -548,9 +543,9 @@ def leer_ppm(ruta):
     return ancho, alto, pix
 
 
-# familia: programa GLSL (tex / holo / cromo). Para "tex": textura PPM, repeticion de uv, filtro
-# (nearest | mip) y respuesta de luz (especular, brillo, metal = cuanto tine el especular la
-# textura) y borde Fresnel (rim, rim_fuerza).
+# family: GLSL program (tex / holo / cromo). For "tex": PPM texture, uv repetition, filter
+# (nearest | mip) and light response (specular, shine, metal = how much has the specular
+# texture) and Fresnel edge (rim, rim_fuerza).
 MATERIALES = {
     "weave": dict(familia="tex", textura="weave.ppm", uv=4.0, filtro="nearest",
                   especular=0.18, brillo=18.0, metal=0.0, rim=(1.0, 0.78, 0.35), rim_fuerza=0.45),
@@ -562,10 +557,10 @@ MATERIALES = {
     "cromo": dict(familia="cromo", rim_fuerza=1.0),
     "esmalte": dict(familia="esmalte", rim_fuerza=0.6),
     "obsidiana": dict(familia="obsidiana", rim_fuerza=0.85),
-    # alambre: solo las aristas, en neon; "alambre" oculta las traseras (linea oculta), "rayosx" las deja ver
+    # wireframe: only the edges, in neon; "wireframe" hides the backs (hidden line), "rayosx" leaves them visible
     "alambre": dict(familia="alambre", rim_fuerza=1.0, transparente=False),
     "rayosx": dict(familia="alambre", rim_fuerza=1.0, transparente=True),
-    # fotos CC0 de Poly Haven (ver assets/TEXTURAS-CC0.txt), recortadas a 256x256
+    # CC0 photos from Poly Haven (see assets/TEXTURAS-CC0.txt), cropped to 256x256
     "metal_azul": dict(familia="tex", textura="metal_azul.ppm", uv=1.5, filtro="mip",
                        especular=0.9, brillo=48.0, metal=0.8, rim=(0.45, 0.7, 1.0), rim_fuerza=0.6),
     "metal_oxidado": dict(familia="tex", textura="metal_oxidado.ppm", uv=1.5, filtro="mip",
@@ -620,7 +615,7 @@ uniform float uRimFuerza;
 out vec4 fragColor;
 """
 
-# Difuso (Lambert + ambiente) + especular Blinn-Phong + borde Fresnel sobre una textura.
+# Diffuse (Lambert + ambient) + specular Blinn-Phong + Fresnel edge over a texture.
 FS_TEX = _FS_CABECERA + """
 uniform sampler2D uTex;
 uniform float uUvEscala;
@@ -645,7 +640,7 @@ void main() {
 }
 """
 
-# Holograma: emisivo, tenido por uTinte, con lineas de barrido que suben y borde brillante.
+# Hologram: emissive, tinted by uTint, with sweeping lines that rise and a bright edge.
 FS_HOLO = _FS_CABECERA + """
 void main() {
     vec3 N = normalize(vNor);
@@ -662,8 +657,8 @@ void main() {
 }
 """
 
-# Cromo: reflejo de un entorno de estudio procedural (cielo, suelo, banda de horizonte, cajas de
-# luz y un destello en la direccion de la luz) con un toque de tinte y borde Fresnel.
+# Chrome: reflection of a procedural study environment (sky, ground, horizon band, boxes of
+# light and a flash in the direction of the light) with a touch of tint and Fresnel edge.
 FS_CROMO = _FS_CABECERA + """
 void main() {
     vec3 N = normalize(vNor);
@@ -687,7 +682,7 @@ void main() {
 """
 
 FS_ESMALTE = _FS_CABECERA + """
-// Autor: Equipo de KuboShow Live
+// Autor: KuboShow Live team
 // Licencia: MIT
 void main() {
     vec3 N = normalize(vNor);
@@ -716,7 +711,7 @@ void main() {
 """
 
 FS_OBSIDIANA = _FS_CABECERA + """
-// Autor: Equipo de KuboShow Live
+// Autor: KuboShow Live team
 // Licencia: MIT
 void main() {
     vec3 N = normalize(vNor);
@@ -744,8 +739,8 @@ void main() {
 }
 """
 
-# Alambre: lineas de neon (cian por defecto, multiplicado por el tinte) con un barrido que sube, mas
-# brillo en el contorno y desvanecido con la distancia. El relleno no se dibuja: solo las aristas.
+# Wireframe: neon lines (cyan by default, multiplied by the tint) with a rising sweep, more
+# brightness in the outline and faded with distance. The fill is not drawn: only the edges.
 FS_ALAMBRE = _FS_CABECERA + """
 void main() {
     vec3 N = normalize(vNor);
@@ -762,12 +757,12 @@ FS_FAMILIAS = {"alambre": FS_ALAMBRE, "esmalte": FS_ESMALTE, "obsidiana": FS_OBS
 
 
 # ---------------------------------------------------------------------------
-# Camara y luz
+# Camera and light
 # ---------------------------------------------------------------------------
 
 
 class Camara:
-    """Camara en perspectiva. Por defecto: en (0,0,4) mirando al origen, fov vertical 40 grados."""
+    """Perspective camera. By default: at (0,0,4) looking at the origin, vertical fov 40 degrees."""
 
     def __init__(self, ojo=(0.0, 0.0, 4.0), objetivo=(0.0, 0.0, 0.0), arriba=(0.0, 1.0, 0.0),
                  fov=40.0, cerca=0.25, lejos=16.0):
@@ -785,7 +780,7 @@ class Camara:
 
 
 class Luz:
-    """Luz direccional (acimut y elevacion en grados) mas luz ambiente."""
+    """Directional light (azimuth and elevation in degrees) plus ambient light."""
 
     def __init__(self, acimut=35.0, elevacion=40.0, color=(1.0, 0.97, 0.92), intensidad=1.0,
                  ambiente=0.20):
@@ -793,25 +788,25 @@ class Luz:
         self.color, self.intensidad, self.ambiente = tuple(color), float(intensidad), float(ambiente)
 
     def direccion(self):
-        """Vector unitario HACIA la luz. Acimut 0 = desde la camara (+z), 90 = desde +x."""
+        """Unit vector TOWARD the light. Azimuth 0 = from the camera (+z), 90 = from +x."""
         a, e = math.radians(self.acimut), math.radians(self.elevacion)
         return (math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e))
 
 
 # ---------------------------------------------------------------------------
-# Malla en GPU y escena
+# Mesh in GPU and scene
 # ---------------------------------------------------------------------------
 
 _TIPOS_INDICE = {"H": "GL_UNSIGNED_SHORT", "I": "GL_UNSIGNED_INT"}
 
 
 def _carray(tipo_c, arr):
-    """Vista ctypes (sin copia) de un array.array, valida como `data` de glBufferData."""
+    """ctypes view (no copy) of an array.array, valid as `data` for glBufferData."""
     return (tipo_c * len(arr)).from_buffer(arr)
 
 
 class MallaGL:
-    """Malla subida a la GPU: un VAO con un VBO entrelazado y un IBO (16 o 32 bits)."""
+    """Mesh uploaded to GPU: a VAO with an interleaved VBO and an IBO (16 or 32 bits)."""
 
     def __init__(self, gl, datos):
         self.gl = gl
@@ -822,7 +817,7 @@ class MallaGL:
         self.vao = self.vbo = self.ibo = 0
         self.vao_lineas = self.ibo_lineas = 0
         self.n_lineas = 0
-        self._datos_cpu = datos                         # para construir las aristas la primera vez que se pidan
+        self._datos_cpu = datos                         # to build the edges the first time they are requested
         try:
             self._subir(datos)
         except Exception:
@@ -840,7 +835,7 @@ class MallaGL:
     def _subir(self, datos):
         gl = self.gl
         try:
-            previo = _entero(gl.glGetIntegerv(gl.GL_VERTEX_ARRAY_BINDING))    # para no dejar enlazado el VAO 0
+            previo = _entero(gl.glGetIntegerv(gl.GL_VERTEX_ARRAY_BINDING))    # to not leave VAO 0 bound
         except Exception:
             previo = 0
         self.vao = gl.glGenVertexArrays(1)
@@ -866,8 +861,8 @@ class MallaGL:
                           ctypes.c_void_p(0))
 
     def _aristas(self):
-        """Aristas unicas del mallado como pares de indices. Los vertices duplicados por costuras o por
-        caras planas (misma posicion) cuentan como uno solo, asi no hay lineas dobles."""
+        """Unique edges of the mesh as pairs of indices. Duplicated vertices by seams or by
+        flat faces (same position) count as one, so there are no double lines."""
         d = self._datos_cpu
         pos = d.posiciones
         canon, primero = {}, []
@@ -909,7 +904,7 @@ class MallaGL:
         gl.glBindBuffer(gl.GL_ARRAY_BUFFER, 0)
 
     def dibujar_lineas(self):
-        """Dibuja las aristas del mallado (GL_LINES) en una llamada; las construye la primera vez."""
+        """Draws the edges of the mesh (GL_LINES) in one call; builds them the first time."""
         gl = self.gl
         if not self.vao_lineas:
             self._subir_lineas()
@@ -936,9 +931,9 @@ def _muestras_por_defecto():
 
 
 class Escena3D:
-    """Escena 3D reutilizable: destino propio con profundidad, camara, luz, materiales y mallas.
+    """Reusable 3D Scene: own destination with depth, camera, light, materials and meshes.
 
-    Uso: esc.comenzar(); esc.dibujar_malla(malla, modelo, material); tex = esc.terminar()."""
+    Usage: esc.comenzar(); esc.dibujar_malla(mesh, model, material); tex = esc.terminar()."""
 
     def __init__(self, gl, ancho, alto, muestras=None):
         self.gl = gl
@@ -949,7 +944,7 @@ class Escena3D:
         self.errores = {}                       # clave -> mensaje (compilaciones, texturas)
         self.cache = CacheMallas()
         self._programas = {}                    # familia -> (programa, {uniform: loc})
-        self._texturas = {}                     # fichero PPM -> id de textura
+        self._texturas = {}                     # PPM file -> texture id
         self._guardado = None
         self._dibujos = 0
         self.tex = 0
@@ -964,7 +959,7 @@ class Escena3D:
 
     # --- destino ---
     def _crear_destino(self, muestras):
-        """Crea textura + FBO(s) y deja enlazados FBO, renderbuffer y textura como estaban."""
+        """Creates texture + FBO(s) and leaves FBO, renderbuffer, and texture linked as they were."""
         gl = self.gl
         previos = []
         for pname, enlazar, objetivo in (("GL_FRAMEBUFFER_BINDING", "glBindFramebuffer", "GL_FRAMEBUFFER"),
@@ -993,17 +988,17 @@ class Escena3D:
                 self._destino_msaa(muestras)
                 return
             except Exception as e:
-                _log("object: sin MSAA (%s)" % e)
+                _log("object: no MSAA (%s)" % e)
                 self._liberar_destino_msaa()
                 try:
-                    gl.glGetError()                     # limpia el error pendiente del intento
+                    gl.glGetError()                     # clears the pending error of the attempt
                 except Exception:
                     pass
         self.muestras = 0
         self._destino_directo()
 
     def _destino_directo(self):
-        """Textura de color + renderbuffer de profundidad en un unico FBO."""
+        """Color texture + depth renderbuffer in a single FBO."""
         gl = self.gl
         self._rb_prof = gl.glGenRenderbuffers(1)
         gl.glBindRenderbuffer(gl.GL_RENDERBUFFER, self._rb_prof)
@@ -1014,7 +1009,7 @@ class Escena3D:
         self._comprobar("destino")
 
     def _destino_msaa(self, muestras):
-        """FBO multimuestra (color + profundidad en renderbuffers) y FBO de resolucion (textura)."""
+        """Multisample FBO (color + depth in renderbuffers) and resolution FBO (texture)."""
         gl = self.gl
         try:
             maximo = _entero(gl.glGetIntegerv(gl.GL_MAX_SAMPLES))
@@ -1053,9 +1048,9 @@ class Escena3D:
         self._fbo_msaa = self._rb_color = self._rb_prof_msaa = 0
         self.muestras = 0
 
-    # --- programas y texturas ---
+    # --- programs and textures ---
     def _programa(self, familia):
-        """(programa, locs) de la familia; si falla la compilacion cae a 'tex' y lo anota."""
+        """(program, locs) of the family; if compilation fails, it falls back to 'tex' and notes it."""
         if familia in self._programas:
             return self._programas[familia]
         try:
@@ -1077,7 +1072,7 @@ class Escena3D:
         return locs[nombre]
 
     def _textura(self, fichero, filtro):
-        """Textura PPM de assets/ (cacheada); si falla, una de 1x1 blanca y se anota el error."""
+        """PPM texture of assets/ (cached); if it fails, a 1x1 white one and the error is recorded."""
         if fichero in self._texturas:
             return self._texturas[fichero]
         gl = self.gl
@@ -1105,20 +1100,20 @@ class Escena3D:
 
     # --- mallas ---
     def malla_obj(self, clave, ruta):
-        """MallaGL del OBJ `ruta` (cache LRU por `clave`). Lanza ValueError/OSError si no se puede."""
+        """MeshGL from OBJ `ruta` (LRU cache by `clave`). Raises ValueError/OSError if it fails."""
         return self.cache.obtener(clave, lambda: MallaGL(self.gl, cargar_obj(ruta)))
 
     def subir_malla(self, datos):
-        """MallaGL desde DatosMalla propia. Quien la sube debe llamar a malla.liberar()."""
+        """MeshGL from own MeshData. Who uploads it must call malla.liberar()."""
         return MallaGL(self.gl, datos)
 
-    # --- utilidades de escena ---
+    # --- scene utilities ---
     @staticmethod
     def matriz_modelo(pos=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), escala=1.0, pose=None):
-        """T(pos) * Rz * Rx * Ry * S(escala) * pose, con rot en grados (rx, ry, rz).
+        """T(pos) * Rz * Rx * Ry * S(scale) * pose, with rot in degrees (rx, ry, rz).
 
-        Ry gira el objeto sobre su propio eje vertical (plato giratorio), Rx lo inclina y Rz lo
-        hace rodar sobre el eje de la camara. `pose` es una matriz opcional (orientacion base)."""
+        Ry rotates the object around its own vertical axis (turntable), Rx tilts it, and Rz
+        rolls it over the camera axis. `pose` is an optional matrix (base orientation)."""
         m = mat_mul(mat_rot_z(rot[2]), mat_mul(mat_rot_x(rot[0]), mat_rot_y(rot[1])))
         m = mat_mul(m, mat_escala(escala))
         if pose is not None:
@@ -1126,14 +1121,14 @@ class Escena3D:
         return mat_mul(mat_traslacion(pos[0], pos[1], pos[2]), m)
 
     def posicion_pantalla(self, x, y):
-        """Posicion mundo en el plano z = objetivo.z del punto de pantalla (x, y) en -1..1."""
+        """World position on the plane z = target.z of the screen point (x, y) in -1..1."""
         d = self.camara.distancia()
         semialto = d * math.tan(math.radians(self.camara.fov) * 0.5)
         return (x * semialto * self.ancho / float(self.alto), y * semialto, self.camara.objetivo[2])
 
-    # --- fotograma ---
+    # --- frame ---
     def comenzar(self, tiempo=0.0):
-        """Enlaza el destino propio, limpia (0,0,0,0) y activa la prueba de profundidad."""
+        """Link the own destination, clear (0,0,0,0), and activate the depth test."""
         gl = self.gl
         self.tiempo = float(tiempo)
         try:
@@ -1161,10 +1156,10 @@ class Escena3D:
         self._dibujos = 0
 
     def dibujar_malla(self, malla, modelo, material=MATERIAL_POR_DEFECTO, tinte=None, pulso=0.0):
-        """Dibuja `malla` (MallaGL) con la matriz `modelo` y el material, en UNA llamada de dibujo.
+        """Draws `malla` (MallaGL) with the `modelo` matrix and the material, in ONE drawing call.
 
-        tinte: rgb que multiplica la textura (familias tex) o da el color (holograma, cromo);
-        por defecto blanco. pulso (0..1) refuerza el borde Fresnel."""
+        tint: rgb that multiplies the texture (tex families) or gives the color (hologram, chrome);
+        white by default. pulse (0..1) reinforces the Fresnel edge."""
         gl = self.gl
         mat = MATERIALES.get(material) or MATERIALES[MATERIAL_POR_DEFECTO]
         programa = self._programa(mat["familia"])
@@ -1200,7 +1195,7 @@ class Escena3D:
             self._v3(programa, "uRim", mat["rim"])
         if mat["familia"] == "alambre":
             if not mat.get("transparente"):
-                # linea oculta: el relleno solo escribe profundidad (un poco hacia atras) y tapa lo de detras
+                # hidden line: the fill only writes depth (a little bit back) and covers what's behind
                 gl.glColorMask(gl.GL_FALSE, gl.GL_FALSE, gl.GL_FALSE, gl.GL_FALSE)
                 gl.glEnable(_cte(gl, "GL_POLYGON_OFFSET_FILL"))
                 gl.glPolygonOffset(1.0, 1.0)
@@ -1215,7 +1210,7 @@ class Escena3D:
         self._dibujos += 1
 
     def terminar(self):
-        """Resuelve el MSAA, restaura el estado GL de quien llamo y devuelve la textura de la escena."""
+        """Resolves MSAA, restores the GL state of the caller and returns the scene texture."""
         gl = self.gl
         gl.glDisable(gl.GL_DEPTH_TEST)
         try:
@@ -1250,7 +1245,7 @@ class Escena3D:
         _borrar(gl, "Textures", self.tex)
         self._rb_prof = self._fbo = self.tex = 0
 
-    # --- uniformes (loc -1 = el compilador lo elimino: se ignora) ---
+    # --- uniforms (loc -1 = compiler removes it: ignored) ---
     def _f(self, programa, nombre, v):
         loc = self._loc(programa, nombre)
         if loc >= 0:
@@ -1281,11 +1276,11 @@ class Escena3D:
 
 
 # ---------------------------------------------------------------------------
-# Fuente de deck "object"
+# "object" deck source
 # ---------------------------------------------------------------------------
 
-# Orientacion base de cada modelo (grados rx, ry, rz) aplicada ANTES del giro del usuario:
-# la rueda de torus mira a la camara y terrain es un disco horizontal, asi que se inclinan.
+# Base orientation of each model (degrees rx, ry, rz) applied BEFORE the user's rotation:
+# the torus wheel looks at the camera and terrain is a horizontal disk, so they are tilted.
 POSES = {
     "beveled_cube": (24.0, 0.0, 12.0),
     "torus": (62.0, 0.0, 0.0),
@@ -1302,8 +1297,8 @@ _RANGOS = dict(rotX=(-720.0, 720.0), rotY=(-720.0, 720.0), rotZ=(-720.0, 720.0),
 
 
 def leer_parametros(params):
-    """Extrae y sanea del Store los parametros de la capa: numeros acotados (NaN/inf/ruido ->
-    valor por defecto), material valido, `model` tal cual (se valida al cargar)."""
+    """Extracts and sanitizes the layer parameters from the Store: bounded numbers (NaN/inf/noise ->
+    default value), valid material, `model` as is (validated on load)."""
     out = {}
     for clave, defecto in _DEFECTOS.items():
         v = params.get(clave, defecto)
@@ -1320,7 +1315,7 @@ def leer_parametros(params):
 
 
 class Objeto3D(DeckSource):
-    """Fuente de deck "object": un OBJ con material, giro automatico, pulso y luz (ver docstring)."""
+    """Source of deck "object": an OBJ with material, auto rotation, pulse and light (see docstring)."""
 
     nombre = "object"
 
@@ -1328,18 +1323,18 @@ class Objeto3D(DeckSource):
         self.gl = None
         self.escena = None
         self.muestras_solicitadas = None
-        self._modelo = None            # nombre del modelo cuya malla se esta dibujando
-        self._material = None          # material con el que se dibujo el ultimo fotograma
+        self._modelo = None            # name of the model whose mesh is being drawn
+        self._material = None          # material with which the last frame was drawn
         self._malla = None
         self._triangulos = 0
-        self._fallidos = {}            # nombre -> mensaje (no se reintenta cada fotograma)
+        self._fallidos = {}            # name -> message (does not retry on each frame)
         self._error_modelo = None
         self._error_render = None
-        self._angulo = 0.0             # giro automatico acumulado (grados)
+        self._angulo = 0.0             # accumulated auto-rotation (degrees)
         self._pulso = 0.0
         self._ahora = None
 
-    # --- ciclo de vida ---
+    # --- lifecycle ---
     def fabricar_escena(self, gl, w, h):
         return Escena3D(gl, w, h, muestras=self.muestras_solicitadas)
 
@@ -1353,20 +1348,20 @@ class Objeto3D(DeckSource):
         if esc is not None:
             esc.liberar()
 
-    # --- modelo ---
+    # --- model ---
     def _elegir_malla(self, nombre):
-        """Malla de `nombre`; si no se puede cargar sigue con la anterior (o la de defecto)."""
+        """Mesh of `nombre`; if it cannot be loaded, it continues with the previous one (or the default one)."""
         if nombre != self._modelo and nombre not in self._fallidos:
             ruta = ruta_modelo(nombre)
             try:
                 if ruta is None:
-                    raise ValueError("modelo desconocido: %r" % (nombre,))
+                    raise ValueError("unknown model: %r" % (nombre,))
                 self._malla = self.escena.malla_obj(nombre, ruta)
                 self._triangulos = getattr(self._malla, "triangulos", 0)
                 self._modelo = nombre
                 self._error_modelo = None
             except Exception as e:
-                self._fallidos[nombre] = "modelo %s: %s" % (nombre, e)
+                self._fallidos[nombre] = "model %s: %s" % (nombre, e)
                 _log("object: " + self._fallidos[nombre])
         if nombre in self._fallidos:
             self._error_modelo = self._fallidos[nombre]
@@ -1379,14 +1374,14 @@ class Objeto3D(DeckSource):
                         self._triangulos = getattr(self._malla, "triangulos", 0)
                         self._modelo = defecto
                     except Exception as e:
-                        self._fallidos[defecto] = "modelo %s: %s" % (defecto, e)
+                        self._fallidos[defecto] = "model %s: %s" % (defecto, e)
         elif nombre == self._modelo:
             self._error_modelo = None
         return self._malla
 
-    # --- fotograma ---
+    # --- frame ---
     def matriz(self, p, escala_extra=1.0):
-        """Matriz de modelo para los parametros ya saneados `p` (con el giro automatico en self)."""
+        """Model matrix for the already sanitized parameters `p` (with the automatic rotation in self)."""
         esc = self.escena
         pose = POSES.get(self._modelo or p["model"], (0.0, 0.0, 0.0))
         pose_m = mat_mul(mat_rot_z(pose[2]), mat_mul(mat_rot_x(pose[0]), mat_rot_y(pose[1])))
@@ -1396,7 +1391,7 @@ class Objeto3D(DeckSource):
         return Escena3D.matriz_modelo(centro, rot, escala * escala_extra, pose_m)
 
     def _avanzar(self, ctx, p):
-        """Integra el giro automatico y la envolvente del pulso con el reloj real."""
+        """Integrates the automatic rotation and pulse envelope with the real clock."""
         ahora = float(ctx.ahora)
         dt = 0.0 if self._ahora is None else max(0.0, min(DT_MAX, ahora - self._ahora))
         self._ahora = ahora
@@ -1415,7 +1410,7 @@ class Objeto3D(DeckSource):
             esc.luz.intensidad = 0.45 + 0.9 * p["level"]
             material = p["material"]
             self._material = material
-            # el matiz global solo tine los materiales procedurales: cobre es cobre con cualquier hue
+            # the global hue only has procedural materials: copper is copper with any hue
             tinte = None if MATERIALES[material]["familia"] == "tex" else hsv_a_rgb(p["hue"], 0.75, 1.0)
             esc.comenzar(ctx.tiempo)
             try:
@@ -1429,8 +1424,8 @@ class Objeto3D(DeckSource):
             msg = "%s: %s" % (type(e).__name__, e)
             if msg != self._error_render:
                 self._error_render = msg
-                _log("object: fallo al dibujar: " + msg)
-            return getattr(esc, "tex", None) or None      # ultima imagen de la escena, no el FBO vacio
+                _log("object: failed to draw: " + msg)
+            return getattr(esc, "tex", None) or None      # last image of the scene, not the empty FBO
 
     def estado(self):
         info = {"modelo": self._modelo, "material": self._material, "triangulos": self._triangulos,

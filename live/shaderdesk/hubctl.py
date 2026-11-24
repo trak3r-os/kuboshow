@@ -1,6 +1,6 @@
-"""Gestión del proceso auxiliar hub.py para la mesa VJ (Raspberry Pi).
+"""Management of the auxiliary hub.py process for the VJ desk (Raspberry Pi).
 
-Solo biblioteca estándar. Python 3.10+.
+Only standard library. Python 3.10+.
 """
 
 from __future__ import annotations
@@ -50,14 +50,14 @@ def _deep_default() -> dict[str, Any]:
 
 def _bool_strict(value: Any, nombre: str) -> bool:
     if not isinstance(value, bool):
-        raise ValueError(f"{nombre} debe ser un booleano (True/False).")
+        raise ValueError(f"{nombre} must be a boolean (True/False).")
     return value
 
 
 def validate(cfg: Any) -> dict[str, Any]:
-    """Devuelve una configuración normalizada completa. No muta la entrada."""
+    """Returns a complete normalized configuration. Does not mutate the input."""
     if not isinstance(cfg, dict):
-        raise ValueError("La configuración debe ser un diccionario.")
+        raise ValueError("The configuration must be a dictionary.")
 
     out = _deep_default()
 
@@ -69,48 +69,48 @@ def validate(cfg: Any) -> dict[str, Any]:
     if "midi" in cfg:
         midi = cfg["midi"]
         if not isinstance(midi, dict):
-            raise ValueError("midi debe ser un diccionario.")
+            raise ValueError("midi must be a dictionary.")
         if "enabled" in midi:
             out["midi"]["enabled"] = _bool_strict(midi["enabled"], "midi.enabled")
         if "port" in midi:
             port = midi["port"]
             if not isinstance(port, str):
-                raise ValueError("midi.port debe ser una cadena.")
+                raise ValueError("midi.port must be a string.")
             if port != "":
                 if port.startswith("-"):
-                    raise ValueError("midi.port no puede empezar por '-'.")
+                    raise ValueError("midi.port cannot start with '-'.")
                 if not _RE_MIDI_PORT.match(port):
                     raise ValueError(
-                        "midi.port debe cumplir ^[A-Za-z0-9_ .:\\-]{1,40}$."
+                        "midi.port must match ^[A-Za-z0-9_ .:\\-]{1,40}$."
                     )
             out["midi"]["port"] = port
         if "out" in midi:
             out_port = midi["out"]
             if not isinstance(out_port, str):
-                raise ValueError("midi.out debe ser una cadena.")
+                raise ValueError("midi.out must be a string.")
             if out_port != "":
                 if out_port.startswith("-"):
-                    raise ValueError("midi.out no puede empezar por '-'.")
+                    raise ValueError("midi.out cannot start with '-'.")
                 if not _RE_MIDI_OUT.match(out_port):
-                    raise ValueError("midi.out debe cumplir ^[A-Za-z0-9_ .:,\\-]{1,40}$.")
+                    raise ValueError("midi.out must comply with ^[A-Za-z0-9_ .:,\\-]{1,40}$.")
             out["midi"]["out"] = out_port
 
     # audio
     if "audio" in cfg:
         audio = cfg["audio"]
         if not isinstance(audio, dict):
-            raise ValueError("audio debe ser un diccionario.")
+            raise ValueError("audio must be a dictionary.")
         if "enabled" in audio:
             out["audio"]["enabled"] = _bool_strict(audio["enabled"], "audio.enabled")
         if "device" in audio:
             dev = audio["device"]
             if not isinstance(dev, str):
-                raise ValueError("audio.device debe ser una cadena.")
+                raise ValueError("audio.device must be a string.")
             if dev.startswith("-"):
-                raise ValueError("audio.device no puede empezar por '-'.")
+                raise ValueError("audio.device cannot start with '-'.")
             if not _RE_AUDIO_DEV.match(dev):
                 raise ValueError(
-                    r"audio.device debe cumplir ^[A-Za-z0-9_:,=.\-]{1,40}$."
+                    r"audio.device must match ^[A-Za-z0-9_:,=.\-]{1,40}$."
                 )
             out["audio"]["device"] = dev
 
@@ -118,22 +118,22 @@ def validate(cfg: Any) -> dict[str, Any]:
     if "osc" in cfg:
         osc = cfg["osc"]
         if not isinstance(osc, dict):
-            raise ValueError("osc debe ser un diccionario.")
+            raise ValueError("osc must be a dictionary.")
         if "enabled" in osc:
             out["osc"]["enabled"] = _bool_strict(osc["enabled"], "osc.enabled")
         if "port" in osc:
             port = osc["port"]
             if isinstance(port, bool) or not isinstance(port, int):
-                raise ValueError("osc.port debe ser un entero (no booleano).")
+                raise ValueError("osc.port must be an integer (not a boolean).")
             if port < 1024 or port > 65535:
-                raise ValueError("osc.port debe estar entre 1024 y 65535.")
+                raise ValueError("osc.port must be between 1024 and 65535.")
             out["osc"]["port"] = port
 
     # gpio
     if "gpio" in cfg:
         gpio = cfg["gpio"]
         if not isinstance(gpio, dict):
-            raise ValueError("gpio debe ser un diccionario.")
+            raise ValueError("gpio must be a dictionary.")
         if "enabled" in gpio:
             out["gpio"]["enabled"] = _bool_strict(gpio["enabled"], "gpio.enabled")
         if "pins" in gpio:
@@ -142,20 +142,20 @@ def validate(cfg: Any) -> dict[str, Any]:
                 try:
                     pins = [int(p.strip()) for p in pins.split(",") if p.strip()]
                 except ValueError:
-                    raise ValueError("gpio.pins debe ser una lista de enteros o una cadena '17, 27'.")
+                    raise ValueError("gpio.pins must be a list of integers or a string '17, 27'.")
             if not isinstance(pins, list):
-                raise ValueError("gpio.pins debe ser una lista.")
+                raise ValueError("gpio.pins must be a list.")
             norm: list[int] = []
             for p in pins:
                 if isinstance(p, bool) or not isinstance(p, int):
-                    raise ValueError("gpio.pins debe contener enteros (no booleanos).")
+                    raise ValueError("gpio.pins must contain integers (not booleans).")
                 if p < 2 or p > 27:
-                    raise ValueError("Cada pin GPIO debe estar entre 2 y 27.")
+                    raise ValueError("Each GPIO pin must be between 2 and 27.")
                 norm.append(p)
             if len(norm) > 16:
-                raise ValueError("gpio.pins admite como máximo 16 pines.")
+                raise ValueError("gpio.pins supports a maximum of 16 pins.")
             if len(set(norm)) != len(norm):
-                raise ValueError("gpio.pins no puede contener pines repetidos.")
+                raise ValueError("gpio.pins cannot contain duplicate pins.")
             out["gpio"]["pins"] = sorted(norm)
 
     # joystick / artnet / sacn / adc
@@ -212,7 +212,7 @@ def build_cmd(
     url: str,
     python: Optional[str] = None,
 ) -> Optional[list[str]]:
-    """Construye la lista de argumentos para lanzar hub.py. None si no hay flags."""
+    """Builds the argument list to launch hub.py. None if there are no flags."""
     py = python if python is not None else sys.executable
     cmd: list[str] = [py, hub_path, "--url", url]
     any_flag = False
@@ -277,7 +277,7 @@ def build_cmd(
 
 
 def parse_aseqdump_list(text: str) -> list[dict[str, str]]:
-    """Parsea la salida de `aseqdump -l`."""
+    """Parses the output of `aseqdump -l`."""
     result: list[dict[str, str]] = []
     for line in text.splitlines():
         line = line.strip()
@@ -306,7 +306,7 @@ def parse_amidi_list(text: str) -> list[dict[str, str]]:
 
 
 def parse_arecord_list(text: str) -> list[dict[str, str]]:
-    """Parsea la salida de `arecord -l`."""
+    """Parses the output of `arecord -l`."""
     result: list[dict[str, str]] = []
     for line in text.splitlines():
         m = re.match(
@@ -327,7 +327,7 @@ def parse_arecord_list(text: str) -> list[dict[str, str]]:
 
 
 def detect(run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
-    """Detecta dispositivos MIDI y audio disponibles."""
+    """Detects available MIDI and audio devices."""
     runner = run if run is not None else subprocess.run
     missing: list[str] = []
 
@@ -353,7 +353,7 @@ def detect(run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
     except Exception:
         pass
 
-    audio_list: list[dict[str, str]] = [{"device": "default", "name": "Por defecto (ALSA)"}]
+    audio_list: list[dict[str, str]] = [{"device": "default", "name": "By default (ALSA)"}]
     try:
         proc = runner(["arecord", "-l"], capture_output=True, text=True, timeout=5)
         if proc.returncode == 0:

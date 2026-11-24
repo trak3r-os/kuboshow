@@ -11,15 +11,15 @@ PHRASE_BARS = (1, 2, 4, 8, 16)
 
 def validate_tempo(raw):
     if not isinstance(raw, dict):
-        raise ValueError("configuración debe ser un diccionario")
+        raise ValueError("configuration must be a dictionary")
     allowed = {"enabled", "mode", "bpm", "lfos", "timecode"}
     unknown = set(raw) - allowed
     if unknown:
-        raise ValueError("campos desconocidos: " + ", ".join(sorted(unknown)))
+        raise ValueError("unknown fields: " + ", ".join(sorted(unknown)))
 
     enabled = raw.get("enabled", False)
     if not isinstance(enabled, bool):
-        raise ValueError("enabled debe ser booleano")
+        raise ValueError("enabled must be boolean")
 
     mode = raw.get("mode", "manual")
     if not isinstance(mode, str) or mode not in VALID_MODES:
@@ -27,34 +27,34 @@ def validate_tempo(raw):
 
     bpm = raw.get("bpm", 120)
     if isinstance(bpm, bool) or not isinstance(bpm, (int, float)):
-        raise ValueError("bpm debe ser número")
+        raise ValueError("bpm must be a number")
     if not 40 <= bpm <= 240:
-        raise ValueError("bpm debe estar entre 40 y 240")
+        raise ValueError("bpm must be between 40 and 240")
 
     lfos_raw = raw.get("lfos", [])
     if not isinstance(lfos_raw, list) or len(lfos_raw) > 4:
-        raise ValueError("Se admiten hasta cuatro LFO.")
+        raise ValueError("Up to four LFOs are allowed.")
     lfos = []
     seen_ids = set()
     for item in lfos_raw:
         if not isinstance(item, dict):
-            raise ValueError("cada lfo debe ser diccionario")
+            raise ValueError("each lfo must be a dictionary")
         if set(item) - {"id", "wave", "beats"}:
-            raise ValueError("campos desconocidos en lfo")
+            raise ValueError("unknown fields in lfo")
         lid = item.get("id")
         if isinstance(lid, bool) or not isinstance(lid, int) or lid < 1 or lid > 4:
-            raise ValueError("id de lfo debe ser entero 1..4")
+            raise ValueError("lfo id must be an integer 1..4")
         if lid in seen_ids:
-            raise ValueError("id de lfo duplicado")
+            raise ValueError("duplicate lfo id")
         seen_ids.add(lid)
         wave = item.get("wave")
         if not isinstance(wave, str) or wave not in VALID_WAVES:
-            raise ValueError("wave inválida")
+            raise ValueError("invalid wave")
         beats = item.get("beats")
         if isinstance(beats, bool) or not isinstance(beats, (int, float)):
-            raise ValueError("beats debe ser número")
+            raise ValueError("beats must be a number")
         if not .125 <= beats <= 64:
-            raise ValueError("beats debe estar entre 0.125 y 64")
+            raise ValueError("beats must be between 0.125 and 64")
         lfos.append({"id": lid, "wave": wave, "beats": beats})
 
     timecode = validate_timecode(raw.get("timecode", {}))
@@ -68,7 +68,7 @@ def _finite(value):
 
 
 class Tempo:
-    """Reloj estable en pulsos, con el instante de cada lectura de audio."""
+    """Stable clock in pulses, with the instant of each audio read."""
 
     LINK_TIMEOUT = 2.0
 

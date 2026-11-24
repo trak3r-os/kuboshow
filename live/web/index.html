@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,21 +11,21 @@
     <h1>KuboShow Live</h1><div id="access-actions"></div>
     <div class="status-bar">
       <div class="status-indicator" id="stage-status"></div>
-      <span id="stage-status-text">Conectando...</span>
+      <span id="stage-status-text">Connecting...</span>
     </div>
   </header>
 
   <div class="transport-sticky">
     <div class="control-bar">
       <button id="go-button" class="primary">GO</button>
-      <button id="prev-button">Anterior</button>
-      <button id="next-button">Siguiente</button>
-      <button id="stop-button">Detener</button>
+      <button id="prev-button">Previous</button>
+      <button id="next-button">Next</button>
+      <button id="stop-button">Stop</button>
       <button id="blackout-button">Blackout</button>
     </div>
     <div class="status-bar">
       <div class="status-indicator" id="live-status"></div>
-      <span id="live-status-text">Detenido</span>
+      <span id="live-status-text">Stopped</span>
     </div>
     <div id="live-error" class="error-message hidden"></div>
   </div>
@@ -33,27 +33,27 @@
   <main class="desk">
     <div class="desk-column">
       <section id="project-section">
-        <h2>Proyecto</h2>
+        <h2>Project</h2>
         <select id="project-select">
-          <option value="">Nuevo proyecto</option>
+          <option value="">New project</option>
         </select>
         <div class="project-actions">
-          <button id="project-new">Nuevo</button>
-          <button id="project-rename">Renombrar</button>
-          <button id="project-save" class="primary">Guardar</button>
-          <button id="project-delete" class="danger">Eliminar</button>
+          <button id="project-new">New</button>
+          <button id="project-rename">Rename</button>
+          <button id="project-save" class="primary">Save</button>
+          <button id="project-delete" class="danger">Delete</button>
         </div>
         <div id="project-name-container" class="hidden">
-          <label for="project-name">Proyecto</label>
-          <input type="text" id="project-name" maxlength="64" placeholder="Nombre del proyecto">
+          <label for="project-name">Project</label>
+          <input type="text" id="project-name" maxlength="64" placeholder="Project name">
         </div>
         <div id="project-id-container">
-          <input type="text" id="project-id" readonly placeholder="ID del proyecto">
+          <input type="text" id="project-id" readonly placeholder="Project ID">
         </div>
 
-        <h2>Medios</h2>
+        <h2>Media</h2>
         <div class="media-upload">
-          <label for="media-upload" class="upload-button">Subir video MP4</label>
+          <label for="media-upload" class="upload-button">Upload MP4 video</label>
           <input type="file" id="media-upload" accept="video/mp4">
           <progress id="media-progress" value="0" max="100"></progress>
         </div>
@@ -63,68 +63,68 @@
 
     <div class="desk-column">
       <section id="cues-section">
-        <h2>Secuencia</h2>
+        <h2>Sequence</h2>
         <div class="cue-actions">
-          <button id="cue-add">Añadir cue</button>
-          <button id="cue-duplicate">Duplicar</button>
+          <button id="cue-add">Add cue</button>
+          <button id="cue-duplicate">Duplicate</button>
         </div>
         <ul class="cue-list" id="cue-list"></ul>
       </section>
     </div>
 
     <section id="cue-edit-section" class="hidden">
-      <h2>Editar cue</h2>
+      <h2>Edit cue</h2>
       <div class="grid grid-2">
         <div>
-          <label for="cue-name">Nombre del cue</label>
-          <input type="text" id="cue-name" maxlength="64" placeholder="Nombre">
+          <label for="cue-name">Cue name</label>
+          <input type="text" id="cue-name" maxlength="64" placeholder="Name">
         </div>
         <div>
-          <label for="cue-kind">Tipo</label>
+          <label for="cue-kind">Type</label>
           <select id="cue-kind">
-            <option value="scene">Escena</option>
+            <option value="scene">Scene</option>
             <option value="video">Video</option>
-            <option value="capture">Capturadora USB</option>
+            <option value="capture">USB capture device</option>
           </select>
         </div>
       </div>
       <div id="cue-scene-params">
         <div class="grid grid-2">
           <div>
-            <label for="cue-source">Escena</label>
+            <label for="cue-source">Scene</label>
             <select id="cue-source">
-              <option value="tunnel">Túnel de neón</option>
-              <option value="waves">Olas</option>
-              <option value="grid">Cuadrícula</option>
+              <option value="tunnel">Neon tunnel</option>
+              <option value="waves">Waves</option>
+              <option value="grid">Grid</option>
             </select>
           </div>
           <div>
-            <label for="cue-speed">Velocidad</label>
+            <label for="cue-speed">Speed</label>
             <input type="range" id="cue-speed" min="0.25" max="3" step="0.05">
             <span id="cue-speed-value">1.0</span>
           </div>
         </div>
         <div class="grid grid-2">
           <div>
-            <label for="cue-hue">Tono</label>
+            <label for="cue-hue">Hue</label>
             <input type="range" id="cue-hue" min="0" max="360" step="1">
             <span id="cue-hue-value">0</span>
           </div>
         </div>
       </div>
       <div id="cue-video-params" class="hidden">
-        <label for="cue-video-source">Fuente de vídeo</label>
+        <label for="cue-video-source">Video source</label>
         <select id="cue-video-source"></select>
       </div>
       <div id="cue-capture-params" class="hidden">
-        <label for="cue-capture-source">Dispositivo de captura (0-999)</label>
+        <label for="cue-capture-source">Capture device (0-999)</label>
         <input type="number" id="cue-capture-source" min="0" max="999" step="1" value="0">
       </div>
       <div class="output-controls">
-        <h3>Salida</h3>
+        <h3>Output</h3>
         <div class="grid grid-3">
           <div>
-            <label for="output-zoom">Escala</label>
+            <label for="output-zoom">Scale</label>
             <input type="range" id="output-zoom" min="1" max="2" step="0.01">
             <span id="output-zoom-value">1.0</span>
           </div>
@@ -141,15 +141,15 @@
         </div>
         <div class="grid grid-1">
           <div>
-            <label for="output-keystone">Trapecio vertical</label>
+            <label for="output-keystone">Vertical keystone</label>
             <input type="range" id="output-keystone" min="-0.6" max="0.6" step="0.01">
             <span id="output-keystone-value">0.0</span>
           </div>
         </div>
       </div>
       <div class="cue-actions">
-        <button id="cue-save" class="primary">Guardar proyecto</button>
-        <button id="cue-cancel">Revertir proyecto</button>
+        <button id="cue-save" class="primary">Save project</button>
+        <button id="cue-cancel">Revert project</button>
       </div>
     </section>
   </main>

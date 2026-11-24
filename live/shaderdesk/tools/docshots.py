@@ -86,7 +86,7 @@ def panels(url, out, only):
         page.wait_for_function("typeof App !== 'undefined' && App.panels && App.panels.length")
         ids = page.evaluate("App.panels.map(p => p.id)")
         print("panels:", ids)
-        toggle = page.get_by_role("button", name="Monitor de salida")
+        toggle = page.get_by_role("button", name="Output monitor")
         if toggle.count() and toggle.get_attribute("aria-pressed") == "false":
             toggle.click()
         for panel, name in shots.items():
@@ -96,7 +96,7 @@ def panels(url, out, only):
             page.wait_for_timeout(2500)
             page.screenshot(path=out / f"{name}.png", animations="disabled")
             print("wrote", out / f"{name}.png")
-        direct = page.get_by_role("button", name="Modo Directo")
+        direct = page.get_by_role("button", name="Perform mode")
         if (not only or "directo" in only) and direct.count():
             page.evaluate("App.select('mesa')")
             direct.click()

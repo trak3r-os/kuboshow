@@ -73,7 +73,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 return
             songs = self.server.store.songs
             if songs is None:
-                self._send_json(404, {"error": "Ruta no disponible"})
+                self._send_json(404, {"error": "Path not available"})
                 return
             self._send_json(200, {"songs": songs.list()})
         elif self.path.partition("?")[0].startswith("/api/songs/"):
@@ -82,12 +82,12 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 return
             songs = self.server.store.songs
             if songs is None:
-                self._send_json(404, {"error": "Ruta no disponible"})
+                self._send_json(404, {"error": "Path not available"})
                 return
             song_id = unquote(self.path.partition("?")[0].removeprefix("/api/songs/"))
             meta = songs.get(song_id)
             if meta is None:
-                self._send_json(404, {"error": "Canción no encontrada"})
+                self._send_json(404, {"error": "Song not found"})
                 return
             self._send_json(200, meta)
         elif self.path.partition("?")[0].startswith("/songs/"):
@@ -96,12 +96,12 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 return
             songs = self.server.store.songs
             if songs is None:
-                self._send_json(404, {"error": "Ruta no disponible"})
+                self._send_json(404, {"error": "Path not available"})
                 return
             song_id = unquote(self.path.partition("?")[0].removeprefix("/songs/"))
             path = songs.resolve(song_id)
             if path is None:
-                self._send_json(404, {"error": "Canción no encontrada"})
+                self._send_json(404, {"error": "Song not found"})
                 return
             self._serve_song(path)
         elif self.path == "/api/exports":
@@ -110,7 +110,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 return
             store = getattr(self.server.store, 'exports', None)
             if store is None:
-                self._send_json(404, {"error": "Ruta no disponible"})
+                self._send_json(404, {"error": "Path not available"})
                 return
             self._send_json(200, store.state())
         elif self.path.startswith("/exports/"):
@@ -120,7 +120,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             export_id = unquote(self.path.removeprefix("/exports/"))
             store = getattr(self.server.store, 'exports', None)
             if store is None:
-                self._send_json(404, {"error": "Ruta no disponible"})
+                self._send_json(404, {"error": "Path not available"})
                 return
             try:
                 path = store.download(export_id)
@@ -177,7 +177,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         if path.startswith("/api/songs/upload/"):
             songs = self.server.store.songs
             if songs is None:
-                self._send_json(404, {"error": "Ruta no disponible"})
+                self._send_json(404, {"error": "Path not available"})
                 return
             try:
                 size = int(self.headers.get("Content-Length", "0"))
@@ -188,42 +188,42 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 self._send_json(400, {"error": "invalid content length"})
                 return
             if size > MAX_SONG_BODY:
-                self._send_json(413, {"error": "El límite es de 128 MiB por canción"})
+                self._send_json(413, {"error": "The limit is 128 MiB per song"})
                 return
             name = unquote(path.removeprefix("/api/songs/upload/"))
             try:
                 self.connection.settimeout(30)
                 metadata = songs.upload(name, self.rfile, size)
             except FileExistsError:
-                self._send_json(409, {"error": "Ya hay una canción con ese nombre"})
+                self._send_json(409, {"error": "A song with that name already exists"})
             except ValueError as error:
                 self._send_json(400, {"error": str(error)})
             except RuntimeError as error:
                 self._send_json(429, {"error": str(error)})
             except OSError:
-                self._send_json(500, {"error": "No se pudo guardar la canción"})
+                self._send_json(500, {"error": "Could not save the song"})
             else:
                 self._send_json(201, metadata)
             return
         media = self.server.store.media
         if media is None or not path.startswith("/api/clips/"):
-            self._send_json(404, {"error": "Ruta no disponible"})
+            self._send_json(404, {"error": "Path not available"})
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if size > MAX_UPLOAD:
-                self._send_json(413, {"error": "El límite es de 512 MiB por clip"})
+                self._send_json(413, {"error": "The limit is 512 MiB per clip"})
                 return
             name = unquote(path.removeprefix("/api/clips/"))
             media.upload(name, self.rfile, size)
         except FileExistsError:
-            self._send_json(409, {"error": "Ya hay un clip con ese nombre"})
+            self._send_json(409, {"error": "There is already a clip with that name"})
         except ValueError as error:
             self._send_json(400, {"error": str(error)})
         except RuntimeError as error:
             self._send_json(429, {"error": str(error)})
         except OSError:
-            self._send_json(500, {"error": "No se pudo guardar el clip"})
+            self._send_json(500, {"error": "Could not save the clip"})
         else:
             self._send_json(201, media.catalog())
 
@@ -253,7 +253,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
     def _serve_hub(self, detect: bool) -> None:
         mgr = getattr(self.server, "hubctl", None)
         if mgr is None:
-            self._send_json(503, {"error": "gestión de dispositivos no disponible"})
+            self._send_json(503, {"error": "device management not available"})
             return
         try:
             self._send_json(200, hubctl.detect() if detect else mgr.status())
@@ -304,7 +304,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
     def _serve_preview(self) -> None:
         image = self.server.store.preview.jpeg()
         if image is None:
-            self._send_json(404, {"error": "El monitor no tiene imagen"})
+            self._send_json(404, {"error": "The monitor has no image"})
             return
         self.send_response(200)
         self.send_header("Content-Type", "image/jpeg")
@@ -338,7 +338,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         try:
             size = path.stat().st_size
         except OSError:
-            self._send_json(500, {"error": "No se pudo leer la canción"})
+            self._send_json(500, {"error": "Could not read the song"})
             return
         suffix = path.suffix.lower()
         mime = {".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav",
@@ -350,16 +350,16 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         if range_header:
             match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
             if not match:
-                self._send_json(416, {"error": "Rango inválido"})
+                self._send_json(416, {"error": "Invalid range"})
                 return
             a, b = match.group(1), match.group(2)
             if a == "" and b == "":
-                self._send_json(416, {"error": "Rango inválido"})
+                self._send_json(416, {"error": "Invalid range"})
                 return
             if a == "":
                 n = int(b)
                 if n <= 0:
-                    self._send_json(416, {"error": "Rango inválido"})
+                    self._send_json(416, {"error": "Invalid range"})
                     return
                 start = max(0, size - n)
                 end = size - 1
@@ -370,7 +370,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 start = int(a)
                 end = int(b)
             if start > end or start >= size:
-                self._send_json(416, {"error": "Rango inválido"})
+                self._send_json(416, {"error": "Invalid range"})
                 return
             if end >= size:
                 end = size - 1
@@ -536,7 +536,7 @@ def _run_gui(store: Store, args: argparse.Namespace) -> None:
 def _seed_hub(mgr: "hubctl.HubManager", args: argparse.Namespace) -> None:
     given = args.midi is not None or args.audio is not None or args.osc is not None or args.gpio or args.simulate
     if not given:
-        mgr.start()  # arranca con lo guardado (no hace nada si no hay dispositivos activos)
+        mgr.start()  # starts with the saved (does nothing if there are no active devices)
         return
     cfg = mgr.config
     if args.midi is not None:
@@ -549,25 +549,25 @@ def _seed_hub(mgr: "hubctl.HubManager", args: argparse.Namespace) -> None:
         try:
             pins = [int(x) for x in args.gpio.split(",") if x.strip()]
         except ValueError:
-            raise SystemExit("--gpio espera enteros BCM separados por comas")
+            raise SystemExit("--gpio expects BCM integers separated by commas")
         cfg["gpio"] = {"enabled": True, "pins": pins}
     if args.simulate:
         cfg["simulate"] = True
     try:
         mgr.set_config(cfg)
     except ValueError as e:
-        raise SystemExit(f"opciones de hub no válidas: {e}")
+        raise SystemExit(f"invalid hub options: {e}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     display = parser.add_mutually_exclusive_group()
     display.add_argument("--headless", action="store_true")
-    display.add_argument("--mesa", action="store_true", help="render EGL sin pantalla ni DRM")
+    display.add_argument("--mesa", action="store_true", help="render EGL without screen or DRM")
     display.add_argument("--dual-drm", action="store_true",
-                         help="renderiza dos proyectores HDMI en una Pi con SDL2/KMSDRM")
+                         help="renders two HDMI projectors on a Pi with SDL2/KMSDRM")
     display.add_argument("--bench", nargs="?", const=60, type=int, metavar="N",
-                         help="mide N fotogramas por caso sin pantalla ni servidor")
+                         help="measures N frames per case without display or server")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--banner", type=float, default=90.0, metavar="SECONDS",
@@ -577,7 +577,7 @@ def main() -> None:
     parser.add_argument("--output", type=int, default=0)
     parser.add_argument("--mode", default="1280x720")
     parser.add_argument("--projection-scale", type=float,
-                        help="escala de las pasadas de geometría en --dual-drm (por defecto 0.67)")
+                        help="scale of geometry passes in --dual-drm (default 0.67)")
     parser.add_argument("--refresh", type=int)
     parser.add_argument("--frames", type=int)
     parser.add_argument("--shader", type=Path, default=None)
@@ -585,19 +585,19 @@ def main() -> None:
     parser.add_argument("--project", type=str, default=os.environ.get("KUBOSHOW_SHOW"), help="Name of the project to load")
     parser.add_argument("--recording-dir", type=Path, default=os.environ.get("KUBOSHOW_RECORDING_DIR"),
                         help="Existing output directory, including a mounted SMB share")
-    parser.add_argument("--video-data", type=Path, help="directorio compartido de escaletas y MP4")
-    parser.add_argument("--token-file", type=Path, help="fichero 0600 con el token de operador")
-    parser.add_argument("--no-auth", action="store_true", help="desactiva el control de operador (también en la LAN)")
-    parser.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub (aseqdump); se guarda en <data>/hub/hub.json")
-    parser.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO", help="activa audio ALSA en el hub")
-    parser.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP", help="activa OSC por UDP en el hub")
-    parser.add_argument("--gpio", default=None, metavar="N,N,...", help="activa pulsadores GPIO (BCM) en el hub")
-    parser.add_argument("--simulate", action="store_true", help="fuentes simuladas (ensayo sin hardware)")
+    parser.add_argument("--video-data", type=Path, help="shared directory of rundowns and MP4")
+    parser.add_argument("--token-file", type=Path, help="file 0600 with the operator token")
+    parser.add_argument("--no-auth", action="store_true", help="disables operator control (also on the LAN)")
+    parser.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activates MIDI in the hub (aseqdump); saved in <data>/hub/hub.json")
+    parser.add_argument("--audio", nargs="?", const="default", default=None, metavar="DEVICE", help="activates ALSA audio in the hub")
+    parser.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP", help="activates OSC over UDP in the hub")
+    parser.add_argument("--gpio", default=None, metavar="N,N,...", help="activates GPIO buttons (BCM) in the hub")
+    parser.add_argument("--simulate", action="store_true", help="simulated sources (rehearsal without hardware)")
     args = parser.parse_args()
     if args.dual_drm and (args.connector is not None or args.output != 0):
-        parser.error("--dual-drm usa las salidas 0 y 1, sin --connector ni --output")
+        parser.error("--dual-drm uses outputs 0 and 1, without --connector or --output")
     if args.projection_scale is not None and (not args.dual_drm or not 0 < args.projection_scale <= 1):
-        parser.error("--projection-scale requiere --dual-drm y un valor mayor que 0 y menor o igual que 1")
+        parser.error("--projection-scale requires --dual-drm and a value greater than 0 and less than or equal to 1")
 
     if args.shader is None:
         args.shader = os.path.join(os.path.dirname(__file__), "neon.glsl")
@@ -626,8 +626,8 @@ def main() -> None:
     httpd.output_mode = args.mode
     httpd.access = Access() if args.no_auth else load_access(args.host, data_dir, args.token_file)
 
-    # Hub de entradas (MIDI/audio/OSC/GPIO): su config vive en <data>/hub/hub.json y se gestiona desde la web.
-    # Los flags explícitos mandan sobre lo guardado y se persisten.
+    # Inputs hub (MIDI/audio/OSC/GPIO): its config lives in <data>/hub/hub.json and is managed from the web.
+    # The explicit flags override the saved ones and persist.
     here = os.path.dirname(os.path.abspath(__file__))
     host = "127.0.0.1" if args.host in ("0.0.0.0", "") else args.host
     mgr = hubctl.HubManager(str(data_dir / "hub"), f"http://{host}:{httpd.server_port}", os.path.join(here, "hub.py"), sys.executable,
@@ -635,7 +635,7 @@ def main() -> None:
     httpd.hubctl = mgr
     _seed_hub(mgr, args)
 
-    def _term(signum, frame):  # SIGTERM (rig/systemd) → salida limpia para apagar también el hub
+    def _term(signum, frame):  # SIGTERM (rig/systemd) → clean exit to also shut down the hub
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, _term)
 

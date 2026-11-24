@@ -1,8 +1,8 @@
-/* ui/panel_inputs.js — panel "Entradas" de Shaderdesk: monitor de fuentes, aprender, tabla de enlaces y simulador. */
+/* ui/panel_inputs.js — "Inputs" panel of Shaderdesk: source monitor, learn, bindings table, and simulator. */
 (() => {
   'use strict';
 
-  const P = 'pin'; // prefijo único del panel
+  const P = 'pin'; // unique panel prefix
   const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm|[bo][1-8])|clock\.(beat|bar|running|bpm|phase\.(1|2|4|8|16))|lfo\.[1-4]|osc\.[\w\/.-]+|gpio\.\d+|pad\.(a\.(1[0-5]|\d)|b\.(3[01]|[12]?\d))|dmx\.([1-9]\d{0,1}|[1-4]\d\d|50\d|51[0-2])|adc\.[0-7])$/;
   const GROUPS = [
     { id: 'clock', label: 'Tempo and phrase phase' },
@@ -39,7 +39,7 @@
       if (sel.options.length !== 1 || sel.options[0].value !== '') { sel.textContent = ''; sel.append(App.el('option', { value: '' }, '—')); }
       return;
     }
-    // Evita relleno en cada poll: si valores Y etiquetas ya coinciden, no tocar el select.
+    // Avoid padding in each poll: if values and labels already match, do not touch the select.
     if (sel.options.length === params.length) {
       let same = true;
       for (let i = 0; i < params.length; i++) {
@@ -65,7 +65,7 @@
     let lowEl, highEl;
 
     if (!sp) {
-      // Estado obsoleto: el parámetro ya no tiene spec. Mostrar un marcador en vez de romper.
+      // Obsolete state: the parameter no longer has a spec. Show a marker instead of breaking.
       wrap.append(App.el('span', { class: P + '-dim mono' }, '—'));
       return wrap;
     }
@@ -97,7 +97,7 @@
     } else { // bool
       const mk = (val) => {
         const s = App.el('select', { class: P + '-sel' });
-        s.append(App.el('option', { value: 'true' }, 'Sí'));
+        s.append(App.el('option', { value: 'true' }, 'Yes'));
         s.append(App.el('option', { value: 'false' }, 'No'));
         s.value = val === false ? 'false' : 'true';
         return s;
@@ -122,13 +122,13 @@
     meter.append(bar);
 
     const sel = App.el('select', { class: P + '-sel ' + P + '-bindsel' });
-    const okBtn = App.el('button', { class: 'btn sm ' + P + '-ok', disabled: true, title: 'Enlaza esta fuente al parámetro elegido' }, 'Aplicar');
-    const linkBtn = App.el('button', { class: 'btn sm ' + P + '-link' }, 'Enlazar');
+    const okBtn = App.el('button', { class: 'btn sm ' + P + '-ok', disabled: true, title: 'Link this source to the chosen parameter' }, 'Apply');
+    const linkBtn = App.el('button', { class: 'btn sm ' + P + '-link' }, 'Link');
 
     const toggle = () => {
       const open = sel.classList.toggle('on');
       okBtn.disabled = !open || !sel.value;
-      linkBtn.textContent = open ? 'Cancelar' : 'Enlazar';
+      linkBtn.textContent = open ? 'Cancel' : 'Link';
     };
     linkBtn.addEventListener('click', toggle);
     sel.addEventListener('change', () => { okBtn.disabled = !sel.value; });
@@ -137,8 +137,8 @@
       const res = await App.bind(src, p);
       if (!res) return;
       const sp = App.spec(p);
-      App.toast('Enlazado: ' + src + ' → ' + (sp ? sp.label : p), 'ok');
-      sel.classList.remove('on'); okBtn.disabled = true; linkBtn.textContent = 'Enlazar';
+      App.toast('Linked: ' + src + ' → ' + (sp ? sp.label : p), 'ok');
+      sel.classList.remove('on'); okBtn.disabled = true; linkBtn.textContent = 'Link';
     });
 
     card.append(head, meter, App.el('div', { class: P + '-cardfoot' }, linkBtn, sel, okBtn));
@@ -177,19 +177,19 @@
     rangeCell.append(makeRangeEditor(b, b.param, commit));
     row.append(rangeCell);
 
-    const invBtn = App.el('button', { class: 'btn sm ' + P + '-inv', title: 'Invertir rango' }, '⇄');
+    const invBtn = App.el('button', { class: 'btn sm ' + P + '-inv', title: 'Invert range' }, '⇄');
     invBtn.addEventListener('click', () => {
       const d = App.show();
       const t = (d.bindings || []).find(x => x.source === b.source && x.param === b.param);
       if (t) { const tmp = t.low; t.low = t.high; t.high = tmp; App.configure(d); }
     });
 
-    const delBtn = App.el('button', { class: 'btn sm bad ' + P + '-del', title: 'Quitar enlace' }, '✕');
+    const delBtn = App.el('button', { class: 'btn sm bad ' + P + '-del', title: 'Remove binding' }, '✕');
     delBtn.addEventListener('click', () => {
       const d = App.show();
       d.bindings = (d.bindings || []).filter(x => !(x.source === b.source && x.param === b.param));
       App.configure(d);
-      App.toast('Enlace eliminado', 'ok');
+      App.toast('Binding removed', 'ok');
     });
 
     const respCell = App.el('div', { class: P + '-cell ' + P + '-respcell' });
@@ -238,9 +238,9 @@
     saveBtn.addEventListener('click', async () => {
       const doc = App.show();
       const sceneName = App.state.scene && App.state.scene.current;
-      if (!sceneName) { App.toast('Elige una escena para guardar el mapeo', 'warn'); return; }
+      if (!sceneName) { App.toast('Choose a scene to save the mapping', 'warn'); return; }
       const scene = (doc.scenes || []).find(s => s.name === sceneName);
-      if (!scene) { App.toast('Escena no encontrada: ' + sceneName, 'warn'); return; }
+      if (!scene) { App.toast('Scene not found: ' + sceneName, 'warn'); return; }
       scene.bindings = scene.bindings || [];
       const copy = { source: b.source, param: b.param, low: b.low, high: b.high };
       if (b.response) copy.response = { threshold: b.response.threshold, attack: b.response.attack, release: b.response.release, curve: b.response.curve };
@@ -267,7 +267,7 @@
     const grid = App.el('div', { class: P + '-grid' });
     const cards = {};
     if (!keys.length) {
-      grid.append(emptyState('🎚', 'Sin fuentes activas', 'Arranca hub.py (MIDI / audio / OSC) o mueve un mando.'));
+      grid.append(emptyState('🎚', 'No active sources', 'Arranca hub.py (MIDI / audio / OSC) o mueve un mando.'));
     } else {
       const byGroup = {};
       keys.forEach(k => { (byGroup[groupOf(k)] = byGroup[groupOf(k)] || []).push(k); });
@@ -275,7 +275,7 @@
       order.forEach(gid => {
         const list = byGroup[gid]; if (!list) return;
         const gl = GROUPS.find(g => g.id === gid);
-        grid.append(App.el('div', { class: P + '-grouplabel' }, gl ? gl.label : 'Otras'));
+        grid.append(App.el('div', { class: P + '-grouplabel' }, gl ? gl.label : 'Others'));
         list.forEach(k => { const c = makeSourceCard(k, inputs[k]); cards[k] = c; grid.append(c.card); });
       });
     }
@@ -287,7 +287,7 @@
     const wrap = App.el('div', { class: P + '-bwrap' });
     const rows = {};
     if (!list.length) {
-      wrap.append(emptyState('🔗', 'Sin enlaces todavía', 'Usa “Enlazar” en una fuente o el modo Aprender para conectar una entrada a un parámetro.'));
+      wrap.append(emptyState('🔗', 'No bindings yet', 'Use “Link” on a source or Learn mode to connect an input to a parameter.'));
     } else {
       list.forEach(b => { const r = makeBindingRow(b); rows[b.source + '\u0001' + b.param] = r; wrap.append(r.row); });
     }
@@ -361,49 +361,49 @@
 
   App.panel({
     id: 'inputs',
-    title: 'Entradas',
+    title: 'Inputs',
     icon: '🎚',
     order: 30,
 
     init(root) {
       const rootEl = App.el('div', { class: P + '-panel' });
 
-      // Cabecera: leyenda + contador
+      // Header: legend + counter
       const legend = App.el('div', { class: P + '-legend' });
       GROUPS.forEach(g => legend.append(App.el('span', { class: 'chip acc' }, g.label)));
-      const countEl = App.el('span', { class: P + '-count' }, App.el('span', { class: P + '-dot' }), '0 fuentes activas');
+      const countEl = App.el('span', { class: P + '-count' }, App.el('span', { class: P + '-dot' }), '0 active sources');
       legend.append(countEl);
 
       // Monitor
       const monCard = App.el('div', { class: 'card' });
-      monCard.append(App.el('div', { class: 'row' }, App.el('span', { class: 'dim' }, 'Fuentes en vivo'), App.el('span', { class: 'sp' })));
+      monCard.append(App.el('div', { class: 'row' }, App.el('span', { class: 'dim' }, 'Live sources'), App.el('span', { class: 'sp' })));
       const monBody = App.el('div');
       monCard.append(monBody);
 
-      // Aprender
+      // Learn
       const learnCard = App.el('div', { class: 'card' });
       const learnWrap = App.el('div', { class: P + '-learn' });
       const learnSel = App.el('select', { class: P + '-learnsel' });
-      const learnBtn = App.el('button', { class: 'btn pri ' + P + '-learnbtn' }, '⚡ Aprender');
-      const cancelBtn = App.el('button', { class: 'btn sm ' + P + '-cancel', style: { display: 'none' } }, 'Cancelar');
-      const learnMsg = App.el('div', { class: P + '-learnmsg' }, 'Elige un parámetro y pulsa Aprender para capturar la próxima fuente que se mueva.');
+      const learnBtn = App.el('button', { class: 'btn pri ' + P + '-learnbtn' }, '⚡ Learn');
+      const cancelBtn = App.el('button', { class: 'btn sm ' + P + '-cancel', style: { display: 'none' } }, 'Cancel');
+      const learnMsg = App.el('div', { class: P + '-learnmsg' }, 'Choose a parameter and press Learn to capture the next source that moves.');
       learnWrap.append(learnSel, learnBtn, cancelBtn, learnMsg);
-      learnCard.append(App.el('div', { class: 'row' }, App.el('span', {}, 'Aprender'), App.el('span', { class: 'sp' }), App.el('span', { class: 'dim' }, 'auto-enlaza la fuente')), learnWrap);
+      learnCard.append(App.el('div', { class: 'row' }, App.el('span', {}, 'Learn'), App.el('span', { class: 'sp' }), App.el('span', { class: 'dim' }, 'auto-links the source')), learnWrap);
 
-      // Enlaces
+      // Bindings
       const bindCard = App.el('div', { class: 'card' });
-      bindCard.append(App.el('div', { class: 'row' }, App.el('span', {}, 'Enlaces'), App.el('span', { class: 'sp' })));
+      bindCard.append(App.el('div', { class: 'row' }, App.el('span', {}, 'Bindings'), App.el('span', { class: 'sp' })));
       const bindBody = App.el('div');
       bindCard.append(bindBody);
 
-      // Probar fuente
+      // Test source
       const simCard = App.el('div', { class: 'card' });
       const simSrc = App.el('input', { type: 'text', placeholder: 'midi.cc.0.7  ·  audio.bass  ·  osc.beat  ·  gpio.3' });
       const simRange = App.el('input', { type: 'range', min: '0', max: '1', step: '0.01', value: '0' });
       const simVal = App.el('span', { class: P + '-simval' }, '0.00');
-      const simBtn = App.el('button', { class: 'btn pri sm' }, 'Enviar');
-      const simHint = App.el('div', { class: P + '-hint' }, 'Simula una entrada sin hardware. Formato: midi.cc.CANAL.NOTA, midi.pitch.CANAL, audio.<rms|level|bass|mid|high|beat|bpm|b1..b8|o1..o8>, osc.<ruta>, gpio.N, pad.a.N, pad.b.N, dmx.N, adc.N');
-      simCard.append(App.el('div', { class: 'row' }, App.el('span', {}, 'Probar fuente'), App.el('span', { class: 'sp' }), App.el('span', { class: 'dim' }, 'simulador')),
+      const simBtn = App.el('button', { class: 'btn pri sm' }, 'Send');
+      const simHint = App.el('div', { class: P + '-hint' }, 'Simulates an input without hardware. Format: midi.cc.CHANNEL.NOTE, midi.pitch.CHANNEL, audio.<rms|level|bass|mid|high|beat|bpm|b1..b8|o1..o8>, osc.<ruta>, gpio.N, pad.a.N, pad.b.N, dmx.N, adc.N');
+      simCard.append(App.el('div', { class: 'row' }, App.el('span', {}, 'Test source'), App.el('span', { class: 'sp' }), App.el('span', { class: 'dim' }, 'simulator')),
         App.el('div', { class: P + '-sim' }, simSrc, simRange, simVal, simBtn, simHint));
 
       // Easiest flow first: learn a control, then see what is linked, then the raw sources.
@@ -411,7 +411,7 @@
       rootEl.append(legend, learnCard, bindCard, monCard, simCard);
       root.append(rootEl);
 
-      // ---- estado interno ----
+      // ---- internal state ----
       const S = { mon: null, bind: null, learn: false };
 
       // ---- aprender ----
@@ -423,18 +423,18 @@
         cancelBtn.style.display = on ? '' : 'none';
         if (on) {
           learnMsg.textContent = '';
-          learnMsg.append(App.el('span', { class: P + '-spin' }), 'Mueve un mando, toca una nota o haz ruido…');
+          learnMsg.append(App.el('span', { class: P + '-spin' }), 'Move a knob, touch a note or make noise…');
         } else {
-          learnMsg.textContent = 'Elige un parámetro y pulsa Aprender para capturar la próxima fuente que se mueva.';
+          learnMsg.textContent = 'Choose a parameter and press Learn to capture the next source that moves.';
         }
       };
       learnBtn.addEventListener('click', () => {
-        const p = learnSel.value; if (!p) { App.toast('Elige un parámetro primero', 'bad'); return; }
+        const p = learnSel.value; if (!p) { App.toast('Choose a parameter first', 'bad'); return; }
         App.learn.start(async src => {
           const res = await App.bind(src, p);
           if (!res) return;
           const sp = App.spec(p);
-          App.toast('Aprendido: ' + src + ' → ' + (sp ? sp.label : p), 'ok');
+          App.toast('Learned: ' + src + ' → ' + (sp ? sp.label : p), 'ok');
         });
       });
       cancelBtn.addEventListener('click', () => App.learn.cancel());
@@ -443,7 +443,7 @@
       // ---- simulador ----
       const simSend = () => {
         const src = simSrc.value.trim();
-        if (!SRC_RE.test(src)) { simSrc.classList.add('bad'); App.toast('Formato de fuente no válido', 'bad'); return; }
+        if (!SRC_RE.test(src)) { simSrc.classList.add('bad'); App.toast('Invalid font format', 'bad'); return; }
         simSrc.classList.remove('bad');
         App.input(src, clamp(num(simRange.value, 0), 0, 1));
       };
@@ -457,10 +457,10 @@
         const inputs = state.inputs || {};
         const keys = Object.keys(inputs);
 
-        // contador
-        countEl.textContent = keys.length + (keys.length === 1 ? ' fuente activa' : ' fuentes activas');
+        // counter
+        countEl.textContent = keys.length + (keys.length === 1 ? ' active source' : ' active sources');
 
-        // monitor: reconstruir solo si cambia el conjunto de fuentes
+        // monitor: rebuild only if the set of sources changes
         const sig = JSON.stringify(keys.slice().sort());
         if (!S.mon || S.mon.sig !== sig) {
           monBody.textContent = '';
@@ -470,7 +470,7 @@
           for (const k of keys) { const c = S.mon.cards[k]; if (c) { c.bar.style.width = pct(inputs[k]); c.valEl.textContent = fmtVal(inputs[k]); } }
         }
 
-        // enlaces: firma compartida con label + low/high para reconstruir solo en cambios reales
+        // bindings: shared signature with label + low/high to rebuild only on real changes
         const blist = (state.show && state.show.bindings) || [];
         const bsig = JSON.stringify(blist.map(b => {
           const sp = App.spec(b.param);
@@ -494,7 +494,7 @@
           }
         }
 
-        // selects de parámetro (estructura estable, solo refrescar opciones)
+        // parameter selects (stable structure, only refresh options)
         const params = bindableParams();
         fillSelect(learnSel, params, learnSel.value);
         for (const k of keys) { const c = S.mon && S.mon.cards[k]; if (c && c.card) { const sel = c.card.querySelector('.' + P + '-bindsel'); if (sel) fillSelect(sel, params, sel.value); } }

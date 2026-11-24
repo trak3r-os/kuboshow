@@ -5,177 +5,177 @@
   const E = A.el;
 
   const GENERAL = {
-    id: 'general', title: 'Primeros pasos',
-    summary: 'El desk mezcla dos decks de shaders (A y B) más capas, y lo envía a los proyectores. Todo se maneja desde el navegador, sin tocar la Pi.',
+    id: 'general', title: 'Getting started',
+    summary: 'The desk mixes two shader decks (A and B) plus layers, and sends it to the projectors. Everything is handled from the browser, without touching the Pi.',
     items: [
-      ['Barra superior', 'Muestra si el desk responde (punto de conexión), la posición del reloj del show, el botón Directo y el apagado general.'],
-      ['● EN VIVO / ■ APAGADO', 'Apagado general (blackout): deja la proyección en negro sin parar nada. Pulsa otra vez para volver. Atajo: B.'],
-      ['Directo', 'Bloquea los paneles de edición en esta pestaña para no romper nada durante el evento. Quedan Mesa, Escenas, XY Morph, Live Workspace, Clips, Macros y Event.'],
-      ['Panel lateral', 'Cada botón abre un panel. En el móvil la barra de paneles pasa abajo y se desliza de lado.'],
-      ['Guardar el trabajo', 'Los proyectos (Biblioteca → Proyectos) guardan escenas, enlaces, proyección y zonas. Guarda antes de cambiar de show.'],
-      ['Deshacer', 'Ctrl+Z deshace y Ctrl+Mayús+Z rehace, hasta 30 pasos.'],
+      ['Top bar', 'Shows if the desk responds (connection point), the position of the show clock, the Perform button and the general blackout.'],
+      ['● LIVE / ■ BLACKOUT', 'General blackout: leaves the projection in black without stopping anything. Press again to return. Shortcut: B.'],
+      ['Perform', 'Locks the edit panels in this tab to not break anything during the event. Desk, Scenes, XY Morph, Live Workspace, Clips, Macros and Event remain.'],
+      ['Side panel', 'Each button opens a panel. On mobile, the panel bar moves down and slides sideways.'],
+      ['Save the work', 'Projects (Library → Projects) save scenes, bindings, projection, and zones. Save before changing the show.'],
+      ['Deshacer', 'Ctrl+Z undoes and Ctrl+Shift+Z redoes, up to 30 steps.'],
     ],
   };
 
   const TOPICS = [
-    { id: 'guide', title: 'Guía',
-      summary: 'Los pasos para crear un proyecto, de la primera escena al directo, con un glosario de términos.',
+    { id: 'guide', title: 'Guide',
+      summary: 'Steps to create a project, from the first scene to Perform, with a glossary of terms.',
       items: [
-        ['Vista básica', 'La barra lateral muestra solo los paneles básicos. «Ver todo», al final de la barra, enseña los paneles avanzados y, en Mesa, la barra Live/Staged, la grabación, la exportación, el tap tempo y los cues de zona; en Escenas y Biblioteca, los botones Stage/Take; en Entradas, el simulador. La elección se recuerda en este navegador.'],
-        ['Valores', 'Los valores de 0 a 1 se muestran de 0 a 100. La rueda del ratón sobre un campo o deslizador lo mueve; con Mayús, en pasos finos.'],
+        ['Basic view', 'The sidebar shows only the basic panels. “Show all”, at the end of the bar, shows the advanced panels and, in Desk, the Live/Staged bar, recording, export, tap tempo, and zone cues; in Scenes and Library, the Stage/Take buttons; in Inputs, the simulator. The choice is remembered in this browser.'],
+        ['Values', 'Values from 0 to 1 are displayed from 0 to 100. The mouse wheel over a field or slider moves it; with Shift, in fine steps.'],
       ] },
-    { id: 'mesa', title: 'Mesa',
-      summary: 'El puesto de mando: los controles del shader en pantalla, los decks, la mezcla y el transporte.',
+    { id: 'mesa', title: 'Desk',
+      summary: 'The control station: the shader controls on screen, the decks, the mix, and the transport.',
       items: [
-        ['Controles del shader', 'Cada shader publica sus propios parámetros, agrupados por bloques. Mueve un deslizador y el cambio se ve al instante en la salida.'],
-        ['Decks A y B', 'Dos fuentes que se mezclan. El control de mezcla (mix) pasa de A a B; cada deck tiene sus parámetros.'],
-        ['Transporte', 'Play, pausa y posición del show. Los enlaces y la línea de tiempo siguen este reloj.'],
-        ['Asignar MIDI', 'Pulsa Asignar (learn) en un parámetro y mueve un mando del controlador: queda enlazado, con rango editable.'],
-        ['Stage y Take', 'Stage prepara una escena en la vista previa sin tocar la salida. Take la pasa a programa con su fundido.'],
+        ['Shader controls', 'Each shader publishes its own parameters, grouped by blocks. Move a slider and the change is seen instantly on the output.'],
+        ['Decks A and B', 'Two sources that are mixed. The mix control (mix) passes from A to B; each deck has its parameters.'],
+        ['Transport', 'Play, pause and position of the show. Bindings and the timeline follow this clock.'],
+        ['Assign MIDI', 'Press Assign (learn) on a parameter and move a controller knob: it becomes linked, with editable range.'],
+        ['Stage and Take', 'Stage prepares a scene in the preview without touching the output. Take passes it to the program with its fade.'],
       ] },
-    { id: 'scenes', title: 'Escenas',
-      summary: 'Guarda la configuración visible como escena y lánzala con un botón.',
+    { id: 'scenes', title: 'Scenes',
+      summary: 'Save the visible configuration as a Scene and launch it with a button.',
       items: [
-        ['Guardar escena', 'Guarda shader, decks y parámetros, incluidos texto y capas de objeto o imagen.'],
-        ['Fundido', 'Segundos hasta la nueva escena. Con 0 corta de golpe. El apagado general manda sobre cualquier fundido.'],
-        ['Lista de cues', 'Añadir cue repite una escena; las flechas cambian el orden. Anterior y Siguiente recorren la lista, también en Directo.'],
-        ['Stage y Take', 'Prepara una escena o un cue y cámbiala cuando quieras con Take. Borrar elimina la vista previa.'],
+        ['Save scene', 'Save shaders, decks, and parameters, including text and object or image layers.'],
+        ['Fade', 'Seconds until the new scene. With 0 it cuts immediately. General blackout overrides any fade.'],
+        ['List of cues', 'Add cue repeats a scene; arrows change the order. Previous and Next traverse the list, also in Perform.'],
+        ['Stage and Take', 'Prepares a scene or a cue and change it whenever you want with Take. Delete removes the preview.'],
       ] },
     { id: 'workspace', title: 'Live Workspace',
-      summary: 'Una sola pantalla para el evento: programa, vista previa, cues, clips, macros y rundown.',
+      summary: 'A single screen for the event: program, preview, cues, clips, macros, and rundown.',
       items: [
-        ['Personalizar', 'Elige y ordena lo que muestra el workspace. Se guarda con el show.'],
-        ['Úsalo en Directo', 'Es el panel pensado para operar durante el evento sin salir de pantalla.'],
+        ['Customize', 'Choose and order what the workspace displays. It is saved with the show.'],
+        ['Use it in Perform', 'It is the panel designed to operate during the event without leaving the screen.'],
       ] },
     { id: 'event', title: 'Event',
-      summary: 'Guion del evento: notas por escena, cuentas atrás, marcador y rótulos.',
+      summary: 'Event script: notes per Scene, countdowns, marker, and labels.',
       items: [
-        ['Rundown', 'Carga Event Rundown desde la Biblioteca y edita notas y cuentas atrás por cue.'],
-        ['Repetir y saltar', 'Repetir relanza el cue actual. Saltar pasa por encima del siguiente.'],
-        ['Enviar rótulo', 'Manda el texto escrito a programa como rótulo (lower third).'],
-        ['Confidence', 'Ábrelo en una segunda pantalla para seguir el guion y el reloj en solo lectura.'],
+        ['Rundown', 'Load Event Rundown from the Library and edit notes and countdowns by cue.'],
+        ['Repeat and skip', 'Repeat relaunches the current cue. Skip goes over the next one.'],
+        ['Send label', 'Sends the written text to the program as a label (lower third).'],
+        ['Confidence', 'Open it on a second screen to follow the script and the clock in read-only mode.'],
       ] },
-    { id: 'proj', title: 'Proyección',
-      summary: 'Cómo sale la imagen por cada proyector: región, recorte, mezcla de bordes, geometría y zonas de contenido.',
+    { id: 'proj', title: 'Projection',
+      summary: 'How the image exits each projector: region, crop, edge blend, geometry, and content zones.',
       items: [
-        ['Salida', 'Elige el proyector físico. Cada salida tiene región del canvas, recorte, gamma, brillo y mezcla de bordes.'],
-        ['Geometría', 'Cuatro esquinas, keystone y malla de deformación para ajustar la imagen a la pared. Rejilla de proyección sirve para alinear.'],
-        ['Zonas', 'Dibuja contornos sobre superficies (3 a 16 puntos) y dales contenido: color, degradado, pulso, contorno, región de la escena, máscara o shader. Arrastra los vértices para afinar; con Alt se mueven libres.'],
-        ['Zona: contorno', 'Dibuja solo la línea del borde. Estilos: sólido, chase, draw, dashes, lightning, echo, sparkle y rainbow; ancho, halo, brillo y velocidad se ajustan en pixels del proyector.'],
-        ['Zona: shader', 'Un shader del catálogo dentro de la zona. Máximo 4 distintos a la vez. Cuesta tiempo de render: mira el presupuesto en el manual (Zone budget).'],
-        ['Zona: máscara', 'Mantiene a oscuras una ventana o hueco. Las máscaras tapan las zonas encendidas.'],
-        ['Líneas de tiempo de zona', 'Cada zona puede tener actos con tiempos: fundidos, movimiento, dibujo, shader, imagen o clip MP4.'],
-        ['Venues', 'Guarda la disposición de salidas con el nombre del local y recupérala allí.'],
+        ['Output', 'Choose the physical projector. Each output has a canvas region, crop, gamma, brightness, and edge blending.'],
+        ['Geometry', 'Four corners, keystone, and deformation mesh to adjust the image to the wall. Projection grid is used for alignment.'],
+        ['Zones', 'Draws outlines over surfaces (3 to 16 points) and gives them content: color, gradient, pulse, outline, scene region, mask or shader. Drag the vertices to refine; with Alt they move freely.'],
+        ['Zone: outline', 'Draws only the edge line. Styles: solid, chase, draw, dashes, lightning, echo, sparkle and rainbow; width, halo, brightness and speed are adjusted in pixels of the projector.'],
+        ['Zone: shader', 'A shader from the catalog within the zone. Maximum 4 distinct at a time. It costs render time: see the budget in the manual (Zone budget).'],
+        ['Zone: mask', 'Keeps a window or hole dark. Masks cover the lit zones.'],
+        ['Zone timelines', 'Each zone can have acts with times: fades, movement, drawing, shader, image or MP4 clip.'],
+        ['Venues', 'Save the Outputs layout with the venue name and retrieve it there.'],
       ] },
     { id: 'launchpad', title: 'Launchpad',
-      summary: 'Configura un Novation Launchpad Mini: asigna una función a cada pad desde el navegador.',
+      summary: 'Configure a Novation Launchpad Mini: assign a function to each pad from the browser.',
       items: [
-        ['Pads', 'Pulsa un pad en la rejilla (o en el aparato) y elige su función: Momentáneo (activo mientras lo mantienes), Alternar (conmuta), Paso (suma o resta), Fijar valor, Escena o Deslizador (agrupa de 2 a 16 pads).'],
-        ['Guardar', 'Guardar conserva la disposición con el show; Revertir descarta los cambios.'],
-        ['LEDs', 'En Dispositivos elige el puerto de salida (LEDs) para que los pads se iluminen. Todavía no se ha probado con un Launchpad real.'],
+        ['Pads', 'Press a pad in the grid (or on the device) and choose its function: Momentary (active while you hold it), Toggle (switches), Step (adds or subtracts), Set value, Scene or Slider (groups from 2 to 16 pads).'],
+        ['Save', 'Save preserves the layout with the show; Revert discards changes.'],
+        ['LEDs', 'In Devices, choose the output port (LEDs) for the pads to light up. It has not yet been tested with a real Launchpad.'],
       ] },
     { id: 'song', title: 'Song',
-      summary: 'Ensayo con una canción: forma de onda, marcadores y letras.',
+      summary: 'Rehearsal with a song: waveform, markers, and lyrics.',
       items: [
-        ['Subir canción', 'Sube un audio y haz clic en la onda para moverte.'],
-        ['Marcadores', 'Un marcador cambia a una escena guardada, muestra una línea de letra, o ambas, en un instante concreto.'],
-        ['Usar el pulso más cercano', 'Ajusta el tiempo al pulso detectado más próximo.'],
+        ['Upload song', 'Upload an audio and click on the wave to move.'],
+        ['Markers', 'A marker changes to a saved scene, shows a line of text, or both, at a specific moment.'],
+        ['Use the nearest pulse', 'Adjust time to the nearest detected pulse.'],
       ] },
     { id: 'tempo', title: 'Tempo',
-      summary: 'Reloj interno y osciladores para mover cosas a compás.',
+      summary: 'Internal clock and oscillators to move things in time.',
       items: [
-        ['Reloj', 'Actívalo, elige BPM manual o por audio y pulsa Aplicar tempo.'],
-        ['Tap tempo', 'Marca el pulso con toques sin salir de Directo.'],
-        ['Osciladores', 'Hasta cuatro (lfo.1 a lfo.4): seno, triángulo, rampa o aleatorio, con su duración en negras. Sirven como fuente en Entradas y Disparadores.'],
-        ['Pulsos', 'clock.beat suena en cada negra y clock.bar al inicio de cada compás.'],
+        ['Clock', 'Activate it, choose manual BPM or by audio, and press Apply tempo.'],
+        ['Tap tempo', 'Marks the pulse with touches without leaving Perform.'],
+        ['Oscillators', 'Up to four (lfo.1 to lfo.4): sine, triangle, ramp, or random, with their duration in beats. They serve as a source in Inputs and Triggers.'],
+        ['Pulses', 'clock.beat sounds on each quarter note and clock.bar at the start of each measure.'],
       ] },
     { id: 'arrangement', title: 'Arrangement',
-      summary: 'Una regla musical con secciones, escenas, clips, letras y efectos colocados en compases.',
+      summary: 'A musical rule with sections, scenes, clips, lyrics, and effects placed in beats.',
       items: [
-        ['Compás', 'Fija el compás del show. Las posiciones musicales se convierten a segundos con el BPM manual guardado.'],
-        ['Seguir transporte MIDI', 'Con MIDI Clock, el cabezal del show sigue a tu secuenciador.'],
+        ['Bar', 'Sets the show\'s tempo. Musical positions are converted to seconds with the saved manual BPM.'],
+        ['Follow MIDI transport', 'With MIDI Clock, the show head follows your sequencer.'],
       ] },
     { id: 'clips', title: 'Clips',
-      summary: 'Hasta 16 pads para lanzar vídeos MP4 importados.',
+      summary: 'Up to 16 pads to launch imported MP4 videos.',
       items: [
-        ['Destino', 'Deck A o una capa de vídeo.'],
-        ['Bucle', 'Entrada y salida del bucle y duración en compases (0 = velocidad nativa). Con Tempo activo, sigue al reloj.'],
-        ['Lanzamiento', 'Reiniciar el bucle o entrar en la fase del reloj.'],
-        ['Beat Repeat', 'Mantiene una ventana de 1/16, 1/8 o 1/4 mientras lo sujetes.'],
-        ['Lanzamiento en tiempo', 'Inmediato, o en la siguiente corchea, negra, blanca, compás o frase. La cola muestra el destino y permite cancelar.'],
+        ['Destination', 'Deck A or a video layer.'],
+        ['Loop', 'Loop input and output and duration in beats (0 = native speed). With Tempo active, it follows the clock.'],
+        ['Launch', 'Reset the loop or enter the clock phase.'],
+        ['Beat Repeat', 'Maintains a window of 1/16, 1/8, or 1/4 while you hold it.'],
+        ['Timed launch', 'Immediate, or at the next beat, half-note, measure, or phrase. The queue shows the destination and allows cancellation.'],
       ] },
     { id: 'morph', title: 'XY Morph',
-      summary: 'Un pad XY que mezcla hasta cuatro looks, uno por esquina.',
+      summary: 'An XY pad that mixes up to four looks, one per corner.',
       items: [
-        ['Esquinas', 'Captura una escena guardada o el programa actual en cada esquina.'],
-        ['Pad', 'Arrastra o usa las flechas para mezclar tono, intensidad, velocidad, estelas y fuerza de máscara.'],
-        ['Soltar', 'Soltar o Esc devuelve esos controles al show.'],
-        ['Beat', 'Aplica la última posición en el siguiente pulso (necesita el reloj de Tempo).'],
+        ['Corners', 'Capture a saved scene or the current program in each corner.'],
+        ['Pad', 'Drag or use the arrows to mix hue, intensity, speed, trails, and mask strength.'],
+        ['Release', 'Release or Esc returns those controls to the show.'],
+        ['Beat', 'Apply the last position at the next pulse (requires the Tempo clock).'],
       ] },
     { id: 'macros', title: 'Macros',
-      summary: 'Un deslizador que mueve varios controles a la vez.',
+      summary: 'A slider that moves several controls at once.',
       items: [
-        ['Rangos', 'Fija el valor inicial y final de cada control; se admiten rangos invertidos.'],
-        ['Enlazar entrada', 'Enlaza un fader MIDI, banda de audio, fase del reloj o LFO a una macro o a un parámetro de capa.'],
+        ['Ranges', 'Sets the initial and final value of each control; inverted ranges are allowed.'],
+        ['Link input', 'Link a MIDI fader, audio band, clock phase, or LFO to a macro or a layer parameter.'],
       ] },
-    { id: 'triggers', title: 'Disparadores',
-      summary: 'Reglas «cuando pase X, haz Y».',
+    { id: 'triggers', title: 'Triggers',
+      summary: 'Rules "when X happens, do Y".',
       items: [
-        ['Fuente (cuándo)', 'Cualquier fuente de Entradas (MIDI, audio, OSC, GPIO, reloj) con una condición, por ejemplo cuando sube de cierto nivel.'],
-        ['Acción (qué hace)', 'Fijar un parámetro, cambiar de shader, mostrar u ocultar un deck, cambiar un objeto o una imagen, lanzar una escena o poner un texto.'],
-        ['En el siguiente pulso', 'Retrasa la acción hasta el siguiente pulso del reloj.'],
+        ['Source (when)', 'Any Inputs source (MIDI, audio, OSC, GPIO, clock) with a condition, for example when it rises above a certain level.'],
+        ['Action (what it does)', 'Set a parameter, change shader, show or hide a deck, change an object or an image, launch a scene or put a text.'],
+        ['In the next pulse', 'Delays the action until the next clock pulse.'],
       ] },
     { id: 'timeline', title: 'Timeline',
-      summary: 'Pistas con claves lineales o escalonadas, y grabación de movimientos.',
+      summary: 'Tracks with linear or stepped keys, and movement recording.',
       items: [
-        ['Duración', 'Fija la duración del show aquí; las zonas y los marcadores usan este reloj.'],
-        ['⏺ Grabar', 'Con el show en marcha, pulsa Grabar, mueve deslizadores o mandos MIDI y pulsa Parar: cada parámetro tocado se convierte en una pista.'],
-        ['Cuantizar', 'El selector junto a Grabar ajusta los tiempos a una rejilla.'],
+        ['Duration', 'Set the show duration here; zones and markers use this clock.'],
+        ['⏺ Record', 'With the show running, press Record, move sliders or MIDI knobs, and press Stop: each touched parameter becomes a track.'],
+        ['Quantize', 'The selector next to Record adjusts the times to a grid.'],
       ] },
-    { id: 'lib', title: 'Biblioteca',
-      summary: 'Shaders, demos, presets de audio, proyectos y exportación.',
+    { id: 'lib', title: 'Library',
+      summary: 'Shaders, demos, audio presets, projects and export.',
       items: [
-        ['Shaders', 'Solo los medidos en la Pi (25 fps o más a la resolución del proyector). Cada tarjeta muestra miniatura, autor y licencia. Stage la prepara, Take la saca.'],
-        ['Demos y Start a show', 'Shows de ejemplo listos para lanzar y recetas de inicio.'],
-        ['Presets de audio', 'Reacciones al sonido ya cableadas: Aurora, Pulse 3D, Oscilloscope, Warp Drive y más. Cargar uno reemplaza el show abierto.'],
-        ['Proyectos', 'Guardar y cargar proyectos completos. Aquí se guarda el trabajo.'],
-        ['Exportar / importar show', 'Un show portátil con sus medios, para llevarlo a otra máquina.'],
+        ['Shaders', 'Only those measured on the Pi (25 fps or more at the projector\'s resolution). Each card shows a thumbnail, author, and license. Stage prepares it, Take takes it.'],
+        ['Demos and Start a show', 'Example shows ready to launch and startup recipes.'],
+        ['Audio presets', 'Pre-wired sound reactions: Aurora, Pulse 3D, Oscilloscope, Warp Drive and more. Loading one replaces the open show.'],
+        ['Projects', 'Save and load complete Projects. This is where the work is saved.'],
+        ['Export / import show', 'A portable show with its media, to take it to another machine.'],
       ] },
-    { id: 'devices', title: 'Dispositivos',
-      summary: 'Activa y configura MIDI, audio, OSC y GPIO desde la web.',
+    { id: 'devices', title: 'Devices',
+      summary: 'Activate and configure MIDI, audio, OSC, and GPIO from the web.',
       items: [
-        ['Fuentes', 'Activa las que uses. Se listan los puertos MIDI y las tarjetas de audio detectados.'],
-        ['Ensayo', 'Fuentes simuladas para probar sin hardware.'],
-        ['Aplicar y reiniciar', 'Guarda la configuración y reinicia el hub de entradas.'],
-        ['Registro', 'Salida del hub, útil si algo no llega.'],
+        ['Sources', 'Activate the ones you use. MIDI ports and detected audio cards are listed.'],
+        ['Rehearsal', 'Simulated sources for testing without hardware.'],
+        ['Apply and restart', 'Save the configuration and restart the Inputs hub.'],
+        ['Log', 'Hub output, useful if something doesn\'t arrive.'],
       ] },
-    { id: 'inputs', title: 'Entradas',
-      summary: 'Todas las fuentes vivas con su valor, y los enlaces de cada una a un parámetro.',
+    { id: 'inputs', title: 'Inputs',
+      summary: 'All live sources with their values, and the bindings of each to a parameter.',
       items: [
-        ['Valores en vivo', 'Cada fuente (MIDI, audio, OSC, GPIO, reloj, LFO) muestra cómo se mueve.'],
-        ['Enlazar', 'Elige un parámetro, pulsa Asignar (learn) y mueve el controlador. El rango bajo-alto se edita.'],
-        ['Bandas de audio', 'audio.b1 a b8 son ocho bandas por octava; sirven como fuente de cualquier enlace.'],
+        ['Live values', 'Each source (MIDI, audio, OSC, GPIO, clock, LFO) shows how it moves.'],
+        ['Link', 'Choose a parameter, press Assign (learn), and move the controller. The low-high range is edited.'],
+        ['Audio bands', 'audio.b1 to b8 are eight bands per octave; serve as source for any binding.'],
       ] },
     { id: 'layers', title: 'Layers',
-      summary: 'Compón hasta seis fuentes de abajo arriba, cada una con opacidad, mezcla y efectos.',
+      summary: 'Compose up to six sources from bottom to top, each with opacity, mix, and effects.',
       items: [
-        ['Capas', 'Cámara o clip, partículas, texto 3D, objeto 3D, rejilla o sprite animado.'],
-        ['Máscara', 'Una capa puede enmascarar con otra por debajo (alfa o luminancia). Una capa a opacidad 0 aún puede dar máscara.'],
-        ['Vista previa y programa', 'Stage la prepara; Aplicar a programa la saca. Quita todas las capas para volver a los decks A y B.'],
+        ['Layers', 'Camera or clip, particles, 3D text, 3D object, grid, or animated sprite.'],
+        ['Mask', 'A layer can mask with another below it (alpha or luminance). A layer at 0 opacity can still give a mask.'],
+        ['Preview and program', 'Stage prepares it; Apply to program takes it. Remove all layers to return to decks A and B.'],
       ] },
   ];
 
   const KEYS = {
-    id: 'keys', title: 'Atajos de teclado',
-    summary: 'Solo funcionan si no estás escribiendo en un campo.',
+    id: 'keys', title: 'Keyboard shortcuts',
+    summary: 'Only work if you are not typing in a field.',
     items: [
-      ['B', 'Apagado general (blackout).'],
-      ['Espacio', 'Play o pausa.'],
-      ['Alt + 1 … 9', 'Abre el panel que ocupa esa posición en la lista.'],
-      ['Ctrl + Z', 'Deshacer.'],
-      ['Ctrl + Mayús + Z', 'Rehacer.'],
-      ['? o F1', 'Abre y cierra esta ayuda.'],
-      ['Esc', 'Cierra la ayuda. En XY Morph también suelta el pad.'],
+      ['B', 'General blackout.'],
+      ['Space', 'Play or pause.'],
+      ['Alt + 1 … 9', 'Opens the panel that occupies that position in the list.'],
+      ['Ctrl + Z', 'Undo.'],
+      ['Ctrl + Shift + Z', 'Redo.'],
+      ['? o F1', 'Opens and closes this help.'],
+      ['Esc', 'Closes the help. In XY Morph it also releases the pad.'],
     ],
   };
 
@@ -206,13 +206,13 @@
 @media(max-width:430px){#help{width:100vw;border-left:none}}
 `);
 
-  const button = E('button', { id: 'help-btn', class: 'btn', type: 'button', title: 'Ayuda (? o F1)',
-    'aria-label': 'Ayuda', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => toggle() }, '?');
-  const search = E('input', { class: 'help-search', type: 'search', placeholder: 'Buscar en la ayuda…',
-    'aria-label': 'Buscar en la ayuda', oninput: () => fill() });
+  const button = E('button', { id: 'help-btn', class: 'btn', type: 'button', title: 'Help (? or F1)',
+    'aria-label': 'Help', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => toggle() }, '?');
+  const search = E('input', { class: 'help-search', type: 'search', placeholder: 'Search in the help…',
+    'aria-label': 'Search in the help', oninput: () => fill() });
   const body = E('div', { class: 'help-body' });
-  const heading = E('h2', { id: 'help-title' }, 'Ayuda');
-  const closer = E('button', { class: 'btn sm', type: 'button', 'aria-label': 'Cerrar ayuda', onclick: () => close() }, '✕');
+  const heading = E('h2', { id: 'help-title' }, 'Help');
+  const closer = E('button', { class: 'btn sm', type: 'button', 'aria-label': 'Close help', onclick: () => close() }, '✕');
   const drawer = E('aside', { id: 'help', role: 'dialog', 'aria-labelledby': 'help-title', hidden: true },
     E('header', {}, heading, closer), search, body);
 
@@ -228,15 +228,15 @@
     const ordered = [GENERAL, ...TOPICS, KEYS];
     const kids = [];
     if (current && !query) {
-      kids.push(E('p', { class: 'help-here' }, 'Este panel'), card(current, true, true),
-        E('p', { class: 'help-here' }, 'Todo lo demás'));
+      kids.push(E('p', { class: 'help-here' }, 'This panel'), card(current, true, true),
+        E('p', { class: 'help-here' }, 'Everything else'));
     }
     for (const topic of ordered) {
       if (!query && topic === current) continue;
       if (matches(topic, query)) kids.push(card(topic, Boolean(query) || topic === (current ? null : GENERAL), false));
     }
-    if (query && kids.length === 0) kids.push(E('p', { class: 'help-none' }, 'Nada coincide con «' + search.value + '».'));
-    if (live && !query) kids.unshift(E('p', { class: 'help-sum' }, 'Estás en Directo: algunos paneles están bloqueados, pero su ayuda sigue aquí.'));
+    if (query && kids.length === 0) kids.push(E('p', { class: 'help-none' }, 'Nothing matches “' + search.value + '”.'));
+    if (live && !query) kids.unshift(E('p', { class: 'help-sum' }, 'You are in Perform: some panels are locked, but their help is still here.'));
     body.replaceChildren(...kids);
     body.scrollTop = 0;
   }

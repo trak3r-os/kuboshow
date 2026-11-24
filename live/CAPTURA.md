@@ -1,25 +1,25 @@
-# Capturadora USB en la escaleta
+# USB capture device in the rundown
 
-Conecta la salida HDMI de la fuente a una capturadora compatible con USB Video Class y enchufa la capturadora a la Pi. La salida micro-HDMI de la Pi alimenta el proyector.
+Connect the HDMI output of the source to a USB Video Class capture device and plug the capture device into the Pi. The Pi's micro-HDMI output feeds the projector.
 
-1. Identifica en la Pi el nodo de captura y los modos que anuncia. El paquete `v4l-utils` proporciona estos comandos.
+1. On the Pi, find the capture node and the modes it advertises. The `v4l-utils` package provides these commands.
    ```sh
    v4l2-ctl --list-devices
    v4l2-ctl --device=/dev/video0 --list-formats-ext
    ```
-2. En la mesa crea un cue y elige **Capturadora USB**. Indica el número del nodo, por ejemplo `0` para `/dev/video0`. Guarda el proyecto.
-3. Activa **Blackout**, selecciona el cue y pulsa **GO**. Desactiva el blackout para mostrar la entrada. **Detener** libera el dispositivo.
+2. In the video UI, create a cue and choose **USB capture device**. Enter the node number, for example `0` for `/dev/video0`. Save the project.
+3. Turn on **Blackout**, select the cue and press **GO**. Turn off blackout to show the input. **Stop** releases the device.
 
-El reproductor solicita vídeo MJPEG a 640 × 480 y 25 fps. Comprueba ese modo en la lista de formatos del dispositivo, el permiso de acceso para el usuario de la mesa y que ninguna otra aplicación tenga la cámara abierta. La captura actual es de imagen. Para sincronizar sonido usa la ruta de audio del evento.
+The player requests MJPEG video at 640 × 480 and 25 fps. Check that mode in the device's format list, the access permission for the desk user, and that no other application has the camera open. The capture is image only. To keep sound in sync, use the event's audio path.
 
-La misma salida y el mismo proceso mpv sirven el clip, la escena o la capturadora activa. Un fotograma RGB de captura ocuparía unos 900 KiB. El consumo total incluye las colas del controlador, los fotogramas decodificados y la composición en la GPU. Durante un ensayo con la capturadora real, mide memoria con `free -h` y `ps -C mpv -o pid,rss,cmd`, y comprueba también la latencia desde la fuente hasta el proyector. [Entrada V4L2 de FFmpeg](https://ffmpeg.org/ffmpeg-devices.html#video4linux2_002c-v4l2)
+The same output and the same mpv process serve the active clip, scene or capture device. One RGB capture frame takes about 900 KiB. Total memory also includes the driver queues, the decoded frames and GPU composition. During a rehearsal with the real capture device, measure memory with `free -h` and `ps -C mpv -o pid,rss,cmd`, and also check the latency from the source to the projector. [FFmpeg V4L2 input](https://ffmpeg.org/ffmpeg-devices.html#video4linux2_002c-v4l2)
 
 
-## Capturadora como vídeo de la mesa unificada
+## Capture device as a video in the unified desk
 
-La Mesa unificada trata la capturadora como un vídeo más, con el nombre `captura<N>` (por ejemplo `captura0` para `/dev/video0`). Se detecta sola al arrancar por sysfs y aparece en las listas de vídeo.
+The unified desk treats the capture device as one more video, named `captura<N>` (for example `captura0` for `/dev/video0`). It is detected automatically at startup through sysfs and appears in the video lists.
 
-- Deck A o B en modo **live**: parámetro `video = captura0`.
-- Canal de un shader: `ch0 = video:captura0` (también `ch1`..`ch3`), para pasar la entrada por cualquier efecto.
+- Deck A or B in **live** mode: parameter `video = captura0`.
+- A shader channel: `ch0 = video:captura0` (also `ch1`..`ch3`), to run the input through any effect.
 
-Requiere ffmpeg, pide MJPEG 640 × 480 a 25 fps y, si el dispositivo se desconecta, reintenta cada 2 s sin tirar el show. Medido en la Pi 4 con una MS2109: unos 24 fps decodificados, 6,6 ms por fotograma con el deck live y 9,9 ms con un shader que usa la captura como canal, frente a un presupuesto de 40 ms. El audio de la capturadora llega como tarjeta ALSA independiente; no se mezcla con el vídeo.
+It needs ffmpeg, requests MJPEG 640 × 480 at 25 fps and, if the device disconnects, retries every 2 s without stopping the show. Measured on the Pi 4 with an MS2109: about 24 decoded fps, 6.6 ms per frame with the live deck and 9.9 ms with a shader that uses the capture as a channel, against a 40 ms budget. The capture device's audio arrives as a separate ALSA card; it is not mixed with the video.

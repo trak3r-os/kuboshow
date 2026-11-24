@@ -1,17 +1,17 @@
-"""Shim de PyOpenGL sobre libGLESv2 (Mesa) por ctypes, mas un contexto EGL pbuffer.
+"""PyOpenGL shim over libGLESv2 (Mesa) via ctypes, plus an EGL pbuffer context.
 
-Sirve para ejecutar el Renderer y los decks REALES en el PC de desarrollo, donde no estan
-instalados PyOpenGL ni shaderbang. Imita las firmas de PyOpenGL que usan renderer.py y
+Used to run the Renderer and REAL decks on the development PC, where PyOpenGL and
+shaderbang are not installed. Mimics the PyOpenGL signatures used by renderer.py and
 decks.py (glGenTextures(1) -> int, glShaderSource(sh, str), glGetShaderInfoLog -> bytes...).
 
-Uso:
+Usage:
     import glshim
-    gl = glshim.abrir(640, 360)          # contexto EGL ES 3.0 con pbuffer 640x360
-    glshim.instalar_shaderbang()         # modulos shaderbang falsos (antes de importar renderer)
+    gl = glshim.abrir(640, 360)          # EGL ES 3.0 context with pbuffer 640x360
+    glshim.instalar_shaderbang()         # fake shaderbang modules (before importing renderer)
     import renderer
     r = renderer.Renderer("t", store, Path("x"), output_index=0)
     r._gl = gl; r.init(640, 360); r.render(frame, tiempo)
-    img = glshim.leer(gl)                # PIL.Image RGB de lo ultimo dibujado en pantalla
+    img = glshim.leer(gl)                # PIL.Image RGB of the last drawn on screen
 """
 import ctypes as C
 import os
@@ -63,9 +63,9 @@ class Shim:
         g.glUniform2i.argtypes = [C.c_int, C.c_int, C.c_int]
         g.glUniform2fv.argtypes = [C.c_int, C.c_int, C.POINTER(C.c_float)]
         g.glClearColor.argtypes = [C.c_float] * 4
-        self.llamadas = []          # registro opcional (glDrawArrays...) para las pruebas
+        self.llamadas = []          # optional logging (glDrawArrays...) for testing
 
-    # --- shaders y programas ---
+    # --- shaders and programs ---
     def glCreateShader(self, tipo):
         return int(self.g.glCreateShader(tipo))
 
@@ -132,7 +132,7 @@ class Shim:
         self.g.glUniform2i(loc, a, b)
 
     def glUniform2fv(self, loc, cuenta, valores):
-        """Vector de `cuenta` vec2; `valores` es una secuencia plana de 2*cuenta floats."""
+        """Vector of `cuenta` vec2; `valores` is a flat sequence of 2*count floats."""
         arr = (C.c_float * len(valores))(*valores)
         self.g.glUniform2fv(loc, cuenta, arr)
 
@@ -194,7 +194,7 @@ class Shim:
         arr = (C.c_uint * len(lista))(*lista)
         self.g.glDeleteFramebuffers(len(lista), arr)
 
-    # --- estado y dibujo ---
+    # --- state and drawing ---
     def glGetIntegerv(self, pname):
         if pname == self.GL_VIEWPORT:
             v = (C.c_int * 4)()
@@ -248,7 +248,7 @@ class Shim:
 
 
 def abrir(ancho, alto):
-    """Crea un contexto EGL ES 3.0 con un pbuffer ancho x alto y devuelve el Shim (ya activo)."""
+    """Creates an EGL ES 3.0 context with a width x height pbuffer and returns the Shim (already active)."""
     egl = C.CDLL("libEGL.so.1")
     for f in ("eglGetDisplay", "eglCreateContext", "eglCreatePbufferSurface"):
         getattr(egl, f).restype = C.c_void_p
@@ -263,25 +263,25 @@ def abrir(ancho, alto):
     egl.eglBindAPI(0x30A0)
     cfgattr = (C.c_int * 13)(
         0x3033, 1, 0x3040, 0x40,                       # pbuffer + ES3
-        0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3021, 8,   # RGBA8 para medir píxeles
+        0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3021, 8,   # RGBA8 to measure pixels
         0x3038,
     )
     cfg, n = C.c_void_p(), C.c_int()
     egl.eglChooseConfig(dpy, cfgattr, C.byref(cfg), 1, C.byref(n))
-    assert n.value, "sin config EGL"
+    assert n.value, "no EGL config"
     ctx = egl.eglCreateContext(dpy, cfg, None, (C.c_int * 3)(0x3098, 3, 0x3038))
     surf = egl.eglCreatePbufferSurface(dpy, cfg, (C.c_int * 6)(0x3057, ancho, 0x3056, alto, 0x3038, 0))
     assert egl.eglMakeCurrent(dpy, surf, surf, ctx), "eglMakeCurrent"
     gl = Shim()
     gl.ancho, gl.alto = ancho, alto
-    gl._egl = (egl, dpy, ctx, surf)          # evita que el GC cierre el contexto
+    gl._egl = (egl, dpy, ctx, surf)          # prevents the GC from closing the context
     gl.g.glGetString.restype = C.c_char_p
     gl.descripcion = "%s / %s" % (gl.g.glGetString(0x1F02).decode(), gl.g.glGetString(0x1F01).decode())
     return gl
 
 
 def instalar_shaderbang():
-    """Registra modulos shaderbang falsos para poder importar renderer.py sin la libreria real."""
+    """Logs fake shaderbang modules to be able to import renderer.py without the real library."""
     if "shaderbang" in sys.modules:
         return
     sb = types.ModuleType("shaderbang")
@@ -298,7 +298,7 @@ def instalar_shaderbang():
 
 
 def leer(gl):
-    """Lee el framebuffer por defecto (pantalla) como imagen PIL RGB, con y hacia abajo."""
+    """Reads the default framebuffer (screen) as a PIL RGB image, with and towards the bottom."""
     from PIL import Image
     gl.g.glBindFramebuffer(gl.GL_FRAMEBUFFER, 0)
     datos = gl.glReadPixels(0, 0, gl.ancho, gl.alto, gl.GL_RGBA, gl.GL_UNSIGNED_BYTE)
@@ -307,9 +307,9 @@ def leer(gl):
 
 
 def crear_renderer(gl, store, indice_salida=0, modulo=None, preparar=None):
-    """Instancia un Renderer (el actual o el `modulo` indicado) sobre el shim y lo inicia.
-    `preparar(r)` se llama justo antes de init (p. ej. para parchear la carga de shaders del
-    renderer antiguo)."""
+    """Instantiates a Renderer (the current one or the `modulo` specified) over the shim and starts it.
+    `preparar(r)` is called just before init (e.g. to patch the loading of shaders from
+    the old renderer)."""
     from pathlib import Path
     instalar_shaderbang()
     if modulo is None:
@@ -324,8 +324,8 @@ def crear_renderer(gl, store, indice_salida=0, modulo=None, preparar=None):
 
 
 def cargar_modulo_antiguo(carpeta, nombre="renderer_antes"):
-    """Importa `renderer.py` de otra carpeta (la copia de seguridad previa al cambio) con un
-    nombre distinto, para comparar el antes y el despues en el mismo proceso."""
+    """Import `renderer.py` from another folder (the backup before the change) with a
+    different name, to compare the before and after in the same process."""
     import importlib.util
     instalar_shaderbang()
     ruta = os.path.join(carpeta, "renderer.py")

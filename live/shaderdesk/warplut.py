@@ -1,4 +1,4 @@
-"""LUT de la malla de deformacion horneada con una mini pasada de GPU (RG16F)."""
+"""LUT of the baked deformation mesh with a mini GPU pass (RG16F)."""
 
 import proyeccion
 import decks_gl
@@ -12,7 +12,7 @@ precision highp float;
 
 
 def _fuente_fragmento(ancho, alto):
-    # Reutiliza EXACTAMENTE el GLSL de la malla del shader de salida.
+    # Reuses EXACTLY the GLSL of the mesh of the output shader.
     try:
         import output_gl
         malla = output_gl._SALIDA_WARP
@@ -115,7 +115,7 @@ class WarpLut:
         cols = int(cols)
         rows = int(rows)
 
-        # Aplanar la malla (fila-mayor), rellena con ceros hasta 81 nodos.
+        # Flatten the mesh (row-major), fill with zeros up to 81 nodes.
         plano = [0.0] * (81 * 2)
         for j in range(rows):
             for i in range(cols):
@@ -125,8 +125,8 @@ class WarpLut:
                     plano[idx] = float(puntos[k][0])
                     plano[idx + 1] = float(puntos[k][1])
 
-        # Estado GL actual. GL_DRAW_FRAMEBUFFER_BINDING no existe en el shim:
-        # el FBO de dibujo es el mismo que GL_FRAMEBUFFER_BINDING.
+        # Current GL state. GL_DRAW_FRAMEBUFFER_BINDING does not exist in the shim:
+        # the drawing FBO is the same as GL_FRAMEBUFFER_BINDING.
         fbo_draw = decks_gl._entero(gl.glGetIntegerv(gl.GL_FRAMEBUFFER_BINDING))
         fbo_read = decks_gl._entero(gl.glGetIntegerv(gl.GL_READ_FRAMEBUFFER_BINDING))
         vp = gl.glGetIntegerv(gl.GL_VIEWPORT)
@@ -154,7 +154,7 @@ class WarpLut:
             gl.glBindVertexArray(0)
             gl.glDrawArrays(gl.GL_TRIANGLES, 0, 3)
         finally:
-            # Restaurar estado GL.
+            # Restore GL state.
             gl.glBindFramebuffer(gl.GL_DRAW_FRAMEBUFFER, fbo_draw)
             gl.glBindFramebuffer(gl.GL_READ_FRAMEBUFFER, fbo_read)
             gl.glViewport(vp[0], vp[1], vp[2], vp[3])

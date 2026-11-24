@@ -119,7 +119,7 @@ class TestTriggers(unittest.TestCase):
         with self.assertRaises(ValueError):
             Triggers(apply=lambda a: None).configure([rule(id="r%d" % i) for i in range(65)])
         with self.assertRaises(ValueError):
-            Triggers(apply=lambda a: None).configure("no es lista")
+            Triggers(apply=lambda a: None).configure("not a list")
 
 
 if __name__ == "__main__":

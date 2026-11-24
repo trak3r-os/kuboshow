@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Convierte un modelo glTF/GLB (p. ej. Poly Haven, CC0) en un OBJ del Shader Desk.
+"""Converts a glTF/GLB model (e.g. Poly Haven, CC0) to a Shader Desk OBJ.
 
-Herramienta de desarrollo (en el PC, no en la Pi): necesita numpy y fast-simplification
-(`pip install numpy fast-simplification`, licencia MIT). Pasos:
-  1. gltf_a_obj.convertir: glTF -> OBJ con las transformaciones de los nodos aplicadas.
-  2. Soldado de vértices por posición (el glTF duplica vértices en las costuras de UV y la
-     decimación necesita una malla conexa) y descarte de triángulos degenerados.
-  3. Decimación por colapso de aristas con métrica de error cuádrica hasta --max triángulos.
-  4. Orientación (--zup, --inclinar) y escritura con cabecera de autoría y licencia en
-     assets/models/ (mismo formato que tools/importar_modelos.py).
+Development tool (on PC, not Pi): requires numpy and fast-simplification
+(`pip install numpy fast-simplification`, MIT license). Steps:
+  1. gltf_a_obj.convert: glTF -> OBJ with node transformations applied.
+  2. Vertex welding by position (glTF duplicates vertices at UV seams and
+     decimation needs a connected mesh) and discarding degenerate triangles.
+  3. Edge collapse decimation with quadratic error metric until --max triangles.
+  4. Orientation (--zup, --inclinar) and writing with authorship and license header in
+     assets/models/ (same format as tools/importar_modelos.py).
 
-Uso: python tools/importar_gltf.py ENTRADA.gltf NOMBRE --autor "..." --licencia CC0-1.0 --url URL [--max 5000]
+Usage: python tools/importar_gltf.py INPUT.gltf NAME --autor "..." --licencia CC0-1.0 --url URL [--max 5000]
 """
 import argparse
 import math
@@ -40,7 +40,7 @@ def leer_obj(ruta):
 
 
 def soldar(v, f, decimales=6):
-    """Une los vértices coincidentes y quita triángulos degenerados o repetidos."""
+    """Merges matching vertices and removes degenerate or duplicate triangles."""
     redondeado = np.round(v, decimales)
     _, primero, inverso = np.unique(redondeado, axis=0, return_index=True, return_inverse=True)
     v2 = v[primero]
@@ -69,8 +69,8 @@ def main():
     ap.add_argument("--licencia", required=True)
     ap.add_argument("--url", default="")
     ap.add_argument("--max", type=int, default=5000)
-    ap.add_argument("--zup", action="store_true", help="el origen tiene Z hacia arriba: gira a Y arriba")
-    ap.add_argument("--inclinar", type=float, default=0.0, help="grados de giro final sobre el eje X")
+    ap.add_argument("--zup", action="store_true", help="the origin has Z upwards: rotates to Y upwards")
+    ap.add_argument("--inclinar", type=float, default=0.0, help="final rotation degrees over the X axis")
     ap.add_argument("--destino", default=importar_modelos.DESTINO)
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:

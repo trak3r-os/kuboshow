@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Compila con GLES REAL (Mesa/EGL por ctypes) todo el GLSL del renderer y de los decks.
+"""Compiles with REAL GLES (Mesa/EGL via ctypes) all the GLSL of the renderer and the decks.
 
-Uso (desde live/shaderdesk):
-    python3 tools/glcheck.py                  # infraestructura + neon.glsl + shaders/*.glsl
-    python3 tools/glcheck.py SHADER.glsl      # ademas (o solo) un shader Shadertoy concreto
+Usage (from live/shaderdesk):
+    python3 tools/glcheck.py                  # infrastructure + neon.glsl + shaders/*.glsl
+    python3 tools/glcheck.py SHADER.glsl      # also (or only) a specific Shadertoy shader
 
-Comprueba, con el MISMO codigo que usa el show (decks.compilar_programa):
-  - el fragment shader de salida + composicion A/B (output_gl.FRAGMENTO_SALIDA),
-  - las fuentes propias: rejilla (grid), marcador y la pasada de fundido de neon,
-  - neon.glsl y shaders/*.glsl envueltos en el preambulo Shadertoy de decks.py; los que usan
-    iChannel* o directivas `//!` (texturas, video, buffers) se compilan pasada a pasada con el
-    preambulo de canales de decks_texture.py (el mismo que usa el show).
-Codigo de salida: 1 si falla la infraestructura o un shader pedido por argumento; los shaders
-de shaders/*.glsl que no compilan solo dan aviso (en el show caerian al respaldo)."""
+Checks, with the SAME code used by the show (decks.compilar_programa):
+  - the output fragment shader + A/B composition (output_gl.FRAGMENTO_SALIDA),
+  - the own sources: grid, marker and the neon fade pass,
+  - neon.glsl and shaders/*.glsl wrapped in the Shadertoy preamble of decks.py; those that use
+    iChannel* or `//!` directives (textures, video, buffers) are compiled pass by pass with the
+    preamble of channels from decks_texture.py (the same used by the show).
+Exit code: 1 if the infrastructure fails or a shader requested by argument; shaders
+from shaders/*.glsl that do not compile only give a warning (in the show they would fall back)."""
 import glob
 import os
 import sys
@@ -47,15 +47,15 @@ def main():
     print("infraestructura")
     vs = decks.VERTICE_PANTALLA
     compilar("salida + composicion (output_gl.FRAGMENTO_SALIDA)", vs, output_gl.FRAGMENTO_SALIDA)
-    compilar("salida + composicion + malla de deformacion (FRAGMENTO_SALIDA_WARP)", vs, output_gl.FRAGMENTO_SALIDA_WARP)
-    compilar("salida + composicion + malla por LUT (FRAGMENTO_SALIDA_WARP_LUT)", vs, output_gl.FRAGMENTO_SALIDA_WARP_LUT)
+    compilar("output + composition + deformation mesh (FRAGMENTO_SALIDA_WARP)", vs, output_gl.FRAGMENTO_SALIDA_WARP)
+    compilar("output + composition + mesh by LUT (FRAGMENTO_SALIDA_WARP_LUT)", vs, output_gl.FRAGMENTO_SALIDA_WARP_LUT)
     compilar("fuente grid", vs, decks._GRID_FS)
     compilar("marcador (texture/object/live)", vs, decks._MARCADOR_FS)
-    compilar("fundido de neon (blit)", vs, decks._BLIT_FS)
-    compilar("respaldo de neon", vs, decks._PREAMBULO_SHADERTOY + decks._RESPALDO_MAIN + "\n")
+    compilar("neon fade (blit)", vs, decks._BLIT_FS)
+    compilar("neon backup", vs, decks._PREAMBULO_SHADERTOY + decks._RESPALDO_MAIN + "\n")
 
     def compilar_canales(nombre, fuente, obligatorio):
-        """Shader con canales/directivas: una compilacion por pasada (buffers A..D + imagen)."""
+        """Shader with channels/directives: one compilation per pass (buffers A..D + image)."""
         import catalog
         import decks_texture
         decl = catalog.analizar_fuente(fuente)
@@ -66,7 +66,7 @@ def main():
         plan = decks_texture.Plan(gl, 64, 64, "glcheck", decl)
         try:
             gl.glDeleteProgram(plan.compilar())
-            print("  OK     %s  (pasadas: %s)" % (nombre, " ".join(decl["orden"])))
+            print("  OK     %s  (passes: %s)" % (nombre, " ".join(decl["orden"])))
         except Exception as e:
             nonlocal fallos
             fallos += obligatorio
@@ -97,9 +97,9 @@ def main():
             revisar(ruta, os.path.basename(ruta) == "neon.glsl")
     err = gl.glGetError()
     if err:
-        print("  FALLO  glGetError = 0x%x" % err)
+        print("  FAIL   glGetError = 0x%x" % err)
         fallos += 1
-    print("resultado:", "FALLO (%d)" % fallos if fallos else "todo compila")
+    print("resultado:", "FAIL (%d)" % fallos if fallos else "everything compiles")
     sys.exit(1 if fallos else 0)
 
 

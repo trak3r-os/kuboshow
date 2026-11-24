@@ -91,7 +91,7 @@ class Store(ShowPerformance):
         self._overrides = {}
         self._last_source = None
         self._performance = None
-        self._render = None        # estado real de los decks, lo publica renderer.py (no se guarda)
+        self._render = None        # real state of the decks, published by renderer.py (not saved)
         self._seen = {}
         self._blackout = False
         self._scene_entered_at = clock()
@@ -119,7 +119,7 @@ class Store(ShowPerformance):
         self._response_bank = ResponseBank()
         self._active_responses = {}
         self._revert = {}
-        self._rec = None           # grabación de mandos en curso (recorder.py)
+        self._rec = None           # ongoing recording of knobs (recorder.py)
         self._trigger_error = None
         self._venues = VenueProfiles(os.path.join(data, "venues") if data is not None else None)
         self._mappings = VenueProfiles(os.path.join(data, "mappings") if data is not None else None,
@@ -322,7 +322,7 @@ class Store(ShowPerformance):
     def history(self, cmd):
         with self._lock:
             if not isinstance(cmd, dict):
-                raise ValueError("Indica un comando de historial")
+                raise ValueError("Indicates a history command")
             revision = self._history.step(cmd.get("action"), self._edit_snapshot())
             if revision is not None:
                 position = self._current_position()
@@ -419,7 +419,7 @@ class Store(ShowPerformance):
         }
 
     def _trigger_state(self):
-        """Estado de los disparadores con "ago": segundos desde el ultimo disparo (None si nunca)."""
+        """State of the triggers with "ago": seconds since the last trigger (None if never)."""
         now = self._clock()
         return [dict(t, ago=None if t["last"] is None else max(0.0, now - t["last"]))
                 for t in self._triggers.state()]
@@ -450,7 +450,7 @@ class Store(ShowPerformance):
             self._performance = dict(status)
 
     def set_render_status(self, info):
-        """Estado real de los decks (fuente activa de A/B, errores de compilacion) para /api/state."""
+        """Real state of the decks (active source of A/B, compilation errors) for /api/state."""
         with self._lock:
             self._render = copy.deepcopy(info)
 
@@ -707,7 +707,7 @@ class Store(ShowPerformance):
 
     def import_video_project(self, ident):
         if self.media is None:
-            raise ValueError("Biblioteca de vídeo no configurada")
+            raise ValueError("Video Library not configured")
         doc, skipped = self.media.show_from_project(ident)
         with self._lock:
             doc["outputs"] = self._doc["outputs"]
@@ -844,7 +844,7 @@ class Store(ShowPerformance):
     def tempo(self, cmd):
         with self._lock:
             if not isinstance(cmd, dict):
-                raise ValueError("Indica un comando de tempo")
+                raise ValueError("Indicates a tempo command")
             action = cmd.get("action")
             if action == "tap":
                 self._doc["tempo"] = self._tempo.tap()
@@ -858,7 +858,7 @@ class Store(ShowPerformance):
                     if self._morph_pending is not None:
                         self._morph_position, self._morph_pending = self._morph_pending, None
             else:
-                raise ValueError("Comando de tempo desconocido")
+                raise ValueError("Unknown tempo command")
             self._tick_tempo()
             return self._state()
 
@@ -1110,7 +1110,7 @@ class Store(ShowPerformance):
                 self._clear_zone_cue_hold()
             return self._state()
 
-    # --- grabación de movimientos de mandos (MEJORAS 3.1) ---
+    # --- knob movement recording (ENHANCEMENTS 3.1) ---
 
     def _capture(self, param, value):
         rec = self._rec
@@ -1119,7 +1119,7 @@ class Store(ShowPerformance):
         if rec["params"] is not None and param not in rec["params"]:
             return
         t = self._current_position()
-        if t >= rec["t0"]:      # lo grabado antes de una vuelta de bucle se descarta
+        if t >= rec["t0"]:      # the recorded before a loop turn is discarded
             rec["recorder"].capture(t, param, value)
 
     def _capture_scene(self, name):
@@ -1133,7 +1133,7 @@ class Store(ShowPerformance):
         if rec is None or not self._playing or not self._doc.get("song"):
             return
         t = self._current_position()
-        if t < rec["t0"]:      # lo grabado antes de una vuelta de bucle se descarta
+        if t < rec["t0"]:      # the recorded before a loop turn is discarded
             return
         rec.setdefault("scenes", []).append({"time": t, "name": name, "scene": name})
 
@@ -1152,12 +1152,12 @@ class Store(ShowPerformance):
             action = cmd.get("action")
             if action == "start":
                 if not self._playing:
-                    raise ValueError("Pulsa play antes de grabar")
+                    raise ValueError("Press play before recording")
                 params = cmd.get("params")
                 if params is not None:
                     if (not isinstance(params, list) or not params
                             or any(p not in PARAMS for p in params)):
-                        raise ValueError("params debe ser una lista de parámetros válidos")
+                        raise ValueError("params must be a list of valid parameters")
                     params = set(params)
                 self._rec = {"recorder": recorder.Recorder(), "t0": self._current_position(),
                              "params": params}
@@ -1166,14 +1166,14 @@ class Store(ShowPerformance):
             elif action == "stop":
                 rec = self._rec
                 if rec is None:
-                    raise ValueError("No hay grabación en curso")
+                    raise ValueError("No recording in progress")
                 grid = cmd.get("grid", 0)
                 if isinstance(grid, bool) or not isinstance(grid, (int, float)) or not 0 <= grid <= 16:
-                    raise ValueError("grid debe estar entre 0 y 16 pulsos")
+                    raise ValueError("grid must be between 0 and 16 pulses")
                 self._rec = None
                 dur = self._doc["duration"]
                 t1 = self._current_position() if self._playing else self._position
-                if t1 < rec["t0"]:      # el bucle dio la vuelta: se graba hasta el final
+                if t1 < rec["t0"]:      # the loop went around: it is recorded until the end
                     t1 = dur
                 bpm = self._tempo.status().get("bpm")
                 built = rec["recorder"].build(dur, bpm=bpm, grid=grid)
@@ -1187,7 +1187,7 @@ class Store(ShowPerformance):
                     self._doc = validate(new_doc)
                     self._sync_triggers()
             else:
-                raise ValueError("Comando de grabación desconocido")
+                raise ValueError("Unknown recording command")
             return self._state()
 
     def confidence(self):
@@ -1331,7 +1331,7 @@ class Store(ShowPerformance):
     def set_triggers(self, rules):
         with self._lock:
             probe = Triggers()
-            probe.configure(rules)      # ValueError si es invalido: no se toca nada
+            probe.configure(rules)      # ValueError if it is invalid: nothing is touched
             self._doc["triggers"] = probe.rules()
             self._sync_triggers()
             return self._state()

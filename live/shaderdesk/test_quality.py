@@ -1,4 +1,4 @@
-"""Gobernador de calidad con mediciones simuladas."""
+"""Quality governor with simulated measurements."""
 import unittest
 
 from model import validate
@@ -33,7 +33,7 @@ class GovernorTest(unittest.TestCase):
         self.assertEqual(tuple(self.gov.profile), (.67, 0, .5))
 
     def test_no_oscila_con_un_shader_que_solo_cumple_en_baja_resolucion(self):
-        """Medido en la Pi con truchet_trip: a 1,0 da 20 fps y a 0,85 queda limitado a 25; sin retroceso subía y bajaba cada ~8 s."""
+        """Measured on the Pi with truchet_trip: at 1.0 gives 20 fps and at 0.85 is limited to 25; without fallback it went up and down every ~8 s."""
         self.gov.configure(validate_quality({"mode": "auto"}))
         cambios, esperas, anterior = [], [], self.gov.profile
         for ventana in range(400):
@@ -45,14 +45,14 @@ class GovernorTest(unittest.TestCase):
         self.assertGreater(len(subidas), 2)
         self.assertEqual(esperas, sorted(esperas))
         self.assertGreater(esperas[-1], 4 * esperas[0])
-        self.assertLessEqual(len(cambios), 24)  # sin retroceso serían ~160
+        self.assertLessEqual(len(cambios), 24)  # without backtracking would be ~160
 
     def test_el_retroceso_se_olvida_tras_estabilizarse(self):
         self.gov.configure(validate_quality({"mode": "auto"}))
-        for _ in range(30):  # sube, falla y baja varias veces: el retroceso crece
+        for _ in range(30):  # rises, fails and falls several times: the backtracking grows
             self.samples(5, .050 if self.gov.profile.scale == 1 else .040)
         self.assertGreater(self.gov._raise_need, self.gov.raise_windows)
-        self.samples(5 * 200, .040)  # carga ligera: se queda arriba mucho tiempo
+        self.samples(5 * 200, .040)  # light load: stays up for a long time
         self.assertEqual(self.gov.profile.scale, 1)
         self.assertEqual(self.gov._raise_need, self.gov.raise_windows)
 

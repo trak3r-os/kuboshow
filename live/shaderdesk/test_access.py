@@ -1,4 +1,4 @@
-"""Acceso LAN con token, de invitado y sesión de operador."""
+"""LAN access with token, guest and operator session."""
 import http.client
 import json
 import stat

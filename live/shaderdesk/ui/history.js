@@ -2,9 +2,9 @@
   const apply = action => App.post('/api/history', { action });
   App.historyControls = () => {
     const undo = App.el('button', { type: 'button', class: 'btn', 'aria-label': 'Deshacer',
-      title: 'Deshacer (Ctrl+Z)', onclick: () => apply('undo') }, '↶');
-    const redo = App.el('button', { type: 'button', class: 'btn', 'aria-label': 'Rehacer',
-      title: 'Rehacer (Ctrl+Mayús+Z)', onclick: () => apply('redo') }, '↷');
+      title: 'Undo (Ctrl+Z)', onclick: () => apply('undo') }, '↶');
+    const redo = App.el('button', { type: 'button', class: 'btn', 'aria-label': 'Redo',
+      title: 'Redo (Ctrl+Shift+Z)', onclick: () => apply('redo') }, '↷');
     return {
       root: App.el('div', { class: 'row edit-only', role: 'group', 'aria-label': 'Historial' }, undo, redo),
       render(state) {

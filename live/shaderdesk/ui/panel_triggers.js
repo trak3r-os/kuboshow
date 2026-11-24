@@ -1,8 +1,8 @@
-/* ui/panel_triggers.js — panel "Disparadores" de Shaderdesk */
+/* ui/panel_triggers.js — "Triggers" panel of Shaderdesk */
 (() => {
   'use strict';
 
-  const P = 'trg'; // prefijo de clase único del panel
+  const P = 'trg'; // unique panel class prefix
 
   App.addCSS(`
     .${P}-wrap{display:flex;flex-direction:column;gap:14px;padding:2px}
@@ -78,20 +78,20 @@
 
   const SRC_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm)|clock\.(beat|bar)|lfo\.[1-4]|osc\.[\w\/.-]+|gpio\.\d+)$/;
   const COND = [
-    { t: 'rise', l: 'sube de' },
-    { t: 'fall', l: 'baja de' },
-    { t: 'above', l: 'por encima de' },
-    { t: 'below', l: 'por debajo de' },
-    { t: 'every', l: 'cada N pulsos' }
+    { t: 'rise', l: 'increases from' },
+    { t: 'fall', l: 'lower from' },
+    { t: 'above', l: 'above' },
+    { t: 'below', l: 'below' },
+    { t: 'every', l: 'each N pulses' }
   ];
   const ACT = [
-    { t: 'scene', l: 'Lanzar escena' },
-    { t: 'set', l: 'Ajustar parámetro' },
-    { t: 'shader', l: 'Cambiar shader' },
-    { t: 'layer', l: 'Mostrar / ocultar deck' },
-    { t: 'object', l: 'Cambiar objeto' },
-    { t: 'image', l: 'Cambiar imagen' },
-    { t: 'text', l: 'Mostrar texto' }
+    { t: 'scene', l: 'Launch scene' },
+    { t: 'set', l: 'Adjust parameter' },
+    { t: 'shader', l: 'Change shader' },
+    { t: 'layer', l: 'Show / hide deck' },
+    { t: 'object', l: 'Change object' },
+    { t: 'image', l: 'Change image' },
+    { t: 'text', l: 'Show text' }
   ];
 
   const clamp = App.clamp;
@@ -110,13 +110,13 @@
 
   let root = null;
   let cards = new Map();      // id -> refs
-  let order = [];             // ids en orden de render
-  let sig = '';               // firma estructural del servidor
-  let dirty = false;          // hay edición local pendiente de guardar
+  let order = [];             // ids in render order
+  let sig = '';               // server structural signature
+  let dirty = false;          // there is pending local editing to save
   let shaders = [];           // [{id,title,author,cost,runnable}]
   let shadersLoaded = false;
-  let learnId = null;         // id de la regla en modo aprender
-  let prevCounts = {};        // id -> count anterior (para detectar hit)
+  let learnId = null;         // id of the rule in learn mode
+  let prevCounts = {};        // id -> previous count (to detect hit)
   let seq = 0;
 
   const save = App.debounce(() => {
@@ -136,7 +136,7 @@
   function defaultRule() {
     const schema = App.state ? App.state.schema : {};
     const action = schema.hue ? { type: 'set', param: 'hue', value: 0.9 } : { type: 'text', value: 'KUBOSHOW' };
-    return { id: nextId(), name: 'Nueva regla', enabled: true, source: 'audio.beat', cond: { type: 'rise', level: 0.5, n: 1 }, action, cooldown: 0, duration: 0 };
+    return { id: nextId(), name: 'New rule', enabled: true, source: 'audio.beat', cond: { type: 'rise', level: 0.5, n: 1 }, action, cooldown: 0, duration: 0 };
   }
 
   function normalize(r) {
@@ -186,7 +186,7 @@
 
   function condText(c) {
     const lab = (COND.find(x => x.t === c.type) || {}).l || c.type;
-    if (c.type === 'every') return 'cada ' + Math.round(c.n || 1) + ' pulsos';
+    if (c.type === 'every') return 'each ' + Math.round(c.n || 1) + ' pulsos';
     return lab + ' ' + (Math.round((c.level == null ? 0.5 : c.level) * 100) / 100);
   }
 
@@ -198,7 +198,7 @@
       case 'layer': return (a.show ? 'mostrar' : 'ocultar') + ' deck ' + (a.layer === 'deckB' ? 'B' : 'A');
       case 'object': return 'objeto → ' + (a.name || '—');
       case 'scene': return 'escena → ' + (a.name || '—');
-      case 'image': return 'imagen → ' + (a.name || '—');
+      case 'image': return 'image → ' + (a.name || '—');
       case 'text': return 'texto → “' + (a.value || '') + '”';
       default: return a.type;
     }
@@ -213,21 +213,21 @@
     const swWrap = App.el('label', { class: P + '-sw' });
     const sw = App.el('input', { type: 'checkbox' });
     swWrap.append(sw, App.el('span', { class: 'tk' }));
-    const name = App.el('input', { class: P + '-name', type: 'text', maxlength: 48, value: r.name, placeholder: 'Nombre de la regla' });
-    const x = App.el('button', { class: P + '-x', title: 'Quitar regla' }, '✕');
+    const name = App.el('input', { class: P + '-name', type: 'text', maxlength: 48, value: r.name, placeholder: 'Rule name' });
+    const x = App.el('button', { class: P + '-x', title: 'Remove rule' }, '✕');
     top.append(swWrap, name, x);
 
     const grid = App.el('div', { class: P + '-grid' });
 
-    // ---- bloque fuente / condición ----
+    // ---- source / condition block ----
     const srcBlk = App.el('div', { class: P + '-blk' });
-    srcBlk.append(App.el('div', { class: P + '-lbl' }, 'Fuente', App.el('span', { class: 'tag' }, 'cuándo')));
+    srcBlk.append(App.el('div', { class: P + '-lbl' }, 'Source', App.el('span', { class: 'tag' }, 'when')));
     const srcRow = App.el('div', { class: P + '-srcrow' });
     const srcSel = App.el('select', { class: P + '-sel' });
-    const learnBtn = App.el('button', { class: P + '-learn', title: 'Aprender fuente' }, '⚡');
+    const learnBtn = App.el('button', { class: P + '-learn', title: 'Learn source' }, '⚡');
     srcRow.append(srcSel, learnBtn);
     const srcOther = App.el('input', { class: P + '-inp', type: 'text', placeholder: 'midi.cc.1.7 · audio.beat · osc./x · gpio.0', spellcheck: false });
-    const srcHint = App.el('div', { class: P + '-hint' }, 'fuente válida');
+    const srcHint = App.el('div', { class: P + '-hint' }, 'valid source');
     srcBlk.append(srcRow, srcOther, srcHint);
 
     const condRow = App.el('div', { class: P + '-row' });
@@ -243,38 +243,38 @@
     condRow.append(condSel);
     srcBlk.append(condRow, lvlWrap, nWrap);
 
-    // ---- bloque acción ----
+    // ---- action block ----
     const actBlk = App.el('div', { class: P + '-blk' });
-    actBlk.append(App.el('div', { class: P + '-lbl' }, 'Acción', App.el('span', { class: 'tag' }, 'qué hace')));
-    const actSel = App.el('select', { class: P + '-sel', 'aria-label': 'Tipo de acción' });
+    actBlk.append(App.el('div', { class: P + '-lbl' }, 'Action', App.el('span', { class: 'tag' }, 'what does it do')));
+    const actSel = App.el('select', { class: P + '-sel', 'aria-label': 'Action type' });
     ACT.forEach(a => actSel.append(App.el('option', { value: a.t }, a.l)));
     const actBody = App.el('div', { class: P + '-act' });
     actBlk.append(actSel, actBody);
 
     grid.append(srcBlk, actBlk);
 
-    // ---- tiempos (cooldown / duración) ----
+    // ---- times (cooldown / duration) ----
     const timesGrid = App.el('div', { class: P + '-grid', style: { marginTop: '10px' } });
     const cdBlk = App.el('div', { class: P + '-blk' });
-    cdBlk.append(App.el('div', { class: P + '-lbl' }, 'Espera mínima'));
+    cdBlk.append(App.el('div', { class: P + '-lbl' }, 'Minimum wait'));
     const cdRow = App.el('div', { class: P + '-row' });
     const cdInp = App.el('input', { class: P + '-inp num', type: 'number', min: 0, max: 60, step: 0.1, value: r.cooldown });
     cdRow.append(cdInp, App.el('span', { class: 'dim' }, 's'));
     cdBlk.append(cdRow);
 
     const duBlk = App.el('div', { class: P + '-blk' });
-    duBlk.append(App.el('div', { class: P + '-lbl' }, 'Revierte tras'));
+    duBlk.append(App.el('div', { class: P + '-lbl' }, 'Reverts after'));
     const duRow = App.el('div', { class: P + '-row' });
     const duInp = App.el('input', { class: P + '-inp num', type: 'number', min: 0, max: 60, step: 0.1, value: r.duration });
     duRow.append(duInp, App.el('span', { class: 'dim' }, 's'));
     duBlk.append(duRow, App.el('div', { class: P + '-hint' }, '0 = no revierte'));
 
-    const quantize = App.el('select', { class: P + '-sel', 'aria-label': 'Cuantizar al pulso' },
-      App.el('option', { value: 'off' }, 'Sin cuantizar'),
-      App.el('option', { value: 'beat' }, 'Al siguiente pulso'));
+    const quantize = App.el('select', { class: P + '-sel', 'aria-label': 'Quantize to pulse' },
+      App.el('option', { value: 'off' }, 'No quantization'),
+      App.el('option', { value: 'beat' }, 'At the next pulse'));
     quantize.addEventListener('change', () => { r.quantize = quantize.value; markDirty(); });
     timesGrid.append(cdBlk, duBlk, App.el('div', { class: P + '-blk' },
-      App.el('div', { class: P + '-lbl' }, 'Cuantización'), quantize));
+      App.el('div', { class: P + '-lbl' }, 'Quantization'), quantize));
 
     // ---- pie ----
     const foot = App.el('div', { class: P + '-foot' });
@@ -296,13 +296,13 @@
       chipN: chip.children[0], chipT: chip.children[1], testBtn
     };
 
-    // ---- lógica de fuente ----
+    // ---- source logic ----
     function refreshSrcSel() {
       const cur = r.source;
       srcSel.textContent = '';
       const opts = sourceOptions();
       opts.forEach(s => srcSel.append(App.el('option', { value: s }, srcLabel(s))));
-      srcSel.append(App.el('option', { value: '__other' }, 'otra…'));
+      srcSel.append(App.el('option', { value: '__other' }, 'other…'));
       if (opts.includes(cur)) { srcSel.value = cur; }
       else { srcSel.value = '__other'; srcOther.value = cur; }
       applySrcMode();
@@ -316,13 +316,13 @@
     function validateSrc() {
       const ok = SRC_RE.test(r.source);
       srcOther.classList.toggle('bad', !ok);
-      srcHint.textContent = ok ? 'fuente válida' : 'formato: midi.cc.1.7 · audio.beat · osc./x · gpio.0';
+      srcHint.textContent = ok ? 'valid source' : 'formato: midi.cc.1.7 · audio.beat · osc./x · gpio.0';
       srcHint.classList.toggle('on', ok);
     }
     function onSrcSel() { applySrcMode(); markDirty(); }
     function onSrcOther() { r.source = srcOther.value.trim(); validateSrc(); markDirty(); }
 
-    // ---- condición ----
+    // ---- condition ----
     function applyCond() {
       const every = r.cond.type === 'every';
       lvlWrap.style.display = every ? 'none' : '';
@@ -343,7 +343,7 @@
     function onCd() { r.cooldown = clamp(num(cdInp.value, 0), 0, 60); markDirty(); }
     function onDu() { r.duration = clamp(num(duInp.value, 0), 0, 60); markDirty(); }
 
-    // ---- acción ----
+    // ---- action ----
     function buildActBody() {
       actBody.textContent = '';
       const a = r.action;
@@ -358,7 +358,7 @@
           valRow.append(valCtl);
         } else if (sp && sp.type === 'bool') {
           valCtl = App.el('select', { class: P + '-sel' });
-          valCtl.append(App.el('option', { value: 'true' }, 'Sí'), App.el('option', { value: 'false' }, 'No'));
+          valCtl.append(App.el('option', { value: 'true' }, 'Yes'), App.el('option', { value: 'false' }, 'No'));
           valCtl.value = a.value ? 'true' : 'false';
           valRow.append(valCtl);
         } else if (sp && sp.type === 'enum') {
@@ -407,7 +407,7 @@
         const lSel = App.el('select', { class: P + '-sel' });
         lSel.append(App.el('option', { value: 'deckA' }, 'Deck A'), App.el('option', { value: 'deckB' }, 'Deck B'));
         const sSel = App.el('select', { class: P + '-sel' });
-        sSel.append(App.el('option', { value: 'true' }, 'Mostrar'), App.el('option', { value: 'false' }, 'Ocultar'));
+        sSel.append(App.el('option', { value: 'true' }, 'Show'), App.el('option', { value: 'false' }, 'Hide'));
         lSel.value = a.layer; sSel.value = a.show ? 'true' : 'false';
         lSel.addEventListener('change', () => { a.layer = lSel.value; markDirty(); });
         sSel.addEventListener('change', () => { a.show = sSel.value === 'true'; markDirty(); });
@@ -422,7 +422,7 @@
           oSel.addEventListener('change', () => { a.name = oSel.value; markDirty(); });
           actBody.append(oSel);
         } else {
-          const t = App.el('input', { class: P + '-inp', type: 'text', value: a.name, placeholder: 'nombre del modelo' });
+          const t = App.el('input', { class: P + '-inp', type: 'text', value: a.name, placeholder: 'model name' });
           t.addEventListener('input', () => { a.name = t.value; markDirty(); });
           actBody.append(t);
         }
@@ -435,12 +435,12 @@
           oSel.addEventListener('change', () => { a.name = oSel.value; markDirty(); });
           actBody.append(oSel);
         } else {
-          const t = App.el('input', { class: P + '-inp', type: 'text', value: a.name, placeholder: 'nombre de la imagen' });
+          const t = App.el('input', { class: P + '-inp', type: 'text', value: a.name, placeholder: 'image name' });
           t.addEventListener('input', () => { a.name = t.value; markDirty(); });
           actBody.append(t);
         }
       } else if (a.type === 'scene') {
-        const scene = App.el('select', { class: P + '-sel', 'aria-label': 'Escena a lanzar' });
+        const scene = App.el('select', { class: P + '-sel', 'aria-label': 'Scene to launch' });
         const names = App.state.show.scenes.map(s => s.name);
         if (!names.includes(a.name)) scene.append(App.el('option', { value: a.name }, a.name + ' (eliminada)'));
         names.forEach(name => scene.append(App.el('option', { value: name }, name)));
@@ -465,7 +465,7 @@
         const scenes = App.state.show.scenes;
         if (!scenes.length) {
           actSel.value = old.type;
-          App.toast('Guarda primero una escena', 'bad');
+          App.toast('Save a Scene first', 'bad');
           return;
         }
         na.name = scenes[0].name;
@@ -482,13 +482,13 @@
     srcOther.addEventListener('input', onSrcOther);
     learnBtn.addEventListener('click', () => {
       if (learnId && learnId !== r.id) { const o = cards.get(learnId); if (o) o.learnBtn.classList.remove('on'); }
-      if (learnId === r.id) { App.learn.cancel(); learnId = null; learnBtn.classList.remove('on'); srcHint.textContent = 'fuente válida'; return; }
-      learnId = r.id; learnBtn.classList.add('on'); srcHint.textContent = 'esperando señal…'; srcHint.classList.add('on');
+      if (learnId === r.id) { App.learn.cancel(); learnId = null; learnBtn.classList.remove('on'); srcHint.textContent = 'valid source'; return; }
+      learnId = r.id; learnBtn.classList.add('on'); srcHint.textContent = 'waiting for signal…'; srcHint.classList.add('on');
       App.learn.start(src => {
         if (learnId === r.id) {
           r.source = src; srcSel.value = '__other'; srcOther.value = src; applySrcMode(); validateSrc();
-          learnId = null; learnBtn.classList.remove('on'); srcHint.textContent = 'fuente aprendida: ' + src; srcHint.classList.add('on');
-          markDirty(); App.toast('Fuente aprendida: ' + src, 'ok');
+          learnId = null; learnBtn.classList.remove('on'); srcHint.textContent = 'learned source: ' + src; srcHint.classList.add('on');
+          markDirty(); App.toast('Learned source: ' + src, 'ok');
         }
       });
     });
@@ -505,7 +505,7 @@
     });
     delBtn.addEventListener('click', () => removeRule(r.id));
 
-    // ---- estado inicial ----
+    // ---- initial state ----
     sw.checked = r.enabled;
     condSel.value = r.cond.type;
     actSel.value = r.action.type;
@@ -519,7 +519,7 @@
 
   function removeRule(id) {
     const c = cards.get(id); if (!c) return;
-    if (!confirm('¿Quitar la regla “' + (c.rule.name || id) + '”?')) return;
+    if (!confirm('Remove the rule "' + (c.rule.name || id) + '”?')) return;
     c.card.remove(); cards.delete(id); order = order.filter(x => x !== id);
     delete prevCounts[id];
     markDirty();
@@ -546,13 +546,13 @@
     c.card.classList.toggle('on', r.enabled);
     c.card.classList.toggle('off', !r.enabled);
 
-    // chip contador + tiempo desde el último
+    // chip counter + time since last
     c.chipN.textContent = String(count);
     const ago = info ? info.ago : null;
     if (last == null || ago == null) c.chipT.textContent = '—';
     else c.chipT.textContent = ago < 1 ? 'ahora' : (ago < 60 ? Math.round(ago) + ' s' : App.fmtTime(ago));
 
-    // hit: el contador subió entre renders
+    // hit: the counter increased between renders
     const prev = prevCounts[id];
     if (prev !== undefined && count > prev) {
       c.card.classList.add('hit');
@@ -560,7 +560,7 @@
     }
     prevCounts[id] = count;
 
-    // resumen de la regla (solo si no hay foco en un input de la tarjeta)
+    // rule summary (only if no focus is on a card input)
     const focused = c.card.contains(document.activeElement);
     if (!focused) {
       const summary = srcLabel(r.source) + '  ·  ' + condText(r.cond) + '  →  ' + actText(r.action);
@@ -573,16 +573,16 @@
     const rules = state.show && state.show.triggers ? state.show.triggers : [];
     const newSig = structSig(rules);
 
-    // cabecera: contador + error
+    // header: counter + error
     const ts = state.triggerState || [];
     const total = ts.reduce((a, x) => a + (x.count || 0), 0);
-    root.querySelector('.' + P + '-count').innerHTML = '<b>' + rules.length + '</b> ' + (rules.length === 1 ? 'regla' : 'reglas') + ' · <b>' + total + '</b> ' + (total === 1 ? 'disparo' : 'disparos');
+    root.querySelector('.' + P + '-count').innerHTML = '<b>' + rules.length + '</b> ' + (rules.length === 1 ? 'rule' : 'rules') + ' · <b>' + total + '</b> ' + (total === 1 ? 'firing' : 'firings');
     const err = state.triggerError;
     const errEl = root.querySelector('.' + P + '-err');
     if (err) { if (!errEl) { const e = App.el('div', { class: P + '-err' }, App.el('span', { class: 'ic' }, '⚠'), err); root.querySelector('.' + P + '-head').append(e); } else errEl.lastChild.textContent = err; }
     else if (errEl) errEl.remove();
 
-    // reconstruir solo si cambia la estructura y no hay edición pendiente
+    // rebuild only if the structure changes and there are no pending edits
     if (newSig !== sig && !dirty) {
       sig = newSig;
       cards.forEach(c => c.card.remove()); cards.clear(); order = []; prevCounts = {};
@@ -591,17 +591,17 @@
       rules.forEach(r => { const refs = buildCard(normalize(r)); cards.set(refs.rule.id, refs); order.push(refs.rule.id); list.append(refs.card); });
     }
 
-    // vacía
+    // empty
     if (order.length === 0) {
       if (!root.querySelector('.' + P + '-empty')) {
         const empty = App.el('div', { class: P + '-empty' },
           App.el('div', { class: 'big' }, '⚡'),
-          App.el('h3', {}, 'Sin disparadores'),
-          App.el('p', {}, 'Crea una regla “si pasa X en una fuente, haz Y”. Empieza con una plantilla o pulsa “+ Nueva regla”.'),
+          App.el('h3', {}, 'No triggers'),
+          App.el('p', {}, 'Creates a rule “if X passes in a source, do Y”. Start with a template or press “+ New rule”.'),
           App.el('div', { class: P + '-tpl' },
-            App.el('button', { class: 'btn sm', onclick: () => addRule(templateBeat()) }, 'Beat cambia de shader', App.el('small', {}, 'audio.beat cada 4 pulsos → shader')),
-            App.el('button', { class: 'btn sm', onclick: () => addRule(templateNote()) }, 'Nota MIDI muestra texto', App.el('small', {}, 'midi.note.1.36 sube → “KUBOSHOW” 2 s')),
-            App.el('button', { class: 'btn sm', onclick: () => addRule(templateBass()) }, 'Graves golpean el objeto', App.el('small', {}, 'audio.bass por encima de 0.8 → set pulse 1'))
+            App.el('button', { class: 'btn sm', onclick: () => addRule(templateBeat()) }, 'Beat changes the shader', App.el('small', {}, 'audio.beat every 4 pulses → shader')),
+            App.el('button', { class: 'btn sm', onclick: () => addRule(templateNote()) }, 'MIDI note shows text', App.el('small', {}, 'midi.note.1.36 rises → “KUBOSHOW” 2 s')),
+            App.el('button', { class: 'btn sm', onclick: () => addRule(templateBass()) }, 'Bass hits the object', App.el('small', {}, 'audio.bass above 0.8 → set pulse 1'))
           ));
         root.querySelector('.' + P + '-list').append(empty);
       }
@@ -609,30 +609,30 @@
       const empty = root.querySelector('.' + P + '-empty'); if (empty) empty.remove();
     }
 
-    // refrescar cada tarjeta visible
+    // refresh each visible card
     order.forEach(id => updateCard(id, state));
   }
 
   function templateBeat() {
     const run = shaders.find(s => s.runnable);
-    return { id: nextId(), name: 'Beat cambia de shader', enabled: true, source: 'audio.beat', cond: { type: 'every', n: 4 }, action: { type: 'shader', id: run ? run.id : '' }, cooldown: 0, duration: 0 };
+    return { id: nextId(), name: 'Beat changes the shader', enabled: true, source: 'audio.beat', cond: { type: 'every', n: 4 }, action: { type: 'shader', id: run ? run.id : '' }, cooldown: 0, duration: 0 };
   }
   function templateNote() {
-    return { id: nextId(), name: 'Nota MIDI muestra texto', enabled: true, source: 'midi.note.1.36', cond: { type: 'rise', level: 0.5 }, action: { type: 'text', value: 'KUBOSHOW' }, cooldown: 0, duration: 2 };
+    return { id: nextId(), name: 'MIDI note shows text', enabled: true, source: 'midi.note.1.36', cond: { type: 'rise', level: 0.5 }, action: { type: 'text', value: 'KUBOSHOW' }, cooldown: 0, duration: 2 };
   }
   function templateBass() {
     const schema = App.state ? App.state.schema : {};
     const param = schema.pulse ? 'pulse' : (schema.hue ? 'hue' : Object.keys(schema)[0] || 'hue');
-    return { id: nextId(), name: 'Graves golpean el objeto', enabled: true, source: 'audio.bass', cond: { type: 'above', level: 0.8 }, action: { type: 'set', param, value: 1 }, cooldown: 0.3, duration: 0 };
+    return { id: nextId(), name: 'Bass hits the object', enabled: true, source: 'audio.bass', cond: { type: 'above', level: 0.8 }, action: { type: 'set', param, value: 1 }, cooldown: 0.3, duration: 0 };
   }
 
   function init(r) {
     root = r;
     const head = App.el('div', { class: P + '-head' },
-      App.el('div', { class: P + '-title' }, App.el('span', { class: 'ic' }, '⚡'), 'Disparadores'),
-      App.el('span', { class: P + '-count' }, '0 reglas · 0 disparos'),
+      App.el('div', { class: P + '-title' }, App.el('span', { class: 'ic' }, '⚡'), 'Triggers'),
+      App.el('span', { class: P + '-count' }, '0 rules · 0 firings'),
       App.el('span', { class: 'sp' }),
-      App.el('button', { class: 'btn pri sm', onclick: () => addRule(defaultRule()) }, '+ Nueva regla'));
+      App.el('button', { class: 'btn pri sm', onclick: () => addRule(defaultRule()) }, '+ New rule'));
     const list = App.el('div', { class: P + '-list' });
     r.append(App.el('div', { class: P + '-wrap' }, head, list));
 
@@ -640,14 +640,14 @@
       fetch('/api/shaders').then(x => x.json()).then(j => {
         shaders = (j && j.shaders) || [];
         shadersLoaded = true;
-        // refrescar selects de shader ya montados
+        // refresh selects of already mounted shaders
         cards.forEach(c => { if (c.rule.action.type === 'shader') { c.actSel.value = c.rule.action.type; buildActBodyFor(c); } });
       }).catch(() => { shadersLoaded = true; });
     }
   }
 
   function buildActBodyFor(c) {
-    // reutiliza la lógica: reconstruye el cuerpo de acción de una tarjeta existente
+    // reuses the logic: rebuilds the action body of an existing card
     const schema = App.state ? App.state.schema : {};
     const a = c.rule.action;
     c.actBody.textContent = '';
@@ -665,5 +665,5 @@
     }
   }
 
-  App.panel({ id: 'triggers', title: 'Disparadores', icon: '⚡', order: 35, init, render });
+  App.panel({ id: 'triggers', title: 'Triggers', icon: '⚡', order: 35, init, render });
 })();

@@ -1,4 +1,4 @@
-"""Activos originales, demos completas y tipografías."""
+"""Original assets, complete demos, and typographies."""
 import unittest
 from pathlib import Path
 

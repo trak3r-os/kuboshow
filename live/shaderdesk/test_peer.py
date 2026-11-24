@@ -1,7 +1,7 @@
-"""peer.py (MEJORAS 2.8): contrato actual de LeaderClock y Follower contra un maestro HTTP simulado.
+"""peer.py (IMPROVEMENTS 2.8): current LeaderClock and Follower contract against a simulated HTTP master.
 
-Estas pruebas fijan lo que hace hoy el módulo; no prueban que dos Pi estén sincronizadas
-(eso exige el diseño de MEJORAS 2.8 y medir en dos Pi reales).
+These tests fix what the module does today; they do not test that two Pis are synchronized
+(that requires IMPROVEMENTS 2.8 design and measuring on two real Pis).
 """
 import json
 import threading
@@ -16,12 +16,12 @@ from show import Store
 
 
 class Maestro:
-    """Servidor /api/sync controlable desde la prueba."""
+    """Server /api/sync controllable from the test."""
 
     def __init__(self):
-        self.respuesta = None   # (estado, bytes) o None para usar self.values/self.phase
+        self.respuesta = None   # (state, bytes) or None to use self.values/self.phase
         self.values = Store().state()["values"]
-        self.phase = 12.5       # fase inicial; avanza con el reloj, como la de un maestro real
+        self.phase = 12.5       # initial phase; advances with the clock, like a real master's
         self._t0 = time.monotonic()
         self.peticiones = 0
         maestro = self
@@ -70,7 +70,7 @@ class LeaderClockTest(unittest.TestCase):
         now[0] += 1.5
         self.assertAlmostEqual(lc.sample()["phase"], 3.0)
         store.update({"speed": 0.5})
-        now[0] += 2.0           # la velocidad nueva se aplica desde la muestra siguiente
+        now[0] += 2.0           # the new speed is applied from the next sample
         self.assertAlmostEqual(lc.sample()["phase"], 3.0 + 2.0 * 2.0)
         now[0] += 2.0
         self.assertAlmostEqual(lc.sample()["phase"], 7.0 + 2.0 * 0.5)
@@ -100,7 +100,7 @@ class FollowerTest(unittest.TestCase):
         return self.f
 
     def test_arranca_en_negro_hasta_el_primer_sync(self):
-        f = peer.Follower("http://127.0.0.1:9", self.local)   # nada escucha
+        f = peer.Follower("http://127.0.0.1:9", self.local)   # nothing listening
         self.f = f
         self.assertTrue(f.snapshot()["blackout"])
         self.assertFalse(f.status()["online"])
@@ -171,9 +171,9 @@ class FollowerTest(unittest.TestCase):
         self.m.cerrar()
         self.assertTrue(esperar(lambda: not f.status()["online"]))
         with f._lock:
-            f._last_sync_mono = time.monotonic() - 3.0     # simula 3 s sin sync
+            f._last_sync_mono = time.monotonic() - 3.0     # simulates 3 s without sync
         self.assertTrue(f.snapshot()["blackout"])
-        self.m = Maestro()       # para que tearDown pueda cerrar algo
+        self.m = Maestro()       # so that tearDown can close something
 
     def test_el_reintento_tiene_tope(self):
         with mock.patch.object(peer.Follower, "MAX_RETRY_DELAY", 0.3):

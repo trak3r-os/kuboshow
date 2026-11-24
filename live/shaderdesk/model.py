@@ -62,15 +62,15 @@ def _enum(label, group, default, options):
 PARAMS = {}
 
 # --- Global / color ---
-PARAMS["hue"] = _num("Tono", "Global", 0.5, 0.0, 1.0, 0.01)
-PARAMS["speed"] = _num("Velocidad", "Global", 1.0, -3.0, 3.0, 0.01)
-PARAMS["level"] = _num("Nivel", "Global", 0.7, 0.0, 1.0, 0.01)
-# Mandos libres del shader activo: cada shader decide qué hacen (cabecera `// Mando: K = Etiqueta`)
-# y, al ser parámetros normales, se enlazan a LFO, MIDI, audio, OSC o reloj como cualquier otro.
+PARAMS["hue"] = _num("Hue", "Global", 0.5, 0.0, 1.0, 0.01)
+PARAMS["speed"] = _num("Speed", "Global", 1.0, -3.0, 3.0, 0.01)
+PARAMS["level"] = _num("Level", "Global", 0.7, 0.0, 1.0, 0.01)
+# Free knobs of the active shader: each shader decides what they do (header `// Mando: K = Etiqueta`)
+# and, as they are normal parameters, they are linked to LFO, MIDI, audio, OSC or clock like any other.
 for _k in range(1, 5):
-    PARAMS[f"mando{_k}"] = _num(f"Mando {_k}", "Shader", 0.5, 0.0, 1.0, 0.01)
-PARAMS["blackout"] = _bool("Apagado", "Global", False)
-PARAMS["text"] = _text("Título", "Global", "KuboShow", 64)
+    PARAMS[f"mando{_k}"] = _num(f"Knob {_k}", "Shader", 0.5, 0.0, 1.0, 0.01)
+PARAMS["blackout"] = _bool("Blackout", "Global", False)
+PARAMS["text"] = _text("Title", "Global", "KuboShow", 64)
 
 # --- Deck A / Deck B (enum decks) ---
 _DECK_OPTIONS = ["neon", "texture", "object", "text", "grid", "live", "sprite"]
@@ -85,10 +85,10 @@ PARAMS["material"] = _enum(
              "metal_azul", "metal_oxidado", "terrazo", "terciopelo", "placa", "cuadros", "losa"],
 )
 
-# --- Capa de objetos 3D (decks_object.py): modelo OBJ de assets/models, giro, pulso y luz ---
-# Las opciones de "model" deben coincidir con assets/models (lo comprueba test_decks_object).
+# --- 3D object Layer (decks_object.py): OBJ model from assets/models, rotation, pulse and light ---
+# The "model" options must match assets/models (checked by test_decks_object).
 PARAMS["model"] = _enum(
-    "Modelo", "Objeto 3D", "torus",
+    "Model", "3D object", "torus",
     [
         "adn", "ancho_constante", "beveled_cube", "bipiramide", "blub",
         "bob", "boombox", "botella_klein", "brass_vase_01", "bronze_ray_statue",
@@ -102,12 +102,12 @@ PARAMS["model"] = _enum(
         "vintage_microscope"
     ],
 )
-PARAMS["spin"] = _num("Giro automático", "Objeto 3D", 0.3, -2.0, 2.0, 0.01)
-PARAMS["pulse"] = _num("Pulso", "Objeto 3D", 0.0, 0.0, 1.0, 0.01)
-PARAMS["luz"] = _num("Luz (acimut)", "Objeto 3D", 35.0, -180.0, 180.0, 1.0)
-# Texto 3D (decks_text.py): el texto es el parametro global "text"; depth = grosor de la extrusion
-PARAMS["depth"] = _num("Profundidad del texto", "Texto 3D", 0.25, 0.02, 1.0, 0.01)
-PARAMS["font"] = _enum("Tipografía", "Texto 3D", "sans", ["sans", "serif", "pixel", "pixelify", "silk", "terminal",
+PARAMS["spin"] = _num("Auto rotation", "3D object", 0.3, -2.0, 2.0, 0.01)
+PARAMS["pulse"] = _num("Pulse", "3D object", 0.0, 0.0, 1.0, 0.01)
+PARAMS["luz"] = _num("Light (azimuth)", "3D object", 35.0, -180.0, 180.0, 1.0)
+# 3D text (decks_text.py): the text is the global parameter "text"; depth = thickness of the extrusion
+PARAMS["depth"] = _num("Text depth", "3D text", 0.25, 0.02, 1.0, 0.01)
+PARAMS["font"] = _enum("Typography", "3D text", "sans", ["sans", "serif", "pixel", "pixelify", "silk", "terminal",
                                                            "militar", "orbitron", "audio", "bungee", "techmono",
                                                            "michroma"])
 PARAMS["font"]["option_labels"] = {
@@ -116,36 +116,36 @@ PARAMS["font"]["option_labels"] = {
     "terminal": "VT323 (terminal)", "militar": "Black Ops One", "orbitron": "Orbitron (sci-fi)",
     "audio": "Audiowide", "bungee": "Bungee", "techmono": "Share Tech Mono", "michroma": "Michroma"}
 
-# --- Imagen, video y canales iChannel0..3 (decks_texture.py) ---
-# Las opciones salen de los ficheros REALES de assets/ al arrancar (catalog.listar_assets): un
-# asset nuevo aparece al reiniciar el desk. ch0..ch3 sustituyen los canales de la pasada final de
-# un shader Shadertoy ("auto" = lo que declara el shader).
+# --- Image, video and iChannel0..3 channels (decks_texture.py) ---
+# The options come from the REAL files in assets/ at startup (catalog.listar_assets): a
+# new asset appears when restarting the desk. ch0..ch3 replace the channels of the final pass of
+# a Shadertoy shader ("auto" = what the shader declares).
 import catalog as _catalog  # noqa: E402  (stdlib; sin GL)
 
 _IMAGENES = _catalog.nombres_imagen() or ["auto"]
 _VIDEOS = _catalog.nombres_video() or ["auto"]
 PARAMS["image"] = _enum(
-    "Imagen", "Imagen y video", "circuitos" if "circuitos" in _IMAGENES else _IMAGENES[0], _IMAGENES
+    "Image", "Image and video", "circuitos" if "circuitos" in _IMAGENES else _IMAGENES[0], _IMAGENES
 )
-PARAMS["video"] = _enum("Video", "Imagen y video", _VIDEOS[0], _VIDEOS)
-PARAMS["clip"] = _text("Clip MP4 de la biblioteca", "Imagen y video", "", 128)
-PARAMS["fit"] = _enum("Encaje", "Imagen y video", "cover", ["cover", "contain"])
-PARAMS["vin"] = _num("Loop in", "Imagen y video", 0.0, 0.0, 1.0, 0.001)
-PARAMS["vout"] = _num("Loop out", "Imagen y video", 1.0, 0.0, 1.0, 0.001)
-PARAMS["vpos"] = _num("Jump to", "Imagen y video", 0.0, 0.0, 1.0, 0.001)
-PARAMS["vrestart"] = _bool("Restart loop", "Imagen y video", False)
-PARAMS["vhold"] = _bool("Freeze", "Imagen y video", False)
+PARAMS["video"] = _enum("Video", "Image and video", _VIDEOS[0], _VIDEOS)
+PARAMS["clip"] = _text("MP4 clip from the library", "Image and video", "", 128)
+PARAMS["fit"] = _enum("Fit", "Image and video", "cover", ["cover", "contain"])
+PARAMS["vin"] = _num("Loop in", "Image and video", 0.0, 0.0, 1.0, 0.001)
+PARAMS["vout"] = _num("Loop out", "Image and video", 1.0, 0.0, 1.0, 0.001)
+PARAMS["vpos"] = _num("Jump to", "Image and video", 0.0, 0.0, 1.0, 0.001)
+PARAMS["vrestart"] = _bool("Restart loop", "Image and video", False)
+PARAMS["vhold"] = _bool("Freeze", "Image and video", False)
 # Keying for the image / video / USB capture decks: the keyed deck gets alpha, so it works
 # with the Over / Mask blends (a chroma-keyed webcam over a shader, a luma-key as a matte...).
-PARAMS["key"] = _enum("Key", "Imagen y video", "off", ["off", "chroma", "luma"])
-PARAMS["key_hue"] = _num("Key colour (hue)", "Imagen y video", 0.333, 0.0, 1.0, 0.001)
-PARAMS["key_tol"] = _num("Key tolerance", "Imagen y video", 0.15, 0.0, 1.0, 0.005)
-PARAMS["key_soft"] = _num("Key softness", "Imagen y video", 0.1, 0.0, 1.0, 0.005)
-PARAMS["key_spill"] = _num("Spill suppression", "Imagen y video", 0.5, 0.0, 1.0, 0.01)
-PARAMS["key_invert"] = _bool("Invert key", "Imagen y video", False)
-PARAMS["mask_strength"] = _num("Mask strength", "Canales", 0.0, 0.0, 1.0, 0.01)
+PARAMS["key"] = _enum("Key", "Image and video", "off", ["off", "chroma", "luma"])
+PARAMS["key_hue"] = _num("Key colour (hue)", "Image and video", 0.333, 0.0, 1.0, 0.001)
+PARAMS["key_tol"] = _num("Key tolerance", "Image and video", 0.15, 0.0, 1.0, 0.005)
+PARAMS["key_soft"] = _num("Key softness", "Image and video", 0.1, 0.0, 1.0, 0.005)
+PARAMS["key_spill"] = _num("Spill suppression", "Image and video", 0.5, 0.0, 1.0, 0.01)
+PARAMS["key_invert"] = _bool("Invert key", "Image and video", False)
+PARAMS["mask_strength"] = _num("Mask strength", "Channels", 0.0, 0.0, 1.0, 0.01)
 for _i in range(4):
-    PARAMS["ch%d" % _i] = _enum("iChannel%d" % _i, "Canales", "auto", _catalog.opciones_canal())
+    PARAMS["ch%d" % _i] = _enum("iChannel%d" % _i, "Channels", "auto", _catalog.opciones_canal())
 
 # --- Animated alpha sprites (decks_sprite.py): sheets from assets/sprites ---
 _SPRITES = _catalog.nombres_sprite() or ["none"]
@@ -160,51 +160,51 @@ PARAMS["sprite_flip"] = _bool("Flip horizontally", "Sprite", False)
 PARAMS["sprite_smooth"] = _num("Frame blending", "Sprite", 1.0, 0.0, 1.0, 0.01)
 
 # --- Mixing / blending ---
-PARAMS["mix"] = _num("Mezcla", "Mezcla", 0.0, 0.0, 1.0, 0.01)
+PARAMS["mix"] = _num("Mix", "Mix", 0.0, 0.0, 1.0, 0.01)
 PARAMS["blend"] = _enum(
-    "Mezclado", "Mezcla", "normal", ["normal", "add", "screen", "multiply", "over", "mask", "maskluma"]
+    "Mixed", "Mix", "normal", ["normal", "add", "screen", "multiply", "over", "mask", "maskluma"]
 )
 
 # --- Transform (rotation, scale, position) ---
 for _axis in ("X", "Y", "Z"):
     PARAMS["rot" + _axis] = _num(
-        "Rotación " + _axis, "Transformación", 0.0, -180.0, 180.0, 1.0
+        "Rotation " + _axis, "Transformation", 0.0, -180.0, 180.0, 1.0
     )
-PARAMS["scale"] = _num("Escala", "Transformación", 1.0, 0.2, 3.0, 0.01)
-PARAMS["posX"] = _num("Posición X", "Transformación", 0.0, -1.0, 1.0, 0.01)
-PARAMS["posY"] = _num("Posición Y", "Transformación", 0.0, -1.0, 1.0, 0.01)
+PARAMS["scale"] = _num("Scale", "Transformation", 1.0, 0.2, 3.0, 0.01)
+PARAMS["posX"] = _num("Position X", "Transformation", 0.0, -1.0, 1.0, 0.01)
+PARAMS["posY"] = _num("Position Y", "Transformation", 0.0, -1.0, 1.0, 0.01)
 
 # --- Title placement ---
-PARAMS["titleX"] = _num("Título X", "Título", 0.05, 0.0, 1.0, 0.01)
-PARAMS["titleY"] = _num("Título Y", "Título", 0.05, 0.0, 1.0, 0.01)
-PARAMS["titleScale"] = _num("Título escala", "Título", 1.0, 0.25, 3.0, 0.01)
+PARAMS["titleX"] = _num("Title X", "Title", 0.05, 0.0, 1.0, 0.01)
+PARAMS["titleY"] = _num("Title Y", "Title", 0.05, 0.0, 1.0, 0.01)
+PARAMS["titleScale"] = _num("Title scale", "Title", 1.0, 0.25, 3.0, 0.01)
 
 # --- Safe-area margins (left/right/top/bottom) ---
 for _edge in ("left", "right", "top", "bottom"):
     PARAMS[_edge] = _num(
-        _edge.capitalize(), "Margen", 0.0, 0.0, 0.49, 0.005
+        _edge.capitalize(), "Margin", 0.0, 0.0, 0.49, 0.005
     )
 
 # --- Color / crop / keystone ---
 PARAMS["gamma"] = _num("Gamma", "Color", 1.0, 0.3, 4.0, 0.01)
-PARAMS["cropStart"] = _num("Recorte inicio", "Recorte", 0.0, 0.0, 0.99, 0.005)
-PARAMS["cropEnd"] = _num("Recorte fin", "Recorte", 1.0, 0.01, 1.0, 0.005)
-PARAMS["keystone"] = _num("Keystone", "Proyección", 0.0, -0.6, 0.6, 0.01)
+PARAMS["cropStart"] = _num("Crop start", "Crop", 0.0, 0.0, 0.99, 0.005)
+PARAMS["cropEnd"] = _num("Crop end", "Crop", 1.0, 0.01, 1.0, 0.005)
+PARAMS["keystone"] = _num("Keystone", "Projection", 0.0, -0.6, 0.6, 0.01)
 
 from effects import EFFECTS
 
 for _effect, _label in EFFECTS:
-    PARAMS[_effect] = _num(_label, "Posproceso", 0.0, 0.0, 1.0, 0.01)
+    PARAMS[_effect] = _num(_label, "Post-processing", 0.0, 0.0, 1.0, 0.01)
 
-# Mandos disponibles cuando la interfaz bloquea la edición durante el directo.
+# Knobs available when the interface locks editing during Perform.
 for _live in ("hue", "speed", "level", "mando1", "mando2", "mando3", "mando4", "deckA", "deckB", "mix", "blend"):
     PARAMS[_live]["live"] = True
 
-_deck_labels = dict(neon="Shader", texture="Imagen", object="Objeto 3D",
-                    text="Texto 3D", grid="Rejilla", live="Vídeo", sprite="Sprite")
+_deck_labels = dict(neon="Shader", texture="Image", object="3D object",
+                    text="3D text", grid="Grid", live="Video", sprite="Sprite")
 for _deck in ("deckA", "deckB"):
     PARAMS[_deck]["option_labels"] = _deck_labels
-PARAMS["blend"]["option_labels"] = dict(normal="Normal", add="Suma", screen="Trama", multiply="Multiplicar",
+PARAMS["blend"]["option_labels"] = dict(normal="Normal", add="Add", screen="Screen", multiply="Multiply",
                                          over="Over (alpha)", mask="Mask (alpha)", maskluma="Mask (luma)")
 
 # ---------------------------------------------------------------------------
@@ -328,7 +328,7 @@ def source_ok(s):
 # Outputs (multi-projector) validation
 # ---------------------------------------------------------------------------
 
-# Los campos de salida se declaran una sola vez en schema_salida.OUTPUT_FIELDS.
+# The output fields are declared only once in schema_salida.OUTPUT_FIELDS.
 from schema_salida import _MAX_OUTPUTS, default_output as _default_output  # noqa: E402
 from schema_salida import validate_output as _schema_validate_output  # noqa: E402
 
@@ -356,21 +356,21 @@ def _validate_outputs(raw):
 # Suffix string -> (traversal tuple of str keys / int list indices, numeric spec dict).
 OUTPUT_BINDING_FIELDS = {
     "gamma": (("gamma",), _num("Gamma", "Color", 1.0, 0.5, 2.5, 0.01)),
-    "brightness": (("brightness",), _num("Brillo", "Color", 1.0, 0.0, 1.5, 0.01)),
-    "blendGamma": (("blendGamma",), _num("Gamma de mezcla", "Mezcla", 1.0, 1.0, 3.0, 0.01)),
-    "blendPower": (("blendPower",), _num("Potencia de mezcla", "Mezcla", 1.0, 0.5, 4.0, 0.01)),
-    "region.x": (("region", "x"), _num("Región X", "Región", 0.0, 0.0, 1.0, 0.005)),
-    "region.y": (("region", "y"), _num("Región Y", "Región", 0.0, 0.0, 1.0, 0.005)),
-    "region.w": (("region", "w"), _num("Región ancho", "Región", 1.0, 0.005, 1.0, 0.005)),
-    "region.h": (("region", "h"), _num("Región alto", "Región", 1.0, 0.005, 1.0, 0.005)),
-    "crop.l": (("crop", "l"), _num("Recorte izquierda", "Recorte", 0.0, 0.0, 0.5, 0.005)),
-    "crop.r": (("crop", "r"), _num("Recorte derecha", "Recorte", 0.0, 0.0, 0.5, 0.005)),
-    "crop.t": (("crop", "t"), _num("Recorte arriba", "Recorte", 0.0, 0.0, 0.5, 0.005)),
-    "crop.b": (("crop", "b"), _num("Recorte abajo", "Recorte", 0.0, 0.0, 0.5, 0.005)),
-    "blend.l": (("blend", "l"), _num("Mezcla izquierda", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
-    "blend.r": (("blend", "r"), _num("Mezcla derecha", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
-    "blend.t": (("blend", "t"), _num("Mezcla arriba", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
-    "blend.b": (("blend", "b"), _num("Mezcla abajo", "Mezcla", 0.0, 0.0, 0.5, 0.005)),
+    "brightness": (("brightness",), _num("Brightness", "Color", 1.0, 0.0, 1.5, 0.01)),
+    "blendGamma": (("blendGamma",), _num("Mix gamma", "Mix", 1.0, 1.0, 3.0, 0.01)),
+    "blendPower": (("blendPower",), _num("Mix power", "Mix", 1.0, 0.5, 4.0, 0.01)),
+    "region.x": (("region", "x"), _num("Region X", "Region", 0.0, 0.0, 1.0, 0.005)),
+    "region.y": (("region", "y"), _num("Region Y", "Region", 0.0, 0.0, 1.0, 0.005)),
+    "region.w": (("region", "w"), _num("Wide region", "Region", 1.0, 0.005, 1.0, 0.005)),
+    "region.h": (("region", "h"), _num("Region height", "Region", 1.0, 0.005, 1.0, 0.005)),
+    "crop.l": (("crop", "l"), _num("Crop left", "Crop", 0.0, 0.0, 0.5, 0.005)),
+    "crop.r": (("crop", "r"), _num("Crop right", "Crop", 0.0, 0.0, 0.5, 0.005)),
+    "crop.t": (("crop", "t"), _num("Crop top", "Crop", 0.0, 0.0, 0.5, 0.005)),
+    "crop.b": (("crop", "b"), _num("Crop bottom", "Crop", 0.0, 0.0, 0.5, 0.005)),
+    "blend.l": (("blend", "l"), _num("Mix left", "Mix", 0.0, 0.0, 0.5, 0.005)),
+    "blend.r": (("blend", "r"), _num("Mix right", "Mix", 0.0, 0.0, 0.5, 0.005)),
+    "blend.t": (("blend", "t"), _num("Mix up", "Mix", 0.0, 0.0, 0.5, 0.005)),
+    "blend.b": (("blend", "b"), _num("Mix down", "Mix", 0.0, 0.0, 0.5, 0.005)),
 }
 
 for _ci in range(4):
@@ -378,8 +378,8 @@ for _ci in range(4):
         OUTPUT_BINDING_FIELDS["corners.%d.%d" % (_ci, _axis)] = (
             ("corners", _ci, _axis),
             _num(
-                "Esquina %d eje %s" % (_ci + 1, "X" if _axis == 0 else "Y"),
-                "Esquinas",
+                "Corner %d %s axis" % (_ci + 1, "X" if _axis == 0 else "Y"),
+                "Corners",
                 0.0,
                 -0.3,
                 0.3,
@@ -543,7 +543,7 @@ def validate(doc):
         raise ValueError("Invalid show fields")
 
     # --- name ---
-    name = doc.get("name", "Sin título")
+    name = doc.get("name", "Untitled")
     if not isinstance(name, str):
         raise ValueError("name must be a string")
     if len(name) > 96:
@@ -609,7 +609,7 @@ def validate(doc):
     for i, b in enumerate(raw_bindings):
         bindings.append(_validate_binding(b, i, output_specs))
 
-    # --- triggers (reglas "si pasa X en una fuente, haz Y"; import tardio: triggers.py importa model) ---
+    # --- triggers (rules "if X happens in a source, do Y"; late import: triggers.py imports model) ---
     from triggers import Triggers
     _tg = Triggers()
     _tg.configure(doc.get("triggers", []))
@@ -638,7 +638,7 @@ def validate(doc):
         if key in doc:
             value = doc[key]
             if not isinstance(value, str) or not 0 < len(value.strip()) <= 96:
-                raise ValueError("Crédito de contenido no válido")
+                raise ValueError("Invalid content credit")
             credits[key] = value.strip()
 
     return {

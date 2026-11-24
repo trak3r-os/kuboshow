@@ -1,8 +1,8 @@
-"""Pruebas de decks_object.py SIN GPU: parser OBJ, cache de mallas, saneado de parametros,
-registro de la fuente "object" y que audio.bass -> scale llega a la matriz de modelo que se
-dibuja (con una escena falsa y el Store real de show.py). La parte con GLES real esta en
+"""Tests for decks_object.py WITHOUT GPU: OBJ parser, mesh cache, parameter sanitization,
+"object" source logging and audio.bass -> scale reaching the model matrix that is
+drawn (with a fake scene and the real Store of show.py). The part with real GLES is in
 tools/globject.py.
-Ejecutar: python3 -m unittest -q test_decks_object   (en live/shaderdesk)."""
+Run: python3 -m unittest -q test_decks_object   (in live/shaderdesk)."""
 import math
 import os
 import unittest
@@ -12,8 +12,8 @@ import decks_object as do
 import model
 import show
 
-CUBO = """# cubo con caras cuadradas
-o cubo
+CUBO = """# cube with square faces
+o cube
 v -1 -1 -1
 v  1 -1 -1
 v  1  1 -1
@@ -56,8 +56,8 @@ class AnalizadorObj(unittest.TestCase):
 
     def test_cuadrado_se_triangula_en_abanico(self):
         m = do.analizar_obj(CUBO)
-        self.assertEqual(m.triangulos, 12)          # 6 caras x 2 triangulos
-        # sin vn: un vertice de salida por posicion distinta -> las normales son suaves y unitarias
+        self.assertEqual(m.triangulos, 12)          # 6 faces x 2 triangles
+        # without vn: an exit vertex by different position -> the normals are smooth and unitary
         self.assertEqual(m.n_vertices, 8)
         for i in range(m.n_vertices):
             self.assertAlmostEqual(norma(m.normales[3 * i:3 * i + 3]), 1.0, places=5)
@@ -97,21 +97,21 @@ class AnalizadorObj(unittest.TestCase):
         texto = ("v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nvn 0 0 1\nvn 0 1 0\n"
                  "f 1//1 2//1 3//1\nf 1//2 3//2 4//2\n")
         m = do.analizar_obj(texto, normalizar=False)
-        self.assertEqual(m.n_vertices, 6)           # los vertices 1 y 3 aparecen con dos normales
+        self.assertEqual(m.n_vertices, 6)           # vertices 1 and 3 appear with two normals
 
     def test_errores_con_numero_de_linea(self):
         casos = {
             "vacio": "",
-            "sin caras": "v 0 0 0\nv 1 0 0\nv 0 1 0\n",
-            "indice 0": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 0 1 2\n",
-            "fuera de rango": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 4\n",
+            "no faces": "v 0 0 0\nv 1 0 0\nv 0 1 0\n",
+            "index 0": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 0 1 2\n",
+            "out of range": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 4\n",
             "negativo fuera": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf -4 -2 -1\n",
             "no numerico": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 x\n",
-            "cara de 2": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2\n",
-            "v corto": "v 0 0\n",
-            "numero NaN": "v nan 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
-            "numero inf": "v inf 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
-            "demasiadas barras": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1/1/1/1 2 3\n",
+            "face of 2": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2\n",
+            "short v": "v 0 0\n",
+            "NaN number": "v nan 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
+            "inf number": "v inf 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
+            "too many bars": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1/1/1/1 2 3\n",
             "vt inexistente": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1/1 2/1 3/1\n",
             "degenerado": "v 1 1 1\nv 1 1 1\nv 1 1 1\nf 1 2 3\n",
         }
@@ -123,11 +123,11 @@ class AnalizadorObj(unittest.TestCase):
     def test_mensaje_de_error_indica_la_linea(self):
         with self.assertRaises(ValueError) as cm:
             do.analizar_obj("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9\n")
-        self.assertIn("linea 4", str(cm.exception))
+        self.assertIn("line 4", str(cm.exception))
 
     def test_indice_negativo_no_se_memoriza_entre_caras(self):
-        # "-1" apunta al ultimo vertice EN ESE MOMENTO: dos caras separadas por mas datos
-        # deben resolverse distinto (no puede reutilizarse el resultado de la primera).
+        # "-1" points to the last vertex AT THAT MOMENT: two faces separated by more data
+        # must be resolved differently (cannot reuse the result of the first one).
         texto = ("v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\n"
                  "v 0 0 1\nv 1 0 1\nv 0 1 1\nf -3 -2 -1\n")
         m = do.analizar_obj(texto, normalizar=False)
@@ -138,7 +138,7 @@ class AnalizadorObj(unittest.TestCase):
         texto = "v 0 0 0\nv 1 0 0\nv 0 1 0\n" + "f 1 2 3\n" * 11
         with self.assertRaises(ValueError) as cm:
             do.analizar_obj(texto, max_triangulos=10)
-        self.assertIn("triangulos", str(cm.exception))
+        self.assertIn("triangles", str(cm.exception))
         self.assertEqual(do.analizar_obj(texto, max_triangulos=11).triangulos, 11)
 
     def test_fichero_demasiado_grande(self):
@@ -158,7 +158,7 @@ class Alambre(unittest.TestCase):
         return malla._aristas()
 
     def test_cubo_con_caras_planas_no_duplica_aristas(self):
-        # octaedro: 24 vertices (3 por cara, sin compartir) pero solo 12 aristas geometricas
+        # octahedron: 24 vertices (3 per face, not shared) but only 12 geometric edges
         aristas = self._aristas("octaedro")
         self.assertEqual(len(aristas) // 2, 12)
         self.assertEqual(len(aristas) % 2, 0)
@@ -181,7 +181,7 @@ class ModelosIncluidos(unittest.TestCase):
             with self.subTest(n):
                 m = do.cargar_obj(do.ruta_modelo(n))
                 self.assertLessEqual(m.triangulos, do.MAX_TRIANGULOS)
-                self.assertLessEqual(m.n_vertices, 65535)       # 16 bits de indice
+                self.assertLessEqual(m.n_vertices, 65535)       # 16-bit index
                 self.assertEqual(m.tipo_indice(), "H")
                 self.assertLess(max(m.indices), m.n_vertices)
                 radio = max(norma(m.posiciones[3 * i:3 * i + 3]) for i in range(m.n_vertices))
@@ -234,11 +234,11 @@ class IndicesYDatos(unittest.TestCase):
 
     def test_validar_rechaza_incoherencias(self):
         with self.assertRaises(ValueError):
-            do.DatosMalla([0, 0, 0], [0, 0, 1], [0, 0], [0, 0, 1])          # indice fuera de rango
+            do.DatosMalla([0, 0, 0], [0, 0, 1], [0, 0], [0, 0, 1])          # index out of range
         with self.assertRaises(ValueError):
-            do.DatosMalla([0, 0, 0] * 3, [0, 0, 1] * 2, [0, 0] * 3, [0, 1, 2])  # faltan normales
+            do.DatosMalla([0, 0, 0] * 3, [0, 0, 1] * 2, [0, 0] * 3, [0, 1, 2])  # missing normals
         with self.assertRaises(ValueError):
-            do.DatosMalla([0, 0, 0] * 3, [0, 0, 1] * 3, [0, 0] * 3, [0, 1])    # no es multiplo de 3
+            do.DatosMalla([0, 0, 0] * 3, [0, 0, 1] * 3, [0, 0] * 3, [0, 1])    # not a multiple of 3
 
 
 class Matematicas(unittest.TestCase):
@@ -256,7 +256,7 @@ class Matematicas(unittest.TestCase):
         cam = do.Camara()
         vp = do.mat_mul(cam.matriz_proyeccion(16 / 9.0), cam.matriz_vista())
         x, y, z = do.mat_punto(vp, (0.0, 0.0, 0.0))
-        w = vp[15]                                      # mat_punto no divide: w esta en la ultima fila
+        w = vp[15]                                      # mat_punto does not divide: w is in the last row
         self.assertAlmostEqual(x, 0.0, places=6)
         self.assertAlmostEqual(y, 0.0, places=6)
         self.assertTrue(-1.0 < z / w < 1.0)
@@ -300,7 +300,7 @@ class CacheDeMallas(unittest.TestCase):
         cache = do.CacheMallas(2, 1000)
         a = cache.obtener("a", lambda: MallaFalsa(1))
         b = cache.obtener("b", lambda: MallaFalsa(1))
-        cache.obtener("a", lambda: self.fail("a esta en cache"))       # a pasa a ser la mas reciente
+        cache.obtener("a", lambda: self.fail("a is in cache"))       # a becomes the most recent
         c = cache.obtener("c", lambda: MallaFalsa(1))
         self.assertEqual(cache.claves(), ["a", "c"])
         self.assertTrue(b.liberada)
@@ -344,10 +344,10 @@ class CacheDeMallas(unittest.TestCase):
     def test_liberar_que_falla_no_rompe_la_cache(self):
         class Rota(MallaFalsa):
             def liberar(self):
-                raise RuntimeError("GL perdido")
+                raise RuntimeError("GL lost")
         cache = do.CacheMallas(1, 100)
         cache.obtener("a", lambda: Rota(1))
-        cache.obtener("b", lambda: MallaFalsa(1))                     # expulsa a: su error se traga
+        cache.obtener("b", lambda: MallaFalsa(1))                     # expels to: its error swallows
         self.assertEqual(cache.claves(), ["b"])
 
 
@@ -397,7 +397,7 @@ class LuzFalsa:
 
 
 class EscenaFalsa:
-    """Escena sin GL: anota lo que se le pide dibujar."""
+    """Scene without GL: notes what is requested to be drawn."""
 
     muestras = 4
 
@@ -453,7 +453,7 @@ def contexto(params, ahora=0.0, hue=0.5, level=0.7):
 
 
 def escala_de(modelo):
-    """Escala uniforme de una matriz 4x4 por columnas: norma de la primera columna (sin pose)."""
+    """Uniform scaling of a 4x4 matrix by columns: norm of the first column (without pose)."""
     return norma(modelo[0:3])
 
 
@@ -488,7 +488,7 @@ class FuenteObject(unittest.TestCase):
             self.src.render(contexto({"model": "icosphere"}, ahora=t * 0.04))
         self.src.render(contexto({"model": "torus"}, ahora=0.3))
         self.src.render(contexto({"model": "icosphere"}, ahora=0.4))
-        # volver a un modelo ya visto vuelve a pedirlo a la escena (que lo sirve de su cache)
+        # returning to a previously seen model requests it again from the scene (which serves it from its cache)
         self.assertEqual(self.esc.llamadas_malla, ["icosphere", "torus", "icosphere"])
         self.assertEqual(self.src.estado()["modelo"], "icosphere")
 
@@ -500,7 +500,7 @@ class FuenteObject(unittest.TestCase):
         self.assertIn("no_existe", est["error"])
         n = len(self.esc.llamadas_malla)
         self.src.render(contexto({"model": "no_existe"}, ahora=0.08))
-        self.assertEqual(len(self.esc.llamadas_malla), n)          # no se reintenta cada fotograma
+        self.assertEqual(len(self.esc.llamadas_malla), n)          # does not retry on each frame
         self.assertIs(self.esc.dibujos[-1]["malla"], self.esc.mallas["icosphere"])
         self.src.render(contexto({"model": "torus"}, ahora=0.12))
         self.assertNotIn("error", self.src.estado())
@@ -547,7 +547,7 @@ class FuenteObject(unittest.TestCase):
         self.esc.dibujar_malla = revienta
         self.assertEqual(self.src.render(contexto({}, ahora=0.04)), 77)
         self.assertIn("GL_OUT_OF_MEMORY", self.src.estado()["error"])
-        self.assertEqual(self.esc.estado, "fuera")                  # terminar() se llamo igualmente
+        self.assertEqual(self.esc.estado, "fuera")                  # finish() was called equally
 
     # --- escala, giro, pulso ---
     def test_scale_llega_a_la_matriz(self):
@@ -569,13 +569,13 @@ class FuenteObject(unittest.TestCase):
         self.assertAlmostEqual(m[13], -0.25)
 
     def test_spin_integra_con_el_reloj_real_y_se_suma_a_rotY(self):
-        p = {"model": "icosphere", "spin": 1.0}                      # 36 grados/s
+        p = {"model": "icosphere", "spin": 1.0}                      # 36 degrees/s
         self.src.render(contexto(p, ahora=10.0))
         a0 = angulo_y(self.esc.dibujos[-1]["modelo"])
         self.src.render(contexto(p, ahora=10.2))
         a1 = angulo_y(self.esc.dibujos[-1]["modelo"])
-        self.assertAlmostEqual((a1 - a0) % 360.0, 7.2, places=3)        # 0.2 s x 36 grados/s
-        # el giro manual rotY se SUMA al automatico
+        self.assertAlmostEqual((a1 - a0) % 360.0, 7.2, places=3)        # 0.2 s x 36 degrees/s
+        # the manual rotY rotation is ADDED to the automatic one
         self.src.render(contexto(dict(p, rotY=30.0), ahora=10.2))
         a2 = angulo_y(self.esc.dibujos[-1]["modelo"])
         self.assertAlmostEqual((a2 - a1) % 360.0, 30.0, places=3)
@@ -591,7 +591,7 @@ class FuenteObject(unittest.TestCase):
         self.assertAlmostEqual((angulo_y(self.esc.dibujos[-1]["modelo"]) - a) % 360.0, 360.0 - 7.2, places=3)
 
     def test_dos_renders_en_el_mismo_instante_no_avanzan_el_giro(self):
-        # decks A y B comparten la fuente: el segundo render del mismo `ahora` tiene dt = 0
+        # decks A and B share the source: the second render of the same `ahora` has dt = 0
         p = {"model": "icosphere", "spin": 2.0}
         self.src.render(contexto(p, ahora=5.0))
         self.src.render(contexto(p, ahora=5.1))
@@ -627,7 +627,7 @@ class FuenteObject(unittest.TestCase):
 
 
 class AudioBassAEscala(unittest.TestCase):
-    """audio.bass enlazado a scale por el Store real debe llegar a la matriz de modelo."""
+    """audio.bass linked to scale by the real Store must reach the model matrix."""
 
     def test_audio_bass_mueve_la_escala_dibujada(self):
         st = show.Store()
@@ -658,7 +658,7 @@ class AudioBassAEscala(unittest.TestCase):
         src.render(contexto(st.snapshot(), ahora=0.0))
         a0 = angulo_y(src.escena.dibujos[-1]["modelo"])
         st.input({"source": "midi.cc.1.1", "value": 0.5})
-        src.render(contexto(st.snapshot(), ahora=0.0))                  # mismo instante: solo rotY
+        src.render(contexto(st.snapshot(), ahora=0.0))                  # same instant: only rotY
         a1 = angulo_y(src.escena.dibujos[-1]["modelo"])
         self.assertAlmostEqual((a1 - a0) % 360.0, 90.0, places=3)
 

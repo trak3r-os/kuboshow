@@ -1,4 +1,4 @@
-"""Fuentes GLSL de los decks y su mezcla de salida."""
+"""GLSL sources of the decks and their output mix."""
 
 VERTICE_PANTALLA = """#version 300 es
 precision highp float;
@@ -51,7 +51,7 @@ void main() {
 }
 """
 
-# Se usa solo si no hay ningun shader valido al arrancar: nunca deja el deck en negro.
+# It is used only if there is no valid shader at startup: never leaves the deck in black.
 _RESPALDO_MAIN = """
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = fragCoord / iResolution.xy;
@@ -89,12 +89,12 @@ vec3 paleta(float h) {
     return 0.5 + 0.5 * cos(6.28318 * (h + vec3(0.0, 0.33, 0.67)));
 }
 
-// Cobertura antialias de la linea mas cercana en cada eje (d = distancia a la linea en celdas).
+// Antialiased coverage of the nearest line on each axis (d = distance to the line in cells).
 vec2 lineas(vec2 p, float ancho) {
     vec2 d = 0.5 - abs(fract(p) - 0.5);
     vec2 aa = fwidth(p) * 1.5 + 1e-4;
     vec2 g = 1.0 - smoothstep(vec2(ancho), vec2(ancho) + aa, d);
-    return g * clamp(1.0 - aa * 0.6, 0.0, 1.0);   // lejos, donde la celda < pixel, se apaga (sin moire)
+    return g * clamp(1.0 - aa * 0.6, 0.0, 1.0);   // far away, where a cell < pixel, it fades out (no moire)
 }
 
 void main() {
@@ -106,7 +106,7 @@ void main() {
     vec3 techo = paleta(hue + 0.3);
     vec3 col = vec3(0.0);
 
-    // Pasillo: suelo y techo simetricos respecto al horizonte (y = 0), z = profundidad.
+    // Corridor: floor and ceiling mirrored around the horizon (y = 0), z = depth.
     float h = abs(uv.y) + 0.012;
     float z = 0.32 / h;
     vec2 p = vec2(uv.x * z * 1.6, z + t * 1.5);
@@ -116,7 +116,7 @@ void main() {
     float linea = max(l.x, l.y);
     float bruma = exp(-z * 0.075);
 
-    // Celdas que destellan al azar, mas vivas con la velocidad.
+    // Cells that flash at random, livelier with speed.
     vec2 celda = floor(p);
     float r = hash(celda);
     float destello = step(0.72, r) * (0.5 + 0.5 * sin(t * (1.0 + 2.0 * r) * 1.5 + r * 40.0));
@@ -124,12 +124,12 @@ void main() {
 
     col += (tinte * linea * 1.4 + relleno) * bruma;
 
-    // Resplandor del horizonte y del punto de fuga.
+    // Glow of the horizon and the vanishing point.
     float horizonte = exp(-abs(uv.y) * 16.0);
     col += mix(suelo, techo, 0.5) * horizonte * (0.35 + 0.35 * nivel);
     col += suelo * exp(-length(uv * vec2(1.0, 1.8)) * 6.0) * 0.5;
 
-    // Pulso suave con el tiempo (iTime ya va escalado por speed).
+    // Gentle pulse over time (iTime is already scaled by speed).
     col *= 0.85 + 0.15 * sin(t * 2.0);
 
     col *= 0.3 + 1.0 * nivel;
@@ -148,8 +148,8 @@ uniform float level;
 uniform float speed;
 out vec4 fragColor;
 void main() {
-    // Rayas diagonales ambar muy tenues sobre negro: avisa de que el deck no tiene fuente real
-    // sin molestar en pantalla.
+    // Amber diagonal stripes very faint over black: warns that the deck has no real source
+    // without disturbing on screen.
     float d = (gl_FragCoord.x + gl_FragCoord.y) / 36.0;
     float raya = smoothstep(0.45, 0.55, abs(fract(d) - 0.5) * 2.0);
     fragColor = vec4(vec3(1.0, 0.62, 0.08) * (1.0 - raya) * 0.07, 1.0);

@@ -1,4 +1,4 @@
-"""Migración local de escaletas y uso de sus MP4 en los decks."""
+"""Local migration of rundowns and use of their MP4s in the decks."""
 import io
 import json
 import tempfile
@@ -14,12 +14,12 @@ FAKE_MP4 = bytes.fromhex("000000106674797069736f6d00000200") + bytes(2048)
 
 def proyecto():
     return {
-        "id": "escaleta", "name": "Escaleta",
+        "id": "escaleta", "name": "Rundown",
         "output": {"zoom": 1, "x": 0, "y": 0},
         "cues": [
-            {"name": "Entrada", "kind": "scene", "source": "grid", "hue": 180, "speed": 1},
-            {"name": "Entrada", "kind": "video", "source": CLIP, "hue": 180, "speed": .75},
-            {"name": "Directo", "kind": "capture", "source": "/dev/video0", "hue": 180, "speed": 1},
+            {"name": "Input", "kind": "scene", "source": "grid", "hue": 180, "speed": 1},
+            {"name": "Input", "kind": "video", "source": CLIP, "hue": 180, "speed": .75},
+            {"name": "Perform", "kind": "capture", "source": "/dev/video0", "hue": 180, "speed": 1},
         ],
     }
 
@@ -35,18 +35,18 @@ class VideoLibraryTest(unittest.TestCase):
 
     def test_reusa_mp4_y_migra_cues_con_titulos_unicos(self):
         self.assertEqual(self.media.catalog()["clips"], [CLIP])
-        self.assertEqual(self.media.catalog()["projects"], [{"id": "escaleta", "name": "Escaleta"}])
+        self.assertEqual(self.media.catalog()["projects"], [{"id": "escaleta", "name": "Rundown"}])
         store = Store(media=self.media)
         result = store.import_video_project("escaleta")
         self.assertEqual(result["skippedCapture"], 1)
-        self.assertEqual(result["show"]["cues"], ["Entrada", "Entrada (2)"])
+        self.assertEqual(result["show"]["cues"], ["Input", "Input (2)"])
         self.assertEqual(result["values"]["deckA"], "grid")
         store.scene({"action": "next"})
         snap = store.snapshot()
         self.assertEqual(snap["deckB"], "live")
         self.assertEqual(snap["_clip_path"], str(self.root / "media" / CLIP))
         self.assertEqual(snap["speed"], .75)
-        store.update({"deckA": "neon", "mix": .5, "text": "Escena mixta"})
+        store.update({"deckA": "neon", "mix": .5, "text": "Mixed scene"})
         self.assertEqual(store.snapshot()["mix"], .5)
 
     def test_rutas_faltantes_y_subida_atomica(self):

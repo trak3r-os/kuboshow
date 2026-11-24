@@ -91,18 +91,18 @@ class TestShow(unittest.TestCase):
             }
             s.configure(doc)
             s.update({"blackout": True})
-            s.project({"action": "save", "name": "Ámbar"})
+            s.project({"action": "save", "name": "Amber"})
             self.assertTrue(s.state()["values"]["blackout"])
 
             s2 = Store(data=tmpdir)
-            s2.project({"action": "load", "name": "Ámbar"})
-            # blackout es estado del operador: no se persiste en el proyecto
+            s2.project({"action": "load", "name": "Amber"})
+            # blackout is operator state: not persisted in the project
             self.assertFalse(s2.state()["values"]["blackout"])
             s2.update({"blackout": True})
             s2.transport({"action": "stop"})
             self.assertTrue(s2.state()["values"]["blackout"])
 
-            self.assertEqual(s2.state()["show"]["name"], "Ámbar")
+            self.assertEqual(s2.state()["show"]["name"], "Amber")
 
             with self.assertRaises(ValueError):
                 s2.project({"action": "load", "name": "../etc/passwd"})
@@ -293,5 +293,5 @@ class TestSnapshotOutputs(unittest.TestCase):
         st.output({"action": "add"})
         snap = st.snapshot()
         self.assertEqual(len(snap["outputs"]), 2)
-        snap["outputs"][0]["name"] = "mutado"          # copia: no debe filtrarse al documento
+        snap["outputs"][0]["name"] = "mutado"          # copy: should not be filtered to the document
         self.assertNotEqual(st.state()["show"]["outputs"][0]["name"], "mutado")

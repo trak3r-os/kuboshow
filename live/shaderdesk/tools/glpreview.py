@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Píxeles y coste del monitor de salida sobre Mesa y PyOpenGL reales."""
+"""Pixels and cost of the output monitor over real Mesa and PyOpenGL."""
 import io
 import statistics
 import time
@@ -42,7 +42,7 @@ def validar_lectura(gl):
             assert entero(GL.GL_READ_FRAMEBUFFER_BINDING) == read
             assert entero(GL.GL_DRAW_FRAMEBUFFER_BINDING) == draw
             assert entero(GL.GL_TEXTURE_BINDING_2D) == tex
-        print("OK reducción, origen y restauración de framebuffer y textura")
+        print("OK reduction, origin and restoration of framebuffer and texture")
     finally:
         captura.release()
         gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, 0)
@@ -79,7 +79,7 @@ def medir(renderer, monitor, gl):
         time.sleep(.005)
     with Image.open(io.BytesIO(monitor.jpeg())) as image:
         assert image.size == (320, 180)
-    print(f"640×360, 75 fotogramas por lote. Mediana sin/con monitor: "
+    print(f"640×360, 75 frames per batch. Median without/with monitor: "
           f"{statistics.median(sin):.2f}/{statistics.median(con):.2f} ms")
     print(f"{len(capturas)} lecturas. Mediana/P95: "
           f"{statistics.median(capturas):.2f}/{statistics.quantiles(capturas, n=20)[18]:.2f} ms")

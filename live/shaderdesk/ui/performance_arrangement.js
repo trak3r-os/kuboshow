@@ -99,7 +99,7 @@
       })) { render(App.state); fill(marker.id); }
     } }, el('div', { class: 'music-grid' }, field('Arrangement event', selection), field('Section or event name', name),
       field('Bar', bar), field('Beat in bar', beat), field('Scene', scene), field('Clip pad', pad),
-      field('Lyric', lyric), field('Effect', effect), field('Effect value', value)),
+      field('Lyrics', lyric), field('Effect', effect), field('Effect value', value)),
     el('div', { class: 'music-actions' }, button('Use playhead', () => place(App.state.musical.arrangementBeat)),
       el('button', { type: 'submit', class: 'btn pri' }, 'Save event'), remove));
 

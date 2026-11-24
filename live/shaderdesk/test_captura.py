@@ -1,6 +1,6 @@
-"""Capturadora V4L2 como video (captura<N>): deteccion en sysfs, nombres y decodificador en
-directo con un ffmpeg falso. Sin GPU ni hardware.
-Ejecutar: python3 -m unittest -q test_captura   (en live/shaderdesk)."""
+"""V4L2 capturer as video (capture<N>): detection in sysfs, names and decoder in
+direct with a fake ffmpeg. No GPU or hardware.
+Run: python3 -m unittest -q test_captura   (in live/shaderdesk)."""
 import os
 import stat
 import tempfile
@@ -54,7 +54,7 @@ class PruebasNombres(unittest.TestCase):
     def test_deteccion_sysfs(self):
         with tempfile.TemporaryDirectory() as raiz:
             _nodo(raiz, 0, "USB Video: USB Video", 0)
-            _nodo(raiz, 1, "USB Video: USB Video", 1)         # nodo de metadatos
+            _nodo(raiz, 1, "USB Video: USB Video", 1)         # metadata node
             _nodo(raiz, 10, "bcm2835-codec-decode", 0)
             _nodo(raiz, 13, "bcm2835-isp", 0)
             _nodo(raiz, 19, "rpi-hevc-dec", 0)
@@ -71,7 +71,7 @@ class PruebasDecodificadorVivo(unittest.TestCase):
         w, h = dt._ajustar_lado(dt.CAPTURA_W, dt.CAPTURA_H, dt.LADO_VIDEO)
         with tempfile.TemporaryDirectory() as d:
             falso = os.path.join(d, "ffmpeg")
-            # 3 fotogramas de bytes 7 y sale; comprueba que se pide v4l2 y el dispositivo.
+            # 3 frames of bytes 7 and exits; checks that v4l2 is requested and the device.
             with open(falso, "w") as f:
                 f.write(
                 "#!/bin/sh\n"

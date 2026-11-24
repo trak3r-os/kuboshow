@@ -1,14 +1,14 @@
-"""Texto 3D extruido a partir de contornos de glifos (solo stdlib + DatosMalla).
+"""3D extruded text from glyph contours (stdlib + DatosMalla only).
 
 API:
-    area_con_signo(contorno) -> float
-    triangular(contornos) -> (puntos, triangulos)     par/impar por anidamiento; orejas + puentes
-    Fuente(datos) / Fuente.cargar(ruta=None)           glifos con contornos y avances (assets/fonts/glyphs.json)
-    malla_texto(texto, fuente, profundidad=0.25, altura=1.0, max_caracteres=24) -> DatosMalla | None
-    CacheLRU(capacidad, al_expulsar=None)
+    area_con_signo(outline) -> float
+    triangular(outlines) -> (points, triangles)     even/odd by nesting; ears + bridges
+    Source(data) / Source.load(path=None)           glyphs with outlines and advances (assets/fonts/glyphs.json)
+    text_mesh(text, source, depth=0.25, height=1.0, max_characters=24) -> DatosMalla | None
+    CacheLRU(capacity, on_evict=None)
 
-Los glifos se triangulan una vez por fuente (Fuente.triangulacion) y la malla extruida se arma con caras
-frontal/trasera y paredes derivadas del borde de la triangulacion, de modo que es estanca por construccion.
+Glyphs are triangulated once per font (Source.triangulation) and the extruded mesh is assembled with
+front/back faces and walls derived from the triangulation border, making it watertight by construction.
 """
 import json
 import math
@@ -18,10 +18,10 @@ from decks_object import DatosMalla
 
 
 # ---------------------------------------------------------------------------
-# Triangulacion de poligonos con agujeros (orejas + puentes). Orientacion libre en la entrada.
+# Triangulation of polygons with holes (ears + bridges). Free orientation in the input.
 # ---------------------------------------------------------------------------
 def area_con_signo(contorno):
-    """Area con signo (formula del area): >0 si el contorno va en sentido antihorario."""
+    """Signed area (area formula): >0 if the contour goes counterclockwise."""
     n = len(contorno)
     if n < 3:
         return 0.0
@@ -34,7 +34,7 @@ def area_con_signo(contorno):
 
 
 def _limpiar_contorno(c):
-    """Quita puntos repetidos y el cierre duplicado; None si queda degenerado (<3 puntos o area ~ 0)."""
+    """Removes duplicate points and the duplicated closure; None if it becomes degenerate (<3 points or area ~ 0)."""
     pts = []
     for p in c:
         q = (float(p[0]), float(p[1]))
@@ -53,7 +53,7 @@ def _limpiar_contorno(c):
 
 
 def _punto_en_poligono(px, py, poli):
-    """Par-impar (rayo hacia +x). Los puntos del borde pueden caer a cualquier lado."""
+    """Even-odd (ray towards +x). Border points may fall on either side."""
     dentro = False
     xj, yj = poli[-1]
     for xi, yi in poli:
@@ -68,7 +68,7 @@ def _cruz(ax, ay, bx, by, cx, cy):
 
 
 def _cruzan(a, b, c, d):
-    """Cruce propio (estricto) de los segmentos ab y cd."""
+    """Proper (strict) intersection of segments ab and cd."""
     d1 = _cruz(c[0], c[1], d[0], d[1], a[0], a[1])
     d2 = _cruz(c[0], c[1], d[0], d[1], b[0], b[1])
     d3 = _cruz(a[0], a[1], b[0], b[1], c[0], c[1])
@@ -85,7 +85,7 @@ def _distancia_a_segmento2(p, a, b):
 
 
 def _puente_visible(pts, h, anillo, huecos_idx, v_candidatos, ext2):
-    """Primer vertice de `v_candidatos` (ordenados por cercania) visible desde el vertice h."""
+    """First vertex of `v_candidatos` (ordered by proximity) visible from vertex h."""
     hp = pts[h]
     aristas = []
     for ring in [anillo] + huecos_idx:
@@ -103,7 +103,7 @@ def _puente_visible(pts, h, anillo, huecos_idx, v_candidatos, ext2):
                 break
         if not ok:
             continue
-        # ningun otro vertice sobre el segmento (evitaria puentes degenerados)
+        # no other vertex on the segment (would avoid degenerate bridges)
         for ring in [anillo] + huecos_idx:
             for w in ring:
                 if w in (h, v) or pts[w] == hp or pts[w] == vp:
@@ -125,7 +125,7 @@ def _puente_visible(pts, h, anillo, huecos_idx, v_candidatos, ext2):
 
 
 def _unir_agujeros(pts, exterior, huecos):
-    """Une cada agujero (indices a pts, horario) al exterior (antihorario) con un puente."""
+    """Connects each hole (indices to pts, clockwise) to the outside (counterclockwise) with a bridge."""
     ext2 = 1.0
     xs = [pts[i][0] for i in exterior]
     ys = [pts[i][1] for i in exterior]
@@ -144,7 +144,7 @@ def _unir_agujeros(pts, exterior, huecos):
         cands.sort(key=lambda i: (pts[i][0] - hx) ** 2 + (pts[i][1] - hy) ** 2)
         otros = [hu] + pendientes
         v = _puente_visible(pts, h, anillo, otros, cands, ext2)
-        if v is None:                       # sin puente valido: se omite el agujero (no deberia pasar)
+        if v is None:                       # without a valid bridge: the hole is omitted (shouldn't happen)
             continue
         iv = anillo.index(v)
         giro = hu[k:] + hu[:k] + [h]
@@ -153,7 +153,7 @@ def _unir_agujeros(pts, exterior, huecos):
 
 
 def _orejas(pts, poli):
-    """Ear clipping sobre un poligono simple (indices a pts, antihorario; puede tener vertices repetidos)."""
+    """Ear clipping on a simple polygon (indices to pts, counter-clockwise; may have repeated vertices)."""
     tris = []
     poli = list(poli)
     xs = [pts[i][0] for i in poli]
@@ -190,9 +190,9 @@ def _orejas(pts, poli):
                 break
         else:
             if estricta:
-                estricta = False            # permite orejas degeneradas (puntos colineales)
+                estricta = False            # allows degenerate ears (colinear points)
                 continue
-            # atasco numerico: recorta el vertice mas convexo para garantizar terminacion
+            # numerical deadlock: cuts the most convex vertex to ensure termination
             mejor = max(range(n), key=lambda i: _cruz(*pts[poli[i - 1]], *pts[poli[i]], *pts[poli[(i + 1) % n]]))
             tris.append((poli[mejor - 1], poli[mejor], poli[(mejor + 1) % n]))
             del poli[mejor]
@@ -207,15 +207,15 @@ def _orejas(pts, poli):
 
 
 def triangular(contornos):
-    """(puntos, triangulos) de un conjunto de contornos cerrados. Par = solido, impar = agujero
-    (por anidamiento); orientacion libre. Triangulos antihorarios que indexan `puntos`."""
+    """(points, triangles) of a set of closed contours. Even = solid, odd = hole
+    (by nesting); free orientation. Counterclockwise triangles that index `puntos`."""
     limpios = [c for c in (_limpiar_contorno(c) for c in contornos) if c is not None]
     puntos, tris = [], []
     if not limpios:
         return puntos, tris
     n = len(limpios)
     abs_area = [abs(area_con_signo(c)) for c in limpios]
-    padres = []                              # indice del contenedor mas pequeno
+    padres = []                              # index of the smallest container
     profundidad = []
     for i, c in enumerate(limpios):
         cont = [j for j in range(n) if j != i and _punto_en_poligono(c[0][0], c[0][1], limpios[j])
@@ -245,22 +245,22 @@ def triangular(contornos):
 
 
 # ---------------------------------------------------------------------------
-# Fuente
+# Source
 # ---------------------------------------------------------------------------
 class Fuente:
-    """Fuente de glifos con contornos y avances."""
+    """Source of glyphs with outlines and advances."""
 
     def __init__(self, datos):
         if not isinstance(datos, dict):
-            raise ValueError("datos debe ser un dict")
+            raise ValueError("data must be a dict")
         if "unidades" not in datos or "altura_mayuscula" not in datos or "glifos" not in datos:
-            raise ValueError("faltan claves: unidades, altura_mayuscula, glifos")
+            raise ValueError("missing keys: unidades, altura_mayuscula, glifos")
         if not isinstance(datos["unidades"], int) or datos["unidades"] <= 0:
-            raise ValueError("unidades debe ser un entero positivo")
+            raise ValueError("units must be a positive integer")
         if not isinstance(datos["altura_mayuscula"], int) or datos["altura_mayuscula"] <= 0:
-            raise ValueError("altura_mayuscula debe ser un entero positivo")
+            raise ValueError("altura_mayuscula must be a positive integer")
         if not isinstance(datos["glifos"], dict):
-            raise ValueError("glifos debe ser un dict")
+            raise ValueError("glyphs must be a dict")
 
         self.unidades = datos["unidades"]
         self.altura_mayuscula = datos["altura_mayuscula"]
@@ -268,35 +268,35 @@ class Fuente:
 
         for car, g in datos["glifos"].items():
             if not isinstance(car, str) or len(car) != 1:
-                raise ValueError("clave de glifo debe ser un carácter")
+                raise ValueError("glyph key must be a character")
             if not isinstance(g, dict):
-                raise ValueError("glifo debe ser un dict")
+                raise ValueError("glyph must be a dict")
             if "avance" not in g or "contornos" not in g:
-                raise ValueError("glifo debe tener avance y contornos")
+                raise ValueError("glyph must have advance and contours")
             if not isinstance(g["avance"], int) or g["avance"] < 0:
-                raise ValueError("avance debe ser un entero no negativo")
+                raise ValueError("advance must be a non-negative integer")
             if not isinstance(g["contornos"], list):
-                raise ValueError("contornos debe ser una lista")
+                raise ValueError("contours must be a list")
             conts = []
             for c in g["contornos"]:
                 if not isinstance(c, list):
-                    raise ValueError("cada contorno debe ser una lista")
+                    raise ValueError("each outline must be a list")
                 pts = []
                 for p in c:
                     if not isinstance(p, (list, tuple)) or len(p) != 2:
-                        raise ValueError("punto debe ser [x, y]")
+                        raise ValueError("point must be [x, y]")
                     if not isinstance(p[0], (int, float)) or not isinstance(p[1], (int, float)):
-                        raise ValueError("coordenadas deben ser números")
+                        raise ValueError("coordinates must be numbers")
                     pts.append((float(p[0]), float(p[1])))
                 conts.append(pts)
             self.glifos[car] = {"avance": g["avance"], "contornos": conts}
 
-        # Caché de triangulación por glifo.
+        # Triangulation cache per glyph.
         self._cache_tri = {}
 
     @classmethod
     def cargar(cls, ruta=None):
-        """Carga la fuente desde assets/fonts/glyphs.json (relativo al módulo)."""
+        """Load the font from assets/fonts/glyphs.json (relative to the module)."""
         if ruta is None:
             base = os.path.dirname(os.path.abspath(__file__))
             ruta = os.path.join(base, "assets", "fonts", "glyphs.json")
@@ -305,7 +305,7 @@ class Fuente:
         return cls(datos)
 
     def triangulacion(self, car):
-        """Devuelve (puntos, triangulos) para el glifo, cacheado."""
+        """Returns (points, triangles) for the glyph, cached."""
         if car in self._cache_tri:
             return self._cache_tri[car]
         g = self.glifos.get(car)
@@ -318,14 +318,14 @@ class Fuente:
 
 
 # ---------------------------------------------------------------------------
-# Malla de texto extruido
+# Extruded text mesh
 # ---------------------------------------------------------------------------
-COS_SUAVIZADO = math.cos(math.radians(40.0))      # aristas de pared con menos de 40 grados se suavizan
+COS_SUAVIZADO = math.cos(math.radians(40.0))      # wall edges with less than 40 degrees are smoothed
 
 
 def _borde_de_glifo(tris):
-    """Aristas dirigidas (a, b) del borde de la cara frontal (interior a la izquierda).
-    Las aristas internas aparecen en los dos sentidos y se cancelan."""
+    """Directed edges (a, b) of the front face border (interior to the left).
+    Internal edges appear in both directions and cancel each other."""
     dirigidas = set()
     for a, b, c in tris:
         for e in ((a, b), (b, c), (c, a)):
@@ -340,12 +340,12 @@ def _normal_arista(p, q):
 
 
 def malla_texto(texto, fuente, profundidad=0.25, altura=1.0, max_caracteres=24):
-    """Texto extruido (ver especificacion del modulo). DatosMalla o None si no hay geometria."""
+    """Extruded text (see module specification). MeshData or None if there is no geometry."""
     for valor in (profundidad, altura):
         if not isinstance(valor, (int, float)) or isinstance(valor, bool) or not valor > 0 or math.isinf(valor):
-            raise ValueError("profundidad y altura deben ser numeros > 0")
+            raise ValueError("depth and height must be numbers > 0")
     if not isinstance(max_caracteres, int) or isinstance(max_caracteres, bool) or max_caracteres <= 0:
-        raise ValueError("max_caracteres debe ser un entero > 0")
+        raise ValueError("max_caracteres must be an integer > 0")
     if not isinstance(texto, str):
         return None
     esc = float(altura) / fuente.altura_mayuscula
@@ -383,14 +383,14 @@ def malla_texto(texto, fuente, profundidad=0.25, altura=1.0, max_caracteres=24):
 
     for puntos, tris, borde, dx in colocados:
         mundo = [((p[0] + dx - cx) * esc, (p[1] - cy) * esc) for p in puntos]
-        # caras frontal (+z) y trasera (-z, con el orden invertido)
+        # front face (+z) and back face (-z, with the order reversed)
         frente = [vertice(x, y, h, (0.0, 0.0, 1.0)) for x, y in mundo]
         atras = [vertice(x, y, -h, (0.0, 0.0, -1.0)) for x, y in mundo]
         for a, b, c in tris:
             idx.extend((frente[a], frente[b], frente[c]))
             idx.extend((atras[a], atras[c], atras[b]))
-        # paredes: normal = derecha de la arista (el relleno queda a la izquierda). Se suaviza entre aristas
-        # contiguas casi alineadas (curvas) y se deja afilada en las esquinas.
+        # walls: normal = right of the edge (the fill is on the left). Smooth between edges
+        # contiguous almost aligned (curves) and leaves sharp at the corners.
         entra, sale = {}, {}
         for a, b in borde:
             entra.setdefault(b, []).append(a)
@@ -421,18 +421,18 @@ def malla_texto(texto, fuente, profundidad=0.25, altura=1.0, max_caracteres=24):
 # CacheLRU
 # ---------------------------------------------------------------------------
 class CacheLRU:
-    """Caché LRU simple con capacidad limitada."""
+    """Simple LRU cache with limited capacity."""
 
     def __init__(self, capacidad, al_expulsar=None):
         if not isinstance(capacidad, int) or capacidad <= 0:
-            raise ValueError("capacidad debe ser un entero positivo")
+            raise ValueError("capacity must be a positive integer")
         self.capacidad = capacidad
         self.al_expulsar = al_expulsar
         self._datos = {}
         self._orden = []
 
     def obtener(self, clave, fabrica):
-        """Devuelve el valor cacheado o lo fabrica si no existe."""
+        """Returns the cached value or manufactures it if it does not exist."""
         if clave in self._datos:
             self._orden.remove(clave)
             self._orden.append(clave)
@@ -448,7 +448,7 @@ class CacheLRU:
         return valor
 
     def vaciar(self):
-        """Vacía la caché, avisando de cada valor expulsado."""
+        """Empties the cache, warning about each evicted value."""
         if self.al_expulsar is not None:
             for v in self._datos.values():
                 self.al_expulsar(v)

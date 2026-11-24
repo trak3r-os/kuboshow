@@ -1,5 +1,5 @@
-// Panel Proyección: multi-proyector con región, recorte, solape (edge-blend), color, esquinas (homografía exacta),
-// keystone y malla de deformación Catmull-Rom (warp). El dibujo del lienzo replica la matemática de proyeccion.py.
+// Projection Panel: multi-projector with region, crop, overlap (edge-blend), color, corners (exact homography),
+// keystone and Catmull-Rom deformation mesh (warp). The canvas drawing replicates the math of proyeccion.py.
 (() => {
   const COL = ['#2ee6c5', '#ff4fa3', '#ffb347', '#6ea8ff'];
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -15,9 +15,9 @@
   let aspect = DEFAULT_ASPECT, projectorAspect = DEFAULT_ASPECT;
   let outs = [], drag = null;
   const render = {};
-  const ctl = [];            // controles que se sincronizan con la salida seleccionada
+  const ctl = [];            // controls that synchronize with the selected output
   let nameIn, enChk, tpBtn, cornerIn = [];
-  let mode = 'corners', selH = null, ks = 0;       // modo de edición, asa seleccionada (teclado) y keystone global
+  let mode = 'corners', selH = null, ks = 0;       // edit mode, selected handle (keyboard) and global keystone
   let colsIn, rowsIn, meshBtn, modeBtns = {}, copyBox, copyLbl, meshInfo;
   let calibSel, calibFinish;
   let zonesEditor, zonesOpen = false, zonesBtn, canvasBtn, projectorTools, leftCard;
@@ -25,7 +25,7 @@
 
   const cur = () => outs[Math.min(sel, outs.length - 1)];
 
-  // ---- envío (throttle con cola final) y edición optimista ----
+  // ---- sending (throttle with final queue) and optimistic editing ----
   let pend = {}, timer = null, lastSend = 0;
   let zoneSends = Promise.resolve();
   let zoneRequests = 0;
@@ -61,7 +61,7 @@
   function slider(label, get, set, min, max, step, def, fmt) {
     const rg = App.el('input', { type: 'range', min, max, step, value: def });
     const ro = App.el('span', { class: 'pj-ro mono' });
-    const lb = App.el('label', { class: 'pj-lb', title: 'Doble clic: valor por defecto' }, label);
+    const lb = App.el('label', { class: 'pj-lb', title: 'Double click: default value' }, label);
     rg.setAttribute('aria-label', label);
     const apply = v => { ro.textContent = fmt(v); };
     rg.addEventListener('input', () => { const v = +rg.value; apply(v); set(v); });
@@ -96,7 +96,7 @@
       }
     }
     L.forEach(e => edit({ blend: e.o.blend }, e.i)); syncAll();
-    App.toast('Solapes calculados a partir de las regiones');
+    App.toast('Overlaps calculated from the regions');
   }
   function spread() {
     const n = outs.length, ov = cl((+ovInput.value || 0) / 100, 0, 0.45);
@@ -105,9 +105,9 @@
     autoBlend();
   }
 
-  // ---- matemática de proyección (réplica de proyeccion.py, solo para dibujar) ----
+  // ---- projection math (replica of proyeccion.py, for drawing only) ----
   const ZERO4 = () => [[0, 0], [0, 0], [0, 0], [0, 0]];
-  // Keystone k>0: estrecha el borde superior; k<0: el inferior. Se suma a las esquinas.
+  // Keystone k>0: narrows the top edge; k<0: the bottom. Added to the corners.
   const keyOff = (k, v) => {
     const c = k.map(p => p.slice());
     if (v > 0) { c[0][0] += v / 2; c[1][0] -= v / 2; } else if (v < 0) { c[3][0] -= v / 2; c[2][0] += v / 2; }
@@ -124,7 +124,7 @@
     }
     return true;
   };
-  // Homografía cuadrado unidad -> cuadrilátero (Heckbert), TL,TR,BR,BL.
+  // Homography unit square -> quadrilateral (Heckbert), TL,TR,BR,BL.
   const sqToQuad = q => {
     const [x0, y0] = q[0], [x1, y1] = q[1], [x2, y2] = q[2], [x3, y3] = q[3];
     const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
@@ -137,7 +137,7 @@
   };
   const crm = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
   const warpOn = wp => !!(wp && wp.points && wp.points.some(d => d[0] !== 0 || d[1] !== 0));
-  // Desplazamiento bicubico Catmull-Rom en (u,v) (coordenadas 0..1 del recorte).
+  // Bicubic Catmull-Rom displacement in (u,v) (coordinates 0..1 of the crop).
   function disp(wp, u, v) {
     const { cols, rows, points: P } = wp;
     u = cl(u, 0, 1); v = cl(v, 0, 1);
@@ -148,7 +148,7 @@
     return [0, 1].map(ax => crm(fila(jv - 1, ax), fila(jv, ax), fila(jv + 1, ax), fila(jv + 2, ax), tv));
   }
   const neutra = (cols, rows) => ({ cols, rows, points: Array.from({ length: cols * rows }, () => [0, 0]) });
-  // Remuestrea una malla a otra rejilla conservando la forma (los nodos coincidentes se conservan).
+  // Resamples a mesh to another grid preserving the shape (matching nodes are preserved).
   function remuestrear(wp, cols, rows) {
     const out = neutra(cols, rows);
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
@@ -168,13 +168,13 @@
     const px = p => [x0 + p[0] * w, y0 + p[1] * h];
     const hom = valid ? sqToQuad(qn) : (u, v) => [u, v];
     const act = warpOn(wp);
-    // Contenido (a,b) -> pantalla: homografía y luego la malla (s = u + D(u)).
+    // Content (a,b) -> screen: homography and then the mesh (s = u + D(u)).
     const f = (a, b) => { const u = hom(a, b); if (!act) return px(u); const d = disp(wp, u[0], u[1]); return px([u[0] + d[0], u[1] + d[1]]); };
     const line = (a0, b0, a1, b1, n = 28) => Array.from({ length: n + 1 }, (_, i) => f(a0 + (a1 - a0) * i / n, b0 + (b1 - b0) * i / n));
     const outline = [...line(0, 0, 1, 0), ...line(1, 0, 1, 1), ...line(1, 1, 0, 1), ...line(0, 1, 0, 0)];
-    const q = qn.map(px);                                   // vértices de la homografía (asas de las esquinas)
+    const q = qn.map(px);                                   // vertices of the homography (handles of the corners)
     const nodes = wp ? wp.points.map((d, n) => px([(n % wp.cols) / (wp.cols - 1) + d[0], Math.floor(n / wp.cols) / (wp.rows - 1) + d[1]])) : [];
-    const mesh = wp ? [] : null;                            // rejilla de la malla, curvas Catmull-Rom
+    const mesh = wp ? [] : null;                            // mesh grid, Catmull-Rom curves
     if (wp) {
       const N = 24;
       for (let i = 0; i < wp.cols; i++) mesh.push(Array.from({ length: N + 1 }, (_, t) => { const u = i / (wp.cols - 1), v = t / N, d = disp(wp, u, v); return px([u + d[0], v + d[1]]); }));
@@ -199,11 +199,11 @@
       ctx.globalAlpha = o.enabled ? 1 : .35;
       ctx.setLineDash(o.enabled ? [] : [5, 4]);
       ctx.fillStyle = rgba(c, s ? .13 : .07); ctx.fillRect(g.rx, g.ry, g.rw, g.rh);
-      // zonas recortadas
+      // clipped zones
       ctx.fillStyle = 'rgba(0,0,0,.55)';
       ctx.fillRect(g.rx, g.ry, g.rw, g.y0 - g.ry); ctx.fillRect(g.rx, g.y0 + g.h, g.rw, g.ry + g.rh - g.y0 - g.h);
       ctx.fillRect(g.rx, g.y0, g.x0 - g.rx, g.h); ctx.fillRect(g.x0 + g.w, g.y0, g.rx + g.rw - g.x0 - g.w, g.h);
-      // imagen (cuadrilátero con esquinas) y gradientes de solape
+      // image (quadrilateral with corners) and overlap gradients
       ctx.save(); path(g.outline); ctx.clip();
       ctx.fillStyle = rgba(c, .22); ctx.fillRect(g.rx - 40, g.ry - 40, g.rw + 80, g.rh + 80);
       const B = o.blend;
@@ -214,13 +214,13 @@
       if (B.b > 0) { ctx.fillStyle = grad(0, g.y0 + g.h, 0, g.y0 + g.h - B.b * g.h); ctx.fillRect(g.x0, g.y0 + g.h - B.b * g.h, g.w, B.b * g.h); }
       if (o.testPattern) {
         ctx.strokeStyle = rgba(c, .5); ctx.lineWidth = 1; ctx.beginPath();
-        for (let k = 1; k < 8; k++) poly(g.line(k / 8, 0, k / 8, 1));      // la carta sigue a la deformación
+        for (let k = 1; k < 8; k++) poly(g.line(k / 8, 0, k / 8, 1));      // the card follows the deformation
         for (let k = 1; k < 5; k++) poly(g.line(0, k / 5, 1, k / 5));
         ctx.stroke();
       }
       ctx.restore();
       ctx.strokeStyle = g.valid ? c : '#ff5470'; ctx.lineWidth = s ? 2.2 : 1.2; path(g.outline); ctx.stroke();
-      if (s && g.act) {                                  // con malla: la homografía sola queda como guía
+      if (s && g.act) {                                  // with mesh: the homography alone remains as a guide
         ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.strokeStyle = rgba(c, .55); path(g.q); ctx.stroke(); ctx.setLineDash([]);
       }
       if (s && g.mesh && mode === 'mesh') {
@@ -229,7 +229,7 @@
       ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = rgba(c, .5); ctx.strokeRect(g.rx + .5, g.ry + .5, g.rw - 1, g.rh - 1);
       ctx.setLineDash([]);
       ctx.fillStyle = c; ctx.font = '600 11px system-ui,sans-serif'; ctx.textBaseline = 'top';
-      ctx.fillText((i + 1) + ' · ' + o.name + (o.testPattern ? ' ▦' : '') + (o.warp ? ' ⌗' : '') + (g.valid ? '' : '  ⚠ esquinas cruzadas'), g.rx + 6, g.ry + 5);
+      ctx.fillText((i + 1) + ' · ' + o.name + (o.testPattern ? ' ▦' : '') + (o.warp ? ' ⌗' : '') + (g.valid ? '' : '  ⚠ crossed corners'), g.rx + 6, g.ry + 5);
       if (s) {
         ctx.strokeStyle = c; ctx.lineWidth = 2;
         const hot = (kind, id) => selH && selH.kind === kind && selH[kind === 'corner' ? 'k' : 'n'] === id;
@@ -255,7 +255,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
   }
 
-  // ---- ratón ----
+  // ---- mouse ----
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   function hit(px, py) {
     const o = cur(), g = geom(o);
@@ -306,7 +306,7 @@
       wp.points[n] = [cl((px - (g.x0 + gx * g.w)) / g.w, -WARP_MAX, WARP_MAX), cl((py - (g.y0 + gy * g.h)) / g.h, -WARP_MAX, WARP_MAX)];
       edit({ warp: wp });
     } else {
-      const g = geom(o), k = drag.k, off = keyOff(ZERO4(), ks)[k];          // el keystone ya desplaza la esquina
+      const g = geom(o), k = drag.k, off = keyOff(ZERO4(), ks)[k];          // the keystone already shifts the corner
       const c = outs[sel].corners.map(v => v.slice());
       c[k] = [cl((px - g.base[k][0]) / g.w - off[0], -CORNER_MAX, CORNER_MAX), cl((py - g.base[k][1]) / g.h - off[1], -CORNER_MAX, CORNER_MAX)];
       edit({ corners: c });
@@ -314,7 +314,7 @@
     syncAll();
   }
   const onUp = () => { drag = null; flush(); };
-  // Teclado sobre el lienzo: flechas = 1 px del proyector (Mayús: 10 px) para la esquina o el nodo seleccionado.
+  // Keyboard over the canvas: arrows = 1 px of the projector (Shift: 10 px) for the corner or the selected node.
   function onKey(e) {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], o = cur();
     if (!d || !selH || !o) return;
@@ -329,7 +329,7 @@
     e.preventDefault(); syncAll();
   }
 
-  // ---- malla de deformación ----
+  // ---- deformation mesh ----
   const gridSize = () => [cl(Math.round(+colsIn.value || 5), WARP_MIN_N, WARP_MAX_N), cl(Math.round(+rowsIn.value || 4), WARP_MIN_N, WARP_MAX_N)];
   function setMode(m) { mode = m; if (m === 'mesh' && selH && selH.kind !== 'node') selH = null; if (m === 'corners' && selH && selH.kind !== 'corner') selH = null; syncAll(); draw(); }
   function meshToggle() {
@@ -357,10 +357,10 @@
   function copyTo(i) {
     const o = cur(); if (!o || !outs[i]) return;
     edit({ corners: o.corners.map(v => v.slice()), warp: o.warp ? JSON.parse(JSON.stringify(o.warp)) : null }, i);
-    flush(); App.toast('Esquinas y malla copiadas a la salida ' + (i + 1)); draw();
+    flush(); App.toast('Corners and mesh copied to output ' + (i + 1)); draw();
   }
 
-  // ---- selección y sincronía ----
+  // ---- selection and sync ----
   function select(i) {
     if (i !== sel) zonesEditor.close();
     sel = i; buildChips(); syncAll(); draw();
@@ -469,11 +469,11 @@
   function buildChips() {
     chips.replaceChildren(...outs.map((o, i) => App.el('button', {
       class: 'pj-chip' + (i === sel ? ' on' : '') + (o.enabled ? '' : ' off'),
-      style: '--c:' + COL[i % 4], onclick: () => select(i), title: 'Seleccionar salida ' + (i + 1),
+      style: '--c:' + COL[i % 4], onclick: () => select(i), title: 'Select output ' + (i + 1),
     }, App.el('i'), (i + 1) + ' ' + o.name)));
     btnAdd.disabled = outs.length >= 4; btnDel.disabled = outs.length <= 1;
     copyLbl.hidden = outs.length < 2;
-    copyBox.replaceChildren(...outs.map((o, i) => i === sel ? null : App.el('button', { class: 'btn sm', title: 'Copia esquinas y malla de esta salida a la ' + (i + 1), onclick: () => copyTo(i) }, '→ ' + (i + 1))).filter(Boolean));
+    copyBox.replaceChildren(...outs.map((o, i) => i === sel ? null : App.el('button', { class: 'btn sm', title: 'Copies corners and mesh from this output to the ' + (i + 1), onclick: () => copyTo(i) }, '→ ' + (i + 1))).filter(Boolean));
   }
   function syncAll() {
     const o = cur(); if (!o) return;
@@ -483,11 +483,11 @@
     if (document.activeElement !== nameIn) nameIn.value = o.name;
     enChk.checked = o.enabled; tpBtn.classList.toggle('on', o.testPattern);
     Object.entries(modeBtns).forEach(([m, b]) => b.classList.toggle('on', mode === m));
-    meshBtn.textContent = o.warp ? '✕ Quitar malla' : '＋ Crear malla';
+    meshBtn.textContent = o.warp ? '✕ Remove mesh' : '＋ Create mesh';
     modeBtns.mesh.disabled = !o.warp;
     if (o.warp) { if (document.activeElement !== colsIn) colsIn.value = o.warp.cols; if (document.activeElement !== rowsIn) rowsIn.value = o.warp.rows; }
-    meshInfo.textContent = !o.warp ? 'Sin malla: la salida usa solo esquinas + keystone (coste cero).'
-      : (warpOn(o.warp) ? 'Malla activa ' + o.warp.cols + '×' + o.warp.rows + ' (Catmull-Rom). Cada nodo ±50 %.' : 'Malla neutra: no cuesta nada hasta mover un nodo.');
+    meshInfo.textContent = !o.warp ? 'No mesh: output uses only corners + keystone (zero cost).'
+      : (warpOn(o.warp) ? 'Active mesh ' + o.warp.cols + '×' + o.warp.rows + ' (Catmull-Rom). Each node ±50 %.' : 'Neutral mesh: nothing costs until moving a node.');
     cornerIn.forEach(([a, b], k) => {
       if (document.activeElement !== a) a.value = o.corners[k][0].toFixed(3);
       if (document.activeElement !== b) b.value = o.corners[k][1].toFixed(3);
@@ -511,7 +511,7 @@
 
   App.addCSS(`
     .pj{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:16px;align-items:start}
-    @media(min-width:1001px){.pj>.card:first-child{position:sticky;top:8px}}   /* el lienzo no se va al editar abajo */
+    @media(min-width:1001px){.pj>.card:first-child{position:sticky;top:8px}}   /* the canvas doesn't move when editing below */
     .pj>.card.pj-zones-open{position:static}
     @media(max-width:1000px){.pj{grid-template-columns:1fr}}
     .pj-cv{position:relative;width:100%}.pj-cv canvas{display:block;width:100%;touch-action:none;border-radius:10px}
@@ -560,28 +560,28 @@
   `);
 
   App.panel({
-    id: 'proj', title: 'Proyección', icon: '📽', order: 20,
+    id: 'proj', title: 'Projection', icon: '📽', order: 20,
     init(root) {
-      cv = App.el('canvas', { tabindex: 0, 'aria-label': 'Lienzo de proyección: arrastra esquinas o nodos, flechas para ajuste fino' }); ctx = cv.getContext('2d');
+      cv = App.el('canvas', { tabindex: 0, 'aria-label': 'Projection canvas: drag corners or nodes, arrows for fine-tuning' }); ctx = cv.getContext('2d');
       cv.addEventListener('keydown', onKey);
       chips = App.el('div', { class: 'row', style: { flexWrap: 'wrap', gap: '6px' } });
-      btnAdd = App.el('button', { class: 'btn sm', onclick: () => App.output({ action: 'add' }).then(j => { if (j) { outs = j.show.outputs; select(outs.length - 1); } }) }, '＋ Salida');
+      btnAdd = App.el('button', { class: 'btn sm', onclick: () => App.output({ action: 'add' }).then(j => { if (j) { outs = j.show.outputs; select(outs.length - 1); } }) }, '＋ Output');
       btnDel = App.el('button', { class: 'btn sm bad', onclick: () => {
         const i = sel;
         afterZoneEdits(() => App.output({ action: 'remove', index: i })).then(j => {
           if (j) { local = null; outs = j.show.outputs; select(Math.max(0, i - 1)); }
         });
-      } }, '✕ Quitar');
-      ovInput = App.el('input', { type: 'number', min: 0, max: 45, step: 1, value: 15, style: { width: '58px', padding: '3px 6px' }, title: '% de solape entre proyectores contiguos' });
+      } }, '✕ Remove');
+      ovInput = App.el('input', { type: 'number', min: 0, max: 45, step: 1, value: 15, style: { width: '58px', padding: '3px 6px' }, title: '% overlap between adjacent projectors' });
       const bar = App.el('div', { class: 'pj-bar' }, chips, App.el('span', { class: 'sp' }), btnAdd, btnDel,
         App.el('button', { class: 'btn sm', onclick: () => afterZoneEdits(() => App.output({ action: 'reset' })).then(j => {
           if (j) { local = null; outs = j.show.outputs; select(0); }
         }) }, '↺ Reset'));
       const bar2 = App.el('div', { class: 'pj-bar' },
-        App.el('button', { class: 'btn sm', onclick: spread, title: 'Reparte las salidas en fila con el solape indicado y calcula los solapes' }, '⇔ Repartir en fila'),
-        ovInput, App.el('span', { class: 'dim', style: { fontSize: '12px' } }, '% solape'),
-        App.el('button', { class: 'btn sm', onclick: autoBlend, title: 'Calcula blend l/r/t/b a partir del solape real de las regiones' }, '◐ Auto-solape'));
-      const hint = App.el('div', { class: 'pj-hint' }, 'Arrastra el cuerpo para mover la región (Alt: sin imán), el cuadro inferior para escalarla; en modo Esquinas arrastra los círculos (homografía exacta) y en modo Malla los nodos. Con un círculo o nodo marcado, las flechas lo mueven 1 px (Mayús: 10 px).');
+        App.el('button', { class: 'btn sm', onclick: spread, title: 'Distributes the outputs in a row with the indicated overlap and calculates the overlaps' }, '⇔ Distribute in row'),
+        ovInput, App.el('span', { class: 'dim', style: { fontSize: '12px' } }, '% overlap'),
+        App.el('button', { class: 'btn sm', onclick: autoBlend, title: 'Calculates blend l/r/t/b from the real overlap of the regions' }, '◐ Auto-overlap'));
+      const hint = App.el('div', { class: 'pj-hint' }, 'Drag the body to move the region (Alt: without magnet), the lower box to scale it; in Corners mode drag the circles (exact homography) and in Mesh mode the nodes. With a marked circle or node, the arrows move it 1 px (Shift: 10 px).');
       canvasBtn = App.el('button', { class: 'btn sm', type: 'button', onclick: () => selectView(false) }, 'Projector layout');
       zonesBtn = App.el('button', { class: 'btn sm', type: 'button', onclick: () => selectView(true) }, 'Zones');
       zonesEditor = ProjectionZones.create({
@@ -605,7 +605,7 @@
       nameIn = App.el('input', { type: 'text', maxLength: 24, onchange: () => { const v = nameIn.value.trim(); if (v) { edit({ name: v }); flush(); buildChips(); } } });
       enChk = App.el('input', { type: 'checkbox', onchange: () => { edit({ enabled: enChk.checked }); flush(); buildChips(); } });
       tpBtn = App.el('button', { class: 'btn sm', onclick: () => { edit({ testPattern: !cur().testPattern }); flush(); syncAll(); } }, '▦ Test');
-      const top = App.el('div', { class: 'pj-top' }, nameIn, App.el('label', { class: 'row dim', style: { gap: '5px', fontSize: '12px' } }, enChk, 'Activa'), tpBtn);
+      const top = App.el('div', { class: 'pj-top' }, nameIn, App.el('label', { class: 'row dim', style: { gap: '5px', fontSize: '12px' } }, enChk, 'Activate'), tpBtn);
 
       const rg = (k, l) => slider(l, o => o.region[k], v => regionSet(k, v), 0, 1, 0.005, k === 'w' || k === 'h' ? 1 : 0, pct);
       const bl = (k, l) => slider(l, o => o.blend[k], v => sub('blend', k, v), 0, 0.5, 0.005, 0, pct);
@@ -617,65 +617,65 @@
         const a = mk(0), b = mk(1); cornerIn.push([a, b]);
         return App.el('div', { class: 'pj-cn' }, App.el('span', {}, n), a, b);
       });
-      calibSel = App.el('select', { 'aria-label': 'Carta de calibración', onchange: () => {
+      calibSel = App.el('select', { 'aria-label': 'Calibration card', onchange: () => {
         edit({ calibrationPattern: calibSel.value }); flush(); syncAll(); draw();
-      } }, App.el('option', { value: 'off' }, 'Sin carta'), App.el('option', { value: 'black' }, 'Negro'), App.el('option', { value: 'gray' }, 'Grises'), App.el('option', { value: 'rgb' }, 'RGB'));
-      calibFinish = App.el('button', { class: 'btn sm', onclick: () => { edit({ calibrationPattern: 'off' }); flush(); syncAll(); draw(); } }, 'Finalizar calibración');
+      } }, App.el('option', { value: 'off' }, 'No card'), App.el('option', { value: 'black' }, 'Black'), App.el('option', { value: 'gray' }, 'Gray'), App.el('option', { value: 'rgb' }, 'RGB'));
+      calibFinish = App.el('button', { class: 'btn sm', onclick: () => { edit({ calibrationPattern: 'off' }); flush(); syncAll(); draw(); } }, 'Finish calibration');
       const calibBtn = App.el('button', { class: 'btn sm', onclick: () => {
         edit({ calibrationPattern: 'black' }); flush(); syncAll(); draw();
-      } }, 'Calibrar color');
-      const calibGroup = group('Calibración de color',
+      } }, 'Calibrate color');
+      const calibGroup = group('Color calibration',
         App.el('div', { class: 'pj-row', style: { marginTop: 0 } }, calibBtn, calibSel, calibFinish),
-        App.el('div', { class: 'pj-note' }, 'Iguala el nivel de negro dentro y fuera del solape. Usa Grises para igualar brillo y medios tonos, y RGB para comprobar cada canal.'),
-        slider('Negro R', o => o.blackLevel.r, v => sub('blackLevel', 'r', v), 0, 0.25, 0.005, 0, pct),
-        slider('Negro G', o => o.blackLevel.g, v => sub('blackLevel', 'g', v), 0, 0.25, 0.005, 0, pct),
-        slider('Negro B', o => o.blackLevel.b, v => sub('blackLevel', 'b', v), 0, 0.25, 0.005, 0, pct),
+        App.el('div', { class: 'pj-note' }, 'Equalize the black level inside and outside the overlap. Use Grayscale to equalize brightness and mid-tones, and RGB to check each channel.'),
+        slider('Black R', o => o.blackLevel.r, v => sub('blackLevel', 'r', v), 0, 0.25, 0.005, 0, pct),
+        slider('Black G', o => o.blackLevel.g, v => sub('blackLevel', 'g', v), 0, 0.25, 0.005, 0, pct),
+        slider('Black B', o => o.blackLevel.b, v => sub('blackLevel', 'b', v), 0, 0.25, 0.005, 0, pct),
         slider('Gamma R', o => o.gammaRGB.r, v => sub('gammaRGB', 'r', v), 0.5, 2.5, 0.05, 1, dec),
         slider('Gamma G', o => o.gammaRGB.g, v => sub('gammaRGB', 'g', v), 0.5, 2.5, 0.05, 1, dec),
         slider('Gamma B', o => o.gammaRGB.b, v => sub('gammaRGB', 'b', v), 0.5, 2.5, 0.05, 1, dec));
-      const venueName = App.el('input', { type: 'text', maxLength: 24, 'aria-label': 'Nombre del perfil de venue' });
-      venueSel = App.el('select', { 'aria-label': 'Perfil de venue cargado' });
+      const venueName = App.el('input', { type: 'text', maxLength: 24, 'aria-label': 'Venue profile name' });
+      venueSel = App.el('select', { 'aria-label': 'Venue profile loaded' });
       const venueSave = App.el('button', { class: 'btn sm', onclick: () => {
         const name = venueName.value.trim();
         if (!name) return;
-        afterZoneEdits(() => App.post('/api/venue', { action: 'save', name })).then(j => { if (j) App.toast('Perfil guardado'); });
-      } }, 'Guardar');
+        afterZoneEdits(() => App.post('/api/venue', { action: 'save', name })).then(j => { if (j) App.toast('Profile saved'); });
+      } }, 'Save');
       venueLoad = App.el('button', { class: 'btn sm', onclick: () => {
         const name = venueSel.value;
         if (!name) return;
         afterZoneEdits(() => App.post('/api/venue', { action: 'load', name })).then(j => {
-          if (j) { local = null; outs = j.show.outputs; select(Math.min(sel, outs.length - 1)); App.toast('Perfil cargado'); }
+          if (j) { local = null; outs = j.show.outputs; select(Math.min(sel, outs.length - 1)); App.toast('Profile loaded'); }
         });
-      } }, 'Cargar');
-      const venueGroup = group('Perfiles de venue',
+      } }, 'Load');
+      const venueGroup = group('Venue profiles',
         App.el('div', { class: 'pj-row', style: { marginTop: 0 } }, venueName, venueSave),
         App.el('div', { class: 'pj-row' }, venueSel, venueLoad));
       const right = App.el('div', { class: 'card' }, top,
         venueGroup,
         calibGroup,
-        group('Región en el lienzo', rg('x', 'X'), rg('y', 'Y'), rg('w', 'Ancho'), rg('h', 'Alto')),
-        group('Recorte (negro)', cr('l', 'Izq'), cr('r', 'Der'), cr('t', 'Arriba'), cr('b', 'Abajo')),
-        group('Solape (edge-blend)', bl('l', 'Izq'), bl('r', 'Der'), bl('t', 'Arriba'), bl('b', 'Abajo'),
-          slider('Curva', o => o.blendGamma, v => edit({ blendGamma: v }), 1, 3, 0.05, 1, dec),
-          slider('Potencia', o => o.blendPower, v => edit({ blendPower: v }), 0.5, 4, 0.05, 1, dec)),
+        group('Region on canvas', rg('x', 'X'), rg('y', 'Y'), rg('w', 'Width'), rg('h', 'Height')),
+        group('Crop (black)', cr('l', 'Left'), cr('r', 'Right'), cr('t', 'Top'), cr('b', 'Bottom')),
+        group('Edge-blend', bl('l', 'Left'), bl('r', 'Right'), bl('t', 'Top'), bl('b', 'Bottom'),
+          slider('Curve', o => o.blendGamma, v => edit({ blendGamma: v }), 1, 3, 0.05, 1, dec),
+          slider('Power', o => o.blendPower, v => edit({ blendPower: v }), 0.5, 4, 0.05, 1, dec)),
         group('Color', slider('Gamma', o => o.gamma, v => edit({ gamma: v }), 0.5, 2.5, 0.05, 1, dec),
-          slider('Brillo', o => o.brightness, v => edit({ brightness: v }), 0, 1.5, 0.01, 1, pct)),
-        group('Geometría · esquinas', App.el('div', { class: 'pj-row', style: { marginTop: 0, marginBottom: '6px' } },
-          App.el('span', { class: 'pj-seg' }, modeBtns.corners = App.el('button', { class: 'btn sm', onclick: () => setMode('corners') }, '◢ Esquinas'),
-            modeBtns.mesh = App.el('button', { class: 'btn sm', onclick: () => setMode('mesh') }, '⌗ Malla'))),
+          slider('Brightness', o => o.brightness, v => edit({ brightness: v }), 0, 1.5, 0.01, 1, pct)),
+        group('Geometry · corners', App.el('div', { class: 'pj-row', style: { marginTop: 0, marginBottom: '6px' } },
+          App.el('span', { class: 'pj-seg' }, modeBtns.corners = App.el('button', { class: 'btn sm', onclick: () => setMode('corners') }, '◢ Corners'),
+            modeBtns.mesh = App.el('button', { class: 'btn sm', onclick: () => setMode('mesh') }, '⌗ Mesh'))),
           slider('Keystone', () => ks, v => { ks = v; editUntil = Date.now() + 600; App.set({ keystone: v }); draw(); }, -0.6, 0.6, 0.01, 0, v => (v > 0 ? '+' : '') + v.toFixed(2)),
           ...cn,
-          App.el('div', { class: 'pj-note' }, 'dx, dy en fracción de la imagen. El keystone es global (todas las salidas).'),
-          App.el('button', { class: 'btn sm', style: { marginTop: '8px' }, onclick: () => { edit({ corners: ZERO4() }); flush(); syncAll(); } }, '↺ Esquinas')),
-        group('Malla de deformación', App.el('div', { class: 'pj-row', style: { marginTop: 0 } },
-          colsIn = App.el('input', { type: 'number', min: WARP_MIN_N, max: WARP_MAX_N, step: 1, value: 5, title: 'Nodos en horizontal (3..9)', onchange: meshResize }),
+          App.el('div', { class: 'pj-note' }, 'dx, dy as a fraction of the image. The keystone is global (all outputs).'),
+          App.el('button', { class: 'btn sm', style: { marginTop: '8px' }, onclick: () => { edit({ corners: ZERO4() }); flush(); syncAll(); } }, '↺ Corners')),
+        group('Deformation mesh', App.el('div', { class: 'pj-row', style: { marginTop: 0 } },
+          colsIn = App.el('input', { type: 'number', min: WARP_MIN_N, max: WARP_MAX_N, step: 1, value: 5, title: 'Horizontal nodes (3..9)', onchange: meshResize }),
           App.el('span', { class: 'dim' }, '×'),
-          rowsIn = App.el('input', { type: 'number', min: WARP_MIN_N, max: WARP_MAX_N, step: 1, value: 4, title: 'Nodos en vertical (3..9)', onchange: meshResize }),
-          meshBtn = App.el('button', { class: 'btn sm', onclick: meshToggle }, '＋ Crear malla')),
+          rowsIn = App.el('input', { type: 'number', min: WARP_MIN_N, max: WARP_MAX_N, step: 1, value: 4, title: 'Vertical nodes (3..9)', onchange: meshResize }),
+          meshBtn = App.el('button', { class: 'btn sm', onclick: meshToggle }, '＋ Create mesh')),
           App.el('div', { class: 'pj-row' },
-            App.el('button', { class: 'btn sm', onclick: meshSmooth, title: 'Promedia cada nodo con sus vecinos' }, '≈ Suavizar'),
-            App.el('button', { class: 'btn sm', onclick: meshZero, title: 'Deja todos los nodos en su sitio (malla neutra)' }, '↺ Neutra'),
-            App.el('span', { class: 'sp' }), copyLbl = App.el('span', { class: 'dim', style: { fontSize: '12px' } }, 'Copiar a'), copyBox = App.el('span', { class: 'pj-row', style: { margin: 0 } })),
+            App.el('button', { class: 'btn sm', onclick: meshSmooth, title: 'Average each node with its neighbors' }, '≈ Smooth'),
+            App.el('button', { class: 'btn sm', onclick: meshZero, title: 'Leaves all nodes in place (neutral mesh)' }, '↺ Neutral'),
+            App.el('span', { class: 'sp' }), copyLbl = App.el('span', { class: 'dim', style: { fontSize: '12px' } }, 'Copy to'), copyBox = App.el('span', { class: 'pj-row', style: { margin: 0 } })),
           meshInfo = App.el('div', { class: 'pj-note' })));
 
       pane = App.el('div', { class: 'pj' }, leftCard, right);

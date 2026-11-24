@@ -1,7 +1,7 @@
-"""Pruebas de la integracion de los disparadores por evento (triggers.py) en la mesa.
+"""Tests for the integration of event triggers (triggers.py) in the desk.
 
-Cubren: validate() del documento (clave "triggers"), Store (set_triggers, input, snapshot/tick,
-acciones y reversion, guardado y carga de proyectos) y la ruta HTTP POST /api/triggers de desk.py.
+Cover: validate() of the document (key "triggers"), Store (set_triggers, input, snapshot/tick,
+actions and reversal, saving and loading projects) and the HTTP POST /api/triggers route of desk.py.
 """
 import json
 import tempfile
@@ -109,16 +109,16 @@ class TestStore(unittest.TestCase):
     def test_accion_object_y_text(self):
         self.s.set_triggers([
             regla("o", "audio.beat", action={"type": "object", "name": "torus"}),
-            regla("t", "audio.beat", action={"type": "text", "value": "Hola"}),
+            regla("t", "audio.beat", action={"type": "text", "value": "Hello"}),
         ])
         pulso(self.s)
         v = self.valores()
         self.assertEqual(v["model"], "torus")
-        self.assertEqual(v["text"], "Hola")
+        self.assertEqual(v["text"], "Hello")
 
     def test_object_desconocido_no_rompe_input(self):
         self.s.set_triggers([regla(action={"type": "object", "name": "no_existe_xyz"})])
-        pulso(self.s)   # no debe lanzar
+        pulso(self.s)   # should not throw
         self.assertNotEqual(self.valores()["model"], "no_existe_xyz")
 
     def test_duracion_revierte_al_valor_anterior(self):
@@ -163,7 +163,7 @@ class TestStore(unittest.TestCase):
             s.set_triggers([])
             s.project({"action": "load", "name": "demo_trig"})
             self.assertEqual([r["id"] for r in s.state()["show"]["triggers"]], ["a", "b"])
-            pulso(s)   # tras cargar, el motor esta activo
+            pulso(s)   # after loading, the engine is active
             self.assertEqual(s.snapshot()["hue"], 0.9)
 
     def test_configure_sustituye_el_motor(self):

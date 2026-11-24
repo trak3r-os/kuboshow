@@ -1,4 +1,4 @@
-"""Escenas persistentes, cues y disparo por MIDI."""
+"""Persistent scenes, cues and MIDI triggering."""
 import tempfile
 import unittest
 
@@ -19,13 +19,13 @@ class SceneTest(unittest.TestCase):
 
     def test_guarda_valores_efectivos_y_shader_con_blackout_independiente(self):
         a = dict(deckA="object", deckB="texture", model="icosphere", image="circuitos",
-                 text="Hola", mix=.7, hue=.8)
+                 text="Hello", mix=.7, hue=.8)
         self.store.update(a)
         self.store.set_shader("eco_cromatico")
-        self.guardar("Entrada")
-        self.store.update({"deckA": "neon", "text": "Otra", "mix": .1, "blackout": True})
+        self.guardar("Input")
+        self.store.update({"deckA": "neon", "text": "Other", "mix": .1, "blackout": True})
         self.store.set_shader("neon")
-        self.escena(action="launch", name="Entrada")
+        self.escena(action="launch", name="Input")
         snap = self.store.snapshot()
         self.assertEqual({k: snap[k] for k in a}, a)
         self.assertEqual(snap["shader"], "eco_cromatico")
@@ -38,9 +38,9 @@ class SceneTest(unittest.TestCase):
             self.guardar("A")
             self.guardar("B")
             self.escena(action="set_cues", cues=["B", "A", "B"])
-            self.store.project({"action": "save", "name": "Prueba"})
+            self.store.project({"action": "save", "name": "Test"})
             self.store = Store(data=data)
-            self.store.project({"action": "load", "name": "Prueba"})
+            self.store.project({"action": "load", "name": "Test"})
             self.assertEqual(self.store.state()["show"]["cues"], ["B", "A", "B"])
             for index in (0, 1, 2, 2):
                 self.assertEqual(self.escena(action="next")["scene"]["cue"], index)
@@ -64,15 +64,15 @@ class SceneTest(unittest.TestCase):
         self.assertNotIn("sceneTransition", self.store.snapshot())
 
     def test_pad_midi_lanza_escena(self):
-        self.store.update({"text": "Entrada MIDI"})
+        self.store.update({"text": "MIDI input"})
         self.guardar("MIDI")
-        self.store.update({"text": "Otra"})
+        self.store.update({"text": "Other"})
         self.store.set_triggers([{
             "id": "cue", "source": "midi.note.1.36", "cond": {"type": "rise"},
             "action": {"type": "scene", "name": "MIDI"},
         }])
         self.store.input({"source": "midi.note.1.36", "value": 1})
-        self.assertEqual(self.store.snapshot()["text"], "Entrada MIDI")
+        self.assertEqual(self.store.snapshot()["text"], "MIDI input")
         self.assertEqual(self.store.state()["scene"]["current"], "MIDI")
 
     def test_validacion_atomica_y_compatibilidad(self):

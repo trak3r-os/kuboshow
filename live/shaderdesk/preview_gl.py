@@ -5,7 +5,7 @@ from decks import _borrar, _entero, crear_fbo
 
 
 class PreviewCapture:
-    """Captura de vista previa con OpenGL ES 3 o escritorio. No usa numpy."""
+    """Preview capture with OpenGL ES 3 or desktop. Does not use numpy."""
     def __init__(self, gl):
         self.gl = gl
         self.fbo = self.tex = None
@@ -13,7 +13,7 @@ class PreviewCapture:
         self._buffer = None
 
     def read(self, width, height, size=None):
-        """Devuelve (w,h,bottom_up_RGBA_bytes) desde el framebuffer actual."""
+        """Returns (w,h,bottom_up_RGBA_bytes) from the current framebuffer."""
         gl = self.gl
         if size is None:
             scale = min(1, 320 / width, 180 / height)

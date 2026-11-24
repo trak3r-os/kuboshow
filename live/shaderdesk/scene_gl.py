@@ -2,7 +2,7 @@ from decks import VERTICE_PANTALLA, _BLIT_FS, _borrar, _entero, compilar_program
 
 
 class SceneFade:
-    """Fundido entre la escena anterior y la actual sobre el mismo FBO."""
+    """Fade between the previous and the current scene on the same FBO."""
 
     def __init__(self, gl, w, h, vao):
         self.gl = gl
@@ -12,7 +12,7 @@ class SceneFade:
         self._prog = None
 
     def freeze(self, draw_previous):
-        """Dibuja la escena anterior una vez y copia su resultado a una textura."""
+        """Draws the previous scene once and copies its result to a texture."""
         gl = self.gl
         draw_previous()
 
@@ -34,7 +34,7 @@ class SceneFade:
             gl.glBindTexture(gl.GL_TEXTURE_2D, tex_prev)
 
     def overlay(self, alpha):
-        """Mezcla la escena anterior con la actual usando alfa en [0,1]."""
+        """Mixes the previous scene with the current one using alpha in [0,1]."""
         gl = self.gl
 
         if self._prog is None:
@@ -71,7 +71,7 @@ class SceneFade:
             gl.glBindTexture(gl.GL_TEXTURE_2D, tex_prev)
 
     def release(self):
-        """Libera la textura anterior; el programa queda cacheado."""
+        """Releases the previous texture; the program remains cached."""
         if self._tex_prev is not None:
             _borrar(self.gl, "Textures", self._tex_prev)
             self._tex_prev = None

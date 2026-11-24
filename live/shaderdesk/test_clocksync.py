@@ -1,21 +1,21 @@
-"""Contrato de clocksync.py (MEJORAS 2.8, sincronía entre varias Pi). Pruebas escritas antes que el código.
+"""Contract of clocksync.py (IMPROVEMENTS 2.8, synchronization between several Pis). Tests written before the code.
 
-Diseño: el esclavo manda un ping al maestro y apunta cuatro instantes, todos en segundos:
-    t1 = su reloj local al enviar        t2 = reloj del maestro al recibir
-    t3 = reloj del maestro al responder  t4 = su reloj local al recibir la respuesta
-    offset de la muestra = ((t2 - t1) + (t3 - t4)) / 2     (maestro - local)
-    rtt de la muestra    = (t4 - t1) - (t3 - t2)
-ClockSync guarda las últimas `window` muestras, descarta las de RTT alto (la asimetría de la
-red es el error dominante: el error del offset está acotado por rtt/2) y estima el offset
-y la deriva relativa de ambos relojes con las muestras de menor RTT. Solo stdlib.
+Design: the slave sends a ping to the master and records four instants, all in seconds:
+    t1 = its local clock when sending        t2 = master's clock when receiving
+    t3 = master's clock when responding  t4 = its local clock when receiving the response
+    sample offset = ((t2 - t1) + (t3 - t4)) / 2     (master - local)
+    sample rtt    = (t4 - t1) - (t3 - t2)
+ClockSync stores the last `window` samples, discards those with high RTT (the asymmetry of the
+network is the dominant error: the offset error is bounded by rtt/2) and estimates the offset
+and relative drift of both clocks with the samples of lower RTT. Only stdlib.
 
-API que fijan estas pruebas:
+API fixed by these tests:
     ClockSync(window=16, max_age=30.0)
-    .add_sample(t1, t2, t3, t4)   -> bool   (False si la muestra se descarta por inválida)
-    .offset(local_t=None)         -> float | None   offset a local_t (por defecto la última muestra
-                                                    aceptada) corregido por la deriva; None sin muestras
-    .rtt()                        -> float | None   menor RTT de la ventana
-    .drift_ppm()                  -> float          0.0 con menos de 4 muestras útiles
+    .add_sample(t1, t2, t3, t4)   -> bool   (False if the sample is discarded as invalid)
+    .offset(local_t=None)         -> float | None   offset to local_t (by default the last accepted sample
+                                                    corrected by drift; None without samples
+    .rtt()                        -> float | None   smallest RTT of the window
+    .drift_ppm()                  -> float          0.0 with fewer than 4 useful samples
     .to_leader(local_t)           -> float | None   local_t + offset(local_t)
     .quality()                    -> dict           {"samples": n, "rtt": ..., "error_bound": rtt/2}
     .reset()
@@ -30,14 +30,14 @@ if HAY_MODULO:
 
 
 class Red:
-    """Dos relojes con offset y deriva conocidos y una red con retardo asimétrico y jitter."""
+    """Two clocks with known offset and drift and a network with asymmetric delay and jitter."""
 
     def __init__(self, offset=5.0, drift_ppm=0.0, ida=0.002, vuelta=0.002, jitter=0.0, seed=1):
         self.offset, self.drift, self.ida, self.vuelta, self.jitter = offset, drift_ppm * 1e-6, ida, vuelta, jitter
         self.rng = random.Random(seed)
 
     def maestro(self, local_t):
-        """Reloj del maestro en el instante local_t (deriva respecto al reloj local)."""
+        """Master clock at local_t instant (derives from the local clock)."""
         return local_t * (1 + self.drift) + self.offset
 
     def ping(self, local_t, ida=None, vuelta=None, proceso=0.0002):
@@ -50,7 +50,7 @@ class Red:
         return t1, t2, t3, t4
 
 
-@unittest.skipUnless(HAY_MODULO, "pendiente: clocksync.py aún no existe (contrato en este fichero)")
+@unittest.skipUnless(HAY_MODULO, "pending: clocksync.py does not exist yet (contract in this file)")
 class ClockSyncTest(unittest.TestCase):
     def llena(self, red, n=20, paso=0.1, t0=100.0, **kw):
         cs = ClockSync(**kw)
@@ -91,7 +91,7 @@ class ClockSyncTest(unittest.TestCase):
         red = Red(offset=1.0)
         cs = self.llena(red, n=15)
         antes = cs.offset()
-        cs.add_sample(*red.ping(110.0, ida=0.5, vuelta=0.001))   # una muestra muy asimétrica
+        cs.add_sample(*red.ping(110.0, ida=0.5, vuelta=0.001))   # an asymmetrical sample
         self.assertAlmostEqual(cs.offset(), antes, places=4)
 
     def test_estima_la_deriva(self):
@@ -106,7 +106,7 @@ class ClockSyncTest(unittest.TestCase):
         cs = ClockSync(window=64, max_age=1e9)
         for i in range(60):
             cs.add_sample(*red.ping(500.0 + i * 0.5))
-        t = 500.0 + 29.5 + 10.0        # 10 s después de la última muestra
+        t = 500.0 + 29.5 + 10.0        # 10 s after the last sample
         real = red.maestro(t) - t
         self.assertAlmostEqual(cs.offset(t), real, delta=0.0005)
         self.assertAlmostEqual(cs.to_leader(t), red.maestro(t), delta=0.0005)
@@ -150,7 +150,7 @@ class ClockSyncTest(unittest.TestCase):
         cs = ClockSync(window=64, max_age=5.0)
         for i in range(20):
             cs.add_sample(*red.ping(100.0 + i * 0.1))
-        red.offset = 9.0                                  # el maestro reinició su reloj
+        red.offset = 9.0                                  # the master reset its clock
         for i in range(20):
             cs.add_sample(*red.ping(200.0 + i * 0.1))
         self.assertAlmostEqual(cs.offset(), 9.0, places=4)

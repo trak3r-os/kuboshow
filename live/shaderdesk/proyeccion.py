@@ -1,4 +1,4 @@
-"""Proyeccion y warp bicubico usando solo la biblioteca estandar."""
+"""Projection and bicubic warp using only the standard library."""
 
 import math
 
@@ -6,12 +6,12 @@ IDENTIDAD = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 WARP_MIN = 3
 WARP_MAX = 9
 WARP_ITERACIONES = 2
-WARP_LUT_W = 64       # resolucion de la LUT con la inversa de la malla (warplut_*.py)
+WARP_LUT_W = 64       # LUT resolution with the inverse of the mesh (warplut_*.py)
 WARP_LUT_H = 36
 
 
 def cuadrilatero(corners, keystone=0.0):
-    """Construye el cuadrilatero TL,TR,BR,BL sumando desplazamientos y keystone."""
+    """Build the quadrilateral TL,TR,BR,BL by adding displacements and keystone."""
     c0x, c0y = corners[0]
     c1x, c1y = corners[1]
     c2x, c2y = corners[2]
@@ -31,7 +31,7 @@ def cuadrilatero(corners, keystone=0.0):
 
 
 def es_valido(quad):
-    """Cuadrilatero estricto, convexo y con orientacion TL,TR,BR,BL."""
+    """Strict, convex quadrilateral with orientation TL,TR,BR,BL."""
     if len(quad) != 4:
         return False
     pts = []
@@ -57,7 +57,7 @@ def es_valido(quad):
 
 
 def homografia(quad):
-    """Homografia cuadrado unidad -> quad (Heckbert)."""
+    """Homography unit square -> quad (Heckbert)."""
     x0, y0 = quad[0]
     x1, y1 = quad[1]
     x2, y2 = quad[2]
@@ -92,7 +92,7 @@ def homografia(quad):
 
 
 def invertir(m):
-    """Inversa por adjunta, normalizada con m[2][2]=1."""
+    """Inverse by adjugate, normalized with m[2][2]=1."""
     a, b, c = m[0]
     d, e, f = m[1]
     g, h, i = m[2]
@@ -114,7 +114,7 @@ def invertir(m):
 
 
 def aplicar(m, x, y):
-    """Aplica la homografia con division proyectiva."""
+    """Apply the homography with projective division."""
     w = m[2][0] * x + m[2][1] * y + m[2][2]
     if abs(w) < 1e-15:
         return (0.0, 0.0)
@@ -124,7 +124,7 @@ def aplicar(m, x, y):
 
 
 def homografia_inversa(corners, keystone=0.0):
-    """Pantalla -> contenido. Identidad si neutro o invalido."""
+    """Screen -> content. Identity if neutral or invalid."""
     if keystone == 0.0 and all(c[0] == 0.0 and c[1] == 0.0 for c in corners):
         return [row[:] for row in IDENTIDAD]
     quad = cuadrilatero(corners, keystone)
@@ -138,7 +138,7 @@ def homografia_inversa(corners, keystone=0.0):
 
 
 def nodos_neutros(cols, rows):
-    """Malla de desplazamientos nulos."""
+    """Mesh of null displacements."""
     return [[0.0, 0.0] for _ in range(cols * rows)]
 
 
@@ -152,7 +152,7 @@ def _catmull_rom(p0, p1, p2, p3, t):
 
 
 def _interp_1d(cols, rows, puntos, u, v):
-    """Interpolacion tensorial Catmull-Rom uniforme."""
+    """Uniform Catmull-Rom tensor interpolation."""
     if cols == 1:
         iu = 0
         tu = 0.0
@@ -202,7 +202,7 @@ def _interp_1d(cols, rows, puntos, u, v):
         p3 = get(iu + 2, j)[1]
         return _catmull_rom(p0, p1, p2, p3, tu)
 
-    # Interpolar en u para cada fila jv-1..jv+2, luego en v
+    # Interpolate in u for each row jv-1..jv+2, then in v
     vals_x = [interp_u(j) for j in (jv - 1, jv, jv + 1, jv + 2)]
     vals_y = [interp_v(j) for j in (jv - 1, jv, jv + 1, jv + 2)]
     dx = _catmull_rom(vals_x[0], vals_x[1], vals_x[2], vals_x[3], tv)
@@ -218,7 +218,7 @@ def warp_desplazamiento(cols, rows, puntos, u, v):
 
 
 def warp_inverso(cols, rows, puntos, x, y, iteraciones=WARP_ITERACIONES):
-    """Punto fijo: u = (x,y) - warp_desplazamiento(u)."""
+    """Fixed point: u = (x,y) - warp_desplazamiento(u)."""
     u = (x, y)
     for _ in range(iteraciones):
         dx, dy = warp_desplazamiento(cols, rows, puntos, u[0], u[1])
@@ -227,7 +227,7 @@ def warp_inverso(cols, rows, puntos, x, y, iteraciones=WARP_ITERACIONES):
 
 
 def warp_activo(warp):
-    """True si hay algun desplazamiento no nulo."""
+    """True if there is any non-null displacement."""
     if warp is None:
         return False
     pts = warp.get("points")
@@ -240,7 +240,7 @@ def warp_activo(warp):
 
 
 def aplanar_warp(warp):
-    """Lista plana de floats (dx,dy por nodo, fila-mayor), rellena con ceros."""
+    """Flat list of floats (dx,dy per node, row-major), filled with zeros."""
     total = WARP_MAX * WARP_MAX * 2
     plano = [0.0] * total
     if warp is None:
@@ -259,7 +259,7 @@ def aplanar_warp(warp):
 
 
 def validar_warp(raw, indice):
-    """Valida y copia un warp; ValueError en ingles si es invalido."""
+    """Validates and copies a warp; ValueError in English if it is invalid."""
     if raw is None:
         return None
     if not isinstance(raw, dict):

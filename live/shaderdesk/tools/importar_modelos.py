@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Convierte mallas OBJ externas (CC0) en modelos del Shader Desk.
+"""Converts external OBJ meshes (CC0) into Shader Desk models.
 
-Solo biblioteca estándar. Lee v y f (polígonos en abanico), simplifica por agrupación de vértices
-en rejilla hasta quedar por debajo de --max triángulos, reescribe v/vn/f con cabecera de autoría y
-licencia, y la deja en assets/models/. Con --plano cada cara lleva sus vértices y su normal
-(poliedros). La app normaliza tamaño y centro al cargar.
+Only standard library. Reads v and f (polygons as fans), simplifies by grouping vertices
+on a grid until below --max triangles, rewrites v/vn/f with authorship and
+license header, and saves it to assets/models/. With --plano each face carries its vertices and its normal
+(polyhedrons). The app normalizes size and center on load.
 
-Uso: python tools/importar_modelos.py ORIGEN.obj NOMBRE --autor "..." --licencia CC0 [--max 6000] [--plano]
+Usage: python tools/importar_modelos.py SOURCE.obj NAME --autor "..." --licencia CC0 [--max 6000] [--plano]
 """
 import argparse
 import math
@@ -33,7 +33,7 @@ def leer(ruta):
 
 
 def agrupar(v, tris, n):
-    """Rejilla n x n x n sobre la caja: cada celda es un vértice (media de los suyos)."""
+    """n x n x n grid over the box: each cell is a vertex (average of its own)."""
     lo = [min(p[i] for p in v) for i in range(3)]
     ext = max(max(p[i] for p in v) - lo[i] for i in range(3)) or 1.0
     celda, suma, cuenta = {}, [], []
@@ -68,7 +68,7 @@ def simplificar(v, tris, maximo):
         return v, tris
     lo, hi = 4, 256
     mejor = None
-    while lo <= hi:                         # mayor rejilla que aún cabe en el máximo
+    while lo <= hi:                         # larger grid that still fits in the maximum
         n = (lo + hi) // 2
         r = agrupar(v, tris, n)
         if len(r[1]) <= maximo:
@@ -88,7 +88,7 @@ def normal_cara(a, b, c):
 
 def escribir(ruta, nombre, v, tris, autor, licencia, origen, plano):
     with open(ruta, "w") as f:
-        f.write("# %s - importado con tools/importar_modelos.py (%d triangulos)\n" % (nombre, len(tris)))
+        f.write("# %s - imported with tools/importar_modelos.py (%d triangles)\n" % (nombre, len(tris)))
         f.write("# Autor: %s\n# Licencia: %s\n# Origen: %s\n" % (autor, licencia, origen))
         f.write("o %s\n" % nombre)
         if plano:
@@ -116,8 +116,8 @@ def main():
     ap.add_argument("--url", default="")
     ap.add_argument("--max", type=int, default=6000)
     ap.add_argument("--plano", action="store_true")
-    ap.add_argument("--zup", action="store_true", help="el origen tiene Z hacia arriba: gira a Y arriba")
-    ap.add_argument("--inclinar", type=float, default=0.0, help="grados de giro final sobre el eje X")
+    ap.add_argument("--zup", action="store_true", help="the origin has Z upwards: rotates to Y upwards")
+    ap.add_argument("--inclinar", type=float, default=0.0, help="final rotation degrees over the X axis")
     a = ap.parse_args()
     v, tris = leer(a.origen)
     if a.zup:
@@ -128,7 +128,7 @@ def main():
     nv, nt = simplificar(v, tris, a.max)
     ruta = os.path.join(DESTINO, a.nombre + ".obj")
     escribir(ruta, a.nombre, nv, nt, a.autor, a.licencia, a.url or os.path.basename(a.origen), a.plano)
-    print("%-16s %6d -> %5d triangulos  %s" % (a.nombre, len(tris), len(nt), ruta))
+    print("%-16s %6d -> %5d triangles  %s" % (a.nombre, len(tris), len(nt), ruta))
 
 
 if __name__ == "__main__":

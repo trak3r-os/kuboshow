@@ -89,9 +89,9 @@ class Renderer(Input):
         try:
             version = GL.glGetString(GL.GL_VERSION)
         except Exception as exc:
-            raise RuntimeError("El renderizador necesita un contexto OpenGL activo") from exc
+            raise RuntimeError("The renderer needs an active OpenGL context") from exc
         if not version:
-            raise RuntimeError("El renderizador necesita un contexto OpenGL activo")
+            raise RuntimeError("The renderer needs an active OpenGL context")
         version = version.decode("utf-8", "replace") if isinstance(version, bytes) else str(version)
         if "OpenGL ES" in version:
             from OpenGL import GLES3 as gl
@@ -114,14 +114,14 @@ class Renderer(Input):
             self._projections = [Projection(i, bind, self._output if position == 0 else
                                            OutputPass(GL, width, height, self._vao))
                                  for position, (i, bind) in enumerate(surfaces)]
-        # Los decks crean sus FBO y sus fuentes de forma perezosa (la primera vez que se ven).
+        # The decks create their FBOs and their sources lazily (the first time they are seen).
         self._decks = decks.Decks(GL, self._canvas_width, self._canvas_height)
         self._initialized = True
         if self._av_output is not None:
             self._av_output.set_source(width, height, self._projections[0].index)
 
     def _publicar_estado(self):
-        """Pasa al Store el estado real de los decks (/api/state) solo cuando cambia."""
+        """Passes the real state of the decks (/api/state) to the Store only when it changes."""
         info = self._decks.estado()
         if info == self._estado_decks:
             return
@@ -235,8 +235,8 @@ class Renderer(Input):
         blackout = bool(snapshot.get("blackout", False))
         GL.glBindVertexArray(self._vao)
 
-        # Decks: cada uno dibuja su fuente en su FBO (solo los que se ven segun `mix`).
-        # En blackout no se evalua ninguna fuente (como antes con mainImage).
+        # Decks: each draws its source in its FBO (only those that are visible according to `mix`).
+        # In blackout, no source is evaluated (as before with mainImage).
         if blackout:
             self._decks.reset_layer_history()
             resultado = decks.Resultado("A", 0, 0, 0.0, 0)
@@ -350,7 +350,7 @@ def _entrada_drm():
         yield
         return
 
-    # Shaderbang se detiene si select() marca stdin como legible, incluido /dev/null.
+    # Shaderbang stops if select() marks stdin as readable, including /dev/null.
     original = os.dup(0)
     reader, writer = os.pipe()
     try:
@@ -392,9 +392,9 @@ def _run_drm(store, args):
 
     if sb.init(byref(opt)) != 0:
         raise RuntimeError(
-            "shaderbang init failed: no se pudo abrir la salida DRM/KMS. Comprueba que hay un monitor "
-            "o proyector conectado por HDMI (y --connector/--mode correctos), que el usuario esta en los "
-            "grupos video y render y que ningun otro proceso usa la pantalla. Sin pantalla usa --mesa.")
+            "shaderbang init failed: could not open DRM/KMS output. Check that there is a monitor "
+            "or projector connected by HDMI (with correct --connector/--mode), that the user is in the "
+            "video and render groups and no other process uses the screen. Without a screen, use --desk.")
 
     if sb.run() != 0:
         raise RuntimeError("shaderbang run failed")

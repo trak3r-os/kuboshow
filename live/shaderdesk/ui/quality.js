@@ -14,10 +14,10 @@
 
   App.qualityControls = () => {
     const root = App.el('details', { class: 'card quality-panel edit-only' },
-      App.el('summary', {}, 'Rendimiento'));
-    const mode = select([['manual', 'Manual'], ['auto', 'Automático']]);
+      App.el('summary', {}, 'Performance'));
+    const mode = select([['manual', 'Manual'], ['auto', 'Automatic']]);
     const scale = select([1, .85, .67, .5].map(i => [i, Math.round(i * 100) + '%']));
-    const msaa = select([['', 'Predeterminado'], [0, 'Apagado'], [2, '2×'], [4, '4×']]);
+    const msaa = select([['', 'Default'], [0, 'Blackout'], [2, '2×'], [4, '4×']]);
     const depth = App.el('input', { type: 'number', min: 25, max: 100, step: 'any', required: true });
     const status = App.el('p', { class: 'quality-status dim', role: 'status' });
     const form = App.el('form', { class: 'quality-form', onsubmit: event => {
@@ -27,9 +27,9 @@
         textDepth: depth.valueAsNumber / 100
       });
     }},
-    field('Modo de calidad', mode), field('Resolución interna', scale),
-    field('MSAA', msaa), field('Profundidad del texto (%)', depth),
-    App.el('button', { type: 'submit', class: 'btn pri' }, 'Aplicar calidad'));
+    field('Quality mode', mode), field('Internal resolution', scale),
+    field('MSAA', msaa), field('Text depth (%)', depth),
+    App.el('button', { type: 'submit', class: 'btn pri' }, 'Apply quality'));
     root.append(form, status);
     let signature;
     return {
@@ -47,7 +47,7 @@
         const p = state.performance;
         const msg = p
           ? `${p.width} × ${p.height} · MSAA ${p.msaa ?? 'predeterminado'} · texto ${Math.round(p.textDepth * 100)} %`
-          : 'Esperando señal';
+          : 'Waiting for signal';
         if (status.textContent !== msg) status.textContent = msg;
       }
     };

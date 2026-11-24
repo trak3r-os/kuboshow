@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprueba dos salidas independientes con un solo dibujo del deck en Mesa."""
+"""Checks two independent outputs with a single deck draw in Mesa."""
 import ctypes
 from functools import partial
 from pathlib import Path
@@ -20,7 +20,7 @@ def main():
     _layout(store)
     store.update({"deckA": "neon", "mix": 0, "text": ""})
     with pbuffer(W, H), patch.object(Neon, "_cargar", return_value=SOLIDO):
-        renderer = Renderer("prueba dual", store, Path("neon.glsl"))
+        renderer = Renderer("dual test", store, Path("neon.glsl"))
         gl = renderer._ensure_gl()
         left, right = (crear_fbo(gl, W, H)[0] for _ in range(2))
         renderer.init(W, H, [(0, partial(gl.glBindFramebuffer, gl.GL_FRAMEBUFFER, left)),
@@ -57,7 +57,7 @@ def main():
         scaled = crear_fbo(gl, W, H)[0]
         blit_output(gl, left, scaled, (W, H), (W, H))
         assert pixel(scaled, W // 2) == 204
-    print("OK dos superficies, un deck, suma de solape y malla independiente")
+    print("OK two surfaces, one deck, overlap sum and independent mesh")
 
 
 if __name__ == "__main__":

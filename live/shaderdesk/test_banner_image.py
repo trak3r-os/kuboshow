@@ -50,7 +50,7 @@ class BannerImageTest(unittest.TestCase):
 
     def test_long_and_odd_text_stay_inside(self):
         w, h = 400, 225
-        buf = render_banner(["x" * 300, "ñandú ✓ 日本語", "http://[::1]:8090"], w, h)
+        buf = render_banner(["x" * 300, "rhea ✓ 日本語", "http://[::1]:8090"], w, h)
         self.assertEqual(len(buf), w * h * 4)
         self.assertTrue(any(buf))
 

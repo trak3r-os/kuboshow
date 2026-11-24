@@ -14,7 +14,7 @@ STATE = {
     "values": {"hue": 0.5, "speed": 1.0, "level": 0.7, "mix": 0.0, "deckA": "neon", "blackout": False,
                "gamma": 1.0},
     "schema": {
-        "hue": {"label": "Tono", "group": "Global", "type": "number", "default": 0.5, "min": 0.0, "max": 1.0,
+        "hue": {"label": "Hue", "group": "Global", "type": "number", "default": 0.5, "min": 0.0, "max": 1.0,
                 "step": 0.01, "live": True},
         "deckA": {"label": "Deck A", "group": "Decks", "type": "choice", "default": "neon",
                   "options": ["neon", "texture"], "live": True},
@@ -38,7 +38,7 @@ STATE = {
 
 SHADERS = {"shaders": [
     {"id": "plasma", "title": "Plasma Waves", "cost": 2, "controls": {}, "author": "x", "url": "u"},
-    {"id": "fire_procedural", "title": "Fuego", "cost": 3, "controls": {"mando1": "Heat"}, "author": "y", "url": "v"},
+    {"id": "fire_procedural", "title": "Fire", "cost": 3, "controls": {"mando1": "Heat"}, "author": "y", "url": "v"},
     {"id": "neon_a", "title": "Neon A", "cost": 1, "controls": {}, "author": "z", "url": "w"},
 ]}
 
@@ -171,9 +171,9 @@ class ToolTest(unittest.TestCase):
         self.assertNotIn("shader", status["outputs"][0]["zones"][0])  # the desk stores "" for no shader
 
     def test_list_shaders_filters_and_limits(self):
-        found = payload(call(self.server, "list_shaders", {"query": "FUEGO"}))
+        found = payload(call(self.server, "list_shaders", {"query": "FIRE"}))
         self.assertEqual([s["id"] for s in found["shaders"]], ["fire_procedural"])
-        self.assertEqual(found["shaders"][0], {"id": "fire_procedural", "title": "Fuego", "cost": 3,
+        self.assertEqual(found["shaders"][0], {"id": "fire_procedural", "title": "Fire", "cost": 3,
                                                "controls": {"mando1": "Heat"}})
         self.assertEqual(found["total"], 1)
         some = payload(call(self.server, "list_shaders", {"limit": 2}))
@@ -187,7 +187,7 @@ class ToolTest(unittest.TestCase):
     def test_list_params_joins_schema_and_values_and_filters_by_group(self):
         params = payload(call(self.server, "list_params"))["params"]
         hue = next(p for p in params if p["name"] == "hue")
-        self.assertEqual(hue, {"name": "hue", "label": "Tono", "group": "Global", "type": "number",
+        self.assertEqual(hue, {"name": "hue", "label": "Hue", "group": "Global", "type": "number",
                                "min": 0.0, "max": 1.0, "value": 0.5, "live": True})
         deck = next(p for p in params if p["name"] == "deckA")
         self.assertEqual(deck["options"], ["neon", "texture"])

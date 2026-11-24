@@ -1,9 +1,9 @@
-"""Contrato de parametrizar.py: convierte constantes float de un shader en mandos 1..4.
+"""Contract of parametrizar.py: converts float constants of a shader into knobs 1..4.
 
-parametrizar(src, max_mandos=4) -> (src2, controles)
-  * controles: {"mando1": "Etiqueta", ...} en el orden de asignacion.
-  * src2: el mismo shader con las constantes elegidas escaladas por FACTOR (0.5 = look original)
-    y una linea `// Mando: K = Etiqueta` por mando al principio. Sin candidatas devuelve (src, {}).
+parametrize(src, max_mandos=4) -> (src2, controls)
+  * controls: {"knob1": "Label", ...} in assignment order.
+  * src2: the same shader with the chosen constants scaled by FACTOR (0.5 = original look)
+    and a line `// Mando: K = Etiqueta` for each knob at the beginning. Returns (src, {}) without candidates.
 """
 import re
 import unittest
@@ -89,13 +89,13 @@ class ConstantesTest(unittest.TestCase):
     def test_nombre_mando_ya_usado_se_salta(self):
         src = "const float SPEED = 2.0;\nvoid mainImage(out vec4 c, in vec2 f){ float mando1 = 1.0; c = vec4(SPEED * mando1); }\n"
         out, ctl = P.parametrizar(src)
-        self.assertNotIn("mando1", ctl)          # el shader ya usa ese identificador
+        self.assertNotIn("mando1", ctl)          # the shader already uses that identifier
 
     def test_local_con_nombre_de_pista(self):
         src = "void mainImage(out vec4 c, in vec2 f){\n    float speed = 1.5;\n    float k = 0.7;\n" \
               "    c = vec4(sin(iTime * speed) * k);\n}\n"
         out, ctl = P.parametrizar(src)
-        self.assertEqual(list(ctl.values()), ["Speed"])       # `k` no es una pista: se deja
+        self.assertEqual(list(ctl.values()), ["Speed"])       # `k` is not a track: it is left
         self.assertRegex(sin_comentarios(out), r'float speed = .*1\.5.*mando1')
         self.assertIn("float k = 0.7;", out)
 
@@ -125,7 +125,7 @@ class ConstantesTest(unittest.TestCase):
     def test_idempotente_con_cabeceras_existentes(self):
         out, ctl = P.parametrizar(BASE)
         out2, ctl2 = P.parametrizar(out)
-        self.assertEqual((out2, ctl2), (out, ctl))     # ya tiene mandos: no se vuelve a tocar
+        self.assertEqual((out2, ctl2), (out, ctl))     # already has knobs: do not touch again
 
 
 if __name__ == "__main__":
@@ -138,17 +138,17 @@ class UniversalesTest(unittest.TestCase):
 
     def test_sin_constantes_recibe_los_cuatro_universales(self):
         out, ctl = P.parametrizar_todo(self.SRC)
-        self.assertEqual(ctl, {"mando1": "Zoom", "mando2": "Rotacion",
-                               "mando3": "Desplazar X", "mando4": "Contraste"})
+        self.assertEqual(ctl, {"mando1": "Zoom", "mando2": "Rotation",
+                               "mando3": "Shift X", "mando4": "Contrast"})
         self.assertIn("mainImage_orig(fragColor, p + c0);", out)
-        self.assertEqual(len(re.findall(r'void mainImage\s*\(', out)), 1)   # solo el envoltorio
+        self.assertEqual(len(re.findall(r'void mainImage\s*\(', out)), 1)   # only the wrapper
         for k, etq in ctl.items():
             self.assertIn(f"// Mando: {k[-1]} = {etq}", out)
 
     def test_universales_rellenan_los_huecos(self):
         src = "const float SPEED = 2.0;\n" + self.SRC.replace("sin(iTime)", "sin(iTime * SPEED)")
         out, ctl = P.parametrizar_todo(src)
-        self.assertEqual(ctl["mando1"], "Speed")             # la constante propia manda
+        self.assertEqual(ctl["mando1"], "Speed")             # the proper constant commands
         self.assertEqual(ctl["mando2"], "Zoom")
         self.assertEqual(len(ctl), 4)
 
@@ -164,7 +164,7 @@ class UniversalesTest(unittest.TestCase):
         self.assertEqual(P.parametrizar_todo(src), (src, {}))
 
     def test_en_el_centro_no_cambia_el_resultado(self):
-        # con mando = 0.5 todos los factores valen la identidad
+        # with knob = 0.5 all factors equal identity
         import math
         z = 2 ** ((0.5 - 0.5) * 2.0)
         a = (0.5 - 0.5) * 6.2831853

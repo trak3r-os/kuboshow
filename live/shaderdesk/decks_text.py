@@ -1,21 +1,21 @@
-"""Fuente de deck "text": el titulo (parametro global `text`) como texto 3D extruido.
+"""Source of deck "text": the title (global parameter `text`) as extruded 3D text.
 
-Reutiliza la capa 3D de decks_object (Escena3D, materiales, giro automatico, pulso, luz) y la geometria de
-texto3d (glifos de assets/fonts/glyphs.json -> malla extruida estanca). Se registra al importar este modulo
-(decks.py lo carga entre las fuentes opcionales: si falla, la mesa sigue sin el deck de texto).
+Reuses the 3D layer of decks_object (Scene3D, materials, automatic rotation, pulse, light) and the geometry of
+texto3d (glyphs from assets/fonts/glyphs.json -> stanced extruded mesh). It is registered when importing this module
+(decks.py loads it among the optional sources: if it fails, the desk continues without the text deck).
 
-Parametros del Store que lee (todos enlazables a MIDI/audio/OSC):
-  text      el texto (maximo 24 caracteres; si no es una cadena, "KuboShow"). Acepta mayusculas, minusculas,
-            acentos, n con tilde, signos y el euro; un caracter que la fuente no tiene cuenta como espacio.
-  font      DejaVu Sans Bold o DejaVu Serif Bold.
-  depth     0.02..1 grosor de la extrusion (la altura de una mayuscula mide 1 unidad de mundo).
-  material, rotX/rotY/rotZ, scale, posX/posY, spin, pulse, luz, hue, level: como el deck "object".
-La malla se reconstruye solo cuando cambian el texto, la tipografía o la profundidad (redondeada a 3 decimales): una
-subida de VBO y la triangulacion de los glifos nuevos; el resto de fotogramas es un unico dibujo.
-Autoajuste: un texto ancho se reduce para caber en pantalla (ancho maximo 4.4 unidades de las ~5.2 que
-ve la camara): escala efectiva = scale * min(1, 4.4 / ancho_de_la_malla).
-Sin geometria (texto vacio o solo espacios) la fuente no devuelve textura. Un fallo (fuente ausente, malla
-rota) se anota en estado()["error"], no lanza y no se reintenta hasta que cambie el texto o la profundidad.
+Parameters of the Store it reads (all linkable to MIDI/audio/OSC):
+  text      the text (maximum 24 characters; if it is not a string, "KuboShow"). Accepts uppercase, lowercase,
+            accents, n with tilde, signs and the euro; a character that the font does not have counts as space.
+  font      DejaVu Sans Bold or DejaVu Serif Bold.
+  depth     0.02..1 thickness of the extrusion (the height of an uppercase letter measures 1 world unit).
+  material, rotX/rotY/rotZ, scale, posX/posY, spin, pulse, light, hue, level: as the deck "object".
+The mesh is rebuilt only when the text, the typography or the depth (rounded to 3 decimals) change: a
+VBO upload and the triangulation of the new glyphs; the rest of the frames is a single drawing.
+Auto-adjustment: a wide text is reduced to fit on the screen (maximum width 4.4 units of the ~5.2 that
+ the camera sees): effective scale = scale * min(1, 4.4 / ancho_de_la_malla).
+Without geometry (empty text or only spaces) the source does not return a texture. A failure (missing font, broken mesh)
+is noted in state()["error"], does not raise and is not retried until the text or the depth changes.
 """
 import math
 from functools import lru_cache
@@ -26,14 +26,14 @@ import texto3d
 from decks import _log, register
 
 MAX_CARACTERES = 24
-ANCHO_MAX = 4.4                      # unidades de mundo (la camara ve ~5.2 de ancho a 640x360)
+ANCHO_MAX = 4.4                      # world units (the camera sees ~5.2 wide at 640x360)
 TEXTO_POR_DEFECTO = "KuboShow"
 PROFUNDIDAD_POR_DEFECTO = 0.25
 PROFUNDIDAD_RANGO = (0.02, 1.0)
 
 _FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 _FONT_FILES = {"sans": "glyphs.json", "serif": "glyphs_serif.json"}
-# Tipografias de estilo demoscene / retro / tecno (licencia OFL, ver assets/fonts/README.txt)
+# Fonts of demoscene / retro / techno style (OFL license, see assets/fonts/README.txt)
 for _n in ("pixel", "pixelify", "silk", "terminal", "militar", "orbitron", "audio", "bungee", "techmono",
            "michroma"):
     _FONT_FILES[_n] = "glyphs_%s.json" % _n
@@ -41,12 +41,12 @@ for _n in ("pixel", "pixelify", "silk", "terminal", "militar", "orbitron", "audi
 
 @lru_cache(maxsize=4)
 def cargar_fuente(font="sans"):
-    """Carga los contornos de DejaVu una vez por tipografía."""
+    """Load the DejaVu outlines once per typography."""
     return texto3d.Fuente.cargar(_FONT_DIR / _FONT_FILES[font])
 
 
 def leer_parametros(params):
-    """Parametros de la capa saneados: los de decks_object (sin `model`) mas `text` y `depth`."""
+    """Sanitized layer parameters: those of decks_object (without `model`) plus `text` and `depth`."""
     p = do.leer_parametros(params)
     p.pop("model", None)
     t = params.get("text", TEXTO_POR_DEFECTO)
@@ -61,19 +61,19 @@ def leer_parametros(params):
 
 
 class Texto3D(do.Objeto3D):
-    """Fuente de deck "text": texto extruido con material, giro, pulso y luz (ver docstring del modulo)."""
+    """Source of deck "text": extruded text with material, rotation, pulse and light (see module docstring)."""
 
     nombre = "text"
 
     def __init__(self):
         super().__init__()
-        self._clave = None             # (texto, profundidad redondeada) de la ultima construccion
+        self._clave = None             # (text, rounded depth) of the last construction
         self._texto = ""
         self._datos = None
         self._error = None
         self._escala_ajuste = 1.0
 
-    # --- ciclo de vida ---
+    # --- lifecycle ---
     def release(self):
         self._soltar_malla()
         super().release()
@@ -85,11 +85,11 @@ class Texto3D(do.Objeto3D):
             try:
                 malla.liberar()
             except Exception as e:
-                _log("text: error al liberar la malla: %s" % e)
+                _log("text: error releasing the mesh: %s" % e)
 
     # --- geometria ---
     def _reconstruir(self, texto, profundidad, font):
-        """Sube la malla de (texto, profundidad); libera la anterior. Anota el error sin lanzar."""
+        """Uploads the mesh of (text, depth); releases the previous one. Records the error without throwing."""
         self._soltar_malla()
         self._error = None
         self._escala_ajuste = 1.0
@@ -107,16 +107,16 @@ class Texto3D(do.Objeto3D):
         except Exception as e:
             self._soltar_malla()
             self._error = "%s: %s" % (type(e).__name__, e)
-            _log("text: no se pudo construir %r: %s" % (texto, self._error))
+            _log("text: could not build %r: %s" % (texto, self._error))
 
     def matriz(self, p, escala_extra=1.0):
-        """Matriz de modelo: sin pose, con el autoajuste de ancho."""
+        """Model matrix: no pose, with the auto-width adjustment."""
         escala = min(do.ESCALA_MAX, p["scale"] * (1.0 + do.PULSO_AMPLITUD * self._pulso))
         centro = self.escena.posicion_pantalla(p["posX"], p["posY"])
         rot = (p["rotX"], p["rotY"] + self._angulo, p["rotZ"])
         return do.Escena3D.matriz_modelo(centro, rot, escala * escala_extra * self._escala_ajuste)
 
-    # --- fotograma ---
+    # --- frame ---
     def render(self, ctx):
         esc = self.escena
         if esc is None:
@@ -147,7 +147,7 @@ class Texto3D(do.Objeto3D):
             msg = "%s: %s" % (type(e).__name__, e)
             if msg != self._error_render:
                 self._error_render = msg
-                _log("text: fallo al dibujar: " + msg)
+                _log("text: failed to draw: " + msg)
             return getattr(esc, "tex", None) or None
 
     def estado(self):

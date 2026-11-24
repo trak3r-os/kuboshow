@@ -383,7 +383,7 @@
       if (!names.length) box.appendChild(el('div', { class: 'lp-hint' }, 'No scenes yet: save one in the Scenes panel first.'));
     }
 
-    // Colour swatches
+    // Color swatches
     box.appendChild(el('div', { class: 'lp-row' }, [
       el('label', {}, 'Colour'),
       swatchRow(pad ? pad.color : 'red', function (col) { onColorChange(col); })

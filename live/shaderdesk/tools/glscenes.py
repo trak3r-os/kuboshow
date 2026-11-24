@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verifica el fundido de escenas y la prioridad del blackout en Mesa."""
+"""Verifies scene fade and blackout priority in Desk."""
 import argparse
 import ctypes
 from pathlib import Path
@@ -20,7 +20,7 @@ def shader(_, ident):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--default", action="store_true", help="dibuja en el pbuffer sin un FBO de salida")
+    parser.add_argument("--default", action="store_true", help="draws in the pbuffer without an output FBO")
     args = parser.parse_args()
     clock = [0.0]
     store = Store(clock=lambda: clock[0])
@@ -61,7 +61,7 @@ def main():
         store.scene({"action": "launch", "name": "verde"})
         assert pixel(7, 1.5) == mid
         assert pixel(8, 2.5) == (0, 255, 0)
-        print("OK el siguiente cue conserva el píxel al interrumpir un fundido")
+        print("OK the next cue preserves the pixel when interrupting a fade")
 
 
 if __name__ == "__main__":

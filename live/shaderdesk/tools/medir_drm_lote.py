@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Filtra el catálogo por cadencia real en DRM/KMS con un deck y calidad manual."""
+"""Filter the catalog by real cadence in DRM/KMS with a deck and manual quality."""
 
 import argparse
 import hashlib
@@ -15,7 +15,7 @@ from types import SimpleNamespace
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("shaders", type=Path)
-    parser.add_argument("resultados", type=Path, help="JSONL reanudable para el mismo lote y modo")
+    parser.add_argument("resultados", type=Path, help="Resumable JSONL for the same batch and mode")
     parser.add_argument("--motor", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--mode", default="1280x720")
     parser.add_argument("--device", type=Path)
@@ -26,13 +26,13 @@ def main():
     parser.add_argument("--intervalos", type=int, default=18)
     args = parser.parse_args()
     if args.ventanas < 1 or args.intervalos < 1 or args.fps <= 0:
-        parser.error("usa un umbral, número de ventanas e intervalos positivos")
+        parser.error("use a positive threshold, number of windows and intervals")
     try:
         size = tuple(int(value) for value in args.mode.split("x"))
         if len(size) != 2 or min(size) < 1:
             raise ValueError()
     except ValueError:
-        parser.error("--mode debe tener formato ANCHOxALTO")
+        parser.error("--mode must have the format WIDTHxHEIGHT")
 
     os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
     sys.path.insert(0, str(args.motor.resolve()))
@@ -57,7 +57,7 @@ def main():
         class BenchRenderer(renderer.Renderer):
             def init(self, width, height):
                 if (width, height) != size:
-                    raise RuntimeError(f"DRM abrió {width}x{height}, se esperaba {args.mode}")
+                    raise RuntimeError(f"DRM opened {width}x{height}, expected {args.mode}")
                 super().init(width, height)
                 self.next_shader()
 
@@ -97,7 +97,7 @@ def main():
                     self.warm_start = perf_counter()
                     source = self.store.state()["render"]["fuentes"].get("neon", {})
                     if source.get("error") or source.get("shader") != self.shader_id:
-                        self.record(source.get("error") or "el shader solicitado no quedó activo")
+                        self.record(source.get("error") or "the requested shader did not become active")
                     return
                 if self.window_start is None:
                     if frame - self.first_frame >= 10 or start - self.warm_start >= 0.4:
@@ -106,7 +106,7 @@ def main():
                 previous_frame, previous_start = self.window_start
                 intervals = frame - previous_frame
                 elapsed = start - previous_start
-                # Si agotó el tiempo incluso con menos intervalos, esta ventana ya falla.
+                # If it ran out of time even with fewer intervals, this window already fails.
                 if intervals >= args.intervalos or elapsed > args.intervalos / args.fps:
                     self.windows.append(intervals / elapsed)
                     self.window_start = (frame, start)
@@ -119,7 +119,7 @@ def main():
             mode=args.mode, connector=args.connector, refresh=args.refresh, frames=None,
         ))
     if completed_count != len(ids):
-        print(f"El render terminó tras {completed_count} de {len(ids)} shaders.", file=sys.stderr)
+        print(f"The render finished after {completed_count} of {len(ids)} shaders.", file=sys.stderr)
         return 1
     return 0
 

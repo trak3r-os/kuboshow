@@ -1,4 +1,4 @@
-"""Tabla de rendimiento EGL para shaders y combinaciones de decks."""
+"""EGL performance table for shaders and deck combinations."""
 import itertools
 import math
 import shutil
@@ -26,7 +26,7 @@ def _run_case(store, renderer, n, start, with_video):
             renderer.render(start + 3, (start + 3) / 25)
             gl.glFinish()
         if source._video is None or not source._video.mostrados:
-            return 0., 0., 0., "El vídeo de muestra no entregó fotogramas."
+            return 0., 0., 0., "The sample video did not deliver frames."
 
     times = []
     for frame in range(start + 4, start + n + 4):
@@ -57,11 +57,11 @@ def run(args):
     from renderer import Renderer, SHADERS_DIR
 
     if not 1 <= args.bench <= 10000:
-        print("--bench espera entre 1 y 10000 fotogramas", file=sys.stderr)
+        print("--bench waits between 1 and 10000 frames", file=sys.stderr)
         return 2
     w, h = dimensions(args.mode)
     store = Store()
-    print(f"{w}×{h} · {args.bench} fotogramas medidos por caso")
+    print(f"{w}×{h} · {args.bench} frames measured per case")
     print(f"{'Caso':<30} {'Media ms':>10} {'P95 ms':>10} {'FPS':>8}")
     failures = False
     with pbuffer(w, h):

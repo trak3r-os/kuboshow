@@ -36,7 +36,7 @@ class CapturaTest(unittest.TestCase):
             r.capture(i * 0.05, "hue", 0.5 + 0.4 * math.sin(i * 0.1))
         keys = r.build(30.0, eps=0.01)["hue"]
         self.assertLess(len(keys), 100)
-        # interpolando las claves se reproduce la señal con error <= eps
+        # interpolating the keys reproduces the signal with error <= eps
         def valor(t):
             for a, b in zip(keys, keys[1:]):
                 if a["t"] <= t <= b["t"]:

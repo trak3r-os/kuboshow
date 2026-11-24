@@ -1,8 +1,8 @@
-"""Pruebas de decks_texture.py y de la parte de canales de catalog.py SIN GPU: sintaxis de
-canales, cache de imagenes, encaje cover/contain, decodificacion de video (PyAV/ffmpeg si
-estan), degradacion sin decodificador, Plan de pasadas con un GL falso y parametros ch0..ch3 del
-modelo. La verificacion numerica con GLES real esta en tools/glchannels.py.
-Ejecutar: python3 -m unittest -q test_decks_texture   (en live/shaderdesk)."""
+"""Tests for decks_texture.py and the channels part of catalog.py WITHOUT GPU: channel syntax,
+image cache, cover/contain fitting, video decoding (PyAV/ffmpeg if available),
+degradation without decoder, Pass Plan with a fake GL and model parameters ch0..ch3.
+The numerical verification with real GLES is in tools/glchannels.py.
+Run: python3 -m unittest -q test_decks_texture   (in live/shaderdesk)."""
 import hashlib
 import json
 import os
@@ -30,7 +30,7 @@ def _png(ruta, ancho, alto, color):
 
 
 # ---------------------------------------------------------------------------
-# catalog.py: canales y cabeceras
+# catalog.py: channels and headers
 # ---------------------------------------------------------------------------
 
 try:
@@ -45,11 +45,11 @@ class PruebasSintaxisCanales(unittest.TestCase):
         s = catalog.parsear_canal("textura:circuitos")
         self.assertEqual((s["tipo"], s["nombre"], s["vflip"]), ("textura", "circuitos", True))
         c = catalog.parsear_canal("cubo:cielo")
-        self.assertEqual((c["tipo"], c["vflip"]), ("cubo", False))        # Shadertoy: los cubos no se voltean
+        self.assertEqual((c["tipo"], c["vflip"]), ("cubo", False))        # Shadertoy: the cubes do not flip
         b = catalog.parsear_canal("buffer:a")
         self.assertEqual((b["tipo"], b["nombre"], b["vflip"]), ("buffer", "A", False))
         self.assertIsNone(catalog.parsear_canal("ninguno")["nombre"])
-        self.assertIsNone(catalog.parsear_canal("video")["nombre"])       # el primer video de assets/
+        self.assertIsNone(catalog.parsear_canal("video")["nombre"])       # the first video of assets/
         self.assertEqual(catalog.parsear_canal("video:orbita")["nombre"], "orbita")
 
     def test_parsear_opciones(self):
@@ -82,7 +82,7 @@ class PruebasAnalisis(unittest.TestCase):
         self.assertEqual(d["errores"], [])
 
     def test_ichannel_en_comentarios_no_cuenta(self):
-        d = catalog.analizar_fuente("// usa iChannel0 en la version web\n/* iChannel1 */\n" + self.MAIN)
+        d = catalog.analizar_fuente("// uses iChannel0 in the web version\n/* iChannel1 */\n" + self.MAIN)
         self.assertFalse(d["usa_canales"])
 
     def test_ichannel_en_codigo_cuenta(self):
@@ -96,10 +96,10 @@ class PruebasAnalisis(unittest.TestCase):
                   "//! pasada imagen\n//! iChannel0 = buffer:B filtro=cercano\n" + self.MAIN)
         d = catalog.analizar_fuente(fuente)
         self.assertEqual(d["errores"], [])
-        self.assertEqual(d["orden"], ["A", "B", "imagen"])           # siempre A..D y luego la imagen
+        self.assertEqual(d["orden"], ["A", "B", "imagen"])           # always A..D and then the image
         self.assertEqual(d["pasadas"]["imagen"]["canales"][0]["nombre"], "B")
         self.assertEqual(d["pasadas"]["imagen"]["canales"][0]["filtro"], "cercano")
-        # las lineas ajenas quedan en blanco (mismos numeros de linea) y `comun` se conserva
+        # foreign lines remain blank (same line numbers) and `comun` is preserved
         self.assertEqual(len(d["pasadas"]["A"]["codigo"].split("\n")), len(fuente.split("\n")))
         self.assertIn("float k", d["pasadas"]["A"]["codigo"])
         self.assertNotIn("buffer:", d["pasadas"]["A"]["codigo"])
@@ -107,9 +107,9 @@ class PruebasAnalisis(unittest.TestCase):
 
     def test_errores_de_sintaxis(self):
         for fuente, trozo in (
-                ("//! pasada Z\n" + self.MAIN, "pasada desconocida"),
-                ("//! cosa rara\n" + self.MAIN, "directiva desconocida"),
-                ("//! iChannel0 = coche:x\n" + self.MAIN, "tipo de canal"),
+                ("//! pasada Z\n" + self.MAIN, "unknown pass"),
+                ("//! cosa rara\n" + self.MAIN, "unknown directive"),
+                ("//! iChannel0 = coche:x\n" + self.MAIN, "channel type"),
                 ("//! comun\n//! iChannel0 = buffer:A\n" + self.MAIN, "comun")):
             d = catalog.analizar_fuente(fuente)
             self.assertTrue(any(trozo in e for e in d["errores"]), (trozo, d["errores"]))
@@ -117,12 +117,12 @@ class PruebasAnalisis(unittest.TestCase):
 
     def test_validar_assets_buffers_y_main(self):
         d = catalog.analizar_fuente("//! iChannel0 = textura:no_existe_jamas\n" + self.MAIN)
-        self.assertTrue(any("no existe" in p for p in catalog.validar(d)))
+        self.assertTrue(any("does not exist" in p for p in catalog.validar(d)))
         d = catalog.analizar_fuente("//! iChannel0 = video:no_existe_jamas\n" + self.MAIN)
         self.assertTrue(any("video" in p for p in catalog.validar(d)))
-        d = catalog.analizar_fuente("//! iChannel0 = buffer:C\n" + self.MAIN)       # C no tiene pasada
+        d = catalog.analizar_fuente("//! iChannel0 = buffer:C\n" + self.MAIN)       # C has no pass
         self.assertTrue(any("buffer C" in p for p in catalog.validar(d)))
-        d = catalog.analizar_fuente("//! pasada A\n" + self.MAIN + "//! pasada imagen\n")   # imagen sin main
+        d = catalog.analizar_fuente("//! pasada A\n" + self.MAIN + "//! pasada imagen\n")   # image without main
         self.assertTrue(any("mainImage" in p for p in catalog.validar(d)))
 
     def test_validar_con_assets_de_otro_directorio(self):
@@ -138,10 +138,10 @@ class PruebasAssetsYOpciones(unittest.TestCase):
     def test_listar_assets_en_directorio_temporal(self):
         with tempfile.TemporaryDirectory() as tmp:
             _png(os.path.join(tmp, "uno.png"), 2, 2, (1, 2, 3))
-            _png(os.path.join(tmp, "malo nombre.png"), 2, 2, (1, 2, 3))     # espacios: no valido
+            _png(os.path.join(tmp, "malo nombre.png"), 2, 2, (1, 2, 3))     # spaces: invalid
             open(os.path.join(tmp, "clip.mp4"), "wb").close()
             open(os.path.join(tmp, "modelo.obj"), "w").close()
-            os.mkdir(os.path.join(tmp, "carpeta.png"))                          # un directorio no es una imagen
+            os.mkdir(os.path.join(tmp, "carpeta.png"))                          # a directory is not an image
             a = catalog.listar_assets(tmp)
             self.assertEqual(list(a["imagenes"]), ["uno"])
             self.assertEqual(list(a["videos"]), ["clip"])
@@ -158,7 +158,7 @@ class PruebasAssetsYOpciones(unittest.TestCase):
         self.assertIn("orbita", a["videos"])
         for n in ("circuitos", "ruido_fbm_cobalto", "marmol"):
             self.assertIn(n, a["imagenes"])
-        self.assertNotIn("torus", a["imagenes"])                  # los .obj no son imagenes
+        self.assertNotIn("torus", a["imagenes"])                  # the .obj files are not images
 
 
 class PruebasScanYBiblioteca(unittest.TestCase):
@@ -176,7 +176,7 @@ class PruebasScanYBiblioteca(unittest.TestCase):
                 "shaders": {
                     "rapido": {"fps_min": 25, "sha256": checksum, "dual_ms_p95": 34},
                     "lento": {"fps_min": 24.9, "sha256": checksum},
-                    "editado": {"fps_min": 30, "sha256": "otra fuente"},
+                    "editado": {"fps_min": 30, "sha256": "other source"},
                     "solo_una_salida": {"fps_min": 30, "sha256": checksum, "dual_ms_p95": 39},
                 },
             }))
@@ -203,9 +203,9 @@ class PruebasScanYBiblioteca(unittest.TestCase):
             report("drm_800x600.json", ["comun", "solo800"])
             ids = lambda **kw: [e["id"] for e in catalog.biblioteca_drm(root, **kw)]
             self.assertEqual(ids(), ["comun"])
-            self.assertEqual(ids(mode="1280x720"), ["comun"])                  # sin informe propio: el de 720p
+            self.assertEqual(ids(mode="1280x720"), ["comun"])                  # without its own report: the 720p one
             self.assertEqual(ids(mode="800x600"), ["comun", "solo800"])
-            self.assertEqual(ids(mode="800x600", dual=True), ["comun"])        # dual se midió a 720p
+            self.assertEqual(ids(mode="800x600", dual=True), ["comun"])        # dual was measured at 720p
             self.assertEqual(ids(mode="../x"), ["comun"])
 
     def test_cabecera_autor_y_licencia(self):
@@ -217,7 +217,7 @@ class PruebasScanYBiblioteca(unittest.TestCase):
             e = {x["id"]: x for x in catalog.scan(tmp)}
             self.assertEqual((e["propio"]["author"], e["propio"]["license_note"]), ("Alguien", "MIT"))
             self.assertIsNone(e["ajeno"]["author"])
-            self.assertIn("CC-BY-NC-SA", e["ajeno"]["license_note"])         # defecto de Shadertoy
+            self.assertIn("CC-BY-NC-SA", e["ajeno"]["license_note"])         # Shadertoy default
             self.assertFalse(e["propio"]["uses_channels"])
             self.assertTrue(catalog.runnable(e["propio"]))
 
@@ -254,8 +254,8 @@ class PruebasScanYBiblioteca(unittest.TestCase):
             self.assertEqual(e["bueno"]["problems"], [])
             self.assertTrue(catalog.runnable(e["bueno"]))
             self.assertTrue(e["malo"]["problems"])
-            self.assertFalse(catalog.runnable(e["malo"]))             # asset inexistente: no se ejecuta
-            self.assertTrue(e["sin_decl"]["uses_channels"])           # usa iChannel0 sin declararlo: se ejecuta (negro)
+            self.assertFalse(catalog.runnable(e["malo"]))             # non-existent asset: not executed
+            self.assertTrue(e["sin_decl"]["uses_channels"])           # uses iChannel0 without declaring it: it runs (black)
             self.assertTrue(catalog.runnable(e["sin_decl"]))
 
     def test_sin_maquinaria_no_se_ejecuta(self):
@@ -279,19 +279,19 @@ class PruebasScanYBiblioteca(unittest.TestCase):
         self.assertEqual(e["refraccion_circuitos"]["channels"]["imagen"][0], "textura:circuitos")
         self.assertTrue(e["eco_cromatico"]["multipass"])
         self.assertEqual(e["eco_cromatico"]["buffers"], ["A"])
-        # los shaders de siempre (sin canales) siguen siendo normales
+        # the usual shaders (without channels) remain normal
         self.assertFalse(e["ring_twister"]["uses_channels"])
         self.assertTrue(catalog.runnable(e["ring_twister"]))
 
 
 # ---------------------------------------------------------------------------
-# Encaje, decodificacion y cache de imagenes
+# Image fitting, decoding, and caching
 # ---------------------------------------------------------------------------
 
 class PruebasEncajar(unittest.TestCase):
 
     def test_cover_llena_y_recorta(self):
-        w, h = dt.encajar(100, 100, 640, 360, "cover")         # cuadrada en pantalla 16:9
+        w, h = dt.encajar(100, 100, 640, 360, "cover")         # square on a 16:9 screen
         self.assertEqual((round(w), round(h)), (640, 640))
         w, h = dt.encajar(1920, 1080, 640, 360, "cover")
         self.assertEqual((round(w), round(h)), (640, 360))
@@ -327,7 +327,7 @@ class PruebasDecodificacion(unittest.TestCase):
         im.save(ruta)
         datos, w, h = dt.decodificar_imagen(ruta, vflip=True)
         self.assertEqual((w, h, len(datos)), (2, 2, 16))
-        # con vflip la fila 0 de los datos es la ultima de la imagen: abajo-izq negro, abajo-der azul
+        # with vflip the row 0 of the data is the last of the image: bottom-left black, bottom-right blue
         self.assertEqual(tuple(datos[4:8]), (0, 0, 255, 255))
         self.assertEqual(tuple(datos[8:12]), (255, 0, 0, 255))      # fila 1 = arriba: izq rojo
         datos, _, _ = dt.decodificar_imagen(ruta, vflip=False)
@@ -338,7 +338,7 @@ class PruebasDecodificacion(unittest.TestCase):
         _png(ruta, 400, 200, (10, 20, 30))
         datos, w, h = dt.decodificar_imagen(ruta, maxlado=100)
         self.assertEqual((w, h, len(datos)), (100, 50, 100 * 50 * 4))
-        datos, w, h = dt.decodificar_imagen(ruta, maxlado=1024)         # no se amplia
+        datos, w, h = dt.decodificar_imagen(ruta, maxlado=1024)         # does not expand
         self.assertEqual((w, h), (400, 200))
 
     def test_ppm_y_jpg(self):
@@ -356,10 +356,10 @@ class PruebasDecodificacion(unittest.TestCase):
         with self.assertRaises(Exception):
             dt.decodificar_imagen(ruta)
 
-    @unittest.skipUnless(_HAY_NUMPY, "decodificar_cubo necesita numpy (no está en la Pi)")
+    @unittest.skipUnless(_HAY_NUMPY, "decodificar_cubo needs numpy (not on the Pi)")
     def test_cubo_por_proporcion(self):
         from PIL import Image
-        # tira 6:1: cada cara de un color distinto
+        # strip 6:1: each face of a different color
         tira = Image.new("RGB", (48, 8))
         for i in range(6):
             tira.paste((20 * i + 10, 0, 0), (8 * i, 0, 8 * i + 8, 8))
@@ -368,7 +368,7 @@ class PruebasDecodificacion(unittest.TestCase):
         caras, lado = dt.decodificar_cubo(ruta)
         self.assertEqual((len(caras), lado), (6, 8))
         self.assertEqual([c[0] for c in caras], [20 * i + 10 for i in range(6)])
-        # 2:1 equirectangular: caras de min(512, alto); cara unica: el centro repetido
+        # 2:1 equirectangular: faces of min(512, height); single face: the center repeated
         _png(os.path.join(self.tmp, "eq.png"), 64, 32, (90, 90, 90))
         caras, lado = dt.decodificar_cubo(os.path.join(self.tmp, "eq.png"))
         self.assertEqual((len(caras), lado), (6, 32))
@@ -379,7 +379,7 @@ class PruebasDecodificacion(unittest.TestCase):
 
 
 class GLGrabador(GLFalso):
-    """GLFalso que ademas apunta los ids de textura borrados."""
+    """GLFalso that also records the deleted texture ids."""
 
     def __init__(self):
         super().__init__()
@@ -391,7 +391,7 @@ class GLGrabador(GLFalso):
 
 
 class PruebasCache(unittest.TestCase):
-    """CacheImagenes con GL falso y assets propios (catalog.ASSETS_DIR apunta a un temporal)."""
+    """CacheImagenes with fake GL and own assets (catalog.ASSETS_DIR points to a temporary)."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -400,7 +400,7 @@ class PruebasCache(unittest.TestCase):
         self.assets = catalog.ASSETS_DIR
         catalog.ASSETS_DIR = self.tmp
         self.protegida = dt.PROTEGIDA_S
-        dt.PROTEGIDA_S = 0.0                 # las pruebas de presupuesto no esperan medio segundo
+        dt.PROTEGIDA_S = 0.0                 # the budget tests do not wait half a second
         self.gl = GLGrabador()
 
     def tearDown(self):
@@ -430,7 +430,7 @@ class PruebasCache(unittest.TestCase):
         mip = c.obtener(self.gl, "b", filtro="mipmap")
         self.assertEqual(self.gl.contar("glGenerateMipmap"), 1)
         self.assertIsNotNone(mip)
-        self.assertGreater(c.bytes_usados, 5 * self.IMG)          # el mipmap cuenta 4/3
+        self.assertGreater(c.bytes_usados, 5 * self.IMG)          # the mipmap counts 4/3
 
     def test_extension_en_el_nombre_se_acepta(self):
         c = dt.CacheImagenes()
@@ -440,10 +440,10 @@ class PruebasCache(unittest.TestCase):
         c = dt.CacheImagenes(presupuesto=2 * self.IMG)
         a = c.obtener(self.gl, "a")
         b = c.obtener(self.gl, "b")
-        c.obtener(self.gl, "a")                    # a vuelve a ser la mas reciente: b es la candidata
+        c.obtener(self.gl, "a")                    # a becomes the most recent again: b is the candidate
         c.obtener(self.gl, "c")
         self.assertEqual(sorted(c.nombres()), ["a", "c"])
-        self.assertIn(b.tex, self.gl.borradas)       # se libero en GL
+        self.assertIn(b.tex, self.gl.borradas)       # was freed in GL
         self.assertNotIn(a.tex, self.gl.borradas)
         self.assertLessEqual(c.bytes_usados, 2 * self.IMG)
 
@@ -451,7 +451,7 @@ class PruebasCache(unittest.TestCase):
         c = dt.CacheImagenes(presupuesto=1)
         for n in ("a", "b", "c", "d"):
             c.obtener(self.gl, n)
-        self.assertEqual(c.nombres(), ["d"])         # la recien pedida nunca se descarta
+        self.assertEqual(c.nombres(), ["d"])         # the recently requested is never discarded
         self.assertEqual(len(self.gl.borradas), 3)
 
     def test_proteccion_de_las_recien_usadas(self):
@@ -459,7 +459,7 @@ class PruebasCache(unittest.TestCase):
         c = dt.CacheImagenes(presupuesto=1)
         for n in ("a", "b", "c"):
             c.obtener(self.gl, n)
-        self.assertEqual(sorted(c.nombres()), ["a", "b", "c"])   # todas son recientes: ninguna se descarta
+        self.assertEqual(sorted(c.nombres()), ["a", "b", "c"])   # all are recent: none are discarded
         self.assertEqual(self.gl.borradas, [])
 
     def test_liberar_por_nombre_y_todo(self):
@@ -483,11 +483,11 @@ class PruebasCache(unittest.TestCase):
         c._cargar = lambda *a, **k: vistas.append(1) or original(*a, **k)
         with self.assertRaises(RuntimeError):
             c.obtener(self.gl, "no_existe")
-        self.assertEqual(vistas, [])                       # no reintenta en cada fotograma
+        self.assertEqual(vistas, [])                       # does not retry on each frame
         c._fallos[next(iter(c._fallos))] = (time.monotonic() - 10.0, "viejo")
         with self.assertRaises(RuntimeError):
             c.obtener(self.gl, "no_existe")
-        self.assertEqual(len(vistas), 1)                   # pasado el plazo vuelve a intentarlo
+        self.assertEqual(len(vistas), 1)                   # after the deadline, try again
 
     def test_otro_contexto_gl_olvida_las_texturas(self):
         c = dt.CacheImagenes()
@@ -500,19 +500,19 @@ class PruebasCache(unittest.TestCase):
         dt.reiniciar_cache()
         dt.usar_gl(None)
         with self.assertRaises(RuntimeError):
-            dt.cargar_imagen("a")                           # sin contexto GL
+            dt.cargar_imagen("a")                           # without GL context
         img = dt.cargar_imagen("a", self.gl)
         self.assertEqual((img.ancho, img.alto), (16, 16))
         self.assertIsInstance(img.tex, int)
         dt.usar_gl(self.gl)
-        self.assertEqual(dt.cargar_imagen("a").tex, img.tex)     # con usar_gl no hace falta pasar gl
+        self.assertEqual(dt.cargar_imagen("a").tex, img.tex)     # with usar_gl it is not necessary to pass gl
         self.assertEqual(dt.cargar_imagen("a", filtro="cercano").ancho, 16)
         with self.assertRaises(RuntimeError):
             dt.cargar_imagen("no_existe")
         dt.liberar_imagenes("a")
         self.assertEqual(dt._cache.nombres(), [])
 
-    @unittest.skipUnless(_HAY_NUMPY, "decodificar_cubo necesita numpy (no está en la Pi)")
+    @unittest.skipUnless(_HAY_NUMPY, "decodificar_cubo needs numpy (not on the Pi)")
     def test_cargar_cubo_y_su_tamano(self):
         tira = os.path.join(self.tmp, "tira.png")
         _png(tira, 48, 8, (5, 5, 5))
@@ -520,14 +520,14 @@ class PruebasCache(unittest.TestCase):
         img = dt.cargar_cubo("tira", self.gl)
         self.assertEqual((img.ancho, img.alto), (8, 8))
         self.assertEqual(self.gl.contar("glTexImage2D"), 6)
-        # el cubo y la imagen plana del mismo fichero son entradas distintas
+        # the cube and the flat image of the same file are different inputs
         plana = dt.cargar_imagen("tira", self.gl)
         self.assertEqual((plana.ancho, plana.alto), (48, 8))
         self.assertNotEqual(plana.tex, img.tex)
 
 
 # ---------------------------------------------------------------------------
-# Video: decodificador en hilo, degradacion
+# Video: decoder in thread, degradation
 # ---------------------------------------------------------------------------
 
 def _ruta_video():
@@ -538,7 +538,7 @@ def _hilos_video():
     return [t for t in threading.enumerate() if t.name.startswith("video-")]
 
 
-@unittest.skipUnless(dt.elegir_backend() and _ruta_video(), "sin PyAV/ffmpeg o sin video en assets/")
+@unittest.skipUnless(dt.elegir_backend() and _ruta_video(), "no PyAV/ffmpeg or no video in assets/")
 class PruebasVideo(unittest.TestCase):
 
     def setUp(self):
@@ -551,7 +551,7 @@ class PruebasVideo(unittest.TestCase):
         for d in self.abiertos:
             d.cerrar()
         decks._log = self._log_orig
-        self.assertEqual(_hilos_video(), [], "queda un hilo de video vivo")
+        self.assertEqual(_hilos_video(), [], "a live video thread remains")
 
     def abrir(self, **kw):
         d = dt.DecodificadorVideo(self.ruta, **kw)
@@ -562,18 +562,18 @@ class PruebasVideo(unittest.TestCase):
         d = self.abrir(lado=160)
         self.assertLessEqual(max(d.ancho, d.alto), 160)
         self.assertEqual((d.ancho % 2, d.alto % 2), (0, 0))
-        d2 = self.abrir(lado=9999)                          # se acota a 320
+        d2 = self.abrir(lado=9999)                          # is limited to 320
         self.assertLessEqual(max(d2.ancho, d2.alto), dt.LADO_VIDEO_MAX)
         self.assertGreater(d.fps, 1.0)
 
     def test_cola_acotada_y_sin_bloquear(self):
         d = self.abrir(lado=160).iniciar()
         self.assertTrue(d.esperar(2, timeout=10.0))
-        time.sleep(0.3)                                     # el hilo productor esta esperando: no crece
+        time.sleep(0.3)                                     # the producer thread is waiting: it does not grow
         self.assertLessEqual(len(d._cola), dt.COLA_VIDEO)
         self.assertEqual(d.cola_max, 2)
         t0 = time.monotonic()
-        self.assertIsNone(d.tomar(-1.0))                     # aun no toca ningun fotograma: devuelve None ya
+        self.assertIsNone(d.tomar(-1.0))                     # it has not touched any frame yet: returns None already
         pts, datos = d.tomar(0.0)
         self.assertEqual(pts, 0.0)
         self.assertEqual(len(datos), d.ancho * d.alto * 4)
@@ -583,8 +583,8 @@ class PruebasVideo(unittest.TestCase):
     def test_tomar_descarta_los_atrasados_y_devuelve_el_ultimo(self):
         d = self.abrir(lado=160, cola=2).iniciar()
         d.esperar(2, timeout=10.0)
-        pts, _ = d.tomar(100.0)                              # la cola entera esta "pasada": el ultimo
-        self.assertAlmostEqual(pts, 1.0 / d.fps, places=3)   # cola de 2 = fotogramas 0 y 1
+        pts, _ = d.tomar(100.0)                              # the entire queue is "passed": the last
+        self.assertAlmostEqual(pts, 1.0 / d.fps, places=3)   # queue of 2 = frames 0 and 1
 
     def test_bucle_acumula_vueltas(self):
         d = self.abrir(lado=160).iniciar()
@@ -598,10 +598,10 @@ class PruebasVideo(unittest.TestCase):
             time.sleep(0.0005)
         self.assertGreaterEqual(d.vueltas, 1)
         self.assertTrue(d.duracion and 1.0 < d.duracion < 30.0)
-        self.assertEqual(vistos, sorted(vistos))              # los pts no retroceden entre vueltas
+        self.assertEqual(vistos, sorted(vistos))              # the pts do not go back between rounds
         d.esperar(1, timeout=5.0)
         pts, _ = d.tomar(pos + 100.0)
-        self.assertGreaterEqual(pts, d.duracion - 0.1)        # tras la vuelta 1 el tiempo sigue creciendo
+        self.assertGreaterEqual(pts, d.duracion - 0.1)        # after the first loop, time continues to grow
 
     def test_sin_bucle_termina(self):
         d = self.abrir(lado=160, bucle=False).iniciar()
@@ -616,7 +616,7 @@ class PruebasVideo(unittest.TestCase):
         self.assertGreater(d.decodificados, 10)
 
     def _drenar(self, d, epoca, n=3, timeout=10.0):
-        """Los primeros `n` fotogramas (pts) de la epoca `epoca`."""
+        """The first `n` frames (pts) of the epoch `epoca`."""
         out, limite = [], time.monotonic() + timeout
         while len(out) < n and time.monotonic() < limite:
             fr = d.tomar_primero(epoca) if not out else d.tomar(1e9)
@@ -633,8 +633,8 @@ class PruebasVideo(unittest.TestCase):
         d.reposicionar(origen=0.5, region=None)
         self.assertEqual(d.epoca, 1)
         pts = self._drenar(d, 1)
-        self.assertTrue(pts, "no llegaron fotogramas tras el salto")
-        self.assertLess(pts[0], 0.2)                          # los pts de la epoca nueva empiezan en 0
+        self.assertTrue(pts, "no frames arrived after the jump")
+        self.assertLess(pts[0], 0.2)                          # the new pts start at 0
         self.assertAlmostEqual(d.tiempo_medio(pts[0]), 0.5, delta=0.15)
         self.assertGreater(dur, 0.5)
 
@@ -663,11 +663,11 @@ class PruebasVideo(unittest.TestCase):
         dur = d.duracion or 2.0
         d.reposicionar(origen=dur * 0.9, region=(0.1, 0.4))   # past the region end: used to find 0 frames
         self.assertAlmostEqual(d.origen, 0.1)
-        self.assertTrue(self._drenar(d, d.epoca), "no llegaron fotogramas")
+        self.assertTrue(self._drenar(d, d.epoca), "no frames received")
         self.assertIsNone(d.error)
         d.reposicionar(origen=dur, region=None)               # vpos = 1.0
         self.assertEqual(d.origen, 0.0)
-        self.assertTrue(self._drenar(d, d.epoca), "no llegaron fotogramas")
+        self.assertTrue(self._drenar(d, d.epoca), "no frames received")
         self.assertIsNone(d.error)
 
     def test_tiempo_medio_con_origen_antes_de_la_region(self):
@@ -681,7 +681,7 @@ class PruebasVideo(unittest.TestCase):
         d.esperar(4, timeout=10.0)
         d.reposicionar(origen=0.0, region=None)
         self.assertTrue(d.cola_vacia() or d.epoca == 1)
-        self.assertIsNone(d.tomar_primero(0))                # la epoca vieja ya no se sirve
+        self.assertIsNone(d.tomar_primero(0))                # the old epoch is no longer served
 
     def test_cerrar_para_el_hilo(self):
         d = self.abrir(lado=160).iniciar()
@@ -708,25 +708,25 @@ class PruebasVideo(unittest.TestCase):
             self.assertEqual(v.nombre, next(iter(catalog.listar_assets()["videos"])))
             self.assertTrue(v.dec.esperar(1, timeout=10.0))
             antes = v.estado()
-            self.assertTrue(v.actualizar(0.0))                 # primer fotograma: sube la textura
+            self.assertTrue(v.actualizar(0.0))                 # first frame: uploads the texture
             self.assertEqual(gl.contar("glTexSubImage2D"), 1)
             for k in range(1, 8):
                 v.actualizar(k * 0.04)
                 time.sleep(0.005)
-            self.assertEqual(v.estado(), antes)               # el estado no cambia fotograma a fotograma
+            self.assertEqual(v.estado(), antes)               # the state does not change frame by frame
             self.assertNotIn("posicion", antes)
             self.assertIn("posicion", v.estado(detalle=True))
             self.assertEqual((antes["ancho"], antes["alto"]), (v.ancho, v.alto))
         finally:
             v.cerrar()
-        self.assertGreaterEqual(gl.contar("glDeleteTextures"), 1)        # cerrar libera la textura del canal
+        self.assertGreaterEqual(gl.contar("glDeleteTextures"), 1)        # close releases the channel texture
 
     def test_video_canal_inexistente(self):
         with self.assertRaises(FileNotFoundError):
             dt.VideoCanal(GLFalso(), "video_que_no_existe")
 
     def test_reloj_en_pausa_si_el_decodificador_va_por_detras(self):
-        class SinFotogramas:                                 # nadie produce: la cola esta vacia
+        class SinFotogramas:                                 # nobody produces: the queue is empty
             duracion, terminado = 4.0, False
 
             def tomar(self, pos):
@@ -744,13 +744,13 @@ class PruebasVideo(unittest.TestCase):
             v.dec = SinFotogramas()
             for ahora in (10.0, 11.0, 12.0):
                 self.assertFalse(v.actualizar(ahora))
-            self.assertEqual(v._t0, 12.0)                    # el reloj no avanzo: posicion 0 al volver
+            self.assertEqual(v._t0, 12.0)                    # the clock did not advance: position 0 when returning
             self.assertEqual(v.mostrados, 0)
         finally:
             v.cerrar()
 
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe") and dt._hay_modulo("av"),
-                         "se compara ffmpeg con PyAV: faltan los dos")
+                         "ffmpeg is compared with PyAV: both are missing")
     def test_los_dos_backends_dan_el_mismo_primer_fotograma(self):
         import numpy as np
         res = {}
@@ -768,7 +768,7 @@ class PruebasVideo(unittest.TestCase):
 
 
 class PruebasVideoSinDecodificador(unittest.TestCase):
-    """Sin PyAV ni ffmpeg (forzado con SHADERDESK_VIDEO=ninguno): aviso, no caida."""
+    """Without PyAV or ffmpeg (forced with SHADERDESK_VIDEO=ninguno): warning, no crash."""
 
     def setUp(self):
         self._env = os.environ.get("SHADERDESK_VIDEO")
@@ -799,7 +799,7 @@ class PruebasVideoSinDecodificador(unittest.TestCase):
                 dt.VideoCanal(GLFalso())
         self.assertEqual(_hilos_video(), [])
 
-    @unittest.skipUnless(_ruta_video(), "sin video en assets/")
+    @unittest.skipUnless(_ruta_video(), "no video in assets/")
     def test_deck_live_marcador_y_aviso(self):
         gl = GLFalso()
         d = decks.Decks(gl, 64, 36)
@@ -807,13 +807,13 @@ class PruebasVideoSinDecodificador(unittest.TestCase):
             d.renderizar(_params(deckA="live", deckB="grid"), n * 0.04, n * 0.04, n, vao=5)
         e = d.estado()
         self.assertEqual(e["decks"]["A"]["activa"], "live")
-        self.assertIsNone(e["decks"]["A"]["error"])           # el deck no cae
+        self.assertIsNone(e["decks"]["A"]["error"])           # the deck does not fall
         self.assertIn("PyAV", e["fuentes"]["live"]["aviso"])
-        self.assertGreaterEqual(gl.contar("glDrawArrays"), 5)    # y dibuja (el marcador)
+        self.assertGreaterEqual(gl.contar("glDrawArrays"), 5)    # and draws (the marker)
         self.assertEqual(_hilos_video(), [])
         d.liberar()
 
-    @unittest.skipUnless(_ruta_video(), "sin video en assets/")
+    @unittest.skipUnless(_ruta_video(), "no video in assets/")
     def test_canal_de_video_queda_negro_con_aviso_sin_error(self):
         nombre = next(iter(catalog.listar_assets()["videos"]))
         fuente = ("//! iChannel0 = video:%s\nvoid mainImage(out vec4 c, in vec2 f){ "
@@ -840,9 +840,9 @@ class PruebasAyudasDeVideo(unittest.TestCase):
 
     def test_ajustar_lado(self):
         self.assertEqual(dt._ajustar_lado(480, 270, 256), (256, 144))
-        self.assertEqual(dt._ajustar_lado(480, 270, 100), (160, 90))        # minimo 160
-        self.assertEqual(dt._ajustar_lado(1920, 1080, 9999), (320, 180))    # maximo 320
-        self.assertEqual(dt._ajustar_lado(100, 50, 256), (100, 50))          # nunca se amplia
+        self.assertEqual(dt._ajustar_lado(480, 270, 100), (160, 90))        # minimum 160
+        self.assertEqual(dt._ajustar_lado(1920, 1080, 9999), (320, 180))    # maximum 320
+        self.assertEqual(dt._ajustar_lado(100, 50, 256), (100, 50))          # never expands
         w, h = dt._ajustar_lado(333, 211, 200)
         self.assertEqual((w % 2, h % 2), (0, 0))
 
@@ -865,7 +865,7 @@ class PruebasAyudasDeVideo(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Fabrica, Plan y fuentes con GL falso
+# Factory, Plan, and sources with fake GL
 # ---------------------------------------------------------------------------
 
 MAIN = PruebasAnalisis.MAIN
@@ -898,11 +898,11 @@ class PruebasFabricaYPlan(unittest.TestCase):
 
     def test_shader_normal_no_pasa_por_el_plan(self):
         self.assertIsNone(dt.fabrica(_neon_falso(self.gl), "x", MAIN))
-        self.assertEqual(self.gl.llamadas, [])                 # ni una llamada GL: el camino de siempre
+        self.assertEqual(self.gl.llamadas, [])                 # not a single GL call: the usual path
 
     def test_declaracion_invalida_lanza_y_no_deja_basura(self):
-        for fuente, trozo in (("//! iChannel0 = textura:no_existe_jamas\n" + MAIN, "no existe"),
-                              ("//! pasada Q\n" + MAIN, "pasada desconocida"),
+        for fuente, trozo in (("//! iChannel0 = textura:no_existe_jamas\n" + MAIN, "does not exist"),
+                              ("//! pasada Q\n" + MAIN, "unknown pass"),
                               ("//! iChannel0 = buffer:D\n" + MAIN, "buffer D")):
             with self.assertRaises(RuntimeError) as cm:
                 dt.fabrica(_neon_falso(self.gl), "x", fuente)
@@ -910,7 +910,7 @@ class PruebasFabricaYPlan(unittest.TestCase):
         self.assertEqual(self.gl.contar("glCreateProgram"), 0)
 
     def test_error_de_compilacion_libera_los_programas(self):
-        fuente = FEEDBACK.replace("c = texture(iChannel0, f / iResolution.xy);", "FALLA", 1)   # falla la imagen? la A
+        fuente = FEEDBACK.replace("c = texture(iChannel0, f / iResolution.xy);", "FALLA", 1)   # image fails? the A
         with self.assertRaises(RuntimeError):
             dt.fabrica(_neon_falso(self.gl), "roto", fuente)
         self.assertEqual(self.gl.contar("glCreateProgram"), self.gl.contar("glDeleteProgram"))
@@ -919,29 +919,29 @@ class PruebasFabricaYPlan(unittest.TestCase):
         neon = decks.Neon()
         neon.init(self.gl, 64, 36)
         plan, prog = dt.fabrica(neon, "eco", FEEDBACK)
-        self.assertEqual(self.gl.contar("glCreateProgram"), 2)          # buffer A + imagen
+        self.assertEqual(self.gl.contar("glCreateProgram"), 2)          # buffer A + image
         e0 = plan.estado()
         self.assertEqual(e0["pasadas"], ["A", "imagen"])
-        self.assertIsNone(e0["formato_buffers"])                        # los buffers se crean al primer fotograma
+        self.assertIsNone(e0["formato_buffers"])                        # buffers are created at the first frame
         self.assertEqual(e0["canales"]["A"], {"0": "buffer:A"})
         ctx = decks.Contexto(self.gl, 64, 36)
         ctx.fbo, ctx.params = 7, {}
         plan.pasadas(ctx, neon)
-        self.assertEqual(self.gl.contar("glGenFramebuffers"), 2)        # ping-pong: dos FBO por buffer
+        self.assertEqual(self.gl.contar("glGenFramebuffers"), 2)        # ping-pong: two FBOs per buffer
         self.assertEqual(plan.estado()["formato_buffers"], "RGBA16F")
         self.assertEqual(plan.iframe, 0)
-        self.assertEqual(self.gl.contar("glDrawArrays"), 1)             # una pasada de buffer
+        self.assertEqual(self.gl.contar("glDrawArrays"), 1)             # a buffer pass
         plan.pasadas(ctx, neon)
         self.assertEqual(plan.iframe, 1)
         self.assertEqual(self.gl.contar("glDrawArrays"), 2)
-        self.assertEqual(self.gl.contar("glGenFramebuffers"), 2)        # no se crean mas
-        # al terminar la pasada de buffer se restauran FBO y viewport del llamador
+        self.assertEqual(self.gl.contar("glGenFramebuffers"), 2)        # no more are created
+        # at the end of the buffer pass, FBO and viewport of the caller are restored
         binds = [c for c in self.gl.llamadas if c[0] == "glBindFramebuffer"]
         self.assertEqual(binds[-1][2], 7)
         self.assertEqual([c for c in self.gl.llamadas if c[0] == "glViewport"][-1][1:], (0, 0, 64, 36))
         plan.liberar()
         self.assertEqual(self.gl.contar("glDeleteFramebuffers"), 2)     # un buffer = 2 FBO (ping-pong)
-        self.assertGreaterEqual(self.gl.contar("glDeleteTextures"), 2)  # y sus 2 texturas
+        self.assertGreaterEqual(self.gl.contar("glDeleteTextures"), 2)  # and its 2 textures
         self.assertIsNone(plan.estado()["formato_buffers"])
         plan.liberar()                                                 # idempotente
         self.gl.glDeleteProgram(prog)
@@ -961,11 +961,11 @@ class PruebasFabricaYPlan(unittest.TestCase):
                       "uniform vec3 iChannelResolution[4];", "uniform float iChannelTime[4];",
                       "uniform float iTimeDelta;", "uniform vec4 iDate;", "precision highp samplerCube;"):
             self.assertIn(trozo, pre)
-        self.assertIn(decks._PREAMBULO_SHADERTOY.split("\n")[0], pre)       # conserva el preambulo base
+        self.assertIn(decks._PREAMBULO_SHADERTOY.split("\n")[0], pre)       # preserves the base preamble
 
 
 class PruebasNeonConCanales(unittest.TestCase):
-    """Neon + Plan a traves de Decks.renderizar (el camino real), con GL falso."""
+    """Neon + Plan through Decks.renderize (the real path), with fake GL."""
 
     FUENTES = {"plano": MAIN, "eco": FEEDBACK, "tex": CON_TEXTURA}
 
@@ -1009,7 +1009,7 @@ class PruebasNeonConCanales(unittest.TestCase):
         antes = self.d.estado()
         for _ in range(5):
             self.frame("eco")
-        self.assertEqual(self.d.estado(), antes)             # el Renderer publica solo cuando cambia
+        self.assertEqual(self.d.estado(), antes)             # the Renderer publishes only when it changes
 
     def test_iframe_cuenta_desde_cero_y_reinicia_al_cambiar_de_shader(self):
         self.frame("eco")
@@ -1017,7 +1017,7 @@ class PruebasNeonConCanales(unittest.TestCase):
         self.frame("eco")
         self.assertEqual(self.neon()._plan.iframe, 2)
         self.frame("plano")
-        self.frame("eco")                                    # plan nuevo: de nuevo desde 0
+        self.frame("eco")                                    # new plan: again from 0
         self.assertEqual(self.neon()._plan.iframe, 0)
 
     def test_se_restauran_fbo_y_viewport_de_pantalla(self):
@@ -1039,7 +1039,7 @@ class PruebasNeonConCanales(unittest.TestCase):
             self.assertIn(f, borrados)
 
     def test_shader_normal_sigue_igual_que_antes(self):
-        """Sin canales no hay Plan ni llamadas extra de texturas por fotograma."""
+        """Without channels there is no Plan nor extra texture calls per frame."""
         self.frame("plano")
         self.assertIsNone(self.neon()._plan)
         self.gl.llamadas.clear()
@@ -1062,7 +1062,7 @@ class PruebasNeonConCanales(unittest.TestCase):
         self.frame("tex")
         programas = self.gl.contar("glCreateProgram")
         self.frame("tex", ch0="loquesea")
-        self.assertIn("tipo de canal desconocido", self.info()["canales"]["aviso"])
+        self.assertIn("unknown channel type", self.info()["canales"]["aviso"])
         self.frame("tex", ch0="textura:no_existe_jamas")
         self.assertIn("no_existe_jamas", self.info()["canales"]["aviso"])
         self.frame("tex", ch0="ninguno")
@@ -1074,7 +1074,7 @@ class PruebasNeonConCanales(unittest.TestCase):
     def test_ch_sustituye_la_textura(self):
         self.frame("tex")
         base = dt.cargar_imagen("circuitos", self.gl, "mipmap", "repetir", True).tex
-        otro = dt.cargar_imagen("marmol", self.gl, "mipmap", "repetir", True).tex   # el muestreo por defecto de catalog
+        otro = dt.cargar_imagen("marmol", self.gl, "mipmap", "repetir", True).tex   # the default sampling of catalog
         self.gl.llamadas.clear()
         self.frame("tex", ch0="textura:marmol")
         enlazadas = [c[2] for c in self.gl.llamadas if c[0] == "glBindTexture" and c[2]]
@@ -1086,12 +1086,12 @@ class PruebasNeonConCanales(unittest.TestCase):
         self.frame("plano")
         self.frame("malo")
         i = self.info()
-        self.assertEqual(i["shader"], "plano")               # el anterior sigue en pantalla
-        self.assertIn("no existe", i["error"])
+        self.assertEqual(i["shader"], "plano")               # the previous one remains on screen
+        self.assertIn("does not exist", i["error"])
         self.assertGreaterEqual(self.gl.contar("glDrawArrays"), 2)
 
 
-@unittest.skipUnless(catalog.listar_assets()["imagenes"], "sin imagenes en assets/")
+@unittest.skipUnless(catalog.listar_assets()["imagenes"], "no images in assets/")
 class PruebasDecksImagen(unittest.TestCase):
 
     def setUp(self):
@@ -1133,8 +1133,8 @@ class PruebasDecksImagen(unittest.TestCase):
         try:
             self.frame(image="marmol")
             e = self.d.estado()
-            self.assertIn("no hay imagenes", e["fuentes"]["texture"]["error"])
-            self.assertGreaterEqual(self.gl.contar("glDrawArrays"), 1)      # el marcador se dibuja
+            self.assertIn("no images", e["fuentes"]["texture"]["error"])
+            self.assertGreaterEqual(self.gl.contar("glDrawArrays"), 1)      # the marker is drawn
         finally:
             catalog.nombres_imagen = original
 
@@ -1145,20 +1145,20 @@ class PruebasDecksImagen(unittest.TestCase):
             self.frame(image="marmol", fit=fit)
             tams = [c[2:] for c in self.gl.llamadas if c[0] == "glUniform2f"]
             self.assertTrue(tams and comprobar(*tams[-1]), (fit, tams))
-        # y coincide con encajar() para la imagen real
+        # and matches fit() for the real image
         i = self.d.estado()["fuentes"]["texture"]
         self.assertEqual(tuple(round(v, 3) for v in tams[-1]),
                          tuple(round(v, 3) for v in dt.encajar(i["ancho"], i["alto"], 64, 36, "contain")))
 
     def test_cargar_imagen_para_otros_modulos(self):
         self.frame(image="circuitos")
-        img = dt.cargar_imagen("circuitos")                  # ya hay contexto: lo fijo el deck al iniciarse
+        img = dt.cargar_imagen("circuitos")                  # context already exists: I fix the deck at startup
         self.assertTrue(img.tex and img.ancho > 0 and img.alto > 0)
         self.assertEqual(dt.cargar_imagen("circuitos").tex, img.tex)
 
 
 # ---------------------------------------------------------------------------
-# Parametros del modelo
+# Model parameters
 # ---------------------------------------------------------------------------
 
 class PruebasModeloCanales(unittest.TestCase):
@@ -1170,7 +1170,7 @@ class PruebasModeloCanales(unittest.TestCase):
             self.assertEqual(spec["type"], "enum")
             self.assertEqual(spec["default"], "auto")
             self.assertEqual(spec["options"], esperadas)
-            self.assertEqual(spec["group"], "Canales")
+            self.assertEqual(spec["group"], "Channels")
         for n in catalog.nombres_imagen():
             self.assertIn("textura:" + n, esperadas)
         for n in catalog.nombres_video():
@@ -1210,7 +1210,7 @@ class PruebasModeloCanales(unittest.TestCase):
 
 
 class FalsoDecodificador:
-    """Lo justo de DecodificadorVideo para probar LiveDeck._controlar."""
+    """Just enough VideoDecoder to test LiveDeck._control."""
     vivo = False
 
     def __init__(self, duracion=10.0):
@@ -1238,7 +1238,7 @@ class PruebasControlVideo(unittest.TestCase):
         self.t = 0.0
 
     def paso(self, **params):
-        self.t += 1.0                                         # siempre fuera del limite de ritmo
+        self.t += 1.0                                         # always outside the rhythm limit
         self.deck._controlar(self.v, params, self.t)
         return self.v.dec.llamadas
 
@@ -1247,9 +1247,9 @@ class PruebasControlVideo(unittest.TestCase):
         self.assertEqual(self.paso(vin=0.0, vout=1.0, vpos=0.0), [])
 
     def test_vpos_salta_a_la_fraccion_de_la_duracion(self):
-        self.paso(vpos=0.0)                                   # primera lectura: solo se recuerda
+        self.paso(vpos=0.0)                                   # first read: only remembered
         self.assertEqual(self.paso(vpos=0.25), [(2.5, None)])
-        self.assertEqual(self.paso(vpos=0.25), [(2.5, None)])  # sin cambios: no repite
+        self.assertEqual(self.paso(vpos=0.25), [(2.5, None)])  # no changes: doesn't repeat
 
     def test_region_y_origen(self):
         self.paso()
@@ -1258,7 +1258,7 @@ class PruebasControlVideo(unittest.TestCase):
         origen, region = llam[0]
         self.assertAlmostEqual(region[0], 2.0)
         self.assertAlmostEqual(region[1], 6.0)
-        self.assertAlmostEqual(origen, 3.0)                   # estaba dentro (3.0 s): sigue donde estaba
+        self.assertAlmostEqual(origen, 3.0)                   # was inside (3.0 s): stays where it was
 
     def test_region_fuera_empieza_en_in(self):
         self.v.tiempo = 8.0
@@ -1303,11 +1303,11 @@ class PruebasControlVideo(unittest.TestCase):
 
     def test_limite_de_ritmo_difiere_el_salto(self):
         self.paso()
-        self.deck._salto = self.t                             # acaba de saltar
+        self.deck._salto = self.t                             # just jumped
         self.deck._controlar(self.v, {"vpos": 0.5}, self.t + 0.01)
-        self.assertEqual(self.v.dec.llamadas, [])             # demasiado pronto
+        self.assertEqual(self.v.dec.llamadas, [])             # too soon
         self.deck._controlar(self.v, {"vpos": 0.5}, self.t + 0.5)
-        self.assertEqual(self.v.dec.llamadas, [(5.0, None)])  # se aplica luego, no se pierde
+        self.assertEqual(self.v.dec.llamadas, [(5.0, None)])  # is applied later, not lost
 
     def test_vhold_pausa_el_canal(self):
         self.paso(vhold=True)

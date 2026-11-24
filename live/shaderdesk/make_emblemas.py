@@ -1,5 +1,5 @@
-"""Genera los emblemas/logotipos de neon (PNG 1024x1024) en assets/.
-Propios, MIT. Uso: python3 make_emblemas.py [carpeta_destino]"""
+"""Generates the emblems/logos of neon (PNG 1024x1024) in assets/.
+Own, MIT. Usage: python3 make_emblemas.py [destination_folder]"""
 import os
 import sys
 import math
@@ -98,9 +98,9 @@ def timon_barco(destino):
     glow_circle(d, C0, C0, 60, WHITE, 6)
     for k in range(8):
         a = k * math.pi / 4
-        glow_line(d, [_p(a, 150), _p(a, R + 150)], AMBER, 14)      # radio con empuñadura
+        glow_line(d, [_p(a, 150), _p(a, R + 150)], AMBER, 14)      # radius with handle
         glow_dot(d, *_p(a, R + 150), 18, MAGENTA)
-        b = a + math.pi / 8                                      # adorno entre radios
+        b = a + math.pi / 8                                      # decoration between radii
         glow_line(d, [_p(b, R - 60), _p(b, R - 140)], CYAN, 6)
     save(img, os.path.join(destino, "timon_barco.png"))
 
@@ -108,7 +108,7 @@ def timon_barco(destino):
 def ancla(destino):
     img, d = new_canvas()
     glow_circle(d, C0, 330, 90, CYAN, 12)                                   # argolla
-    glow_line(d, [(C0, 420), (C0, 1560)], CYAN, 16)                         # caña
+    glow_line(d, [(C0, 420), (C0, 1560)], CYAN, 16)                         # cane
     glow_line(d, [(C0 - 260, 640), (C0 + 260, 640)], CYAN, 16)              # cepo
     glow_arc(d, C0, 1260, 520, 0, 180, CYAN, 16)                            # brazos curvos
     for sx in (-1, 1):
@@ -133,7 +133,7 @@ def faro_haz(destino):
     glow_polygon(d, [(cx - 130, top - 110), (cx, top - 250), (cx + 130, top - 110)], MAGENTA, 10)
     ly = top - 55
     glow_dot(d, cx, ly, 26, WHITE)
-    for k in range(-9, 10):                                                 # haces hacia ambos lados
+    for k in range(-9, 10):                                                 # beams in both directions
         for s in (-1, 1):
             a = math.radians(k * 2.2)
             glow_line(d, [(cx + s * 40, ly), (cx + s * 1100 * math.cos(a), ly - 1100 * math.sin(a))],
@@ -178,7 +178,7 @@ def proyector_haz(destino):
                  AMBER, 10)
     for s in (-1, 1):
         glow_line(d, [(x0 + 110, y0 + s * 55), (xe, y0 + s * he)], AMBER, 10)
-    for i in range(1, 8):                                                    # rejilla proyectada
+    for i in range(1, 8):                                                    # projected grid
         t = i / 8.0
         x = x0 + 110 + (xe - x0 - 110) * t * t
         h = 55 + (he - 55) * t * t
@@ -193,12 +193,12 @@ def sol_retro(destino):
     R, cy = 640, 800
     sol = Image.new("RGB", (S, S), BLACK)
     sd = ImageDraw.Draw(sol)
-    for y in range(cy - R, cy + R):                                         # degradado ambar -> magenta
+    for y in range(cy - R, cy + R):                                         # gradient amber -> magenta
         t = (y - (cy - R)) / (2.0 * R)
         col = tuple(int(AMBER[i] * (1 - t) + MAGENTA[i] * t) for i in range(3))
         w = math.sqrt(max(R * R - (y - cy) ** 2, 0))
         sd.line([(C0 - w, y), (C0 + w, y)], fill=col)
-    for i in range(7):                                                      # barras cada vez mas gruesas
+    for i in range(7):                                                      # bars getting thicker
         t = i / 6.0
         y = cy + 40 + t * (R - 40)
         sd.rectangle([0, y, S, y + 8 + 34 * t], fill=BLACK)

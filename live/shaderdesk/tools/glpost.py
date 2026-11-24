@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comparación de píxeles y coste de las variantes de posproceso en Mesa."""
+"""Pixel comparison and cost of postprocessing variants in Mesa."""
 import argparse
 import ctypes
 import statistics
@@ -78,7 +78,7 @@ def main():
         assert pixels()[:3] == bytes((0, 0, 255))
         store.update({"feedback": 0})
         assert pixels()[:3] == bytes((0, 0, 255))
-        print(f"OK feedback: conserva rojo en el azul ({red}, {green}, {blue}) y se limpia con blackout")
+        print(f"OK feedback: preserves red in blue ({red}, {green}, {blue}) and clears with blackout")
 
         for key in ("feedback_warp", "slit_scan"):
             store.update({key: 1, "hue": .1})
@@ -121,7 +121,7 @@ def main():
 def medir(renderer, store, draw, count):
     store.update({"hue": .5})
     keys = [k for k, _ in EFFECTS]
-    print(f"640×360 · mediana de {count} fotogramas con glFinish")
+    print(f"640×360 · median of {count} frames with glFinish")
     for case in ((), *((name,) for name in keys), tuple(keys)):
         store.update({name: float(name in case) for name in keys})
         for _ in range(5):

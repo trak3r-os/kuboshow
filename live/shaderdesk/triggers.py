@@ -113,7 +113,7 @@ class Triggers:
             raise ValueError("invalid duration")
         quantize = r.get("quantize", "off")
         if quantize not in ("off", "beat"):
-            raise ValueError("Cuantización no válida")
+            raise ValueError("Invalid quantization")
         result = {
             "id": rid,
             "name": name,

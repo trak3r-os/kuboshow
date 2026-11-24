@@ -13,8 +13,8 @@ const OperatorAccess = (() => {
   }
 
   function render() {
-    action.textContent = operator ? 'Operador' : 'Acceso';
-    action.title = operator ? 'Cerrar acceso de operador' : 'Acceso de operador';
+    action.textContent = operator ? 'Operator' : 'Access';
+    action.title = operator ? 'Close operator access' : 'Operator access';
     action.setAttribute('aria-haspopup', operator ? 'false' : 'dialog');
   }
 
@@ -29,10 +29,10 @@ const OperatorAccess = (() => {
         dialog.close();
       } else {
         const result = await response.json();
-        status.textContent = result.error || 'Acceso rechazado';
+        status.textContent = result.error || 'Access denied';
       }
     } catch {
-      status.textContent = 'La Mesa no responde';
+      status.textContent = 'The Desk is not responding';
     } finally {
       submitButton.disabled = false;
       input.value = '';
@@ -58,7 +58,7 @@ const OperatorAccess = (() => {
           render();
         }
       } catch {
-        // La sesión activa se conserva hasta poder cerrar el acceso.
+        // The active session is preserved until access can be closed.
       }
     });
     container.append(action);
@@ -66,19 +66,19 @@ const OperatorAccess = (() => {
     dialog = el('dialog');
     dialog.className = 'access-dialog';
     dialog.setAttribute('aria-labelledby', 'access-title');
-    const title = el('h2', 'Acceso de operador');
+    const title = el('h2', 'Operator access');
     title.id = 'access-title';
-    const label = el('label', 'Token de operador');
+    const label = el('label', 'Operator token');
     input = el('input');
     input.type = 'password';
     input.autocomplete = 'current-password';
     input.required = true;
     input.maxLength = 128;
     label.append(input);
-    submitButton = el('button', 'Entrar');
+    submitButton = el('button', 'Enter');
     submitButton.type = 'submit';
     submitButton.className = 'btn pri';
-    const cancel = el('button', 'Cancelar');
+    const cancel = el('button', 'Cancel');
     cancel.type = 'button';
     cancel.className = 'btn';
     cancel.addEventListener('click', () => dialog.close());

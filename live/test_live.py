@@ -42,7 +42,7 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(self.app.live["index"], 0)
         self.app._write_project("demo", {
             "id": "demo", "name": "Demo",
-            "cues": [{"name": "Túnel", "kind": "scene", "source": "tunnel",
+            "cues": [{"name": "Tunnel", "kind": "scene", "source": "tunnel",
                       "speed": 1.0, "hue": 200}],
             "output": {"zoom": 1.0, "x": 0.0, "y": 0.0}})
         self.app._step(1)

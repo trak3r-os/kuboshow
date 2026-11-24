@@ -63,9 +63,9 @@ const els = {
 const SCENE_SOURCES = ["tunnel", "waves", "grid"];
 const CUE_KINDS = ["scene", "video", "capture"];
 const SCENE_LABELS = {
-  tunnel: "Túnel de neón",
-  waves: "Olas",
-  grid: "Cuadrícula (calibración)"
+  tunnel: "Neon tunnel",
+  waves: "Waves",
+  grid: "Grid (calibration)"
 };
 
 const state = {
@@ -104,15 +104,15 @@ function setError(message) {
 }
 
 function humanError(err) {
-  if (!err) return "Error desconocido.";
+  if (!err) return "Unknown error.";
   if (typeof err === "string") return err;
   if (err.message) return err.message;
-  return "Error desconocido.";
+  return "Unknown error.";
 }
 
 async function apiFetch(url, options = {}) {
   const opts = Object.assign({}, options);
-  if ((opts.method || 'GET') !== 'GET' && !OperatorAccess.guard()) throw new Error('Modo invitado');
+  if ((opts.method || 'GET') !== 'GET' && !OperatorAccess.guard()) throw new Error('Guest mode');
   opts.headers = Object.assign({}, opts.headers || {});
   if (opts.body && !(opts.body instanceof FormData) && !opts.headers["Content-Type"]) {
     opts.headers["Content-Type"] = "application/json";
@@ -169,7 +169,7 @@ function clampNumber(value, min, max, fallback) {
 
 function makeDefaultCue() {
   return {
-    name: "Escena 1",
+    name: "Scene 1",
     kind: "scene",
     source: "tunnel",
     speed: 1,
@@ -180,7 +180,7 @@ function makeDefaultCue() {
 function makeDefaultProject(name) {
   return {
     id: uniqueProjectId(name),
-    name: name || "Proyecto nuevo",
+    name: name || "New project",
     cues: [makeDefaultCue()],
     output: { zoom: 1, x: 0, y: 0 }
   };
@@ -193,7 +193,7 @@ function normalizeProject(project) {
     if (kind === "scene") {
       const source = SCENE_SOURCES.includes(cue.source) ? cue.source : "tunnel";
       return {
-        name: String(cue.name || "Escena").slice(0, 64),
+        name: String(cue.name || "Scene").slice(0, 64),
         kind: "scene",
         source,
         speed: clampNumber(cue.speed, 0.25, 3, 1),
@@ -202,7 +202,7 @@ function normalizeProject(project) {
     } else if (kind === "capture") {
       const deviceNum = clampNumber(cue.source ? parseInt(cue.source.slice(10), 10) : 0, 0, 999, 0);
       return {
-        name: String(cue.name || "Captura").slice(0, 64),
+        name: String(cue.name || "Capture").slice(0, 64),
         kind: "capture",
         source: `/dev/video${deviceNum}`,
         speed: 1,
@@ -220,7 +220,7 @@ function normalizeProject(project) {
   if (normalizedCues.length === 0) normalizedCues.push(makeDefaultCue());
   return {
     id: String(project.id || "").slice(0, 48),
-    name: String(project.name || "Proyecto").slice(0, 64),
+    name: String(project.name || "Project").slice(0, 64),
     cues: normalizedCues,
     output: {
       zoom: clampNumber(project.output && project.output.zoom, 1, 2, 1),
@@ -249,7 +249,7 @@ function renderProjects() {
   select.innerHTML = "";
   const optNew = document.createElement("option");
   optNew.value = "";
-  optNew.textContent = "Nuevo proyecto";
+  optNew.textContent = "New project";
   select.appendChild(optNew);
   for (const p of state.projects) {
     const opt = document.createElement("option");
@@ -271,7 +271,7 @@ function renderMedia() {
   list.innerHTML = "";
   if (state.media.length === 0) {
     const li = document.createElement("li");
-    li.textContent = "No hay videos subidos.";
+    li.textContent = "No videos uploaded.";
     list.appendChild(li);
     return;
   }
@@ -288,7 +288,7 @@ function renderVideoOptions() {
   if (state.media.length === 0) {
     const opt = document.createElement("option");
     opt.value = "";
-    opt.textContent = "No hay videos disponibles";
+    opt.textContent = "No videos available";
     select.appendChild(opt);
     return;
   }
@@ -327,7 +327,7 @@ function renderCueList() {
     const up = document.createElement("button");
     up.type = "button";
     up.textContent = "↑";
-    up.title = "Subir";
+    up.title = "Upload";
     up.disabled = index === 0;
     up.addEventListener("click", () => moveCue(index, -1));
     controls.appendChild(up);
@@ -335,14 +335,14 @@ function renderCueList() {
     const down = document.createElement("button");
     down.type = "button";
     down.textContent = "↓";
-    down.title = "Bajar";
+    down.title = "Lower";
     down.disabled = index === state.draft.cues.length - 1;
     down.addEventListener("click", () => moveCue(index, 1));
     controls.appendChild(down);
 
     const del = document.createElement("button");
     del.type = "button";
-    del.textContent = "Eliminar";
+    del.textContent = "Delete";
     del.className = "danger";
     del.disabled = state.draft.cues.length <= 1;
     del.addEventListener("click", () => deleteCue(index));
@@ -366,7 +366,7 @@ function updateLiveLabels() {
   const stageOk = !stage.error;
   els.stageStatus.classList.toggle("ok", stageOk);
   els.stageStatus.classList.toggle("error", !stageOk);
-  setText(els.stageStatusText, stageOk ? "Escenario: " + (stage.mode === "headless" ? "ensayo" : (stage.mode || "?")) + " / " + (stage.decoder || "?") : "Escenario: " + (stage.error || "error"));
+  setText(els.stageStatusText, stageOk ? "Stage: " + (stage.mode === "headless" ? "rehearsal" : (stage.mode || "?")) + " / " + (stage.decoder || "?") : "Stage: " + (stage.error || "error"));
 
   const cueListItems = els.cueList.querySelectorAll(".cue-item");
   cueListItems.forEach(item => item.classList.remove("playing"));
@@ -375,7 +375,7 @@ function updateLiveLabels() {
     const project = state.projects.find((p) => p.id === live.project);
     const projectName = project ? project.name : live.project;
     const cueName = live.cue || ("Cue " + (live.index + 1));
-    setText(els.liveStatusText, "En vivo: " + projectName + " — " + cueName);
+    setText(els.liveStatusText, "Live: " + projectName + " — " + cueName);
     els.liveStatus.classList.toggle("ok", true);
     
     if (state.draft && state.draft.id === live.project && live.cue) {
@@ -384,11 +384,11 @@ function updateLiveLabels() {
       });
     }
   } else {
-    setText(els.liveStatusText, "Detenido");
+    setText(els.liveStatusText, "Stopped");
     els.liveStatus.classList.toggle("ok", false);
   }
   els.liveStatus.classList.toggle("blackout", Boolean(live.blackout));
-  els.blackoutButton.textContent = live.blackout ? "Blackout activo" : "Blackout";
+  els.blackoutButton.textContent = live.blackout ? "Blackout active" : "Blackout";
   els.blackoutButton.setAttribute("aria-pressed", live.blackout);
 }
 
@@ -422,7 +422,7 @@ async function loadState() {
     const data = await apiFetch(API.state);
     applyState(data);
   } catch (err) {
-    setError("No se pudo cargar el estado: " + humanError(err));
+    setError("Could not load state: " + humanError(err));
   }
 }
 
@@ -535,11 +535,11 @@ function deleteCue(index) {
 function addCue() {
   if (!state.draft) return;
   if (state.draft.cues.length >= 64) {
-    setError("Máximo 64 cues por proyecto.");
+    setError("Maximum 64 cues per project.");
     return;
   }
   const cue = makeDefaultCue();
-  cue.name = "Escena " + (state.draft.cues.length + 1);
+  cue.name = "Scene " + (state.draft.cues.length + 1);
   state.draft.cues.push(cue);
   state.selectedIndex = state.draft.cues.length - 1;
   markDirty();
@@ -550,7 +550,7 @@ function addCue() {
 function duplicateCue() {
   if (!state.draft || state.selectedIndex === null) return;
   if (state.draft.cues.length >= 64) {
-    setError("Máximo 64 cues por proyecto.");
+    setError("Maximum 64 cues per project.");
     return;
   }
   const cue = state.draft.cues[state.selectedIndex];
@@ -653,7 +653,7 @@ function bindEditorFields() {
 function cancelCueEdit() {
   if (!state.draft || !state.draftOriginal) return;
   if (!state.projects.some((p) => p.id === state.draft.id)) return;
-  const ok = window.confirm("Revertir proyecto a último guardado. ¿Descartar todos los cambios?");
+  const ok = window.confirm("Revert project to last saved. Discard all changes?");
   if (!ok) return;
   setDraft(state.draftOriginal, false);
   els.projectName.value = state.draft.name;
@@ -674,7 +674,7 @@ async function saveProject() {
     setDraft(normalized, true);
     setError("");
   } catch (err) {
-    setError("No se pudo guardar el proyecto: " + humanError(err));
+    setError("Could not save the project: " + humanError(err));
   } finally {
     state.saving = false;
   }
@@ -682,14 +682,14 @@ async function saveProject() {
 
 async function switchProject(id) {
   if (state.dirty) {
-    const ok = window.confirm("Hay cambios sin guardar. ¿Descartarlos y cambiar de proyecto?");
+    const ok = window.confirm("There are unsaved changes. Discard them and switch to another Project?");
     if (!ok) {
       els.projectSelect.value = state.draft ? state.draft.id : "";
       return;
     }
   }
   if (!id) {
-    const name = "Proyecto nuevo";
+    const name = "New project";
     const project = makeDefaultProject(name);
     setDraft(project, false);
     els.projectSelect.value = "";
@@ -709,7 +709,7 @@ async function switchProject(id) {
     els.projectId.value = project.id;
     setError("");
   } catch (err) {
-    setError("No se pudo cargar el proyecto: " + humanError(err));
+    setError("Could not load the project: " + humanError(err));
   } finally {
     state.loadingProject = false;
   }
@@ -717,10 +717,10 @@ async function switchProject(id) {
 
 async function newProject() {
   if (state.dirty) {
-    const ok = window.confirm("Hay cambios sin guardar. ¿Descartarlos y crear un proyecto nuevo?");
+    const ok = window.confirm("There are unsaved changes. Discard them and create a new Project?");
     if (!ok) return;
   }
-  const name = "Proyecto nuevo";
+  const name = "New project";
   const project = makeDefaultProject(name);
   setDraft(project, false);
   els.projectSelect.value = "";
@@ -740,7 +740,7 @@ async function deleteProject() {
   if (!state.draft) return;
   const id = state.draft.id;
   if (!id) return;
-  const ok = window.confirm("¿Eliminar el proyecto " + id + "? Esta acción no se puede deshacer.");
+  const ok = window.confirm("Delete the project " + id + "? This action cannot be undone.");
   if (!ok) return;
   try {
     await apiFetch(API.project(id), { method: "DELETE" });
@@ -760,14 +760,14 @@ async function deleteProject() {
     await loadState();
     setError("");
   } catch (err) {
-    setError("No se pudo eliminar el proyecto: " + humanError(err));
+    setError("Could not delete the project: " + humanError(err));
   }
 }
 
 async function uploadMedia(file) {
   if (!file || !OperatorAccess.guard()) return;
   if (!/\.mp4$/i.test(file.name)) {
-    setError("El archivo debe ser un .mp4.");
+    setError("The file must be a .mp4.");
     return;
   }
   const safeName = file.name
@@ -775,7 +775,7 @@ async function uploadMedia(file) {
     .replace(/^_+|_+$/g, "")
     .slice(0, 120);
   if (!safeName) {
-    setError("Nombre de archivo inválido.");
+    setError("Invalid file name.");
     return;
   }
   els.mediaProgress.value = 0;
@@ -785,7 +785,7 @@ async function uploadMedia(file) {
     await loadState();
     setError("");
   } catch (err) {
-    setError("No se pudo subir el video: " + humanError(err));
+    setError("Could not upload the video: " + humanError(err));
   } finally {
     els.mediaProgress.value = 0;
     els.mediaUpload.value = "";
@@ -815,7 +815,7 @@ function uploadWithProgress(url, file) {
         reject(new Error(data && data.error ? data.error : "Error HTTP " + xhr.status));
       }
     };
-    xhr.onerror = () => reject(new Error("Error de red durante la subida."));
+    xhr.onerror = () => reject(new Error("Network error during upload."));
     xhr.send(file);
   });
 }
@@ -831,7 +831,7 @@ async function liveAction(payload) {
     applyState(data);
     setError("");
   } catch (err) {
-    setError("No se pudo ejecutar la acción en vivo: " + humanError(err));
+    setError("Could not execute the live action: " + humanError(err));
   } finally {
     state.busy = false;
   }
@@ -839,15 +839,15 @@ async function liveAction(payload) {
 
 async function go() {
   if (!state.draft) {
-    setError("Selecciona o crea un proyecto antes de GO.");
+    setError("Select or create a project before GO.");
     return;
   }
   if (state.dirty) {
-    setError("Guarda el proyecto antes de GO.");
+    setError("Save the Project before GO.");
     return;
   }
   if (state.selectedIndex === null) {
-    setError("Selecciona un cue antes de GO.");
+    setError("Select a cue before GO.");
     return;
   }
   await liveAction({
@@ -897,7 +897,7 @@ function pollLive() {
       updateLiveLabels();
     })
     .catch((err) => {
-      setError("No se pudo actualizar el estado en vivo: " + humanError(err));
+      setError("Could not update live state: " + humanError(err));
     });
 }
 
@@ -962,7 +962,7 @@ async function initialLoad() {
 window.addEventListener("beforeunload", (event) => {
   if (state.dirty) {
     event.preventDefault();
-    event.returnValue = "Hay cambios sin guardar.";
+    event.returnValue = "There are unsaved changes.";
   }
 });
 
@@ -971,6 +971,6 @@ bindButtons();
 initialLoad();
 
 function updateButtonStates() {
-  els.projectSave.textContent = state.dirty ? "Guardar cambios" : "Guardado";
+  els.projectSave.textContent = state.dirty ? "Save changes" : "Saved";
   els.goButton.disabled = state.dirty || !state.draft || state.selectedIndex === null;
 }

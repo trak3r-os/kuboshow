@@ -13,7 +13,7 @@ def _jpeg(width, height, pixels):
 
 
 class Preview:
-    """Programa una lectura de salida y codifica cada JPEG fuera del hilo GL."""
+    """Programs an output read and encodes each JPEG outside the GL thread."""
 
     def __init__(self, cadence=5):
         self._cadence = cadence
@@ -42,7 +42,7 @@ class Preview:
 
     def set_enabled(self, enabled):
         if not isinstance(enabled, bool):
-            raise TypeError("enabled debe ser bool")
+            raise TypeError("enabled must be bool")
         with self._lock:
             if self._closed or enabled == self._enabled:
                 return

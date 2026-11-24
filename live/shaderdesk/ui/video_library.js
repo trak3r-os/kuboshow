@@ -9,50 +9,50 @@
   App.videoLibrary = () => {
     const field = (title, control) => App.el('label', {}, title, control);
     const button = (text, click) => App.el('button', { type: 'button', class: 'btn', onclick: click }, text);
-    const project = App.el('select', { 'aria-label': 'Escaleta de vídeo', onchange: update });
+    const project = App.el('select', { 'aria-label': 'Video rundown', onchange: update });
     const clip = App.el('select', { 'aria-label': 'Clip MP4', onchange: update });
     const file = App.el('input', { type: 'file', accept: '.mp4,video/mp4' });
     const status = App.el('div', { class: 'dim', role: 'status' });
-    const connect = button('Importar escaleta', async () => {
+    const connect = button('Import rundown', async () => {
       connect.disabled = true;
       const result = await App.post('/api/escaletas', { id: project.value });
       if (result) {
         const omitted = result.skippedCapture;
-        status.textContent = omitted ? 'Escaleta importada. Capturas HDMI omitidas: ' + omitted : 'Escaleta importada';
+        status.textContent = omitted ? 'Rundown imported. HDMI captures omitted: ' + omitted : 'Rundown imported';
       }
       update();
     });
-    const mix = button('Mezclar clip con shader', () => {
+    const mix = button('Mix clip with shader', () => {
       App.set({ clip: clip.value, deckA: 'neon', deckB: 'live', mix: .5 });
       if (!OperatorAccess.guest) App.select('mesa');
     });
-    const upload = button('Subir MP4', async () => {
+    const upload = button('Upload MP4', async () => {
       if (!OperatorAccess.guard()) return;
       const source = file.files[0];
       if (!source) {
-        status.textContent = 'Elige un archivo MP4';
+        status.textContent = 'Choose an MP4 file';
         return;
       }
       if (!/\.mp4$/i.test(source.name)) {
-        status.textContent = 'Elige un archivo con extensión MP4';
+        status.textContent = 'Choose a file with MP4 extension';
         return;
       }
       const stem = source.name.slice(0, -4).replace(/[^A-Za-z0-9._-]+/g, '-')
         .replace(/^[^A-Za-z0-9]+/, '').slice(0, 124);
       const name = (stem || 'clip') + '.mp4';
       upload.disabled = true;
-      status.textContent = 'Subiendo clip…';
+      status.textContent = 'Uploading clip…';
       try {
         const response = await fetch('/api/clips/' + encodeURIComponent(name), {
           method: 'PUT', headers: { 'Content-Type': 'video/mp4' }, body: source
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'No se pudo subir el clip');
+        if (!response.ok) throw new Error(data.error || 'Could not upload the clip');
         populate(data);
         clip.value = name;
         update();
         file.value = '';
-        status.textContent = 'Clip subido';
+        status.textContent = 'Clip uploaded';
       } catch (error) {
         status.textContent = error.message;
       } finally {
@@ -62,10 +62,10 @@
     const retry = button('Reintentar', load);
     retry.hidden = true;
     const root = App.el('section', { class: 'card video-library' },
-      App.el('h2', {}, 'Biblioteca de vídeo'),
-      App.el('div', { class: 'row' }, field('Escaleta de vídeo', project), connect),
+      App.el('h2', {}, 'Video Library'),
+      App.el('div', { class: 'row' }, field('Video rundown', project), connect),
       App.el('div', { class: 'row' }, field('Clip MP4', clip), mix),
-      App.el('div', { class: 'row' }, field('Archivo local', file), upload),
+      App.el('div', { class: 'row' }, field('Local file', file), upload),
       status, retry);
 
     function update() {
@@ -82,9 +82,9 @@
 
     function populate(data) {
       options(project, data.projects.map(p => [p.id, p.name]),
-        data.projects.length ? 'Elige una escaleta' : 'Sin escaletas importables');
+        data.projects.length ? 'Choose a rundown' : 'No importable rundowns');
       options(clip, data.clips.map(name => [name, name]),
-        data.clips.length ? 'Elige un clip' : 'Sin clips');
+        data.clips.length ? 'Choose a clip' : 'No clips');
       update();
     }
 
@@ -96,7 +96,7 @@
         status.textContent = '';
         retry.hidden = true;
       } catch {
-        status.textContent = 'No se pudo cargar la biblioteca de vídeo';
+        status.textContent = 'Could not load the video library';
         retry.hidden = false;
       }
     }

@@ -1,4 +1,4 @@
-"""Grabación de movimientos de mandos en pistas de la línea de tiempo (Store.record)."""
+"""Recording of knob movements in timeline tracks (Store.record)."""
 import unittest
 
 from show import Store
@@ -133,7 +133,7 @@ class GrabarTest(unittest.TestCase):
         self.s.record({"action": "start"})
         self.mueve(1.0, 0.1)
         self.mueve(0.5, 0.9)
-        self.now += 3.0                    # vuelta de bucle: la posición pasa a ~1.5
+        self.now += 3.0                    # loop back: the position changes to ~1.5
         self.s.update({"hue": 0.4})
         self.s.record({"action": "stop"})
         keys = self.pista()

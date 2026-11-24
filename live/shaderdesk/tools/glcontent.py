@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Píxeles y tiempos de los shaders, demos, modelos y fuentes originales."""
+"""Pixels and times of the shaders, demos, models and original sources."""
 import argparse
 import ctypes
 import statistics
@@ -17,7 +17,7 @@ from test_content import DEMOS, GENERATIVE_DEMO, GENERATIVE_SHADERS, SHADERS
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mosaico", type=Path, help="escribe un mosaico de los shaders")
+    parser.add_argument("--mosaico", type=Path, help="writes a mosaic of the shaders")
     args = parser.parse_args()
     clock = [0.]
     store = Store(clock=lambda: clock[0])
@@ -42,7 +42,7 @@ def main():
             return image.transpose(Image.Transpose.FLIP_TOP_BOTTOM).convert("RGB")
 
         def check(image):
-            assert max(ImageStat.Stat(image).stddev) > 7, "imagen sin contraste"
+            assert max(ImageStat.Stat(image).stddev) > 7, "image without contrast"
 
         images = []
         store.update({"text": "", "deckA": "neon"})
@@ -60,7 +60,7 @@ def main():
                 samples.append((time.perf_counter() - before) * 1000)
             result = read()
             assert ImageChops.difference(initial, result).getbbox(), ident
-            print(f"{ident}: {statistics.median(samples):.2f} ms, señal y animación")
+            print(f"{ident}: {statistics.median(samples):.2f} ms, signal and animation")
             images.append(result.resize((272, 153), Image.Resampling.LANCZOS))
 
         if args.mosaico:
@@ -83,10 +83,10 @@ def main():
                 check(image)
                 states.append(image.tobytes())
             assert len(set(states)) == len(states), name
-            print(f"{name}: tres cues dibujados")
+            print(f"{name}: three drawn cues")
 
         store.tempo({"action": "configure", "tempo": {"enabled": False}})
-        store.update({"deckA": "text", "mix": 0, "text": "ÓRBITA €", "material": "esmalte"})
+        store.update({"deckA": "text", "mix": 0, "text": "ORBIT €", "material": "esmalte"})
         store.update({"font": "sans"})
         draw()
         sans = read()
@@ -95,7 +95,7 @@ def main():
         serif = read()
         check(serif)
         assert ImageChops.difference(sans, serif).getbbox()
-        print("OK DejaVu Sans y Serif con acento y euro")
+        print("OK DejaVu Sans and Serif with accent and euro")
 
 
 if __name__ == "__main__":

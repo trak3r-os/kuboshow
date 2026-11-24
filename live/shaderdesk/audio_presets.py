@@ -1,9 +1,9 @@
-"""Shows de la biblioteca que reaccionan a la entrada de audio en directo."""
+"""Library shows that react to live audio input."""
 
 PRESETS = {
     "aurora": {
         "name": "Aurora",
-        "description": "El volumen ilumina las bandas, los medios las desplazan y los agudos aceleran el movimiento.",
+        "description": "The volume illuminates the bands, the mids displace them, and the highs accelerate the movement.",
         "shader": "aurora_de_tinta",
         "base": {"hue": 0.35, "level": 0.25, "speed": 0.45},
         "bindings": (
@@ -13,8 +13,8 @@ PRESETS = {
         ),
     },
     "pulso_3d": {
-        "name": "Pulso 3D",
-        "description": "El objeto se expande al compás. Los graves lo destacan y los agudos aceleran su giro.",
+        "name": "3D pulse",
+        "description": "The object expands to the beat. The bass highlights it and the treble speeds up its rotation.",
         "shader": "cintas_de_luz",
         "base": {"deckB": "object", "model": "torus", "material": "cromo",
                  "mix": 0.30, "spin": 0.25, "level": 0.4},
@@ -25,8 +25,8 @@ PRESETS = {
         ),
     },
     "osciloscopio": {
-        "name": "Osciloscopio",
-        "description": "Los graves aceleran el trazo, los medios cambian su color y los agudos refuerzan el brillo.",
+        "name": "Oscilloscope",
+        "description": "Bass speeds up the stroke, mid-range changes its color, and treble reinforces the brightness.",
         "shader": "osciloscopio_lissajous",
         "base": {"hue": 0.48, "level": 0.18, "speed": 0.65, "mando4": 0.15},
         "bindings": (
@@ -90,7 +90,7 @@ def list_presets():
 
 def show_document(ident):
     if not isinstance(ident, str) or ident not in PRESETS:
-        raise ValueError("Preset de audio desconocido")
+        raise ValueError("Unknown audio preset")
     preset = PRESETS[ident]
     name = preset["name"]
     return {

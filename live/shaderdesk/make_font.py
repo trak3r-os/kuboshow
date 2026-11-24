@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Genera assets/fonts/glyphs.json (contornos aplanados de DejaVu Sans Bold) para texto3d.Fuente.
+"""Generates assets/fonts/glyphs.json (flattened contours of DejaVu Sans Bold) for 3D texto3d.Source.
 
-Solo este script necesita fontTools; la Raspberry Pi lee el JSON sin dependencias.
+Only this script needs fontTools; the Raspberry Pi reads the JSON without dependencies.
 
     python3 make_font.py                      # DejaVu Sans Bold -> assets/fonts/glyphs.json
-    python3 make_font.py --ttf RUTA --salida RUTA
+    python3 make_font.py --ttf PATH --salida PATH
 
-Formato: {"unidades": int, "altura_mayuscula": int (yMax de 'H'),
-          "glifos": {"A": {"avance": int, "contornos": [[[x, y], ...], ...]}, ...}}
-Coordenadas enteras en unidades de fuente (y hacia arriba); cada contorno es un poligono cerrado sin
-repetir el primer punto. Las curvas se aplanan con 2..6 pasos segun su longitud.
+Format: {"units": int, "altura_mayuscula": int (yMax of 'H'),
+          "glyphs": {"A": {"advance": int, "contours": [[[x, y], ...], ...]}, ...}}
+Integer coordinates in font units (y up); each contour is a closed polygon without
+repeating the first point. Curves are flattened with 2..6 steps depending on their length.
 """
 import argparse
 import json
@@ -28,7 +28,7 @@ LIMITE_PUNTOS = 220
 
 
 class Aplanador(BasePen):
-    """Pen que acumula contornos como listas de (x, y), subdividiendo cuadraticas y cubicas."""
+    """Pen that accumulates outlines as lists of (x, y), subdividing quadratics and cubics."""
 
     def __init__(self, glyph_set, longitud_paso):
         super().__init__(glyph_set)
@@ -72,7 +72,7 @@ class Aplanador(BasePen):
 
 
 def limpiar(contorno):
-    """Redondea a enteros y quita repetidos (tambien el cierre) y puntos colineales. [] si queda degenerado."""
+    """Rounds to integers and removes duplicates (also the closure) and collinear points. [] if it becomes degenerate."""
     pts = []
     for x, y in contorno:
         p = (int(round(x)), int(round(y)))
@@ -100,12 +100,12 @@ def glifo(glyph_set, nombre, longitud_paso):
 
 
 def altura_mayuscula(glyph_set):
-    """yMax del glifo 'H' (mide la caja con un pen de limites)."""
+    """yMax of the 'H' glyph (measures the box with a boundary pen)."""
     from fontTools.pens.boundsPen import BoundsPen
     bp = BoundsPen(glyph_set)
     glyph_set["H"].draw(bp)
     if bp.bounds is None:
-        raise ValueError("el glifo 'H' no tiene contornos")
+        raise ValueError("the glyph 'H' has no outlines")
     return int(round(bp.bounds[3]))
 
 
@@ -119,14 +119,14 @@ def generar(ttf, salida):
         if ord(c) not in cmap:
             continue
         g = glifo(gs, cmap[ord(c)], alt / 60.0)
-        if sum(len(k) for k in g["contornos"]) > LIMITE_PUNTOS:      # demasiados puntos: curvas mas toscas
+        if sum(len(k) for k in g["contornos"]) > LIMITE_PUNTOS:      # too many points: coarser curves
             g = glifo(gs, cmap[ord(c)], alt / 20.0)
             reducidos.append(c)
-        if (g["contornos"] or c in ESPACIOS) and g["avance"] > 0:       # sin avance (p. ej. el guion blando) no sirve
+        if (g["contornos"] or c in ESPACIOS) and g["avance"] > 0:       # without progress (e.g. the soft script) doesn't work
             glifos[c] = g
     for c in ("A", "O", "ñ", "é", "€", " "):
         if c not in glifos:
-            raise ValueError("falta el glifo esencial %r" % c)
+            raise ValueError("missing essential glyph %r" % c)
     os.makedirs(os.path.dirname(os.path.abspath(salida)), exist_ok=True)
     with open(salida, "w", encoding="utf-8") as f:
         json.dump({"unidades": unidades, "altura_mayuscula": alt, "glifos": glifos}, f,
@@ -134,16 +134,16 @@ def generar(ttf, salida):
     with open(salida, encoding="utf-8") as f:
         datos = json.load(f)
     g = datos["glifos"]
-    assert len(g["O"]["contornos"]) == 2, "la 'O' debe tener 2 contornos"
+    assert len(g["O"]["contornos"]) == 2, "the 'O' must have 2 outlines"
     for c, v in g.items():
         assert v["avance"] > 0, c
         assert c in ESPACIOS or all(len(k) >= 3 for k in v["contornos"]), c
     tam = os.path.getsize(salida)
-    assert tam < LIMITE_JSON, "JSON demasiado grande: %d bytes" % tam
+    assert tam < LIMITE_JSON, "JSON too large: %d bytes" % tam
     peor = max(g, key=lambda c: sum(len(k) for k in g[c]["contornos"]))
     puntos = sum(len(k) for k in g[peor]["contornos"])
     print("glifos: %d | %d bytes | altura_mayuscula %d | unidades %d" % (len(g), tam, alt, unidades))
-    print("glifo con mas puntos: %r (%d) -> triangulos ~ %d (cara x2 + paredes)" % (peor, puntos, puntos * 4))
+    print("glyph with most points: %r (%d) -> triangles ~ %d (face x2 + walls)" % (peor, puntos, puntos * 4))
     if reducidos:
         print("curvas toscas en:", "".join(reducidos))
 

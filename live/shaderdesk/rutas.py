@@ -1,5 +1,5 @@
 """
-Rutas HTTP POST del desk, separadas del handler para reutilizar la lógica de negocio.
+HTTP POST routes of the desk, separated from the handler to reuse business logic.
 """
 import os
 import re
@@ -206,7 +206,7 @@ def banner(server, payload):
 def preview(server, payload):
     enabled = payload.get("enabled")
     if type(enabled) is not bool:
-        raise HttpError(400, "enabled debe ser un booleano")
+        raise HttpError(400, "enabled must be a boolean")
     server.store.preview.set_enabled(enabled)
     return server.store.state()
 
@@ -240,7 +240,7 @@ def exports_submit(server, payload):
 def hub(server, payload):
     mgr = getattr(server, "hubctl", None)
     if mgr is None:
-        raise HttpError(503, "gestión de dispositivos no disponible")
+        raise HttpError(503, "device management not available")
     if "config" in payload:
         return mgr.set_config(payload["config"])
     action = payload.get("action")
@@ -251,7 +251,7 @@ def hub(server, payload):
     elif action == "restart":
         mgr.restart()
     else:
-        raise HttpError(400, "acción desconocida (start|stop|restart) o falta config")
+        raise HttpError(400, "unknown action (start|stop|restart) or missing config")
     return mgr.status()
 
 
@@ -261,11 +261,11 @@ def shader(server, payload):
         raise HttpError(400, "missing id")
     shader_id = payload["id"]
     if not isinstance(shader_id, str) or not re.fullmatch(r"[a-z0-9_]+", shader_id):
-        raise ValueError("id debe ser una cadena de letras minúsculas, cifras y guiones bajos")
+        raise ValueError("id must be a string of lowercase letters, digits, and underscores")
     entry = next(iter(catalog.scan(SHADERS_DIR, shader_ids={shader_id})), None)
     if entry is None:
-        raise HttpError(404, f"shader «{shader_id}» no está en el catálogo")
+        raise HttpError(404, f"shader «{shader_id}» is not in the catalog")
     if not catalog.runnable(entry):
-        raise ValueError(f"shader «{shader_id}» no es ejecutable")
+        raise ValueError(f"shader «{shader_id}» is not executable")
     server.store.set_shader(shader_id)
     return server.store.state()

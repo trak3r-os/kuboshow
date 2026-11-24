@@ -5,7 +5,7 @@ from model import validate
 def create_demo_apertura():
     """Create 'apertura' demo with smooth timeline for hue/speed/level."""
     demo = {
-        "name": "Apertura",
+        "name": "Opening",
         "duration": 30.0,
         "loop": False,
         "base": {
@@ -255,7 +255,7 @@ def create_demo_dos_proyectores():
 
 DEMOS_NUEVAS = {
     "espectro_de_apertura": {
-        "title": "Espectro de Apertura",
+        "title": "Opening Spectrum",
         "bpm": 96,
         "model": "doble_anillo",
         "material": "esmalte",
@@ -265,7 +265,7 @@ DEMOS_NUEVAS = {
         "depth": 0.55,
     },
     "marea_y_cristal": {
-        "title": "Marea y Cristal",
+        "title": "Tide and Crystal",
         "bpm": 108,
         "model": "bipiramide",
         "material": "obsidiana",
@@ -275,7 +275,7 @@ DEMOS_NUEVAS = {
         "depth": 0.42,
     },
     "trama_de_cobre": {
-        "title": "Trama de Cobre",
+        "title": "Copper Mesh",
         "bpm": 120,
         "model": "torus",
         "material": "cian",
@@ -285,13 +285,13 @@ DEMOS_NUEVAS = {
         "depth": 0.68,
     },
     "cenit_nocturno": {
-        "title": "Cenit Nocturno",
+        "title": "Nocturnal Zenith",
         "bpm": 132,
         "model": "supershape",
         "material": "cromo",
         "font": "serif",
         "image": "marmol",
-        "text": "CENIT",
+        "text": "ZENITH",
         "depth": 0.5,
     },
 }
@@ -304,10 +304,10 @@ _SHADER_BY_ID = {
 }
 
 _SCENE_NAMES = {
-    "espectro_de_apertura": ["Apertura", "Refracción", "Cierre"],
-    "marea_y_cristal": ["Oleaje", "Cristal", "Retorno"],
-    "trama_de_cobre": ["Trama", "Filamento", "Sello"],
-    "cenit_nocturno": ["Cenit", "Nocturno", "Umbral"],
+    "espectro_de_apertura": ["Opening", "Refraction", "Closing"],
+    "marea_y_cristal": ["Surf", "Cristal", "Retorno"],
+    "trama_de_cobre": ["Frame", "Filamento", "Stamp"],
+    "cenit_nocturno": ["Zenith", "Night", "Threshold"],
 }
 
 
@@ -325,11 +325,11 @@ def _demo_original(ident, values):
              cond=dict(type="every", n=period), action=dict(type="scene", name=name))
         for i, (name, period) in enumerate(zip(names, (5, 2, 3)))
     ]
-    triggers.append(dict(id="pad-texto", name="Pad de texto", source="midi.note.1.36",
+    triggers.append(dict(id="pad-texto", name="Text pad", source="midi.note.1.36",
                          cond=dict(type="rise"), action=dict(type="scene", name=names[1]),
                          quantize="beat"))
     return validate(dict(
-        name=values["title"], author="Equipo de KuboShow Live", license="MIT", duration=180., loop=True,
+        name=values["title"], author="KuboShow Live team", license="MIT", duration=180., loop=True,
         base=scenes[0]["base"], scenes=scenes, cues=names, triggers=triggers,
         tempo=dict(enabled=True, mode="manual", bpm=values["bpm"],
                    lfos=[dict(id=1, wave="sine", beats=8), dict(id=2, wave="triangle", beats=4)]),

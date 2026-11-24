@@ -63,8 +63,8 @@
         await App.post('/api/preview', { enabled: !App.state.preview.enabled });
         toggle.disabled = false;
       }
-    }, 'Monitor de salida');
-    const image = App.el('img', { class: 'mesa-preview-img', alt: 'Salida de proyección', hidden: true });
+    }, 'Output monitor');
+    const image = App.el('img', { class: 'mesa-preview-img', alt: 'Projection output', hidden: true });
     const status = App.el('div', { class: 'mesa-preview-status', role: 'status' });
     const stage = App.el('div', { class: 'mesa-preview-stage', hidden: true }, image, status);
     preview = { toggle, image, status, stage, version: 0 };
@@ -76,7 +76,7 @@
       }
     });
     image.addEventListener('error', () => {
-      if (!stage.hidden) status.textContent = 'Error al cargar la salida';
+      if (!stage.hidden) status.textContent = 'Error loading the output';
     });
     root.append(App.el('div', { class: 'mesa-preview' },
       App.el('div', { class: 'preview-controls' }, toggle, history.root),
@@ -93,7 +93,7 @@
       image.hidden = true;
       image.removeAttribute('src');
       preview.version = 0;
-      const message = !enabled ? '' : error ? 'Error al leer la salida' : 'Esperando señal…';
+      const message = !enabled ? '' : error ? 'Error reading the output' : 'Waiting for signal…';
       if (status.textContent !== message) status.textContent = message;
       return;
     }
@@ -200,16 +200,16 @@
     }).catch(() => {});
 
     // Transport controls
-    const transport = App.el('div', { class: 'transport', role: 'group', 'aria-label': 'Transporte' },
-      App.el('button', { class: 'btn pri transport-btn', 'aria-label': 'Reproducir o pausar', onclick: () => App.transport(App.state.playing ? 'pause' : 'play') }, App.state.playing ? '⏸' : '▶'),
-      App.el('button', { class: 'btn transport-btn', 'aria-label': 'Parar', onclick: () => App.transport('stop') }, '■'),
-      App.el('button', { class: 'btn transport-btn edit-only', 'aria-label': 'Bucle', onclick: () => {
+    const transport = App.el('div', { class: 'transport', role: 'group', 'aria-label': 'Transport' },
+      App.el('button', { class: 'btn pri transport-btn', 'aria-label': 'Play or pause', onclick: () => App.transport(App.state.playing ? 'pause' : 'play') }, App.state.playing ? '⏸' : '▶'),
+      App.el('button', { class: 'btn transport-btn', 'aria-label': 'Stop', onclick: () => App.transport('stop') }, '■'),
+      App.el('button', { class: 'btn transport-btn edit-only', 'aria-label': 'Loop', onclick: () => {
         const doc = App.show();
         doc.loop = !doc.loop;
         App.configure(doc);
       }}, '↻'),
       App.el('span', { class: 'show-name' }, App.state.show.name),
-      App.el('span', { class: 'mesa-clock', 'aria-label': 'Tiempo transcurrido' })
+      App.el('span', { class: 'mesa-clock', 'aria-label': 'Elapsed time' })
     );
     cues = App.cueControls();
     projectionCues = ZoneCues.create();
@@ -273,7 +273,7 @@
     if (shaderSelect) {
       const currentSignature = JSON.stringify(shaders.map(s => s.id));
       if (shaderSelect.dataset.signature !== currentSignature) {
-        shaderSelect.replaceChildren(App.el('option', { value: 'neon' }, 'Neón'));
+        shaderSelect.replaceChildren(App.el('option', { value: 'neon' }, 'Neon'));
         shaders.forEach(s => {
           shaderSelect.append(App.el('option', { value: s.id, selected: s.id === state.shader }, s.title));
         });
@@ -430,7 +430,7 @@
     // Learn button
     const learnBtn = App.el('button', {
       class: 'learn-btn edit-only',
-      title: 'Asignar MIDI',
+      title: 'Assign MIDI',
       onclick: () => {
         if (App.learn.active) {
           App.learn.cancel();
@@ -521,7 +521,7 @@
 
   App.panel({
     id: ID,
-    title: 'Mesa',
+    title: 'Desk',
     icon: '🎛',
     order: 10,
     init,

@@ -1,4 +1,4 @@
-"""El posproceso es opcional y cada variante contiene solo sus efectos."""
+"""The post-process is optional and each variant contains only its effects."""
 import unittest
 
 from effects import EFFECTS, active, source
@@ -25,7 +25,7 @@ class EffectsTest(unittest.TestCase):
     def test_todos_apagados_por_defecto_y_sin_modificar_shader(self):
         self.assertEqual(active(validate({})["base"]), ())
         self.assertIs(source(BASE, ()), BASE)
-        self.assertTrue(all(PARAMS[key]["group"] == "Posproceso" for key, _ in EFFECTS))
+        self.assertTrue(all(PARAMS[key]["group"] == "Post-processing" for key, _ in EFFECTS))
 
     def test_solo_los_uniformes_activos_y_el_reloj_necesario(self):
         grain = source(BASE, ("grain",))

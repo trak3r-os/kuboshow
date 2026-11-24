@@ -1,4 +1,4 @@
-"""Dos superficies de proyección SDL2/KMSDRM en un dispositivo DRM y contexto EGL."""
+"""Two SDL2/KMSDRM projection surfaces on a DRM device and EGL context."""
 import os
 import re
 from contextlib import ExitStack
@@ -28,7 +28,7 @@ class Mode(Structure):
 def _sdl():
     path = find_library("SDL2-2.0") or find_library("SDL2")
     if path is None:
-        raise RuntimeError("La salida doble requiere SDL2 con el controlador KMSDRM (libsdl2-2.0-0).")
+        raise RuntimeError("Dual output requires SDL2 with the KMSDRM driver (libsdl2-2.0-0).")
     lib = CDLL(path)
     for name, result, args in (
         ("Init", c_int, [c_uint]),
@@ -69,30 +69,30 @@ def _check(lib, result, message):
 
 def _mode(lib, display, width, height, refresh):
     modes = lib.SDL_GetNumDisplayModes(display)
-    _check(lib, modes, f"Modos de pantalla {display + 1}")
+    _check(lib, modes, f"Screen modes {display + 1}")
     for i in range(modes):
         mode = Mode()
-        _check(lib, lib.SDL_GetDisplayMode(display, i, byref(mode)), "Leer modo SDL2")
+        _check(lib, lib.SDL_GetDisplayMode(display, i, byref(mode)), "Read SDL2 mode")
         if (mode.w, mode.h, mode.refresh_rate) == (width, height, refresh):
             return mode
-    raise RuntimeError(f"La pantalla {display + 1} no anuncia {width}x{height} a {refresh} Hz.")
+    raise RuntimeError(f"The screen {display + 1} does not announce {width}x{height} at {refresh} Hz.")
 
 
 def _window(lib, cleanup, index, mode):
     position = _CENTERED | index
     window = lib.SDL_CreateWindow(b"KuboShow", position, position, mode.w, mode.h, _OPENGL)
     if not window:
-        raise _error(lib, f"Abrir ventana para la pantalla {index + 1}")
+        raise _error(lib, f"Open window for screen {index + 1}")
     cleanup.callback(lib.SDL_DestroyWindow, window)
-    _check(lib, lib.SDL_SetWindowDisplayMode(window, byref(mode)), "Elegir modo HDMI")
-    _check(lib, lib.SDL_SetWindowFullscreen(window, _FULLSCREEN), "Activar pantalla completa")
+    _check(lib, lib.SDL_SetWindowDisplayMode(window, byref(mode)), "Choose HDMI mode")
+    _check(lib, lib.SDL_SetWindowFullscreen(window, _FULLSCREEN), "Activate full screen")
     if lib.SDL_GetWindowDisplayIndex(window) != index:
-        raise RuntimeError(f"SDL no asignó la ventana a la pantalla {index + 1}.")
+        raise RuntimeError(f"SDL did not assign the window to the screen {index + 1}.")
     return window
 
 
 def _layout(store):
-    # Equivalente a «Repartir en fila» con 10 % de solape sobre cada proyector.
+    # Same as "Distribute in a row" with 10 % overlap on each projector.
     width = 1 / (2 - _OVERLAP)
     store.output({"action": "set", "index": 0, "patch": {
         "region": {"x": 0, "y": 0, "w": width, "h": 1},
@@ -123,42 +123,42 @@ def run(store, args, *, screen_count=2):
     width, height = dimensions(args.mode)
     refresh = args.refresh or 60
     if refresh < 1:
-        raise ValueError("La frecuencia HDMI debe ser positiva.")
+        raise ValueError("The HDMI frequency must be positive.")
     os.environ["SDL_VIDEODRIVER"] = "kmsdrm"
     os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
     if args.device:
         match = re.fullmatch(r"card(\d+)", args.device.resolve().name)
         if match is None:
-            raise ValueError("--device debe apuntar a una tarjeta DRM (/dev/dri/cardN).")
+            raise ValueError("--device must point to a DRM card (/dev/dri/cardN).")
         os.environ["SDL_KMSDRM_DEVICE_INDEX"] = match[1]
 
     lib = _sdl()
     with ExitStack() as cleanup:
-        _check(lib, lib.SDL_Init(_VIDEO), "Inicializar SDL2/KMSDRM")
+        _check(lib, lib.SDL_Init(_VIDEO), "Initialize SDL2/KMSDRM")
         cleanup.callback(lib.SDL_Quit)
         displays = lib.SDL_GetNumVideoDisplays()
         if displays < screen_count:
-            raise RuntimeError(f"Se necesitan {screen_count} pantallas HDMI activas en la misma tarjeta. SDL detectó {displays}.")
+            raise RuntimeError(f"{screen_count} active HDMI screens are required on the same card. SDL detected {displays}.")
         for key, value in ((_GL_PROFILE_MASK, _GL_PROFILE_ES), (_GL_MAJOR, 3), (_GL_MINOR, 0)):
-            _check(lib, lib.SDL_GL_SetAttribute(key, value), "Solicitar OpenGL ES 3")
+            _check(lib, lib.SDL_GL_SetAttribute(key, value), "Request OpenGL ES 3")
         modes = [_mode(lib, i, width, height, refresh) for i in range(screen_count)]
         windows = [_window(lib, cleanup, i, mode) for i, mode in enumerate(modes)]
         context = lib.SDL_GL_CreateContext(windows[0])
         if not context:
-            raise _error(lib, "Crear contexto EGL compartido")
+            raise _error(lib, "Create shared EGL context")
         cleanup.callback(lib.SDL_GL_DeleteContext, context)
-        _check(lib, lib.SDL_GL_SetSwapInterval(1), "Activar sincronía vertical")
+        _check(lib, lib.SDL_GL_SetSwapInterval(1), "Enable vertical sync")
         lib.SDL_ShowCursor(0)
 
         def select(window):
-            _check(lib, lib.SDL_GL_MakeCurrent(window, context), "Seleccionar superficie EGL")
+            _check(lib, lib.SDL_GL_MakeCurrent(window, context), "Select EGL surface")
 
         for window in windows:
             select(window)
             w, h = c_int(), c_int()
             lib.SDL_GL_GetDrawableSize(window, byref(w), byref(h))
             if (w.value, h.value) != (width, height):
-                raise RuntimeError(f"SDL abrió {w.value}x{h.value}, se pidió {width}x{height}.")
+                raise RuntimeError(f"SDL opened {w.value}x{h.value}, requested {width}x{height}.")
 
         select(windows[0])
         if screen_count == 2 and len(store.snapshot()["outputs"]) == 1:

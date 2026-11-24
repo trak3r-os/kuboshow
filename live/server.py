@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KuboShow Live — consola LAN + escenario nativo para eventos en vivo (RPi4 1GB)."""
+"""KuboShow Live — LAN console + native stage for live events (RPi4 1GB)."""
 import argparse
 import json
 import os
@@ -91,7 +91,7 @@ class App:
                 return self.stage.status()
             except Exception as e:
                 return {"mode": self.mode, "decoder": None, "error": str(e)}
-        return {"mode": self.mode, "decoder": None, "error": self.stage_error or "escenario no inicializado"}
+        return {"mode": self.mode, "decoder": None, "error": self.stage_error or "stage not initialized"}
 
     def _state(self):
         projects = []
@@ -122,7 +122,7 @@ class App:
     def _step(self, delta):
         with self.lock:
             if self._snapshot is None:
-                raise KeyError("sin proyecto activo")
+                raise KeyError("no active project")
             cues = self._snapshot["cues"]
             cur = self.live["index"]
             new = (cur + delta) % len(cues)
@@ -234,7 +234,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             with self.server.app.lock:
                 proj = self.server.app._read_project(m.group(1))
             if proj is None:
-                self._err(404, "proyecto no encontrado")
+                self._err(404, "project not found")
             else:
                 self._send(200, proj)
             return
@@ -244,9 +244,9 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 data = fp.read_bytes()
                 self._send(200, data, MIME.get(fp.suffix, "application/octet-stream"))
             else:
-                self._err(404, "recurso no encontrado")
+                self._err(404, "resource not found")
             return
-        self._err(404, "ruta no encontrada")
+        self._err(404, "route not found")
 
     def do_PUT(self):
         path = self.path.split("?", 1)[0]
@@ -257,7 +257,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             pid = m.group(1)
             body = self._read_json()
             if body is None:
-                self._err(400, "cuerpo JSON inválido")
+                self._err(400, "invalid JSON body")
                 return
             try:
                 proj = _validate_project(body)
@@ -265,12 +265,12 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 self._err(400, str(e))
                 return
             if proj["id"] != pid:
-                self._err(400, "el id del cuerpo no coincide con la ruta")
+                self._err(400, "the body id does not match the path")
                 return
             with self.server.app.lock:
                 for c in proj["cues"]:
                     if c["kind"] == "video" and c["source"] not in self.server.app._media_list():
-                        self._err(400, "el video '%s' no existe en media" % c["source"])
+                        self._err(400, "video '%s' does not exist in media" % c["source"])
                         return
                 self.server.app._write_project(pid, proj)
             self._send(200, proj)
@@ -279,27 +279,27 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         if m:
             fname = m.group(1)
             if not fname.lower().endswith(".mp4") or "/" in fname or "\\" in fname:
-                self._err(400, "nombre de archivo inválido")
+                self._err(400, "invalid file name")
                 return
             cl = self.headers.get("Content-Length")
             if cl is None:
-                self._err(400, "falta Content-Length")
+                self._err(400, "missing Content-Length")
                 return
             try:
                 n = int(cl)
             except ValueError:
-                self._err(400, "Content-Length inválido")
+                self._err(400, "Invalid Content-Length")
                 return
             if n <= 0:
-                self._err(400, "Content-Length debe ser positivo")
+                self._err(400, "Content-Length must be positive")
                 return
             if n > MAX_UPLOAD:
-                self._err(413, "archivo demasiado grande (máx 512 MiB)")
+                self._err(413, "file too large (max 512 MiB)")
                 return
             try:
                 self.server.app._upload(fname, self.rfile, n)
             except FileExistsError:
-                self._err(409, "el archivo ya existe")
+                self._err(409, "the file already exists")
                 return
             except ValueError as e:
                 self._err(400, str(e))
@@ -308,11 +308,11 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 self._err(503, str(e))
                 return
             except Exception:
-                self._err(500, "error al guardar el archivo")
+                self._err(500, "error saving the file")
                 return
             self._send(200, {"ok": True, "name": fname})
             return
-        self._err(404, "ruta no encontrada")
+        self._err(404, "route not found")
 
     def do_DELETE(self):
         path = self.path.split("?", 1)[0]
@@ -324,26 +324,26 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             with self.server.app.lock:
                 fp = self.server.app.data_dir / (pid + ".json")
                 if not fp.exists():
-                    self._err(404, "proyecto no encontrado")
+                    self._err(404, "project not found")
                     return
                 if self.server.app.live.get("project") == pid:
-                    self._err(409, "el proyecto está en reproducción")
+                    self._err(409, "the project is playing")
                     return
                 fp.unlink()
             self._send(200, {"ok": True})
             return
-        self._err(404, "ruta no encontrada")
+        self._err(404, "route not found")
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
         if self._operator_session(path) or not self._permit_write(path):
             return
         if path != "/api/live":
-            self._err(404, "ruta no encontrada")
+            self._err(404, "route not found")
             return
         body = self._read_json()
         if body is None or not isinstance(body, dict):
-            self._err(400, "cuerpo JSON inválido")
+            self._err(400, "invalid JSON body")
             return
         action = body.get("action")
         app = self.server.app
@@ -352,10 +352,10 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 pid = body.get("project")
                 idx = body.get("index")
                 if not isinstance(pid, str) or not ID_RE.fullmatch(pid):
-                    self._err(400, "project inválido")
+                    self._err(400, "invalid project")
                     return
                 if not isinstance(idx, int) or isinstance(idx, bool) or idx < 0:
-                    self._err(400, "index inválido")
+                    self._err(400, "invalid index")
                     return
                 app._go(pid, idx)
             elif action == "next":
@@ -367,17 +367,17 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             elif action == "blackout":
                 val = body.get("value")
                 if not isinstance(val, bool):
-                    self._err(400, "value debe ser booleano")
+                    self._err(400, "value must be boolean")
                     return
                 app._blackout(val)
             else:
-                self._err(400, "acción desconocida")
+                self._err(400, "unknown action")
                 return
         except KeyError:
-            self._err(404, "proyecto no encontrado")
+            self._err(404, "project not found")
             return
         except IndexError:
-            self._err(400, "index fuera de rango")
+            self._err(400, "index out of range")
             return
         except RuntimeError as e:
             self._err(503, str(e))
@@ -393,7 +393,7 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--data", default="data")
-    ap.add_argument("--token-file", type=Path, help="fichero 0600 con el token de operador")
+    ap.add_argument("--token-file", type=Path, help="file 0600 with the operator token")
     ap.add_argument("--mode", choices=("drm", "window", "headless"), default="drm")
     ap.add_argument("--connector", default=None)
     args = ap.parse_args()

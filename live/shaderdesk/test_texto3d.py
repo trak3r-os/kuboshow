@@ -1,29 +1,28 @@
-"""Especificacion de texto3d.py (texto 3D extruido) como pruebas, sin GPU y sin fontTools.
+"""Specification of texto3d.py (extruded 3D text) as tests, without GPU and without fontTools.
 
-API que exige este fichero (modulo texto3d):
-    area_con_signo(contorno) -> float                  formula del area (>0 si va en sentido antihorario)
-    triangular(contornos) -> (puntos, triangulos)      contornos: lista de listas de (x, y), cada una
-        un contorno CERRADO sin repetir el primer punto. Orientacion libre: se decide que contorno es
-        solido y cual es hueco por anidamiento (par = solido, impar = hueco). `puntos` es una lista
-        de (x, y); `triangulos` una lista de (i, j, k) indices a `puntos`, todos antihorarios
-        (area >= 0). La suma de sus areas es area(solidos) - area(huecos). Contornos degenerados
-        (menos de 3 puntos o area ~0) se ignoran sin lanzar.
+API required by this file (texto3d module):
+    area_con_signo(contorno) -> float                  area formula (>0 if counter-clockwise)
+    triangular(contornos) -> (puntos, triangulos)      contornos: list of lists of (x, y), each
+        a CLOSED contour without repeating the first point. Orientation free: the solid and hollow contours are decided by nesting (even = solid, odd = hollow). `puntos` is a list
+        of (x, y); `triangulos` is a list of (i, j, k) indices to `puntos`, all counter-clockwise
+        (area >= 0). The sum of their areas is area(solids) - area(hollows). Degenerate contours
+        (less than 3 points or area ~0) are ignored without raising.
     Fuente(datos)                                      datos = {"unidades": int, "altura_mayuscula": int,
         "glifos": {caracter: {"avance": int, "contornos": [[[x, y], ...], ...]}}}.
-        Fuente.cargar(ruta=None) lee assets/fonts/glyphs.json (mismo formato). ValueError si el
-        formato es malo, FileNotFoundError si no existe.
+        Fuente.cargar(ruta=None) reads assets/fonts/glyphs.json (same format). ValueError if the
+        format is bad, FileNotFoundError if it does not exist.
     malla_texto(texto, fuente, profundidad=0.25, altura=1.0, max_caracteres=24) -> DatosMalla | None
-        Texto extruido: cara frontal en z=+profundidad/2, trasera en z=-profundidad/2 y paredes.
-        La altura de mayuscula de la fuente mide `altura` unidades de mundo. La malla queda centrada
-        en x e y (caja de la geometria). Normales unitarias; el triangulo geometrico mira hacia
-        donde indican sus normales. Estanca (cada arista, por posicion, en exactamente 2 triangulos).
-        Se corta el texto a max_caracteres; un caracter ausente de la fuente, el salto de linea y
-        el tabulador cuentan como espacio; sin geometria (vacio o solo espacios) -> None.
-        La triangulacion se hace UNA VEZ por glifo y se reutiliza (se llama a la funcion global
-        `triangular` como mucho una vez por glifo distinto y por fuente).
+        Extruded text: front face at z=+profundidad/2, back face at z=-profundidad/2 and walls.
+        The height of the uppercase letter of the font measures `altura` world units. The mesh is centered
+        in x and y (geometry box). Unit normals; the geometric triangle looks where
+        their normals point. Stance (each edge, by position, in exactly 2 triangles).
+        The text is cut to max_caracteres; a character not in the font, the line break and
+        the tabulator count as space; no geometry (empty or only spaces) -> None.
+        The triangulation is done ONCE per glyph and reused (the global function
+        `triangular` is called at most once per different glyph and per font).
     CacheLRU(capacidad, al_expulsar=None)              .obtener(clave, fabrica) -> valor, .vaciar(),
-        len(c), clave in c. Expulsa el menos reciente al exceder la capacidad y llama a
-        al_expulsar(valor); si fabrica lanza, no se guarda nada.
+        len(c), clave in c. Expels the least recent when exceeding the capacity and calls
+        al_expulsar(valor); if fabrica raises, nothing is saved.
 """
 import math
 import os
@@ -49,7 +48,7 @@ def area_triangulos(puntos, tris):
     for i, j, k in tris:
         a, b, c = puntos[i], puntos[j], puntos[k]
         ar = 0.5 * ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]))
-        assert ar >= -1e-9, "triangulo horario o invertido: %r" % ((a, b, c),)
+        assert ar >= -1e-9, "clockwise or inverted triangle: %r" % ((a, b, c),)
         total += ar
     return total
 
@@ -128,18 +127,18 @@ class Triangulacion(unittest.TestCase):
 # --------------------------------------------------------------------------- fuente sintetica
 def fuente_sintetica():
     g = {
-        # rectangulo = mayuscula de altura 700
+        # rectangle = uppercase height 700
         "H": {"avance": 600, "contornos": [[[0, 0], [500, 0], [500, 700], [0, 700]]]},
-        # O: cuadrado con agujero (agujero con la orientacion contraria; la fuente real mezcla ambas)
+        # O: square with hole (hole with opposite orientation; the real source mixes both)
         "O": {"avance": 700, "contornos": [[[0, 0], [600, 0], [600, 700], [0, 700]],
                                            [[150, 150], [150, 550], [450, 550], [450, 150]]]},
         # L concava
         "L": {"avance": 500, "contornos": [[[0, 0], [400, 0], [400, 150], [150, 150], [150, 700], [0, 700]]]},
-        # i: dos solidos
+        # i: two solids
         "i": {"avance": 300, "contornos": [[[0, 0], [150, 0], [150, 400], [0, 400]],
                                            [[0, 500], [150, 500], [150, 650], [0, 650]]]},
         " ": {"avance": 300, "contornos": []},
-        "x": {"avance": 400, "contornos": [[[0, 0], [1, 1]]]},        # degenerado
+        "x": {"avance": 400, "contornos": [[[0, 0], [1, 1]]]},        # degenerate
     }
     return t3.Fuente({"unidades": 1000, "altura_mayuscula": 700, "glifos": g})
 
@@ -194,7 +193,7 @@ class MallaTexto(unittest.TestCase):
         self.assertEqual(len(frente), len(atras))
 
     def test_area_de_la_cara_frontal(self):
-        # O = 600x700 - 300x400 ; en unidades de mundo (1 unidad = 1/700 de altura)
+        # O = 600x700 - 300x400 ; in world units (1 unit = 1/700 of height)
         m = t3.malla_texto("O", self.f, profundidad=0.3)
         frente = [t for t in tris_de(m) if all(abs(p[2] - 0.15) < 1e-6 for p in t)]
         area = sum(0.5 * abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) for a, b, c in frente)
@@ -230,7 +229,7 @@ class MallaTexto(unittest.TestCase):
 
     def test_paredes_miran_hacia_fuera_en_los_agujeros(self):
         m = t3.malla_texto("O", self.f)
-        # una pared del agujero (a unidades de mundo 150..450 de 600) debe mirar hacia el centro del agujero
+        # a wall of the hole (at world units 150..450 of 600) must look towards the center of the hole
         cx, cy = (300 - 300) / 700.0, 0.0
         hubo = False
         for k in range(0, len(m.indices), 3):
@@ -242,9 +241,9 @@ class MallaTexto(unittest.TestCase):
             py = sum(posiciones(m)[j][1] for j in ids) / 3
             nx = sum(m.normales[3 * j] for j in ids) / 3
             ny = sum(m.normales[3 * j + 1] for j in ids) / 3
-            if max(abs(px - cx), abs(py - cy)) < 0.35:      # paredes del agujero (las exteriores estan a >= 0.43)
+            if max(abs(px - cx), abs(py - cy)) < 0.35:      # walls of the hole (the outer ones are at >= 0.43)
                 hubo = True
-                self.assertLess(nx * (px - cx) + ny * (py - cy), 0, "pared del agujero mira hacia fuera del hueco")
+                self.assertLess(nx * (px - cx) + ny * (py - cy), 0, "hole wall looks outside the hole")
         self.assertTrue(hubo)
 
     def test_limite_de_caracteres(self):
@@ -354,7 +353,7 @@ class CacheLRUPruebas(unittest.TestCase):
 RUTA_FUENTE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts", "glyphs.json")
 
 
-@unittest.skipUnless(os.path.exists(RUTA_FUENTE), "falta assets/fonts/glyphs.json (make_font.py)")
+@unittest.skipUnless(os.path.exists(RUTA_FUENTE), "missing assets/fonts/glyphs.json (make_font.py)")
 class FuenteReal(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -370,7 +369,7 @@ class FuenteReal(unittest.TestCase):
         m.validar()
         (x0, x1), (y0, y1), _ = caja(m)
         self.assertGreater(x1 - x0, 3.0)
-        self.assertGreater(y1 - y0, 0.9)          # al menos la altura de mayuscula (con 'b', 'S'...)
+        self.assertGreater(y1 - y0, 0.9)          # at least the height of uppercase (with 'b', 'S'...)
 
     def test_peor_caso_cabe_en_el_presupuesto(self):
         t0 = time.time()

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Mide el coste por fotograma de objetos 3D (modelo x material) y texto 3D (tipografías).
+"""Measures the cost per frame of 3D objects (model x material) and 3D text (fonts).
 
-Sin numpy: sirve en la Raspberry Pi. Presupuesto a 25 fps: 40 ms por fotograma.
-Uso: python tools/pibench.py [--n 20] [--solo objetos|texto|captura]
+Without numpy: works on the Raspberry Pi. Budget at 25 fps: 40 ms per frame.
+Usage: python tools/pibench.py [--n 20] [--solo objetos|texto|captura]
 """
 import argparse
 import statistics
@@ -23,9 +23,9 @@ from model import PARAMS
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--n", type=int, default=20)
-    ap.add_argument("--png", help="carpeta donde guardar cada fotograma medido")
+    ap.add_argument("--png", help="folder to save each measured frame")
     ap.add_argument("--solo", choices=("objetos", "texto", "captura"))
-    ap.add_argument("--shader", default="refraccion_circuitos", help="shader para --solo captura (con iChannel0)")
+    ap.add_argument("--shader", default="refraccion_circuitos", help="shader for --solo captura (with iChannel0)")
     args = ap.parse_args()
     clock = [0.]
     store = Store(clock=lambda: clock[0])
@@ -55,13 +55,13 @@ def main():
             if args.png:
                 img.save("%s/%s.png" % (args.png, "_".join(str(v) for v in ajustes.values() if v not in (0, "KUBOSHOW"))))
             if not err and max(ImageStat.Stat(img).stddev) < 3:
-                err = "imagen sin contraste (no dibuja?)"
+                err = "image without contrast (does not draw?)"
             return statistics.median(muestras), max(muestras), err
 
         store.tempo({"action": "configure", "tempo": {"enabled": False}})
         base = {"deckA": "object", "mix": 0, "text": "KUBOSHOW"}
         if args.solo == "captura":
-            print("== capturadora (deck live y canal de shader; esperas de 40 ms entre fotogramas) ==")
+            print("== capturer (deck live and shader channel; waits of 40 ms between frames) ==")
             store.set_shader(args.shader)
             time.sleep(1.5)                       # deja arrancar ffmpeg
             for etiqueta, ajustes in (
@@ -76,7 +76,7 @@ def main():
             for modelo in PARAMS["model"]["options"]:
                 m, mx, err = medir(**base, model=modelo, material="cian")
                 print(f"{modelo:18s} {m:6.1f} ms (max {mx:5.1f}) {err or ''}")
-            print("== materiales (modelo torus) ==")
+            print("== materials (torus model) ==")
             for mat in PARAMS["material"]["options"]:
                 m, mx, err = medir(**base, model="torus", material=mat)
                 print(f"{mat:18s} {m:6.1f} ms (max {mx:5.1f}) {err or ''}")

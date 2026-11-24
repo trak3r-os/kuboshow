@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera los JPEG del catálogo con el renderizador sobre Mesa EGL."""
+"""Generates the JPEG of the catalog with the renderer over Mesa EGL."""
 import argparse
 import ctypes
 import io
@@ -25,7 +25,7 @@ def main():
     args = parser.parse_args()
     available = sorted(e["id"] for e in catalog.scan(ROOT / "shaders") if catalog.runnable(e))
     if set(args.ids) - set(available):
-        parser.error("Hay shaders solicitados fuera del catálogo ejecutable")
+        parser.error("There are shaders requested outside the executable catalog")
     args.output.mkdir(parents=True, exist_ok=True)
     renderizar(args.ids or available, args.output)
 
@@ -53,7 +53,7 @@ def renderizar(ids, folder):
                     raise RuntimeError(f"{ident}: {error}")
                 glReadPixels(0, 0, W, H, gl.GL_RGBA, gl.GL_UNSIGNED_BYTE, rgba)
                 if gl.glGetError():
-                    raise RuntimeError(f"{ident}: fallo de lectura de píxeles")
+                    raise RuntimeError(f"{ident}: pixel read failure")
                 image = Image.frombytes("RGBA", (W, H), rgba.raw)
                 image = image.transpose(Image.Transpose.FLIP_TOP_BOTTOM).convert("RGB")
                 guardar(image, folder / f"{ident}.jpg")

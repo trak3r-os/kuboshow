@@ -51,18 +51,18 @@ def html(host, port, active):
     a = active or "none"
     def btn(name, label, on):
         return f'<form method="post" action="{base}/{name}"><button type="submit" {"disabled" if on else ""}>{label}</button></form>'
-    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Rig</title></head>
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Rig</title></head>
 <body style="font-family:sans-serif;max-width:600px;margin:40px auto">
 <h1>Rig</h1><div id="access-actions"></div>
-<p>Activo: <b>{a}</b></p>
-<h2>Escaleta de vídeo</h2>
-{btn("video","Iniciar video", a=="video")}
-<h2>Mesa unificada</h2>
-{btn("shader","Iniciar Mesa", a=="shader")}
-<h2>Estado</h2>
-<p><a href="{base}/status">Ver estado</a></p>
-{('<p><a href="http://'+host+':8080/">Abrir video UI</a></p>' if a=='video' else '')}
-{('<p><a href="http://'+host+':8090/">Abrir Mesa</a></p>' if a=='shader' else '')}
+<p>Active: <b>{a}</b></p>
+<h2>Video rundown</h2>
+{btn("video","Start video", a=="video")}
+<h2>Unified desk</h2>
+{btn("shader","Start desk", a=="shader")}
+<h2>Status</h2>
+<p><a href="{base}/status">View status</a></p>
+{('<p><a href="http://'+host+':8080/">Open video UI</a></p>' if a=='video' else '')}
+{('<p><a href="http://'+host+':8090/">Open desk</a></p>' if a=='shader' else '')}
 <script src="/operator_access.js"></script>
 <script>OperatorAccess.init();
 for(const form of document.forms) form.addEventListener('submit', e => {{
@@ -77,18 +77,18 @@ def main():
     ap.add_argument("--shader-python", default=sys.executable)
     ap.add_argument("--data", default="data")
     ap.add_argument("--recording-dir", type=Path, help="Existing Shader Desk recording directory")
-    ap.add_argument("--token-file", type=Path, help="fichero 0600 compartido por el selector y las mesas")
+    ap.add_argument("--token-file", type=Path, help="file 0600 shared by the selector and the desks")
     displays = ap.add_mutually_exclusive_group()
     displays.add_argument("--headless", action="store_true")
     displays.add_argument("--dual-drm", action="store_true",
-                          help="usa dos HDMI de la misma Pi para el perfil Shader Desk")
+                          help="use two HDMI from the same Pi for the Shader Desk profile")
     ap.add_argument("--start", choices=["video", "shader"], default="shader")
     ap.add_argument("--mode", default="1280x720", metavar="WxH", help="output resolution passed to the shader desk (for example 800x600)")
-    ap.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub del shader desk (se guarda y se cambia desde la web)")
-    ap.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO", help="hub.py con entrada de audio ALSA")
-    ap.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP", help="hub.py escuchando OSC por UDP")
-    ap.add_argument("--gpio", default=None, metavar="N,N,...", help="hub.py con pulsadores GPIO")
-    ap.add_argument("--simulate", action="store_true", help="hub.py con fuentes simuladas (ensayo sin hardware)")
+    ap.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activates MIDI in the shader desk hub (saved and changed from the web)")
+    ap.add_argument("--audio", nargs="?", const="default", default=None, metavar="DEVICE", help="hub.py with ALSA audio input")
+    ap.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP", help="hub.py listening to OSC over UDP")
+    ap.add_argument("--gpio", default=None, metavar="N,N,...", help="hub.py with GPIO buttons")
+    ap.add_argument("--simulate", action="store_true", help="hub.py with simulated sources (rehearsal without hardware)")
     args = ap.parse_args()
 
     host = args.host
@@ -117,7 +117,7 @@ def main():
                     cmd.append("--headless")
                 elif args.dual_drm:
                     cmd.append("--dual-drm")
-                # el hub (MIDI/audio/OSC/GPIO) lo gestiona desk.py y se configura desde la web (panel Dispositivos)
+                # the hub (MIDI/audio/OSC/GPIO) is managed by desk.py and is configured from the web (Devices panel)
                 if args.midi is not None: cmd += ["--midi"] + ([args.midi] if args.midi else [])
                 if args.audio is not None: cmd += ["--audio", args.audio]
                 if args.osc is not None: cmd += ["--osc", str(args.osc)]

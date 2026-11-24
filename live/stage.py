@@ -29,7 +29,7 @@ def _num(v, lo, hi, default):
 class Stage:
     def __init__(self, mode="drm", connector=None):
         if mode not in ("drm", "window", "headless"):
-            raise RuntimeError("modo de escenario inválido: " + str(mode))
+            raise RuntimeError("invalid scene mode: " + str(mode))
         self.mode = mode
         self.connector = connector
         self._proc = None
@@ -146,7 +146,7 @@ class Stage:
         while time.time() < deadline:
             if self._proc.poll() is not None:
                 self.close()
-                raise RuntimeError("mpv no arrancó (proceso terminado)")
+                raise RuntimeError("mpv did not start (process terminated)")
             if os.path.exists(self._ipc_path()):
                 try:
                     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -159,7 +159,7 @@ class Stage:
                     pass
             time.sleep(0.1)
         self.close()
-        raise RuntimeError("socket IPC de mpv no disponible")
+        raise RuntimeError("mpv IPC socket not available")
 
     def _send(self, command):
         self._req += 1
@@ -180,11 +180,11 @@ class Stage:
             except socket.timeout:
                 continue
             except OSError as e:
-                raise RuntimeError("lectura IPC falló: " + str(e))
+                raise RuntimeError("IPC read failed: " + str(e))
             if not chunk:
-                raise RuntimeError("IPC cerrado")
+                raise RuntimeError("IPC closed")
             self._buf += chunk
-        raise RuntimeError("tiempo límite IPC excedido")
+        raise RuntimeError("IPC timeout exceeded")
 
     def _command(self, command, timeout=8.0):
         rid = self._send(command)
@@ -193,12 +193,12 @@ class Stage:
             ev = self._read_event(deadline)
             if ev.get("request_id") == rid:
                 if ev.get("error") and ev["error"] != "success":
-                    raise RuntimeError("error de comando mpv: " + str(ev["error"]))
+                    raise RuntimeError("mpv command error: " + str(ev["error"]))
                 return ev.get("data")
             if ev.get("event") == "end-file":
                 reason = ev.get("reason")
                 if reason == "error":
-                    raise RuntimeError("error de archivo mpv")
+                    raise RuntimeError("mpv file error")
 
     def _sync(self, timeout=3.0):
         self._command(["get_property", "idle"], timeout=timeout)
@@ -212,14 +212,14 @@ class Stage:
             ev = self._read_event(deadline)
             if ev.get("request_id") == rid and reply is None:
                 if ev.get("error") and ev["error"] != "success":
-                    raise RuntimeError("error de carga mpv: " + str(ev["error"]))
+                    raise RuntimeError("mpv load error: " + str(ev["error"]))
                 reply = ev
             if ev.get("event") == "file-loaded" and loaded is None:
                 loaded = ev
             if ev.get("event") == "end-file":
                 reason = ev.get("reason")
                 if reason == "error":
-                    raise RuntimeError("error de archivo mpv")
+                    raise RuntimeError("mpv file error")
         return reply
 
     def _set_shaders(self, paths):
@@ -246,11 +246,11 @@ class Stage:
     def _require_video(self):
         tracks = self._command(["get_property", "track-list"], timeout=4.0)
         if not tracks:
-            raise RuntimeError("no hay pista de vídeo disponible")
+            raise RuntimeError("no video track available")
         for t in tracks:
             if t.get("type") == "video":
                 return
-        raise RuntimeError("no hay pista de vídeo disponible")
+        raise RuntimeError("no video track available")
 
     def _apply_output(self, output):
         zoom = _num(output.get("zoom", 1.0), 1.0, 2.0, 1.0)
@@ -267,7 +267,7 @@ class Stage:
                 source = cue.get("source")
                 if kind == "scene":
                     if source not in SCENE_SOURCES:
-                        raise RuntimeError("fuente de escena desconocida: " + str(source))
+                        raise RuntimeError("unknown scene source: " + str(source))
                     shader = scene_shader(source, cue.get("speed", 1.0), cue.get("hue", 0.0))
                     self._shader_path(shader)
                     url = "av://lavfi:color=c=black:s=640x360:r=25"
@@ -281,14 +281,14 @@ class Stage:
                     self.blackout(self._blackout)
                     self._decoder = "GLSL"
                     if self.mode == "headless":
-                        self._decoder = "sin salida"
+                        self._decoder = "no output"
                 elif kind == "video":
                     name = str(source or "")
                     if not name or "/" in name or "\\" in name or name.startswith("."):
-                        raise RuntimeError("nombre de medio inválido")
+                        raise RuntimeError("invalid media name")
                     p = Path(media_dir) / name
                     if not p.is_file():
-                        raise RuntimeError("medio no encontrado: " + name)
+                        raise RuntimeError("media not found: " + name)
                     url = str(p.resolve())
                     self._sync()
                     self._blank()
@@ -303,11 +303,11 @@ class Stage:
                     self._telemetry()
                 elif kind == "capture":
                     if not re.fullmatch(r"/dev/video[0-9]{1,3}", source):
-                        raise RuntimeError("Dispositivo de captura inválido: " + str(source))
+                        raise RuntimeError("Invalid capture device: " + str(source))
                     try:
                         device_path = source
                         if not Path(device_path).exists():
-                            raise RuntimeError(f"Dispositivo de captura no encontrado: {device_path}")
+                            raise RuntimeError(f"Capture device not found: {device_path}")
                         url = f"av://v4l2:{device_path}"
                         self._sync()
                         self._blank()
@@ -325,9 +325,9 @@ class Stage:
                         self.blackout(self._blackout)
                         self._telemetry()
                     except RuntimeError as e:
-                        raise RuntimeError(f"Error de captura V4L2: {str(e)}")
+                        raise RuntimeError(f"V4L2 capture error: {str(e)}")
                 else:
-                    raise RuntimeError("tipo de cue desconocido: " + str(kind))
+                    raise RuntimeError("unknown cue type: " + str(kind))
                 self._error = None
             except RuntimeError as e:
                 self._error = str(e)
@@ -375,7 +375,7 @@ class Stage:
             return {
                 "mode": self.mode,
                 "decoder": self._decoder,
-                "error": "mpv terminó inesperadamente",
+                "error": "mpv terminated unexpectedly",
             }
         return {
             "mode": self.mode,

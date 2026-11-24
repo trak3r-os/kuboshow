@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprueba Shaderbang y PyOpenGL reales sobre un pbuffer Mesa, sin DRM."""
+"""Checks real Shaderbang and PyOpenGL over a Mesa pbuffer, without DRM."""
 import argparse
 import ctypes
 import logging
@@ -35,7 +35,7 @@ class ErroresOpenGL(logging.Handler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--desktop", action="store_true", help="crea un contexto OpenGL de escritorio")
+    parser.add_argument("--desktop", action="store_true", help="creates a desktop OpenGL context")
     args = parser.parse_args()
     with pbuffer(W, H, desktop=args.desktop):
         comprobar(args.desktop)
@@ -48,7 +48,7 @@ def comprobar(desktop):
         print(GL.glGetString(GL.GL_VERSION).decode(), "/", GL.glGetString(GL.GL_RENDERER).decode())
         store = Store()
         renderer = Renderer("prueba", store, Path("neon.glsl"))
-        assert _setup(W, H) == 0, "falló el callback de inicio"
+        assert _setup(W, H) == 0, "start callback failed"
         assert renderer._gl.__name__ == ("OpenGL.GL" if desktop else "OpenGL.GLES3")
         fbo, _ = decks.crear_fbo(renderer._gl, W, H)
         GL.glBindFramebuffer(GL.GL_FRAMEBUFFER, fbo)
@@ -61,7 +61,7 @@ def comprobar(desktop):
         )):
             store.set_shader(shader)
             store.update({"deckA": a, "deckB": b, "mix": .5, "text": "Mesa"})
-            assert _update(2 * frame, float(frame)) == 0, "falló el callback de dibujo"
+            assert _update(2 * frame, float(frame)) == 0, "draw callback failed"
             assert _update(2 * frame + 1, frame + .5) == 0
             assert GL.glGetIntegerv(GL.GL_FRAMEBUFFER_BINDING) == fbo
             assert GL.glGetError() == GL.GL_NO_ERROR
@@ -71,14 +71,14 @@ def comprobar(desktop):
             muestras.append(rgba.raw)
             assert max(rgba.raw[0::4]) > 20, (a, b, shader)
             print(f"  OK {a} + {b} ({shader})")
-        assert len(set(muestras)) == len(muestras), "las composiciones deben producir imágenes distintas"
+        assert len(set(muestras)) == len(muestras), "the compositions must produce distinct images"
         store.output({"action": "set", "index": 0, "patch": {"testPattern": True}})
         store.update({"blackout": True})
         assert _update(2 * len(muestras), float(len(muestras))) == 0
         glReadPixels(0, 0, W, H, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, rgba)
         assert rgba.raw == b"\0\0\0\xff" * (W * H), "blackout no negro"
         assert not errores.fallos, errores.fallos
-        print("  OK blackout y llamadas OpenGL")
+        print("  OK blackout and OpenGL calls")
     finally:
         logging.getLogger("OpenGL").removeHandler(errores)
 

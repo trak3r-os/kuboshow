@@ -64,7 +64,7 @@ class TestValidate(unittest.TestCase):
         self.assertEqual(out["audio"]["device"], "hw:1,0")
         self.assertEqual(out["osc"]["port"], 9000)
         self.assertEqual(out["gpio"]["pins"], [17, 27])
-        # no muta la entrada
+        # does not mutate the input
         self.assertEqual(cfg["gpio"]["pins"], [17, 27])
 
     def test_defaults_fill(self):
@@ -166,7 +166,7 @@ class TestPersistence(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "hub.json")
             with open(path, "w") as f:
-                f.write("no es json")
+                f.write("not json")
             mgr = hubctl.HubManager(d, "http://x", "/opt/hub.py")
             self.assertEqual(mgr.config, hubctl.DEFAULT)
 
@@ -210,12 +210,12 @@ class TestHubManager(unittest.TestCase):
     def test_oserror_last_error(self):
         with tempfile.TemporaryDirectory() as d:
             def fake_popen(cmd, **kw):
-                raise OSError("no se puede lanzar")
+                raise OSError("cannot launch")
 
             mgr = hubctl.HubManager(d, "http://x", "/opt/hub.py", python="py", popen=fake_popen)
             st = mgr.set_config({"osc": {"enabled": True, "port": 9000}})
             self.assertFalse(st["running"])
-            self.assertEqual(st["last_error"], "no se puede lanzar")
+            self.assertEqual(st["last_error"], "cannot launch")
 
 
 class TestDetect(unittest.TestCase):
@@ -225,7 +225,7 @@ class TestDetect(unittest.TestCase):
 
         res = hubctl.detect(run=fake_run)
         self.assertEqual(res["midi"], [])
-        self.assertEqual(res["audio"], [{"device": "default", "name": "Por defecto (ALSA)"}])
+        self.assertEqual(res["audio"], [{"device": "default", "name": "By default (ALSA)"}])
         self.assertIn("aseqdump", res["missing"])
         self.assertIn("arecord", res["missing"])
 

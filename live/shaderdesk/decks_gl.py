@@ -1,4 +1,4 @@
-"""Utilidades OpenGL compartidas por la Mesa y los decks."""
+"""Shared OpenGL utilities for the Desk and decks."""
 
 def _texto(log):
     if isinstance(log, bytes):
@@ -7,7 +7,7 @@ def _texto(log):
 
 
 def compilar_shader(gl, fuente, tipo):
-    """Compila un shader; lanza RuntimeError con el log si falla."""
+    """Compiles a shader; raises RuntimeError with the log if it fails."""
     shader = gl.glCreateShader(tipo)
     gl.glShaderSource(shader, fuente)
     gl.glCompileShader(shader)
@@ -19,7 +19,7 @@ def compilar_shader(gl, fuente, tipo):
 
 
 def compilar_programa(gl, fuente_vertice, fuente_fragmento):
-    """Compila y enlaza un programa; lanza RuntimeError si algo falla (sin dejar basura GL)."""
+    """Compiles and links a program; raises RuntimeError if something fails (without leaving GL garbage)."""
     vs = compilar_shader(gl, fuente_vertice, gl.GL_VERTEX_SHADER)
     try:
         fs = compilar_shader(gl, fuente_fragmento, gl.GL_FRAGMENT_SHADER)
@@ -41,7 +41,7 @@ def compilar_programa(gl, fuente_vertice, fuente_fragmento):
 
 
 def _entero(valor):
-    """glGetIntegerv devuelve un escalar o un array de 1 elemento segun la version de PyOpenGL."""
+    """glGetIntegerv returns a scalar or a 1-element array depending on the PyOpenGL version."""
     try:
         return int(valor[0])
     except (TypeError, IndexError):
@@ -49,7 +49,7 @@ def _entero(valor):
 
 
 def _borrar(gl, nombre, ident):
-    """glDeleteTextures / glDeleteFramebuffers: PyOpenGL admite varias firmas; se prueban las dos."""
+    """glDeleteTextures / glDeleteFramebuffers: PyOpenGL supports multiple signatures; both are tested."""
     fn = getattr(gl, "glDelete" + nombre, None)
     if fn is None or not ident:
         return
@@ -63,7 +63,7 @@ def _borrar(gl, nombre, ident):
 
 
 def crear_textura(gl, ancho, alto):
-    """Textura RGBA8 ancho x alto, filtro lineal, bordes sujetos (sin datos)."""
+    """RGBA8 texture width x height, linear filter, clamped edges (no data)."""
     tex = gl.glGenTextures(1)
     gl.glBindTexture(gl.GL_TEXTURE_2D, tex)
     gl.glTexImage2D(gl.GL_TEXTURE_2D, 0, gl.GL_RGBA8, ancho, alto, 0,
@@ -77,7 +77,7 @@ def crear_textura(gl, ancho, alto):
 
 
 def crear_fbo(gl, ancho, alto):
-    """FBO con una textura RGBA8 como color. Devuelve (fbo, textura). Deja enlazado el FBO."""
+    """FBO with an RGBA8 texture as color. Returns (fbo, texture). Leaves the FBO bound."""
     tex = crear_textura(gl, ancho, alto)
     fbo = gl.glGenFramebuffers(1)
     gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, fbo)

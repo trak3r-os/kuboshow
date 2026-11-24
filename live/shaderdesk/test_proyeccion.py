@@ -15,7 +15,7 @@ def cercano(testcase, a, b, tol=1e-9):
 
 
 def interseccion(p1, p2, p3, p4):
-    """Punto de corte de las rectas p1-p2 y p3-p4."""
+    """Intersection point of the lines p1-p2 and p3-p4."""
     x1, y1 = p1
     x2, y2 = p2
     x3, y3 = p3
@@ -138,7 +138,7 @@ class TestHomografiaInversa(unittest.TestCase):
         self.assertEqual(P.homografia_inversa(CEROS, 0.0), P.IDENTIDAD)
 
     def test_quad_invalido_vuelve_a_la_identidad(self):
-        # esquinas y keystone al maximo se cruzan: arriba-izquierda queda a la derecha de arriba-derecha
+        # corners and keystone at maximum cross: top-left ends up to the right of top-right
         corners = [[0.3, 0.0], [-0.3, 0.0], [0.0, 0.0], [0.0, 0.0]]
         self.assertEqual(P.homografia_inversa(corners, 0.6), P.IDENTIDAD)
 
@@ -156,21 +156,21 @@ class TestHomografiaInversa(unittest.TestCase):
         cercano(self, P.aplicar(hi, 0.0, 0.94), (0.0, 1.0), 1e-9)
 
     def test_corrige_un_muro_en_angulo(self):
-        """Un proyector oblicuo deforma el cuadrado en un trapecio; si lo pre-deformamos
-        con la homografia, el cuadrado visto en pared vuelve a ser rectangular."""
-        # trapecio que produce el proyector oblicuo (TL, TR, BR, BL), en pantalla
+        """An oblique projector deforms the square into a trapezoid; if we pre-deform it
+        with the homography, the square seen on the wall becomes rectangular again."""
+        # trapezoid produced by the oblique projector (TL, TR, BR, BL), on screen
         pared = [(0.0, 0.0), (1.0, 0.1), (1.0, 0.9), (0.0, 1.0)]
-        # lo que queremos ver: el rectangulo (0.1,0.1)-(0.9,0.9) en la pared
-        # homografia pared<-pantalla: lleva el cuadrado unidad al trapecio
+        # what we want to see: the rectangle (0.1,0.1)-(0.9,0.9) on the wall
+        # wall<-screen homography: takes the unit square to the trapezoid
         h_pared = P.homografia(pared)
         deseado = [(0.1, 0.1), (0.9, 0.1), (0.9, 0.9), (0.1, 0.9)]
-        # en pantalla, cada vertice deseado de la pared se obtiene con la inversa de la pared
+        # on screen, each desired vertex of the wall is obtained with the inverse of the wall
         h_inv = P.invertir(h_pared)
         pantalla = [P.aplicar(h_inv, *p) for p in deseado]
-        # la esquina de pantalla -> pared debe coincidir con los vertices deseados
+        # the screen corner -> wall must match the desired vertices
         for p_pantalla, p_pared in zip(pantalla, deseado):
             cercano(self, P.aplicar(h_pared, *p_pantalla), p_pared, 1e-9)
-        # y el cuadrilatero de pantalla es valido (se puede introducir como esquinas)
+        # and the screen quadrilateral is valid (can be introduced as corners)
         self.assertTrue(P.es_valido(pantalla))
 
 
@@ -223,7 +223,7 @@ class TestWarp(unittest.TestCase):
         peor2 = 0.0
         for _ in range(60):
             x, y = rnd.random(), rnd.random()
-            u, v = P.warp_inverso(cols, rows, pts, x, y)               # iteraciones por defecto
+            u, v = P.warp_inverso(cols, rows, pts, x, y)               # default iterations
             dx, dy = P.warp_desplazamiento(cols, rows, pts, u, v)
             peor2 = max(peor2, abs(u + dx - x), abs(v + dy - y))
             u, v = P.warp_inverso(cols, rows, pts, x, y, 12)

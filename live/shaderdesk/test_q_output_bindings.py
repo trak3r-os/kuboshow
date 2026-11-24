@@ -101,9 +101,9 @@ class OutputBindingTest(unittest.TestCase):
     def test_bindings_persist_but_live_values_do_not(self):
         self.configure(binding("outputs.1.brightness", 0, 1.5))
         self.feed(1)
-        self.store.project({"action": "save", "name": "Proyectores"})
+        self.store.project({"action": "save", "name": "Projectors"})
         self.store.output({"action": "reset"})
-        state = self.store.project({"action": "load", "name": "Proyectores"})
+        state = self.store.project({"action": "load", "name": "Projectors"})
         self.assertEqual(state["show"]["bindings"], [binding("outputs.1.brightness", 0, 1.5)])
         self.assertEqual(self.store.snapshot()["outputs"][1]["brightness"], .8)
         self.feed(1)

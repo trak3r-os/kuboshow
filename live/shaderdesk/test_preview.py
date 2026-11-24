@@ -1,4 +1,4 @@
-"""Contrato del monitor de salida y de su API."""
+"""Contract of the output monitor and its API."""
 import http.client
 import io
 import json
@@ -26,7 +26,7 @@ class PreviewTest(unittest.TestCase):
             if value := predicate():
                 return value
             time.sleep(.005)
-        self.fail("el monitor no publicó el fotograma")
+        self.fail("the monitor did not publish the frame")
 
     def test_cadencia_y_jpeg_vertical(self):
         llamadas = []
@@ -61,7 +61,7 @@ class PreviewTest(unittest.TestCase):
         def encode(*args):
             started.set()
             if not finish.wait(2):
-                raise RuntimeError("espera agotada")
+                raise RuntimeError("timed out")
             return b"antiguo"
 
         def frame():
@@ -71,7 +71,7 @@ class PreviewTest(unittest.TestCase):
             self.monitor.set_enabled(True)
             self.monitor.capture(0, frame)
             self.assertTrue(started.wait(2))
-            self.monitor.capture(5, lambda: self.fail("lectura mientras hay trabajo pendiente"))
+            self.monitor.capture(5, lambda: self.fail("reading while there is pending work"))
             self.monitor.set_enabled(False)
             self.monitor.set_enabled(True)
             finish.set()
@@ -84,7 +84,7 @@ class PreviewTest(unittest.TestCase):
 
     def test_fallo_de_lectura_se_recupera(self):
         def broken():
-            raise RuntimeError("lectura fallida")
+            raise RuntimeError("read failed")
 
         self.monitor.set_enabled(True)
         self.monitor.capture(0, broken)

@@ -1,4 +1,4 @@
-"""POST /api/shader: ids desconocidos o inválidos no deben dar 500 ni cambiar el estado."""
+"""POST /api/shader: unknown or invalid ids should not give 500 nor change the state."""
 import http.client
 import json
 import threading
@@ -33,7 +33,7 @@ class ApiShaderTest(unittest.TestCase):
 
     def test_id_inexistente_da_404_con_mensaje_y_no_cambia_el_estado(self):
         antes = self.server.store.state()["shader"]
-        status, body = self.post({"id": "neon"})   # integrado, no está en el catálogo
+        status, body = self.post({"id": "neon"})   # integrated, not in the catalog
         self.assertEqual(status, 404)
         self.assertIn("neon", body["error"])
         status, body = self.post({"id": "no_existe_en_absoluto"})

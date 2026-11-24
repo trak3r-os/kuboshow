@@ -1,45 +1,45 @@
-"""Decks A/B del Shader Desk: fuentes de imagen, FBOs y mezcla.
+"""Shader Desk A/B decks: image sources, FBOs and mixing.
 
-Este modulo no importa OpenGL: recibe el modulo `gl` (PyOpenGL, `from OpenGL import GL`)
-en `init(gl, w, h)`, de modo que se puede probar sin GPU con un `gl` falso.
+This module does not import OpenGL: it receives the `gl` module (PyOpenGL, `from OpenGL import GL`)
+in `init(gl, w, h)`, so it can be tested without a GPU using a fake `gl`.
 
-Flujo por fotograma (lo orquesta `Decks.renderizar`, llamado desde renderer.py):
-  1. Segun `mix` se decide que decks hay que dibujar: mix == 0 solo A, mix == 1 solo B,
-     entre medias los dos. Si A y B son la misma fuente (y blend normal) se dibuja una vez.
-  2. Cada deck dibuja su fuente en su propio FBO (RGBA8, tamano de salida; se crean una vez
-     y se reutilizan). Las fuentes son compartidas por nombre: A=neon y B=neon son UNA
-     instancia que se dibuja una sola vez (el shader Shadertoy elegido es global).
-  3. La pasada final de salida (en renderer.py) muestrea las dos texturas y las mezcla con
-     GLSL_COMPOSICION, antes de aplicar titulo, gamma, mascara de solape y esquinas.
+Per-frame flow (orchestrated by `Decks.renderizar`, called from renderer.py):
+  1. `mix` decides which decks to draw: mix == 0 only A, mix == 1 only B,
+     both in between. If A and B are the same source (and blend is normal) it is drawn once.
+  2. Each deck draws its source into its own FBO (RGBA8, output size; created once
+     and reused). Sources are shared by name: A=neon and B=neon are ONE
+     instance drawn only once (the chosen Shadertoy shader is global).
+  3. The final output pass (in renderer.py) samples both textures and mixes them with
+     GLSL_COMPOSICION, before applying title, gamma, overlap mask and corners.
 
-INTERFAZ DE UNA FUENTE (lo que implementan otros modulos, p. ej. decks_texture.py):
+SOURCE INTERFACE (what other modules implement, e.g. decks_texture.py):
 
     class DeckSource:
-        def init(self, gl, w, h): ...      # una vez, con el contexto GL ya activo
-        def render(self, ctx): ...         # cada fotograma que el deck se vea
-        def release(self): ...             # al dejar de usarse la fuente
-        def estado(self): ...              # opcional: dict con info/errores para /api/state
+        def init(self, gl, w, h): ...      # once, with the GL context already active
+        def render(self, ctx): ...         # every frame the deck is visible
+        def release(self): ...             # when the source stops being used
+        def estado(self): ...              # optional: dict with info/errors for /api/state
 
-  * `init(gl, w, h)`: crea programas/texturas. `w`,`h` son el tamano de salida. Si lanza una
-    excepcion, el deck cae a un marcador (patron discreto de aviso) y el error queda en el estado.
-  * `render(ctx)`: el FBO del deck YA esta enlazado, con el viewport a (0,0,w,h), y hay un VAO
-    vacio enlazado (se dibuja con `ctx.dibujar()`: triangulo a pantalla completa, vertices por
-    gl_VertexID). Debe cubrir TODOS los pixeles. Devuelve:
-        - None: dibujo en `ctx.fbo`; se usa su textura (`ctx.tex`).
-        - un entero: id de una textura GL_TEXTURE_2D propia (RGBA8) que se muestrea tal cual.
-          (si tu fuente tiene su propio FBO, devuelve su textura de color).
-    Si lanza una excepcion no se rompe el show: se registra y el deck conserva su ultima imagen.
-  * `release()`: libera todo lo creado en `init`. Se llama al cambiar de fuente o al cerrar.
-  * La instancia se crea con `clase()` (sin argumentos) la primera vez que el deck se ve.
+  * `init(gl, w, h)`: creates programs/textures. `w`,`h` are the output size. If it raises,
+    the deck falls back to a placeholder (a discreet warning pattern) and the error goes to the state.
+  * `render(ctx)`: the deck FBO is ALREADY bound, with the viewport at (0,0,w,h), and an empty
+    VAO is bound (draw with `ctx.dibujar()`: full-screen triangle, vertices from
+    gl_VertexID). It must cover ALL pixels. Returns:
+        - None: drew into `ctx.fbo`; its texture (`ctx.tex`) is used.
+        - an int: id of its own GL_TEXTURE_2D texture (RGBA8), sampled as is
+          (if your source has its own FBO, return its color texture).
+    If it raises, the show does not break: the error is logged and the deck keeps its last image.
+  * `release()`: frees everything created in `init`. Called when the source changes or on shutdown.
+  * The instance is created with `clase()` (no arguments) the first time the deck is visible.
 
-`ctx` (clase Contexto): gl, ancho, alto, fbo, tex, tiempo (iTime: segundos ya escalados por
-`speed`), ahora (reloj real en segundos), frame, n (contador de fotogramas con decks dibujados),
-params (dict de solo lectura: snapshot de Store: hue, level, speed, mix, material, shader...),
-hue, level, speed (floats), y el metodo dibujar().
+`ctx` (class Contexto): gl, ancho, alto, fbo, tex, tiempo (iTime: seconds already scaled by
+`speed`), ahora (real clock in seconds), frame, n (count of frames with decks drawn),
+params (read-only dict: Store snapshot: hue, level, speed, mix, material, shader...),
+hue, level, speed (floats), and the dibujar() method.
 
-REGISTRO: `SOURCES = {nombre: clase}`. Los nombres son los del enum deckA/deckB de model.py
-(neon, texture, object, grid, live). Se registra con `register("nombre", Clase)` o como decorador.
-Ejemplo minimo (una fuente que pinta un color segun el tono):
+REGISTRY: `SOURCES = {name: class}`. The names are those of the deckA/deckB enum in model.py
+(neon, texture, object, grid, live). Register with `register("name", Class)` or as a decorator.
+Minimal example (a source that paints a color from the hue):
 
     import decks
 
@@ -63,18 +63,18 @@ Ejemplo minimo (una fuente que pinta un color segun el tono):
         def release(self):
             self.gl.glDeleteProgram(self.prog)
 
-Para que desk cargue un modulo nuevo basta anadir su nombre a FUENTES_OPCIONALES (una linea):
-se importa con try/except, de modo que si no existe o falla no se cae nada.
+To make the desk load a new module, add its name to FUENTES_OPCIONALES (one line):
+it is imported with try/except, so nothing breaks if it is missing or fails.
 
-MEZCLA (A y B ya renderizados, colores en [0,1]; m = mix):
-    base = a*(1-m) + b*m                     # fundido lineal (blend "normal")
-    op   = a+b | 1-(1-a)*(1-b) | a*b         # add | screen | multiply (sobre las dos imagenes)
-    w    = 1 - |2m - 1|                      # 0 en los extremos, 1 con m = 0.5
-    resultado = base + (op - base)*w         # "normal" => base
-Es decir, la operacion de mezcla se aplica sobre el fundido ponderado, con peso w: asi m=0 da
-exactamente A y m=1 exactamente B con cualquier blend (coherente con no dibujar el deck oculto),
-y con m=0.5 el efecto de add/screen/multiply es completo. `componer_referencia` es la version
-en Python de esta formula (para pruebas y herramientas).
+MIXING (A and B already rendered, colors in [0,1]; m = mix):
+    base = a*(1-m) + b*m                     # linear crossfade ("normal" blend)
+    op   = a+b | 1-(1-a)*(1-b) | a*b         # add | screen | multiply (over both images)
+    w    = 1 - |2m - 1|                      # 0 at the ends, 1 at m = 0.5
+    result = base + (op - base)*w            # "normal" => base
+In other words, the blend operation is applied over the weighted crossfade with weight w: m=0 gives
+exactly A and m=1 exactly B with any blend (consistent with not drawing the hidden deck),
+and at m=0.5 the add/screen/multiply effect is complete. `componer_referencia` is the Python
+version of this formula (for tests and tools).
 """
 import importlib
 import os
@@ -94,15 +94,15 @@ SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders"
 RAIZ_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # ---------------------------------------------------------------------------
-# Utilidades GL (compartidas por las fuentes)
+# GL utilities (shared by the sources)
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
-# Interfaz y registro
+# Interface and log
 # ---------------------------------------------------------------------------
 
 class DeckSource:
-    """Clase base de una fuente de deck (ver la documentacion del modulo)."""
+    """Base class of a deck source (see the module documentation)."""
 
     nombre = "?"
     es_marcador = False
@@ -124,7 +124,7 @@ SOURCES = {}
 
 
 def register(nombre, clase=None):
-    """Registra `clase` como fuente `nombre`. Sin `clase` se usa como decorador."""
+    """Registers `clase` as source `nombre`. Without `clase` it is used as a decorator."""
     def _poner(c):
         SOURCES[nombre] = c
         return c
@@ -134,7 +134,7 @@ def register(nombre, clase=None):
 
 
 class Contexto:
-    """Datos del fotograma que reciben las fuentes en render(ctx)."""
+    """Frame data received by sources in render(ctx)."""
 
     def __init__(self, gl, ancho, alto):
         self.gl = gl
@@ -160,32 +160,32 @@ def _log(msg):
 
 
 # ---------------------------------------------------------------------------
-# Fuente "neon": el shader Shadertoy de snapshot["shader"]
+# Source "neon": the Shadertoy shader of snapshot["shader"]
 # ---------------------------------------------------------------------------
 
 _NO_UNIFORMES = frozenset(("shader", "text", "blackout", "hue", "speed", "level",
                            "_sceneCutShader", "sceneRevision", *POST_KEYS))
 
-# Gancho de decks_texture (tarea 2.2: iChannel0..3 y buffers multipaso): fabrica(neon, ident,
-# fuente) -> None (el shader no usa canales: camino de siempre) | (plan, programa de la pasada
-# final). Es None si decks_texture no se cargo; entonces los shaders con canales no compilan.
+# Hook for decks_texture (task 2.2: iChannel0..3 and multipass buffers): factory(neon, ident,
+# source) -> None (the shader does not use channels: always path) | (plan, pass program
+# final). It is None if decks_texture was not loaded; then shaders with channels do not compile.
 FABRICA_CANALES = None
 
 
 class Neon(DeckSource):
-    """Ejecuta el shader Shadertoy `params["shader"]` con los mismos uniformes que antes
-    (iResolution, iMouse, iTime, iFrame, hue, level, speed, blackout y los PARAMS numericos/
-    booleanos que el shader declare).
+    """Executes the Shadertoy shader `params["shader"]` with the same uniforms as before
+    (iResolution, iMouse, iTime, iFrame, hue, level, speed, blackout and the numeric/
+    boolean PARAMS that the shader declares).
 
-    Cambio de shader sin salto:
-      * el programa nuevo se compila y enlaza ANTES de descartar el viejo; mientras tanto se
-        sigue dibujando el viejo (no hay fotograma negro);
-      * si falla, se conserva el viejo, el error queda en estado()["error"] y no se reintenta
-        hasta que se pida otro shader;
-      * al cambiar bien, la ultima imagen del shader viejo se congela y se funde sobre el
-        nuevo durante DURACION_FUNDIDO s (una pasada barata, sin ejecutar dos shaders a la vez).
-    La compilacion ocurre en el mismo hilo de render (un solo contexto GL): un shader muy
-    pesado puede costar un fotograma largo al enlazar, pero nunca uno negro.
+    Shader change without jump:
+      * the new program is compiled and linked BEFORE discarding the old one; meanwhile the
+        old one is still being drawn (no black frame);
+      * if it fails, the old one is preserved, the error is in state()["error"] and it is not
+        retried until another shader is requested;
+      * when changing well, the last image of the old shader is frozen and is mixed over the
+        new one during DURACION_FUNDIDO s (a cheap pass, without running two shaders at the same time).
+    The compilation occurs in the same render thread (a single GL context): a very heavy
+    shader may cost a long frame to link, but never a black one.
     """
 
     es_marcador = False
@@ -195,20 +195,20 @@ class Neon(DeckSource):
         self.gl = None
         self._prog = None
         self._locs = {}
-        self._id = None            # id del shader realmente en pantalla
+        self._id = None            # id of the shader actually on screen
         self._pedido = None
-        self._fallido = None       # ultimo id que no compilo (no se reintenta)
+        self._fallido = None       # last id that did not compile (not retried)
         self._error = None
-        self._previo = None        # textura con el ultimo fotograma del shader anterior
+        self._previo = None        # texture with the last frame of the previous shader
         self._fundido_t0 = None
         self._blit = None
         self._ultimo_fbo = None
         self._ultimo_n = -10
-        self._plan = None          # pasadas/canales del shader actual (decks_texture) o None
+        self._plan = None          # passes/channels of the current shader (decks_texture) or None
 
     # --- carga ---
     def _cargar(self, ident):
-        """Fuente GLSL del id: shaders/<id>.glsl y, si no esta, <raiz>/<id>.glsl (p. ej. neon)."""
+        """GLSL source of the id: shaders/<id>.glsl and, if not present, <raiz>/<id>.glsl (e.g. neon)."""
         try:
             return catalog.load_source(SHADERS_DIR, ident)
         except FileNotFoundError:
@@ -218,14 +218,14 @@ class Neon(DeckSource):
         return compilar_programa(self.gl, VERTICE_PANTALLA, _PREAMBULO_SHADERTOY + fuente + "\n")
 
     def _plan_nuevo(self, ident, fuente):
-        """(plan o None, programa final). Con canales/pasadas lo construye decks_texture."""
+        """(plan or None, final program). With channels/passes, it builds decks_texture."""
         if FABRICA_CANALES is not None:
             hecho = FABRICA_CANALES(self, ident, fuente)
             if hecho is not None:
                 return hecho
         return None, self._construir(fuente)
 
-    # --- ciclo de vida ---
+    # --- lifecycle ---
     def init(self, gl, w, h):
         self.gl = gl
         self.ancho, self.alto = w, h
@@ -250,11 +250,11 @@ class Neon(DeckSource):
         info = {"shader": self._id, "pedido": self._pedido, "error": self._error}
         if self._plan is not None:
             info["canales"] = self._plan.estado()
-            if info["canales"].get("aviso"):          # p. ej. video sin decodificador: visible, no es un error
+            if info["canales"].get("aviso"):          # e.g. video without decoder: visible, not an error
                 info["aviso"] = info["canales"]["aviso"]
         return info
 
-    # --- cambio de shader ---
+    # --- shader change ---
     def _cambiar(self, ident, ctx):
         gl = self.gl
         try:
@@ -326,7 +326,7 @@ class Neon(DeckSource):
 
         plan = self._plan
         if plan is not None:
-            plan.pasadas(ctx, self)          # buffers A..D; deja FBO y viewport como estaban
+            plan.pasadas(ctx, self)          # buffers A..D; leaves FBO and viewport as they were
         gl.glUseProgram(self._prog)
         self._subir(ctx, self._loc, plan.iframe if plan is not None else None)
         if plan is not None:
@@ -341,8 +341,8 @@ class Neon(DeckSource):
         return None
 
     def _subir(self, ctx, loc, frame=None):
-        """Uniformes de siempre del programa en uso; `loc(nombre)` da la localizacion en el
-        programa activo y `frame` sustituye a ctx.frame (pasadas con canales)."""
+        """Always uniforms of the active program; `loc(nombre)` gives the location in the
+        active program and `frame` replaces ctx.frame (passed with channels)."""
         gl = self.gl
         params = ctx.params
         gl.glUniform3f(loc("iResolution"), float(ctx.ancho), float(ctx.alto), 1.0)
@@ -362,7 +362,7 @@ class Neon(DeckSource):
                 gl.glUniform1i(ubicacion, 1 if valor else 0)
             elif isinstance(valor, (int, float)):
                 gl.glUniform1f(ubicacion, float(valor))
-            # cadenas/enums se ignoran
+            # strings/enums are ignored
 
     def _pasar_fundido(self, ctx):
         gl = self.gl
@@ -390,7 +390,7 @@ class Neon(DeckSource):
 # ---------------------------------------------------------------------------
 
 class _ProgramaSimple(DeckSource):
-    """Base para fuentes de un solo fragment shader con los uniformes basicos."""
+    """Base for single-fragment shader sources with basic uniforms."""
 
     FS = ""
     UNIFORMES = ("iResolution", "iTime", "hue", "level", "speed")
@@ -426,25 +426,25 @@ class _ProgramaSimple(DeckSource):
 
 
 class Grid(_ProgramaSimple):
-    """Rejilla en perspectiva (suelo y techo) con destellos: reacciona a hue (color),
-    level (brillo y grosor de linea) y speed (via iTime, la velocidad de avance)."""
+    """Perspective grid (floor and ceiling) with flashes: reacts to hue (color),
+    level (brightness and line thickness) and speed (via iTime, the advance speed)."""
 
     FS = _GRID_FS
 
 
 # ---------------------------------------------------------------------------
-# Marcadores: texture / object / live aun sin implementacion
+# Markers: texture / object / live still not implemented
 # ---------------------------------------------------------------------------
 
 class Marcador(_ProgramaSimple):
-    """Sustituto discreto de una fuente que no existe (aun) o que fallo al iniciar."""
+    """Discrete substitute for a font that does not exist (yet) or failed to start."""
 
     es_marcador = True
     FS = _MARCADOR_FS
 
 
 def _clase_marcador(nombre):
-    return type("Marcador_" + nombre, (Marcador,), {"nombre": nombre})
+    return type("Marker_" + nombre, (Marcador,), {"nombre": nombre})
 
 
 register("neon", Neon)
@@ -454,17 +454,17 @@ for _nombre in ("texture", "object", "live"):
 del _nombre
 
 # ---------------------------------------------------------------------------
-# Mezcla de A y B
+# Mix of A and B
 # ---------------------------------------------------------------------------
 
 BLEND_INDICES = {"normal": 0, "add": 1, "screen": 2, "multiply": 3, "over": 4, "mask": 5, "maskluma": 6}
 ALPHA_BLENDS = frozenset(("over", "mask", "maskluma"))   # keep A on screen even at mix = 1
 
-# Fragmento GLSL que renderer.py incrusta en la pasada de salida. deckModo: 0 solo A, 1 solo B,
-# 2 mezcla de A y B, 3 nada (negro). Mismo calculo que componer_referencia().
+# GLSL fragment that renderer.py embeds in the output pass. deckMode: 0 only A, 1 only B,
+# 2 mix of A and B, 3 nothing (black). Same calculation as componer_referencia().
 def componer_referencia(a, b, mix, blend="normal", ba=1.0):
-    """Misma formula que GLSL_COMPOSICION; a y b pueden ser floats o arrays de numpy. `ba` es el
-    alfa de B (solo lo usan los modos over/mask); para maskluma, b es la luminancia de B."""
+    """Same formula as GLSL_COMPOSICION; a and b can be floats or numpy arrays. `ba` is the
+    alpha of B (only used by over/mask modes); for maskluma, b is the luminance of B."""
     if blend == "over":
         return a + (b - a) * (ba * mix)
     if blend == "mask":
@@ -485,22 +485,22 @@ def componer_referencia(a, b, mix, blend="normal", ba=1.0):
 
 
 class Resultado:
-    """Que muestrea la pasada de salida: modo ("A", "B", "AB"), texturas y parametros."""
+    """What samples the output pass: mode ("A", "B", "AB"), textures and parameters."""
 
     def __init__(self, modo, tex_a, tex_b, mix, blend):
         self.modo = modo
         self.tex_a = tex_a
         self.tex_b = tex_b
         self.mix = mix
-        self.blend = blend            # indice de BLEND_INDICES
+        self.blend = blend            # index of BLEND_INDICES
 
     def __repr__(self):
-        return "Resultado(%s, a=%s, b=%s, mix=%.3f, blend=%d)" % (
+        return "Result(%s, a=%s, b=%s, mix=%.3f, blend=%d)" % (
             self.modo, self.tex_a, self.tex_b, self.mix, self.blend)
 
 
 # ---------------------------------------------------------------------------
-# Gestor de decks
+# Decks manager
 # ---------------------------------------------------------------------------
 
 class _Entrada:
@@ -523,9 +523,9 @@ def _clamp01(v):
 
 
 class Decks:
-    """Dos decks (A y B) con su FBO, sus fuentes y la decision de que dibujar cada fotograma."""
+    """Two decks (A and B) with their FBO, their sources and the decision of what to draw each frame."""
 
-    EPS = 1e-3          # |mix| por debajo/encima de esto se trata como 0/1 (no se dibuja el otro)
+    EPS = 1e-3          # |mix| below/above this is treated as 0/1 (the other is not drawn)
 
     def __init__(self, gl, ancho, alto, registro=None, msaa=None):
         self.msaa = msaa
@@ -533,7 +533,7 @@ class Decks:
         self.ancho = int(ancho)
         self.alto = int(alto)
         self.registro = SOURCES if registro is None else registro
-        self._ent = {}              # nombre de fuente -> _Entrada (instancia compartida)
+        self._ent = {}              # source name -> _Input (shared instance)
         self._fbos = {}             # "A"/"B" -> (fbo, textura)
         self._ctx = Contexto(gl, self.ancho, self.alto)
         self._n = 0
@@ -552,7 +552,7 @@ class Decks:
         clase = self.registro.get(nombre)
         inst, error = None, None
         if clase is None:
-            error = "fuente desconocida: %s" % nombre
+            error = "unknown source: %s" % nombre
         else:
             try:
                 inst = clase()
@@ -560,7 +560,7 @@ class Decks:
                     inst.muestras_solicitadas = self.msaa
                 inst.init(self.gl, self.ancho, self.alto)
             except Exception as e:
-                error = "init de %s: %s" % (nombre, e)
+                error = "init of %s: %s" % (nombre, e)
                 traceback.print_exc()
                 self._soltar(inst)
                 inst = None
@@ -593,9 +593,9 @@ class Decks:
             self._fbos[slot] = crear_fbo(self.gl, self.ancho, self.alto)
         return self._fbos[slot]
 
-    # --- fotograma ---
+    # --- frame ---
     def renderizar(self, params, tiempo, ahora, frame, vao=None):
-        """Dibuja los decks necesarios y devuelve un Resultado. Restaura FBO y viewport."""
+        """Draws the necessary decks and returns a Result. Restores FBO and viewport."""
         gl = self.gl
         if params.get("_layers"):
             if self._layers is None:
@@ -623,7 +623,7 @@ class Decks:
         if blend in ALPHA_BLENDS and mix > self.EPS:
             modo = "AB"         # B is a cutout over/through A: A must stay rendered even at mix = 1
         if modo == "AB" and nombre_a == nombre_b and idx == 0:
-            modo = "A"          # el fundido de una imagen consigo misma es esa imagen
+            modo = "A"          # the fade of an image with itself is that image
 
         for nombre in [n for n in self._ent if n not in (nombre_a, nombre_b)]:
             self._liberar_entrada(nombre)
@@ -691,14 +691,14 @@ class Decks:
         try:
             res = ent.inst.render(ctx)
         except Exception as e:
-            msg = "render de %s: %s" % (nombre, e)
+            msg = "render of %s: %s" % (nombre, e)
             ent.error = msg
             if ent.log != msg:
                 ent.log = msg
                 _log(msg)
                 traceback.print_exc()
-            return tex          # conserva la ultima imagen del FBO (nada de negro ni caida)
-        if ent.error and ent.error.startswith("render de "):
+            return tex          # preserves the last image of the FBO (no blackout or drop)
+        if ent.error and ent.error.startswith("render of "):
             ent.error = None
             ent.log = None
         if res is None or isinstance(res, bool):
@@ -708,7 +708,7 @@ class Decks:
         except (TypeError, ValueError):
             return tex
 
-    # --- estado para /api/state ---
+    # --- state for /api/state ---
     def estado(self):
         if self._layers is not None:
             return self._layers.estado()
@@ -775,24 +775,24 @@ def _fnum(v):
 
 
 # ---------------------------------------------------------------------------
-# Fuentes opcionales de otros modulos (una linea por modulo nuevo)
+# Optional sources from other modules (one line per new module)
 # ---------------------------------------------------------------------------
 
 FUENTES_OPCIONALES = ["decks_texture", "decks_object", "decks_text", "decks_sprite"]
 
 
 def cargar_opcionales(modulos=None):
-    """Importa los modulos de fuentes; si no existen se ignoran, si fallan se registra el error."""
+    """Import the source modules; if they do not exist, they are ignored, if they fail, the error is logged."""
     cargados = []
     for nombre in (FUENTES_OPCIONALES if modulos is None else modulos):
         try:
             importlib.import_module(nombre)
             cargados.append(nombre)
         except ImportError as e:
-            if getattr(e, "name", None) != nombre:     # falta una dependencia DENTRO del modulo
-                _log("fuente opcional %s no cargada: %s" % (nombre, e))
+            if getattr(e, "name", None) != nombre:     # missing a dependency WITHIN the module
+                _log("optional source %s not loaded: %s" % (nombre, e))
         except Exception as e:
-            _log("fuente opcional %s fallo al importar: %s" % (nombre, e))
+            _log("optional source %s failed to import: %s" % (nombre, e))
             traceback.print_exc()
     return cargados
 

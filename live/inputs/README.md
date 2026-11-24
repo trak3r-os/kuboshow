@@ -1,29 +1,29 @@
-# Controles externos de Shaderdesk
+# Shaderdesk external controls
 
-El puente traduce MIDI, nivel de audio o un pulsador a actualizaciones parciales de Shaderdesk. Por defecto envía los cambios a `http://127.0.0.1:8090/api/control`. La entrada del puente se elige al arrancar. Para combinar varias fuentes, arranca un proceso por fuente. El texto se configura con `--text` y admite hasta 64 caracteres.
+The bridge turns MIDI, audio level or a push button into partial Shaderdesk updates. By default it sends the changes to `http://127.0.0.1:8090/api/control`. The bridge input is chosen at startup. To combine several sources, start one process per source. The text is set with `--text` and takes up to 64 characters.
 
-| Fuente | Gesto o señal | Resultado |
+| Source | Gesture or signal | Result |
 | --- | --- | --- |
-| MIDI, cualquier canal | CC 1 | Tono, de 0 a 1 |
-| MIDI, cualquier canal | CC 2 | Velocidad, de 0 a 3 |
-| MIDI, cualquier canal | Nota 60 con velocidad positiva | Muestra el texto configurado |
-| Entrada de audio ALSA | RMS de bloques de 100 ms | Uniforme de nivel entre 0 y 1. `--gain` ajusta la sensibilidad |
-| GPIO, numeración BCM | Pulsación a masa | Muestra el texto configurado |
+| MIDI, any channel | CC 1 | Hue, 0 to 1 |
+| MIDI, any channel | CC 2 | Speed, 0 to 3 |
+| MIDI, any channel | Note 60 with positive velocity | Shows the configured text |
+| ALSA audio input | RMS of 100 ms blocks | Level uniform between 0 and 1. `--gain` sets the sensitivity |
+| GPIO, BCM numbering | Press to ground | Shows the configured text |
 
-Desde esta carpeta y con Shaderdesk iniciado, estos son ejemplos para cada entrada. Sustituye los dispositivos por los tuyos. `amidi -l` y `arecord -L` ayudan a identificar los puertos MIDI y PCM respectivamente.
+From this folder, with Shaderdesk running, these are examples for each input. Replace the devices with yours. `amidi -l` and `arecord -L` help find the MIDI and PCM ports respectively.
 
 ```bash
-python3 bridge.py --midi /dev/snd/midiC1D0 --text "SEGUNDO ACTO"
+python3 bridge.py --midi /dev/snd/midiC1D0 --text "ACT TWO"
 python3 bridge.py --audio plughw:1,0 --gain 3
-python3 bridge.py --gpio 17 --text "BIS"
+python3 bridge.py --gpio 17 --text "ENCORE"
 ```
 
-La entrada de audio necesita `arecord` del paquete `alsa-utils`. GPIO utiliza el paquete opcional `python3-gpiozero` y un pulsador entre GPIO17 y masa con resistencia interna de pull-up. El audio se mide a 16 kHz en mono. El puente entrega el nivel al shader y descarta las muestras. Para utilizar la entrada de sonido de una capturadora USB, selecciona su dispositivo **ALSA**. Su vídeo entra por una ruta independiente.
+The audio input needs `arecord` from the `alsa-utils` package. GPIO uses the optional `python3-gpiozero` package and a push button between GPIO17 and ground with the internal pull-up resistor. Audio is measured at 16 kHz mono. The bridge passes the level to the shader and discards the samples. To use the sound input of a USB capture device, select its **ALSA** device. Its video comes in through a separate path.
 
-## Ensayo sin periféricos
+## Rehearsal without hardware
 
 ```bash
-printf '%s\n' '{"midi":[176,1,127,2,64]}' '{"pcm":[16384,-16384]}' '{"gpio":true}' | python3 bridge.py --stdin --gain 1 --text "DIRECTO" --dry-run
+printf '%s\n' '{"midi":[176,1,127,2,64]}' '{"pcm":[16384,-16384]}' '{"gpio":true}' | python3 bridge.py --stdin --gain 1 --text "LIVE" --dry-run
 ```
 
-En conjunto deben aparecer un tono de 1, una velocidad aproximada de 1,51, un nivel de 0,5 y el texto DIRECTO. Para ensayar contra el panel sustituye `--dry-run` por `--endpoint http://127.0.0.1:8090/api/control`.
+Together they should show a hue of 1, a speed of about 1.51, a level of 0.5 and the text LIVE. To rehearse against the panel, replace `--dry-run` with `--endpoint http://127.0.0.1:8090/api/control`.

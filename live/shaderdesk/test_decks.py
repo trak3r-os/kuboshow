@@ -1,6 +1,5 @@
-"""Pruebas de decks.py sin GPU: registro, que decks se dibujan segun mix, errores de
-compilacion/render con fuentes falsas, cambio de shader sin salto y mezcla de referencia.
-Ejecutar: python3 -m unittest -q test_decks   (en live/shaderdesk)."""
+"""Tests for decks.py without GPU: logging, which decks are drawn according to mix, compilation/render errors with fake sources, shader change without jump and reference mix.
+Run: python3 -m unittest -q test_decks   (in live/shaderdesk)."""
 import os
 import sys
 import tempfile
@@ -11,13 +10,13 @@ import show
 
 
 class GLFalso:
-    """Registra las llamadas GL; los shaders cuyo codigo contiene 'FALLA' no compilan."""
+    """Logs GL calls; shaders whose code contains 'FAIL' do not compile."""
 
     def __init__(self):
         self.llamadas = []
         self._sig = 100
         self._fuentes = {}
-        self.fb_enlazado = 7                    # FBO "de pantalla" que debe restaurarse
+        self.fb_enlazado = 7                    # "Screen" FBO that must be restored
         self.viewport = [0, 0, 640, 360]
 
     def __getattr__(self, nombre):
@@ -38,7 +37,7 @@ class GLFalso:
     def contar(self, nombre):
         return sum(1 for c in self.llamadas if c[0] == nombre)
 
-    # --- con valor de retorno ---
+    # --- with return value ---
     def glCreateShader(self, tipo):
         sh = self._nuevo()
         self.llamadas.append(("glCreateShader", tipo))
@@ -88,7 +87,7 @@ class GLFalso:
 
 
 class FuenteFalsa(decks.DeckSource):
-    """Fuente de pruebas: cuenta init/render/release y puede fallar a voluntad."""
+    """Test source: counts init/render/release and can fail at will."""
     nombre = "falsa"
     falla_init = False
     falla_render = False
@@ -116,7 +115,7 @@ class FuenteFalsa(decks.DeckSource):
 
 
 def _registro(**clases):
-    """Registro de pruebas: cada nombre -> subclase propia de FuenteFalsa (contadores aparte)."""
+    """Test registry: each name -> own subclass of FakeSource (separate counters)."""
     reg, instancias = {}, {}
     for nombre, base in clases.items():
         def fabrica(base=base, nombre=nombre):
@@ -139,9 +138,9 @@ class PruebasRegistro(unittest.TestCase):
     def test_fuentes_incluidas(self):
         for nombre in ("neon", "grid", "texture", "object", "live"):
             self.assertIn(nombre, decks.SOURCES)
-        self.assertFalse(decks.SOURCES["texture"].es_marcador)      # fuentes reales de decks_texture
+        self.assertFalse(decks.SOURCES["texture"].es_marcador)      # real sources of decks_texture
         self.assertFalse(decks.SOURCES["live"].es_marcador)
-        self.assertFalse(decks.SOURCES["object"].es_marcador)       # fuente real de decks_object
+        self.assertFalse(decks.SOURCES["object"].es_marcador)       # real source of decks_object
         self.assertFalse(decks.SOURCES["neon"].es_marcador)
         self.assertFalse(decks.SOURCES["grid"].es_marcador)
 
@@ -196,7 +195,7 @@ class PruebasRegistro(unittest.TestCase):
             with open(os.path.join(d, "decks_prueba_roto.py"), "w") as f:
                 f.write("raise ValueError('modulo roto')\n")
             with open(os.path.join(d, "decks_prueba_dep.py"), "w") as f:
-                f.write("import dependencia_que_no_existe\n")
+                f.write("import non_existent_dependency\n")
             sys.path.insert(0, d)
             try:
                 self.assertEqual(decks.cargar_opcionales(["decks_prueba_roto", "decks_prueba_dep"]), [])
@@ -227,7 +226,7 @@ class PruebasMezclaReferencia(unittest.TestCase):
         try:
             import numpy as np
         except ImportError:
-            self.skipTest("sin numpy")
+            self.skipTest("no numpy")
         a = np.array([0.1, 0.9]); b = np.array([0.5, 0.5])
         r = decks.componer_referencia(a, b, 0.5, "add")
         self.assertAlmostEqual(float(r[0]), 0.6)
@@ -260,7 +259,7 @@ class PruebasDecks(unittest.TestCase):
         r = self.frame(mix=0.0)
         self.assertEqual((self.total("a"), self.total("b")), (1, 0))
         self.assertEqual(r.modo, "A")
-        self.assertNotIn("b", self.inst)                  # B ni siquiera se instancia
+        self.assertNotIn("b", self.inst)                  # B is not even instantiated
 
     def test_modos_alfa_mantienen_a_con_mix_uno(self):
         r = self.frame(mix=1.0, blend="mask")
@@ -320,7 +319,7 @@ class PruebasDecks(unittest.TestCase):
 
     def test_fbo_perezosos(self):
         self.frame(mix=0.0)
-        self.assertEqual(self.gl.contar("glGenFramebuffers"), 1)    # solo el de A
+        self.assertEqual(self.gl.contar("glGenFramebuffers"), 1)    # only A's
 
     def test_restaura_fbo_y_viewport(self):
         self.gl.viewport = [3, 4, 640, 360]
@@ -377,8 +376,8 @@ class PruebasErrores(unittest.TestCase):
         self.assertEqual(r.modo, "A")
         st = d.estado()
         self.assertEqual(st["decks"]["A"]["activa"], "marcador")
-        self.assertIn("desconocida", st["decks"]["A"]["error"])
-        self.assertIn("desconocida", st["error"])
+        self.assertIn("unknown", st["decks"]["A"]["error"])
+        self.assertIn("unknown", st["error"])
 
     def test_init_roto_cae_a_marcador_y_el_otro_deck_sigue(self):
         class Rota(FuenteFalsa):
@@ -390,7 +389,7 @@ class PruebasErrores(unittest.TestCase):
         self.assertEqual(r.modo, "AB")
         st = d.estado()
         self.assertEqual(st["decks"]["A"]["activa"], "marcador")
-        self.assertIn("init de a", st["decks"]["A"]["error"])
+        self.assertIn("init of a", st["decks"]["A"]["error"])
         self.assertIsNone(st["decks"]["B"]["error"])
         self.assertEqual(st["decks"]["B"]["activa"], "b")
 
@@ -419,20 +418,20 @@ class PruebasErrores(unittest.TestCase):
         self.assertEqual(enlaces[-1][2], 7)
 
     def test_estado_de_fuentes_registradas_sin_instanciar(self):
-        # "texture" tiene ya fuente real (decks_texture): se prueba con un marcador de ese nombre
+        # "texture" already has a real source (decks_texture): tested with a marker of that name
         registro = dict(decks.SOURCES, texture=decks._clase_marcador("texture"))
         d = decks.Decks(self.gl, 64, 36, registro=registro)
         d.renderizar(_params(deckA="neon", deckB="texture", mix=0.0), 0, 0, 0)
         st = d.estado()
         self.assertEqual(st["decks"]["A"]["activa"], "neon")
         self.assertTrue(st["decks"]["A"]["renderiza"])
-        self.assertEqual(st["decks"]["B"]["activa"], "marcador")      # aun sin instanciar
+        self.assertEqual(st["decks"]["B"]["activa"], "marcador")      # still not instantiated
         self.assertFalse(st["decks"]["B"]["renderiza"])
         self.assertEqual(st["modo"], "A")
 
 
 class PruebasNeon(unittest.TestCase):
-    """Cambio de shader sin salto, con GL falso: el codigo fuente se inyecta, 'FALLA' no compila."""
+    """Shader change without jump, with fake GL: the source code is injected, 'FALLA' does not compile."""
 
     FUENTES = {
         "bueno": "void mainImage(out vec4 c, in vec2 f){ c = vec4(1.0); }",
@@ -445,7 +444,7 @@ class PruebasNeon(unittest.TestCase):
         self.d = decks.Decks(self.gl, 64, 36)
         self.n = 0
         self.t = 0.0
-        # la fuente neon es una clase del registro: se parchea su carga de ficheros
+        # the neon source is a class of the registry: its file loading is patched
         self._cargar = decks.Neon._cargar
         decks.Neon._cargar = lambda s, ident: self.FUENTES[ident]
 
@@ -475,7 +474,7 @@ class PruebasNeon(unittest.TestCase):
         self.assertEqual(e["shader"], "(respaldo)")
         self.assertIn("FALLA", e["error"])
         self.assertIn("FALLA", self.d.estado()["error"])
-        self.assertEqual(self.gl.contar("glDrawArrays"), 1)           # se dibujo algo
+        self.assertEqual(self.gl.contar("glDrawArrays"), 1)           # something was drawn
 
     def test_cambio_correcto_descarta_el_viejo_despues(self):
         self.frame("bueno")
@@ -491,13 +490,13 @@ class PruebasNeon(unittest.TestCase):
         viejo = self.neon()._prog
         dibujos = self.gl.contar("glDrawArrays")
         self.frame("roto")
-        self.assertEqual(self.neon()._prog, viejo)                    # el viejo sigue vivo
+        self.assertEqual(self.neon()._prog, viejo)                    # the old one is still alive
         self.assertNotIn(viejo, [c[1] for c in self.gl.llamadas if c[0] == "glDeleteProgram"])
         e = self.neon().estado()
         self.assertEqual(e["shader"], "bueno")
         self.assertEqual(e["pedido"], "roto")
         self.assertIn("roto", e["error"])
-        self.assertGreater(self.gl.contar("glDrawArrays"), dibujos)   # y dibuja con el viejo
+        self.assertGreater(self.gl.contar("glDrawArrays"), dibujos)   # and draws with the old
 
     def test_fallo_no_se_reintenta_cada_fotograma(self):
         self.frame("bueno")
@@ -522,25 +521,25 @@ class PruebasNeon(unittest.TestCase):
 
     def test_fundido_se_activa_y_termina(self):
         self.frame("bueno")
-        self.frame("otro")                                            # fotograma consecutivo: hay fundido
+        self.frame("otro")                                            # consecutive frame: there is a fade
         self.assertGreaterEqual(self.gl.contar("glCopyTexSubImage2D"), 1)
-        self.assertGreaterEqual(self.gl.contar("glEnable"), 1)        # GL_BLEND del fundido
+        self.assertGreaterEqual(self.gl.contar("glEnable"), 1)        # GL_BLEND of the fade
         habilitados = self.gl.contar("glEnable")
         for _ in range(20):                                           # 20 * 0.04 s > 0.3 s
             self.frame("otro")
         habilitados2 = self.gl.contar("glEnable")
         for _ in range(3):
             self.frame("otro")
-        self.assertEqual(self.gl.contar("glEnable"), habilitados2)    # ya no se funde
+        self.assertEqual(self.gl.contar("glEnable"), habilitados2)    # no longer fades
         self.assertGreater(habilitados2, 0)
         self.assertGreaterEqual(habilitados2, habilitados)
 
     def test_sin_fundido_si_el_fotograma_previo_no_se_dibujo(self):
         self.frame("bueno")
-        self.frame("bueno", mix=1.0)           # solo B (grid): neon no se dibuja
+        self.frame("bueno", mix=1.0)           # only B (grid): neon is not drawn
         self.frame("bueno", mix=1.0)
         copias = self.gl.contar("glCopyTexSubImage2D")
-        self.frame("otro", mix=0.0)            # neon vuelve con otro shader: su FBO esta rancio
+        self.frame("otro", mix=0.0)            # neon returns with another shader: its FBO is stale
         self.assertEqual(self.gl.contar("glCopyTexSubImage2D"), copias)
 
     def test_release_libera_programas(self):

@@ -166,8 +166,8 @@ class Tracker:
                         continue
                     self._last[key] = n
                     out.append((param, source, n))
-                # else: no emitir, y NO actualizar _last (compara con lo último ENVIADO)
-            for key in self._last.keys() - seen:  # ligaduras que ya no existen
+                # else: do not emit, and DO NOT update _last (compare with the last SENT)
+            for key in self._last.keys() - seen:  # bindings that no longer exist
                 del self._last[key]
             return out
         except Exception:

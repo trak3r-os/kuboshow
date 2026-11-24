@@ -1,11 +1,11 @@
-/* core.js — bus de eventos, API y registro de paneles de Shaderdesk. Los paneles viven en ui/panel_*.js */
+/* core.js — Shaderdesk event bus, API and panel registry. The panels live in ui/panel_*.js */
 'use strict';
 const App = (() => {
   const A = { state: null, panels: [], _h: {}, _pend: {}, _learn: null, _prevInputs: {} };
   A.on = (e, f) => ((A._h[e] ||= []).push(f), f);
   A.emit = (e, d) => (A._h[e] || []).forEach(f => { try { f(d); } catch (x) { console.error('PANEL handler ' + e + ': ' + x.stack); } });
 
-  /* hyperscript: A.el('div',{class:'x',onclick:fn,style:{}} ,'texto', hijo...) */
+  /* hyperscript: A.el('div',{class:'x',onclick:fn,style:{}} ,'text', child...) */
   A.el = (tag, attrs, ...kids) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -79,7 +79,7 @@ const App = (() => {
   A.fmtTime = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
   A.debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 
-  /* ---- API: toda llamada devuelve el estado nuevo y emite 'state' ---- */
+  /* ---- API: every call returns the new state and emits 'state' ---- */
   A.post = async (path, body) => {
     if (!OperatorAccess.guard()) return null;
     try {
@@ -88,17 +88,17 @@ const App = (() => {
       if (!r.ok) { A.toast(j.error || ('Error ' + r.status), 'bad'); return null; }
       if (j.schema) A._setState(j);
       return j;
-    } catch (e) { A.toast('Sin conexión con desk.py', 'bad'); return null; }
+    } catch (e) { A.toast('No connection to desk.py', 'bad'); return null; }
   };
   A._setState = s => {
-    // valores locales con "pin": mientras el usuario arrastra un control, el servidor no lo pisa
+    // local values with "pin": while the user drags a control, the server does not overwrite it
     A.state = s; A.schema = s.schema; A.outputSchema = s.outputSchema || {}; A.emit('state', s);
   };
   A.refresh = async () => {
     try { const r = await fetch('/api/state'); A._setState(await r.json()); document.getElementById('conn').classList.add('on'); }
     catch (e) { document.getElementById('conn').classList.remove('on'); }
   };
-  A.set = (patch) => {                       // /api/update, con coalescing a ~30 ms
+  A.set = (patch) => {                       // /api/update, with coalescing to ~30 ms
     if (!OperatorAccess.guard()) return;
     Object.assign(A._pend, patch); clearTimeout(A._pt);
     A._pt = setTimeout(() => { const p = A._pend; A._pend = {}; A.post('/api/update', p); }, 30);
@@ -113,17 +113,17 @@ const App = (() => {
   A.triggers = rules => A.post('/api/triggers', { rules });
   A.launchpad = config => A.post('/api/launchpad', { config });
   A.input = (source, value) => A.post('/api/input', { source, value });
-  A.show = () => JSON.parse(JSON.stringify(A.state.show));   // copia editable del documento
+  A.show = () => JSON.parse(JSON.stringify(A.state.show));   // editable copy of the document
   A.bindingFor = param => (A.state.show.bindings || []).find(b => b.param === param) || null;
 
-  /* spec de un parámetro: normal (schema) o de salida (outputSchema) */
+  /* spec of a parameter: normal (schema) or output (outputSchema) */
   A.spec = param => {
     if (A.schema && A.schema[param]) return A.schema[param];
     if (A.outputSchema && A.outputSchema[param]) return A.outputSchema[param];
     return A.state?.musical?.bindingSchema?.[param] || null;
   };
 
-  /* ---- aprender: el próximo source que cambie en state.inputs ---- */
+  /* ---- learn: the next source that changes in state.inputs ---- */
   A.learn = {
     start(cb) { A._learn = cb; A._prevInputs = Object.assign({}, A.state ? A.state.inputs : {}); A.emit('learn', true); },
     cancel() { A._learn = null; A.emit('learn', false); },
@@ -137,10 +137,10 @@ const App = (() => {
       if (p === undefined || Math.abs(p - v) > 0.04) { const cb = A._learn; A._learn = null; A.emit('learn', false); cb(k); return; }
     }
   });
-  /* crea (o sustituye) el binding de un parámetro con el rango completo por defecto */
+  /* creates (or replaces) the binding of a parameter with the full default range */
   A.bind = (source, param, low, high) => {
     const sp = A.spec(param), doc = A.show();
-    if (!sp) { A.toast('Parámetro desconocido: ' + param, 'bad'); return null; }
+    if (!sp) { A.toast('Unknown parameter: ' + param, 'bad'); return null; }
     doc.bindings = (doc.bindings || []).filter(b => b.param !== param && !(b.source === source && b.param === param));
     if (low === undefined) { low = sp.type === 'number' ? sp.min : (sp.options ? sp.options[0] : false); }
     if (high === undefined) { high = sp.type === 'number' ? sp.max : (sp.options ? sp.options[sp.options.length - 1] : true); }
@@ -151,14 +151,14 @@ const App = (() => {
 
   /* ---- paneles ---- */
   A.panel = def => A.panels.push(def);
-  /* Basic view: the rail shows only what it takes to build and run a show; "Ver todo" adds the advanced panels. */
+  /* Basic view: the rail shows only what it takes to build and run a show; "Show all" adds the advanced panels. */
   const BASIC = new Set(['guide', 'mesa', 'scenes', 'proj', 'timeline', 'inputs', 'lib', 'devices']);
   A.view = {
     all: (() => { try { return localStorage.getItem('desk.view') === 'all'; } catch (_) { return false; } })(),
     apply() {
       const extra = A.panels.filter(p => !BASIC.has(p.id));
       extra.forEach(p => { p.btn.hidden = !this.all && p.id !== A.current; });
-      this.btn.textContent = this.all ? 'Ver lo básico' : 'Ver todo (+' + extra.length + ')';
+      this.btn.textContent = this.all ? 'Show basic' : 'Show all (+' + extra.length + ')';
       this.btn.setAttribute('aria-pressed', String(this.all));
       document.body.classList.toggle('basic-view', !this.all);
     },
@@ -208,7 +208,7 @@ const App = (() => {
       const c = document.getElementById('clock'); c.textContent = A.fmtTime(s.position) + ' / ' + A.fmtTime(s.show.duration);
       const cur = A.panels.find(p => p.id === A.current); if (cur && cur.render) safe(cur, 'render');
       const bo = document.getElementById('bo'); bo.classList.toggle('bad', !!s.values.blackout); bo.classList.toggle('on', !s.values.blackout);
-      bo.textContent = s.values.blackout ? '■ APAGADO' : '● EN VIVO';
+      bo.textContent = s.values.blackout ? '■ BLACKOUT' : '● LIVE';
     });
     A.live.init();
     document.getElementById('bo').onclick = () => A.set({ blackout: !A.state.values.blackout });

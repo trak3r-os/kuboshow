@@ -1,51 +1,51 @@
-"""Texturas, buffers multipaso y video como iChannel del Shader Desk (tarea 2.2).
+"""Textures, multipass buffers and video as iChannel of the Shader Desk (task 2.2).
 
-Este modulo (cargado por decks.cargar_opcionales via FUENTES_OPCIONALES) aporta tres cosas:
+This module (loaded by decks.cargar_opcionales via FUENTES_OPCIONALES) provides three things:
 
-  1. Las fuentes de deck "texture" (una imagen de assets/ a pantalla completa, ajuste cover o
-     contain) y "live" (un video de assets/, o captura, a pantalla completa).
-  2. La maquinaria de CANALES de los shaders Shadertoy: iChannel0..3 con texturas 2D, cubemaps,
-     video y buffers multipaso con realimentacion (Buffer A..D, ping-pong), mas
-     iChannelResolution[4], iChannelTime[4], iTimeDelta e iDate. Se engancha a decks.Neon por
-     `decks.FABRICA_CANALES` (ver `fabrica`): un shader sin canales NO pasa por aqui y se dibuja
-     con exactamente las mismas llamadas GL que antes. La sintaxis con la que un shader declara
-     sus canales y pasadas esta en catalog.py (cabeceras `//!`).
-  3. `cargar_imagen(nombre)`: textura GL de un asset con cache LRU y presupuesto de memoria,
-     reutilizable por otros modulos (capa de eventos, etc.).
+  1. The deck sources "texture" (an image from assets/ to full screen, cover or
+     contain fit) and "live" (a video from assets/, or capture, to full screen).
+  2. The CHANNELS machinery of Shadertoy shaders: iChannel0..3 with 2D textures, cubemaps,
+     video and multipass buffers with feedback (Buffer A..D, ping-pong), plus
+     iChannelResolution[4], iChannelTime[4], iTimeDelta and iDate. It hooks to decks.Neon by
+     `decks.FABRICA_CANALES` (see `fabrica`): a shader without channels does NOT go through here and is drawn
+     with exactly the same GL calls as before. The syntax with which a shader declares
+     its channels and passes is in catalog.py (headers `//!`).
+  3. `cargar_imagen(nombre)`: GL texture of an asset with LRU cache and memory budget,
+     reusable by other modules (event layer, etc.).
 
-IMAGENES. assets/<nombre>.png|.ppm|.jpg se decodifican con Pillow, se reducen a 1024 px de lado
-como maximo y se suben RGBA8. Cache LRU global con presupuesto de 64 MB (Raspberry Pi 4 de
-1 GB): al pasarse se descartan las menos usadas; las pedidas en el ultimo medio segundo no se
-descartan nunca (el presupuesto es blando). Los consumidores deben pedir la textura en cada
-fotograma (es un acceso a diccionario) en lugar de guardar su id. Sin vflip la fila 0 de la
-textura es la primera fila de la imagen; con vflip=True (por defecto, como Shadertoy) la imagen
-queda derecha con v=1 arriba.
+IMAGES. assets/<nombre>.png|.ppm|.jpg are decoded with Pillow, reduced to 1024 px on the side
+as a maximum and uploaded as RGBA8. Global LRU cache with 64 MB budget (Raspberry Pi 4 with
+1 GB): when exceeded, the least used ones are discarded; those requested in the last half second are
+never discarded (the budget is soft). Consumers must request the texture in each
+frame (it is a dictionary access) instead of saving its id. Without vflip, row 0 of the
+texture is the first row of the image; with vflip=True (default, like Shadertoy) the image
+appears right with v=1 at the top.
 
-VIDEO. assets/<nombre>.mp4 se decodifica a 160-320 px de lado (256 por defecto) en un hilo con
-cola de 2 fotogramas: el render nunca espera. Se usa PyAV si esta (python3-av) y, si no, un
-subproceso `ffmpeg -f rawvideo` (con ffprobe para las medidas). El reloj del video es el reloj
-real (ctx.ahora): si el decodificador va por detras el reloj del video se detiene en vez de
-saltar (camara lenta, nunca desfase acumulado). Sin PyAV ni ffmpeg el canal queda negro y el
-aviso va a decks.estado()["fuentes"][...]; el show no se cae. El video se reinicia solo al
-llegar al final.
+VIDEO. assets/<nombre>.mp4 is decoded to 160-320 px on the side (256 by default) in a thread with
+2-frame queue: the render never waits. PyAV is used if available (python3-av) and, if not, a
+subprocess `ffmpeg -f rawvideo` (with ffprobe for the dimensions). The video clock is the real clock
+(ctx.ahora): if the decoder falls behind, the video clock stops instead of jumping (slow motion,
+never accumulated offset). Without PyAV or ffmpeg, the channel stays black and the warning goes to
+decks.estado()["sources"][...]; the show does not crash. The video restarts automatically when
+reaching the end.
 
-CAPTURA HDMI/V4L2 (implementada y probada con una MS2109 en la Pi 4). Una capturadora UVC
-aparece como /dev/videoN y se usa como un video mas, con el nombre `captura<N>`: deck live
-`video=captura0`, canal de shader `ch0=video:captura0`. El decodificador lanza ffmpeg con
-`-f v4l2 -input_format mjpeg -video_size 640x480 -framerate 25` y no repite al llegar a EOF:
-si el dispositivo falla o se desconecta, relanza ffmpeg cada ESPERA_REINTENTO_CAPTURA segundos
-y la textura se queda en el ultimo fotograma. Los dispositivos se detectan por sysfs al
-arrancar (catalog.listar_capturas); solo necesita ffmpeg (sin PyAV).
+HDMI/V4L2 CAPTURE (implemented and tested with an MS2109 on the Pi 4). A UVC capture device
+appears as /dev/videoN and is used as another video, with the name `captura<N>`: live deck
+`video=captura0`, shader channel `ch0=video:captura0`. The decoder launches ffmpeg with
+`-f v4l2 -input_format mjpeg -video_size 640x480 -framerate 25` and does not repeat when reaching EOF:
+if the device fails or is disconnected, ffmpeg is relaunched every ESPERA_REINTENTO_CAPTURA seconds
+and the texture stays on the last frame. Devices are detected by sysfs at startup (catalog.listar_capturas);
+only ffmpeg is needed (without PyAV).
 
-CANALES DE UN SHADER. Cada pasada declara `//! iChannelN = ...` (catalog.py). En la pasada
-final los parametros del desk ch0..ch3 (auto | ninguno | buffer:A..D | textura:<n> | video:<n>)
-sustituyen lo declarado; "auto" deja lo declarado. Una pasada que no declara un canal lo deja
-negro. Las texturas se muestrean sin conversion de color (valores sRGB tal cual, como
-Shadertoy). Los buffers son RGBA16F (si el contexto no puede renderizar en medio flotante,
-RGBA8; se anota en estado) a la resolucion de salida, con filtro lineal y borde sujeto salvo
-que se declare otra cosa (mipmap en buffer/video se trata como lineal). iFrame de un shader con
-canales cuenta desde 0 al arrancarlo. Mientras no se pida otro shader, un cambio de ch0..ch3
-no recompila nada.
+SHADER CHANNELS. Each pass declares `//! iChannelN = ...` (catalog.py). In the final pass
+the desk parameters ch0..ch3 (auto | none | buffer:A..D | texture:<n> | video:<n>)
+override what is declared; "auto" leaves what is declared. A pass that does not declare a channel
+leaves it black. Textures are sampled without color conversion (sRGB values as is, like
+Shadertoy). Buffers are RGBA16F (if the context cannot render in half float,
+RGBA8; it is noted in status) at the output resolution, with linear filter and clamp border unless
+otherwise declared (mipmap in buffer/video is treated as linear). iFrame of a shader with
+channels counts from 0 when it is started. While no other shader is requested, a change in ch0..ch3
+does not recompile anything.
 """
 import collections
 import json
@@ -63,7 +63,7 @@ import catalog
 import decks
 
 # ---------------------------------------------------------------------------
-# Constantes GL (con valor numerico por si el modulo gl no las expone)
+# GL constants (with numeric values in case the gl module does not expose them)
 # ---------------------------------------------------------------------------
 
 _VALORES = {
@@ -89,12 +89,12 @@ def _ent(valor):
 
 
 # ---------------------------------------------------------------------------
-# Parametros de muestreo y subida de texturas
+# Texture sampling and upload parameters
 # ---------------------------------------------------------------------------
 
 def aplicar_muestreo(gl, objetivo, filtro, borde, mipmaps=True):
-    """Filtro y borde de la textura enlazada. filtro: lineal|cercano|mipmap (mipmap solo si la
-    textura tiene mipmaps; si no, es lineal). borde: sujeto|repetir."""
+    """Filter and border of the linked texture. filter: linear|near|mipmap (mipmap only if the
+    texture has mipmaps; if not, it is linear). border: clamp|repeat."""
     if filtro == "cercano":
         mag = mn = _k(gl, "GL_NEAREST")
     else:
@@ -110,7 +110,7 @@ def aplicar_muestreo(gl, objetivo, filtro, borde, mipmaps=True):
 
 
 def subir_rgba(gl, datos, ancho, alto, filtro="lineal", borde="sujeto"):
-    """Textura 2D RGBA8 con `datos` (bytes RGBA, fila 0 primero). Devuelve el id."""
+    """2D RGBA8 texture with `datos` (RGBA bytes, row 0 first). Returns the id."""
     t2d = _k(gl, "GL_TEXTURE_2D")
     tex = _ent(gl.glGenTextures(1))
     gl.glBindTexture(t2d, tex)
@@ -125,37 +125,37 @@ def subir_rgba(gl, datos, ancho, alto, filtro="lineal", borde="sujeto"):
 
 
 # ---------------------------------------------------------------------------
-# Imagenes: decodificacion, cache y cargar_imagen()
+# Images: decoding, cache and cargar_imagen()
 # ---------------------------------------------------------------------------
 
 MAX_LADO_IMAGEN = 1024
 MAX_PIXELES_FICHERO = 40_000_000
 PRESUPUESTO_BYTES = 64 * 1024 * 1024
-PROTEGIDA_S = 0.5            # una textura pedida hace menos de esto no se descarta
+PROTEGIDA_S = 0.5            # a texture requested less than this is not discarded
 REINTENTO_FALLO_S = 3.0
 
-Imagen = collections.namedtuple("Imagen", "tex ancho alto")
-Imagen.__doc__ = ("Textura GL de un asset: id (propiedad de la cache: no la borres), ancho y alto "
-                  "en pixeles de la textura (ya reducida si el fichero era mayor de 1024 px).")
+Imagen = collections.namedtuple("Image", "tex ancho alto")
+Imagen.__doc__ = ("GL texture of an asset: id (cache property: do not delete it), width and height "
+                  "in texture pixels (already reduced if the file was larger than 1024 px).")
 
 
 def _pillow():
     try:
         from PIL import Image
     except ImportError:
-        raise RuntimeError("falta Pillow (pip install pillow) para cargar imagenes")
+        raise RuntimeError("missing Pillow (pip install pillow) to load images")
     return Image
 
 
 def decodificar_imagen(ruta, maxlado=MAX_LADO_IMAGEN, vflip=True):
-    """(bytes RGBA, ancho, alto) de la imagen, reducida a `maxlado` de lado como maximo.
-    Con vflip la fila 0 de los datos es la ULTIMA fila de la imagen (convencion de textura GL
-    con v=1 arriba)."""
+    """(RGBA bytes, width, height) of the image, reduced to `maxlado` as maximum.
+    With vflip, row 0 of the data is the LAST row of the image (GL texture convention
+    with v=1 at the top)."""
     Image = _pillow()
     with Image.open(ruta) as im:
         w, h = im.size
         if w * h > MAX_PIXELES_FICHERO:
-            raise ValueError("imagen demasiado grande (%dx%d)" % (w, h))
+            raise ValueError("image too large (%dx%d)" % (w, h))
         im = im.convert("RGBA")
         if max(w, h) > maxlado:
             f = maxlado / float(max(w, h))
@@ -165,17 +165,17 @@ def decodificar_imagen(ruta, maxlado=MAX_LADO_IMAGEN, vflip=True):
         return datos, im.size[0], im.size[1]
 
 
-# --- cubemaps a partir de una imagen (equirectangular 2:1, tira 6:1 o una cara repetida) ---
+# --- cubemaps from an image (equirectangular 2:1, strip 6:1 or a repeated face) ---
 
 def _equirect_a_caras(arr, lado):
-    """6 arrays (lado, lado, 4) uint8 (orden +X -X +Y -Y +Z -Z) desde una imagen
-    equirectangular (centro = direccion -Z, arriba = +Y)."""
+    """6 arrays (side, side, 4) uint8 (order +X -X +Y -Y +Z -Z) from an equirectangular image
+    (center = direction -Z, up = +Y)."""
     import numpy as np
     h, w = arr.shape[:2]
     k = (np.arange(lado) + 0.5) / lado * 2.0 - 1.0
     s, t = np.meshgrid(k, k)                    # s: columna (0..1 -> -1..1), t: fila hacia abajo
     uno = np.ones_like(s)
-    # tabla de seleccion de cara de la especificacion GL (sc, tc, ma)
+    # face selection table of the GL specification (sc, tc, ma)
     direcciones = [(uno, -t, -s), (-uno, -t, s), (s, uno, t), (s, -uno, -t),
                    (s, -t, uno), (-s, -t, -uno)]
     fuente = arr.astype(np.float32)
@@ -197,8 +197,8 @@ def _equirect_a_caras(arr, lado):
 
 
 def decodificar_cubo(ruta):
-    """(lista de 6 bytes RGBA, lado). Por proporcion: 2:1 -> equirectangular; 6:1 -> tira de
-    caras +X -X +Y -Y +Z -Z; otra -> el centro cuadrado repetido en las 6 caras."""
+    """(list of 6 RGBA bytes, side). By proportion: 2:1 -> equirectangular; 6:1 -> strip of
+    faces +X -X +Y -Y +Z -Z; other -> the central square repeated on the 6 faces."""
     import numpy as np
     datos, w, h = decodificar_imagen(ruta, MAX_LADO_IMAGEN, vflip=False)
     arr = np.frombuffer(datos, np.uint8).reshape(h, w, 4)
@@ -226,8 +226,8 @@ class _EntradaCache:
 
 
 class CacheImagenes:
-    """Cache LRU de texturas de imagen con presupuesto de bytes. Ligada a UN contexto GL (el
-    objeto `gl` con el que se uso por ultima vez: si cambia, se olvidan las entradas)."""
+    """LRU cache of image textures with byte budget. Linked to ONE GL context (the
+    `gl` object it was last used with: if it changes, the entries are forgotten)."""
 
     def __init__(self, presupuesto=PRESUPUESTO_BYTES, maxlado=MAX_LADO_IMAGEN):
         self.presupuesto = presupuesto
@@ -235,7 +235,7 @@ class CacheImagenes:
         self._gl = None
         self._ent = collections.OrderedDict()
         self._fallos = {}
-        self.decodificadas = 0            # cuantas imagenes se han subido (para pruebas)
+        self.decodificadas = 0            # how many images have been uploaded (for testing)
 
     # --- consulta ---
     @property
@@ -279,7 +279,7 @@ class CacheImagenes:
             nombre = base
         ruta = catalog.ruta_asset("imagenes", nombre)
         if ruta is None:
-            raise FileNotFoundError("la imagen %r no existe en assets/" % nombre)
+            raise FileNotFoundError("the image %r does not exist in assets/" % nombre)
         if cubo:
             caras, lado = decodificar_cubo(ruta)
             tex = self._subir_cubo(gl, caras, lado, filtro, borde)
@@ -327,7 +327,7 @@ class CacheImagenes:
         decks._borrar(gl, "Textures", e.imagen.tex)
 
     def liberar(self, nombre=None):
-        """Borra las texturas de la cache (todas o las de un asset)."""
+        """Clears the textures from the cache (all or those of an asset)."""
         gl = self._gl
         for clave in list(self._ent):
             if nombre is None or clave[1] == nombre:
@@ -341,55 +341,55 @@ _GL_ACTUAL = None
 
 
 def usar_gl(gl):
-    """Fija el contexto GL por defecto de cargar_imagen() (las fuentes de este modulo lo hacen
-    solas al iniciarse)."""
+    """Sets the default GL context of cargar_imagen() (the sources of this module do it
+    themselves on startup)."""
     global _GL_ACTUAL
     _GL_ACTUAL = gl
 
 
 def cargar_imagen(nombre, gl=None, filtro="lineal", borde="sujeto", vflip=True):
-    """Textura GL de assets/<nombre>.png|.ppm|.jpg -> Imagen(tex, ancho, alto).
+    """GL texture from assets/<nombre>.png|.ppm|.jpg -> Image(tex, width, height).
 
-    `nombre` es el del fichero sin extension (catalog.nombres_imagen() los lista). Hay que
-    llamarla con el contexto GL activo (hilo de render). La textura pertenece a la cache: no la
-    borres; pidela de nuevo en cada fotograma (barato) en vez de guardar el id. filtro:
-    lineal|cercano|mipmap; borde: sujeto|repetir; con vflip (por defecto) la imagen sale derecha
-    con v=1 arriba. Lanza FileNotFoundError/RuntimeError si no existe o no se puede decodificar
-    (los fallos se recuerdan 3 s para no reintentar en cada fotograma). Una imagen se reduce a
-    1024 px de lado; la cache descarta las menos usadas por encima de 64 MB."""
+    `nombre` is the file name without extension (catalog.nombres_imagen() lists them). It must be
+    called with the active GL context (render thread). The texture belongs to the cache: do not
+    delete it; request it again in each frame (cheap) instead of saving the id. filter:
+    linear|nearest|mipmap; border: clamp|repeat; with vflip (default) the image appears right
+    with v=1 at the top. Raises FileNotFoundError/RuntimeError if it does not exist or cannot be decoded
+    (failures are remembered for 3 s to avoid retrying in each frame). An image is reduced to
+    1024 px on the side; the cache discards the least used ones above 64 MB."""
     gl = gl if gl is not None else _GL_ACTUAL
     if gl is None:
-        raise RuntimeError("cargar_imagen necesita un contexto GL: pasa gl=... o llama a usar_gl(gl)")
+        raise RuntimeError("cargar_imagen needs a GL context: pass gl=... or call usar_gl(gl)")
     return _cache.obtener(gl, nombre, filtro, borde, vflip)
 
 
 def cargar_cubo(nombre, gl=None, filtro="mipmap"):
-    """Cubemap GL desde assets/<nombre> (2:1 equirectangular, 6:1 tira o cara unica)."""
+    """GL Cubemap from assets/<nombre> (2:1 equirectangular, 6:1 strip or single face)."""
     gl = gl if gl is not None else _GL_ACTUAL
     if gl is None:
-        raise RuntimeError("cargar_cubo necesita un contexto GL")
+        raise RuntimeError("cargar_cubo needs a GL context")
     return _cache.obtener(gl, nombre, filtro, "sujeto", False, cubo=True)
 
 
 def liberar_imagenes(nombre=None):
-    """Libera las texturas de la cache de imagenes (todas, o las de un asset)."""
+    """Releases textures from the image cache (all, or those of an asset)."""
     _cache.liberar(nombre)
 
 
 def reiniciar_cache(presupuesto=PRESUPUESTO_BYTES):
-    """Cache nueva y vacia (pruebas). No borra texturas: sueltalas antes con liberar_imagenes()."""
+    """New and empty cache (tests). Does not delete textures: release them first with liberar_imagenes()."""
     global _cache
     _cache = CacheImagenes(presupuesto)
     return _cache
 
 
 # ---------------------------------------------------------------------------
-# Ajuste de una imagen a la pantalla (cover / contain)
+# Fitting an image to the screen (cover / contain)
 # ---------------------------------------------------------------------------
 
 def encajar(iw, ih, w, h, modo="cover"):
-    """Tamano (px de salida) con el que se dibuja una imagen iw x ih en una pantalla w x h:
-    cover llena la pantalla recortando; contain la deja entera con barras negras."""
+    """Size (output px) with which an image iw x ih is drawn on a screen w x h:
+    cover fills the screen by cropping; contain leaves it whole with black bars."""
     if iw <= 0 or ih <= 0:
         return float(w), float(h)
     escala = max(w / float(iw), h / float(ih)) if modo != "contain" else min(w / float(iw), h / float(ih))
@@ -397,19 +397,19 @@ def encajar(iw, ih, w, h, modo="cover"):
 
 
 # ---------------------------------------------------------------------------
-# Video: decodificador en hilo (PyAV o ffmpeg por subproceso)
+# Video: decoder in thread (PyAV or ffmpeg by subprocess)
 # ---------------------------------------------------------------------------
 
 LADO_VIDEO = 256
 LADO_VIDEO_MIN, LADO_VIDEO_MAX = 160, 320
 COLA_VIDEO = 2
 PREFIJO_V4L2 = "v4l2:"
-CAPTURA_W, CAPTURA_H, CAPTURA_FPS = 640, 480, 25.0    # modo MJPEG que anuncian las capturadoras UVC
+CAPTURA_W, CAPTURA_H, CAPTURA_FPS = 640, 480, 25.0    # MJPEG mode announced by UVC capture devices
 ESPERA_REINTENTO_CAPTURA = 2.0
 
 
 class SinDecodificador(RuntimeError):
-    """No hay ni PyAV ni ffmpeg: el video degrada a un canal negro."""
+    """No PyAV nor ffmpeg: the video degrades to a black channel."""
 
 
 def _hay_modulo(nombre):
@@ -420,7 +420,7 @@ def _hay_modulo(nombre):
 
 
 def elegir_backend(forzado=None):
-    """"av" | "ffmpeg" | None. La variable SHADERDESK_VIDEO=av|ffmpeg|ninguno lo fuerza."""
+    """"av" | "ffmpeg" | None. The variable SHADERDESK_VIDEO=av|ffmpeg|ninguno forces it."""
     forzado = (forzado or os.environ.get("SHADERDESK_VIDEO", "")).strip().lower()
     if forzado == "ninguno":
         return None
@@ -434,7 +434,7 @@ def elegir_backend(forzado=None):
 
 
 def _ajustar_lado(w, h, lado):
-    """Medidas pares de salida: lado mayor <= lado (acotado a 160..320), sin ampliar."""
+    """Output dimensions: larger side <= side (clamped to 160..320), no upscaling."""
     lado = max(LADO_VIDEO_MIN, min(LADO_VIDEO_MAX, int(lado)))
     f = min(1.0, lado / float(max(w, h)))
     return max(2, int(round(w * f / 2.0)) * 2), max(2, int(round(h * f / 2.0)) * 2)
@@ -453,7 +453,7 @@ def _fps(texto, defecto=25.0):
 
 
 def sondear_video(ruta, backend):
-    """(ancho, alto, fps, duracion_s o None) del video."""
+    """(width, height, fps, duration_s or None) of the video."""
     if backend == "av":
         import av
         with av.open(ruta) as c:
@@ -478,31 +478,31 @@ def sondear_video(ruta, backend):
 
 
 class DecodificadorVideo:
-    """Decodifica un video en bucle en un hilo y deja fotogramas RGBA (derechos, fila 0 abajo =
-    convencion de textura GL con v=1 arriba) en una cola de COLA_VIDEO como maximo; el hilo
-    espera cuando esta llena y el consumidor (`tomar`) nunca espera.
+    """Decodes a video in a loop in a thread and leaves RGBA frames (rights, row 0 down =
+    GL texture convention with v=1 up) in a COLA_VIDEO queue as maximum; the thread
+    waits when it is full and the consumer (`tomar`) never waits.
 
-    Los tiempos (pts) son acumulados a lo largo de las vueltas: la reproduccion no se
-    "reinicia" a ojos del consumidor, solo la posicion (pts % duracion)."""
+    Times (pts) are accumulated throughout the rounds: the playback is not
+    "restarted" to the consumer's eyes, only the position (pts % duration)."""
 
     def __init__(self, ruta, lado=LADO_VIDEO, backend=None, cola=COLA_VIDEO, bucle=True):
         self.ruta = ruta
         self.vivo = str(ruta).startswith(PREFIJO_V4L2)
         if self.vivo:
-            # Capturadora: solo por ffmpeg (-f v4l2), sin sondeo; se pide el modo MJPEG de siempre.
+            # Capturer: only via ffmpeg (-f v4l2), no probing; the always MJPEG mode is requested.
             if not shutil.which("ffmpeg"):
-                raise SinDecodificador("la capturadora necesita ffmpeg")
+                raise SinDecodificador("the capturer needs ffmpeg")
             self.backend = "ffmpeg"
             w, h, self.fps, dur = CAPTURA_W, CAPTURA_H, CAPTURA_FPS, None
             bucle = True
         else:
             self.backend = backend or elegir_backend()
             if self.backend is None:
-                raise SinDecodificador("sin PyAV ni ffmpeg: instala python3-av o ffmpeg")
+                raise SinDecodificador("no PyAV or ffmpeg: install python3-av or ffmpeg")
             w, h, self.fps, dur = sondear_video(ruta, self.backend)
         self.ancho, self.alto = _ajustar_lado(w, h, lado)
         self.duracion = dur if dur and dur > 0 else None
-        self._medida = False                  # duracion exacta medida al acabar la primera vuelta
+        self._medida = False                  # exact duration measured at the end of the first lap
         self.cola_max = max(1, int(cola))
         self.bucle = bucle
         self.error = None
@@ -510,9 +510,9 @@ class DecodificadorVideo:
         self.decodificados = 0
         self.terminado = False
         self._base = 0.0
-        self.region = None                    # (a, b) en segundos del archivo; None = archivo entero
-        self.origen = 0.0                     # donde empieza la primera pasada de esta epoca
-        self.epoca = 0                        # sube con cada reposicionar(): las colas no se mezclan
+        self.region = None                    # (a, b) in seconds of the file; None = entire file
+        self.origen = 0.0                     # where the first pass of this epoch starts
+        self.epoca = 0                        # rises with each reposition(): the queues are not mixed
         self._epoca_prod = 0
         self._cv = threading.Condition()
         self._cola = collections.deque()
@@ -520,7 +520,7 @@ class DecodificadorVideo:
         self._hilo = None
         self._proc = None
 
-    # --- ciclo de vida ---
+    # --- lifecycle ---
     def iniciar(self):
         if self._hilo is None:
             self._hilo = threading.Thread(target=self._bucle, name="video-" + os.path.basename(self.ruta),
@@ -542,10 +542,10 @@ class DecodificadorVideo:
             self._hilo.join(timeout=2.0)
         self._hilo = None
 
-    # --- consumidor (hilo de render) ---
+    # --- consumer (render thread) ---
     def tomar(self, posicion):
-        """El ultimo fotograma cuyo pts <= posicion (descarta los anteriores), como
-        (pts, bytes), o None si no hay uno nuevo. No espera."""
+        """The last frame whose pts <= position (discards the previous ones), as
+        (pts, bytes), or None if there is no new one. Does not wait."""
         with self._cv:
             ultimo = None
             while self._cola and self._cola[0][0] <= posicion:
@@ -555,7 +555,7 @@ class DecodificadorVideo:
             return ultimo
 
     def tomar_primero(self, epoca):
-        """El fotograma mas antiguo de la cola de `epoca` (para sincronizar el reloj tras un salto)."""
+        """The oldest frame in the `epoca` queue (to synchronize the clock after a jump)."""
         with self._cv:
             if epoca != self.epoca or not self._cola:
                 return None
@@ -564,9 +564,9 @@ class DecodificadorVideo:
             return fr
 
     def reposicionar(self, origen=0.0, region=None):
-        """Salta a `origen` (segundos del archivo) y hace bucle sobre `region` = (a, b) o sobre
-        el archivo entero si es None. Los pts vuelven a empezar en 0 en la epoca nueva. No hace
-        nada con una capturadora."""
+        """Jumps to `origen` (seconds of the file) and loops over `region` = (a, b) or over
+        the entire file if it is None. The pts start again at 0 in the new epoch. Does
+        nothing with a capturer."""
         if self.vivo:
             return
         with self._cv:
@@ -587,7 +587,7 @@ class DecodificadorVideo:
                 pass
 
     def tiempo_medio(self, pts):
-        """Posicion en el archivo (segundos) del fotograma de la epoca actual con ese pts."""
+        """Position in the file (seconds) of the frame of the current epoch with that pts."""
         lo, hi = self.region if self.region else (0.0, self.duracion)
         if not hi or hi <= lo:
             return self.origen + pts
@@ -602,7 +602,7 @@ class DecodificadorVideo:
             return not self._cola
 
     def esperar(self, n=1, timeout=5.0):
-        """Espera a que haya n fotogramas en la cola (solo para pruebas y arranque)."""
+        """Waits for n frames in the queue (only for tests and startup)."""
         fin = time.monotonic() + timeout
         with self._cv:
             while len(self._cola) < n and not self.error and not self.terminado:
@@ -620,15 +620,15 @@ class DecodificadorVideo:
             if self._parar:
                 return False
             if epoca is not None and epoca != self.epoca:
-                return False                  # fotograma de una epoca vieja: se descarta
+                return False                  # frame from an old era: it is discarded
             self._cola.append((pts, datos))
             self.decodificados += 1
             self._cv.notify_all()
             return True
 
     def _bucle_vivo(self):
-        """Capturadora: relanza ffmpeg si el dispositivo falla o se desconecta; el error se
-        limpia en cuanto vuelven a llegar fotogramas."""
+        """Capturer: relaunches ffmpeg if the device fails or disconnects; the error is
+        cleared as soon as frames start arriving again."""
         try:
             while not self._parar:
                 n = 0
@@ -643,7 +643,7 @@ class DecodificadorVideo:
                 if self._parar:
                     return
                 if n == 0:
-                    self.error = "no se puede abrir la capturadora %s" % self.ruta[len(PREFIJO_V4L2):]
+                    self.error = "cannot open the capturer %s" % self.ruta[len(PREFIJO_V4L2):]
                     _aviso("video %s: %s" % (self.ruta, self.error))
                 self._base += n / self.fps + 1.0
                 with self._cv:
@@ -674,9 +674,9 @@ class DecodificadorVideo:
                     if self._parar:
                         return
                     if epoca != self.epoca:
-                        break                 # salto: empieza otra epoca
+                        break                 # jump: another era begins
                     if n == 0:
-                        raise RuntimeError("el video no tiene fotogramas")
+                        raise RuntimeError("video has no frames")
                     if hi is not None:
                         final = hi
                     else:
@@ -700,7 +700,7 @@ class DecodificadorVideo:
                 self._cv.notify_all()
 
     def _fotogramas_av(self, inicio=0.0, fin=None):
-        """(t, bytes) con t = segundos del archivo, desde `inicio` y hasta `fin` (exclusivo)."""
+        """(t, bytes) with t = seconds of the file, from `inicio` and until `fin` (exclusive)."""
         import av
         import numpy as np
         with av.open(self.ruta) as c:
@@ -710,13 +710,13 @@ class DecodificadorVideo:
                 try:
                     c.seek(int((inicio + ini) / s.time_base), stream=s, backward=True)
                 except Exception:
-                    pass                      # sin salto: se descarta hasta llegar
+                    pass                      # without jump: discarded until arrival
             for i, fr in enumerate(c.decode(s)):
                 if self._cancelado():
                     return
                 t = max(0.0, float(fr.time) - ini) if fr.time is not None else i / self.fps
                 if t < inicio - 0.5 / self.fps:
-                    continue                  # lleva hasta el punto pedido desde el fotograma clave
+                    continue                  # goes to the requested point from the keyframe
                 if fin is not None and t >= fin:
                     return
                 arr = fr.to_ndarray(width=self.ancho, height=self.alto, format="rgba")
@@ -739,7 +739,7 @@ class DecodificadorVideo:
             i = 0
             while not self._cancelado():
                 buf = proc.stdout.read(n)
-                while buf is not None and 0 < len(buf) < n:     # lectura parcial de la tuberia
+                while buf is not None and 0 < len(buf) < n:     # partial reading of the pipe
                     mas = proc.stdout.read(n - len(buf))
                     if not mas:
                         break
@@ -837,11 +837,11 @@ class _CaptureLease:
 
 
 class VideoCanal:
-    """Un video listo para usar como textura: decodificador + textura GL RGBA8 propia que se
-    actualiza (glTexSubImage2D) solo cuando llega un fotograma nuevo.
+    """A video ready to use as a texture: decoder + own GL RGBA8 texture that updates
+    (glTexSubImage2D) only when a new frame arrives.
 
-    Reloj: arranca con la primera llamada a actualizar() y avanza con `ahora`; si el
-    decodificador se queda sin fotogramas el reloj espera (ver docstring del modulo)."""
+    Clock: starts with the first call to update() and advances with `ahora`; if the
+    decoder runs out of frames, the clock waits (see module docstring)."""
 
     def __init__(self, gl, nombre=None, lado=LADO_VIDEO, backend=None, filtro="lineal", borde="sujeto", ruta=None):
         self.gl = gl
@@ -858,7 +858,7 @@ class VideoCanal:
             nombre = next(iter(videos), None)
             ruta = videos.get(nombre)
         if ruta is None:
-            raise FileNotFoundError("el video %r no existe en assets/" % (self.nombre or "(ninguno)"))
+            raise FileNotFoundError("video %r does not exist in assets/" % (self.nombre or "(ninguno)"))
         self.nombre = nombre
         factory = _CaptureLease if str(ruta).startswith(PREFIJO_V4L2) else DecodificadorVideo
         self.dec = factory(ruta, lado, backend)
@@ -873,10 +873,10 @@ class VideoCanal:
             raise
         self._t0 = None
         self._ultimo = None
-        self._ep = 0                # epoca del decodificador cuyo reloj seguimos
-        self._primero = False       # tras un salto: el reloj se alinea con el primer fotograma
-        self.pausa = False          # congela el reloj (vhold)
-        self.pts = 0.0              # pts del fotograma mostrado
+        self._ep = 0                # epoch of the decoder whose clock we follow
+        self._primero = False       # after a jump: the clock aligns with the first frame
+        self.pausa = False          # freezes the clock (vhold)
+        self.pts = 0.0              # pts of the displayed frame
         self.mostrados = 0
         self._motion = None
         self._motion_power = 0.0
@@ -887,22 +887,22 @@ class VideoCanal:
 
     @property
     def tiempo(self):
-        """Posicion en el archivo del fotograma mostrado (segundos)."""
+        """Position in the file of the displayed frame (seconds)."""
         return self.dec.tiempo_medio(self.pts)
 
     def actualizar(self, ahora, *, position=None):
-        """Sube el fotograma que toca (si hay uno nuevo). True si cambio la textura."""
+        """Uploads the frame that touches (if there is a new one). True if the texture changed."""
         gl = self.gl
         if self._t0 is None:
             self._t0 = ahora
             self._ultimo = ahora
         ep = getattr(self.dec, "epoca", 0)
-        if ep != self._ep:                                # salto o cambio de region: reloj nuevo
+        if ep != self._ep:                                # jump or region change: new clock
             self._ep, self._primero = ep, True
             self._t0 = self._ultimo = ahora
             self.pts = 0.0
         if self.pausa and not self._primero:
-            self._t0 += ahora - self._ultimo              # reloj congelado
+            self._t0 += ahora - self._ultimo              # clock frozen
         if position is not None:
             fr = self.dec.tomar(position)
             if fr is not None:
@@ -913,11 +913,11 @@ class VideoCanal:
                 self._primero = False
                 self._t0 = ahora - (0.0 if self.pausa else fr[0])
         else:
-            pos = float("inf") if getattr(self.dec, "vivo", False) else ahora - self._t0     # en directo: siempre el ultimo
+            pos = float("inf") if getattr(self.dec, "vivo", False) else ahora - self._t0     # in Perform: always the last one
             fr = self.dec.tomar(pos)
         if fr is None:
             if position is None and self.dec.cola_vacia() and not self.dec.terminado:
-                self._t0 += ahora - self._ultimo          # el decodificador va por detras: reloj en pausa
+                self._t0 += ahora - self._ultimo          # the decoder goes behind: clock on pause
             self._ultimo = ahora
             if self._motion is not None and (self._motion_t is None or ahora - self._motion_t > 0.8):
                 self._motion_power = 0.0
@@ -939,8 +939,8 @@ class VideoCanal:
         return True
 
     def estado(self, detalle=False):
-        """Datos del video. Sin `detalle` solo cambian al cambiar de video: el Renderer publica el
-        estado de los decks en cada cambio, y la posicion cambiaria en cada fotograma."""
+        """Video data. Without `detalle`, only changes when changing video: the Renderer publishes the
+        state of the decks on each change, and the position would change on each frame."""
         d = self.dec
         info = {"video": self.nombre, "backend": d.backend, "ancho": self.ancho, "alto": self.alto,
                 "fps": round(d.fps, 3), "duracion": round(d.duracion, 3) if d.duracion else None}
@@ -960,7 +960,7 @@ class VideoCanal:
 
 
 # ---------------------------------------------------------------------------
-# Fuentes de deck "texture" y "live"
+# "texture" and "live" deck sources
 # ---------------------------------------------------------------------------
 
 FS_AJUSTE = """#version 300 es
@@ -1014,8 +1014,8 @@ def _hsv_rgb(h, s, v):
 
 
 def clave_uniformes(params):
-    """(modo, (r, g, b), (tolerancia, suavidad, spill, invertir)) de los params key* del deck.
-    Sin `key` (o `off`) el deck sale opaco, como siempre."""
+    """(mode, (r, g, b), (tolerance, softness, spill, invert)) of the key* params of the deck.
+    Without `key` (or `off`), the deck is opaque, as always."""
     modo = _KEY_MODOS.get(str(params.get("key", "off")), KEY_OFF)
 
     def num(k, defecto, lo, hi):
@@ -1030,9 +1030,9 @@ def clave_uniformes(params):
 
 
 class _DeckPantalla(decks.DeckSource):
-    """Base de "texture" y "live": una textura a pantalla completa con ajuste cover/contain y,
-    si no hay nada que mostrar, el marcador discreto de siempre (el deck nunca queda en negro
-    sin explicacion: el motivo esta en estado())."""
+    """Base of "texture" and "live": a full-screen texture with cover/contain adjustment and,
+    if there is nothing to show, the usual discrete marker (the deck never stays black
+    without explanation: the reason is in state())."""
 
     nombre = "?"
 
@@ -1093,8 +1093,8 @@ class _DeckPantalla(decks.DeckSource):
 
 @decks.register("texture")
 class TextureDeck(_DeckPantalla):
-    """Una imagen de assets/ (param `image`; si no existe, la primera) a pantalla completa.
-    Param `fit`: cover (por defecto) o contain."""
+    """An image from assets/ (param `image`; if it doesn't exist, the first one) to full screen.
+    Param `fit`: cover (default) or contain."""
 
     nombre = "texture"
 
@@ -1109,7 +1109,7 @@ class TextureDeck(_DeckPantalla):
             if not nombre or nombre not in catalog.nombres_imagen():
                 imagenes = catalog.nombres_imagen()
                 if not imagenes:
-                    raise FileNotFoundError("no hay imagenes en assets/")
+                    raise FileNotFoundError("no images in assets/")
                 nombre = imagenes[0]
             img = cargar_imagen(nombre, self.gl, filtro="mipmap", borde="sujeto", vflip=True)
         except Exception as e:
@@ -1132,8 +1132,8 @@ class TextureDeck(_DeckPantalla):
 
 @decks.register("live")
 class LiveDeck(_DeckPantalla):
-    """Un video de assets/ (param `video`; si no existe, el primero) a pantalla completa, en
-    bucle. Sin PyAV ni ffmpeg muestra el marcador y lo dice en estado(). Param `fit`."""
+    """A video from assets/ (param `video`; if it doesn't exist, the first one) to full screen,
+    in loop. Without PyAV or ffmpeg, it displays the marker and says it in status(). Param `fit`."""
 
     nombre = "live"
 
@@ -1147,10 +1147,10 @@ class LiveDeck(_DeckPantalla):
 
     def _reiniciar_control(self):
         self._sync_video = None
-        self._region = None          # (a, b) en segundos aplicado al decodificador
+        self._region = None          # (a, b) in seconds applied to the decoder
         self._vpos = None            # ultimo vpos visto (None: aun no)
         self._vrestart = False
-        self._salto = -1e9           # instante del ultimo reposicionar (limite de ritmo)
+        self._salto = -1e9           # instant of the last reposition (rhythm limit)
 
     def release(self):
         if getattr(self, "_video", None) is not None:
@@ -1187,7 +1187,7 @@ class LiveDeck(_DeckPantalla):
                 self._video.cerrar()
                 self._video = None
             self._pedido = None
-            self._falla("No se encuentra el clip " + clip)
+            self._falla("Clip not found " + clip)
             self._dibujar_marcador(ctx)
             return None
         self._abrir(clip or str(params.get("video") or ""), ctx.ahora, ruta)
@@ -1251,13 +1251,13 @@ class LiveDeck(_DeckPantalla):
         state["beat"] = beat
         return True
 
-    SALTO_MIN = 0.12                 # s entre reposicionados: un CC rapido no reinicia el decodificador cada fotograma
-    REGION_MIN = 0.1                 # s: una region mas corta se ignora (se reproduce el archivo entero)
+    SALTO_MIN = 0.12                 # s between repositioned: a quick CC does not restart the decoder every frame
+    REGION_MIN = 0.1                 # s: a shorter region is ignored (the entire file is played)
 
     def _controlar(self, v, params, ahora):
-        """Bucle de region (vin..vout), salto (vpos), reinicio (vrestart) y pausa (vhold)
-        sobre el video. Fracciones de la duracion: un CC de MIDI (0..1) las cubre enteras.
-        Sin tocar nada el video hace bucle de archivo entero como siempre."""
+        """Loop of region (vin..vout), jump (vpos), reset (vrestart) and pause (vhold)
+        over the video. Fractions of the duration: a MIDI CC (0..1) covers them whole.
+        Without touching anything the video loops the entire file as always."""
         dec = v.dec
         v.pausa = bool(params.get("vhold", False))
         dur = dec.duracion
@@ -1275,7 +1275,7 @@ class LiveDeck(_DeckPantalla):
             region = None
         vpos = frac("vpos", 0.0)
         restart = bool(params.get("vrestart", False))
-        if self._vpos is None:                       # primera lectura: solo se recuerda
+        if self._vpos is None:                       # first read: only remembered
             self._vpos = vpos
         origen = None
         if restart and not self._vrestart:
@@ -1284,7 +1284,7 @@ class LiveDeck(_DeckPantalla):
             origen = vpos * dur
         elif region != self._region:
             if region is None:
-                origen = v.tiempo                    # sin region: sigue desde donde estaba
+                origen = v.tiempo                    # without region: continues from where it was
             else:
                 t = v.tiempo
                 origen = t if region[0] <= t < region[1] else region[0]
@@ -1292,7 +1292,7 @@ class LiveDeck(_DeckPantalla):
             self._vrestart = restart
             return
         if ahora - self._salto < self.SALTO_MIN:
-            return                                   # se aplica en un fotograma posterior
+            return                                   # is applied in a subsequent frame
         self._salto = ahora
         self._vpos, self._vrestart, self._region = vpos, restart, region
         dec.reposicionar(origen, region)
@@ -1307,18 +1307,18 @@ class LiveDeck(_DeckPantalla):
 
 
 # ---------------------------------------------------------------------------
-# Canales de un shader Shadertoy: preambulo y plan de pasadas
+# Channels of a Shadertoy shader: preamble and pass plan
 # ---------------------------------------------------------------------------
 
 _MARCA_PREAMBULO = "uniform bool blackout;\n"
 
 
 def preambulo_canales(tipos):
-    """Preambulo Shadertoy de decks.py + iChannel0..3 (tipos: 4 de "sampler2D"|"samplerCube"),
-    iChannelResolution/Time, iTimeDelta e iDate. Sampler en highp: en GLES 3 el defecto es lowp."""
+    """Shadertoy preamble of decks.py + iChannel0..3 (types: 4 of "sampler2D"|"samplerCube"),
+    iChannelResolution/Time, iTimeDelta and iDate. Sampler in highp: in GLES 3 the default is lowp."""
     base = decks._PREAMBULO_SHADERTOY
     if _MARCA_PREAMBULO not in base:
-        raise RuntimeError("el preambulo Shadertoy de decks.py cambio: actualiza decks_texture")
+        raise RuntimeError("the Shadertoy preamble of decks.py changed: update decks_texture")
     extra = ("precision highp sampler2D;\nprecision highp samplerCube;\n"
              "uniform float iTimeDelta;\nuniform vec4 iDate;\n"
              + "".join("uniform %s iChannel%d;\n" % (t, i) for i, t in enumerate(tipos))
@@ -1338,8 +1338,8 @@ class _Pasada:
 
 
 class _Buffer:
-    """Dos texturas con FBO (ping-pong): `cur` es el ultimo fotograma completo; cada fotograma
-    se escribe en 1 - cur y luego cur pasa a ser ese."""
+    """Two FBO textures (ping-pong): `cur` is the last complete frame; each frame
+    is written to 1 - cur and then cur becomes that."""
 
     def __init__(self):
         self.tex = [None, None]
@@ -1348,9 +1348,9 @@ class _Buffer:
 
 
 class Plan:
-    """Pasadas (buffers A..D + imagen) de un shader con canales. decks.Neon lo usa con tres
-    llamadas: pasadas(ctx, neon) antes de la pasada final, enlazar(ctx, loc) justo antes de
-    dibujarla y desenlazar() despues; liberar() al soltarlo."""
+    """Passes (buffers A..D + image) of a shader with channels. decks.Neon uses it with three
+    calls: passes(ctx, neon) before the final pass, link(ctx, loc) just before
+    drawing it and unlink() after; release() when releasing it."""
 
     def __init__(self, gl, ancho, alto, ident, decl):
         self.gl = gl
@@ -1369,14 +1369,14 @@ class Plan:
         self._neutra = None
         self._neutra_cubo = None
         self._videos = {}                 # nombre -> VideoCanal
-        self._video_fallos = {}           # nombre -> instante del fallo
-        self._muestreos = {}              # (objetivo, tex) -> (filtro, borde) ya aplicado
+        self._video_fallos = {}           # name -> instant of the failure
+        self._muestreos = {}              # (target, tex) -> (filter, edge) already applied
         self._enlazados = []
 
-    # --- compilacion ---
+    # --- compilation ---
     def compilar(self):
-        """Compila los programas de todas las pasadas. Los de buffer quedan en el plan; el de la
-        pasada final se devuelve (lo posee y borra decks.Neon). Si algo falla no deja basura."""
+        """Compiles the programs of all passes. The buffer ones stay in the plan; the final pass one is
+        returned (it owns and deletes decks.Neon). If something fails, it does not leave garbage."""
         gl = self.gl
         creados = []
         try:
@@ -1432,12 +1432,12 @@ class Plan:
                         b.fbo[i], b.tex[i] = self._crear_objetivo(interno, tipo)
                 self.formato = etiqueta
                 if etiqueta != "RGBA16F":
-                    self._avisar("buffers en RGBA8: el contexto no renderiza en medio flotante")
+                    self._avisar("buffers in RGBA8: the context cannot render to half float")
                 return
             except Exception as e:
                 ultimo = e
                 self._liberar_buffers()
-        raise RuntimeError("no se pudieron crear los buffers: %s" % ultimo)
+        raise RuntimeError("could not create buffers: %s" % ultimo)
 
     def _liberar_buffers(self):
         gl = self.gl
@@ -1463,7 +1463,7 @@ class Plan:
             self.avisos.append(msg)
             decks._log("%s: %s" % (self.ident, msg))
 
-    # --- resolucion de canales ---
+    # --- channel resolution ---
     def _spec(self, pasada, i, ctx, es_imagen):
         spec = pasada.canales.get(i)
         if es_imagen or (self.ident == 'diffusion_garden' and i == 1 and ctx.params.get('mask_strength', 0) > 0.0):
@@ -1475,7 +1475,7 @@ class Plan:
                     self._avisar("ch%d: %s" % (i, e))
                 else:
                     if pasada.tipos[i] == "samplerCube" or nuevo["tipo"] == "cubo":
-                        self._avisar("ch%d no puede sustituir un cubo: se mantiene lo declarado" % i)
+                        self._avisar("ch%d cannot replace a cube: the declared value is kept" % i)
                     else:
                         spec = nuevo
         return spec
@@ -1492,7 +1492,7 @@ class Plan:
             self._video_fallos.pop(nombre, None)
             return v
         except SinDecodificador as e:
-            self._avisar("video: %s (el canal queda negro)" % e)
+            self._avisar("video: %s (the channel turns black)" % e)
         except Exception as e:
             self._avisar("video %s: %s" % (nombre, e))
         self._video_fallos[nombre] = time.monotonic()
@@ -1524,7 +1524,7 @@ class Plan:
         if tipo == "buffer":
             b = self.buffers.get(spec["nombre"])
             if b is None:
-                self._avisar("el buffer %s no existe en este shader" % spec["nombre"])
+                self._avisar("the buffer %s does not exist in this shader" % spec["nombre"])
                 return neutro
             return (t2d, b.tex[b.cur], self.ancho, self.alto, 0.0,
                     ("lineal" if spec["filtro"] == "mipmap" else spec["filtro"], spec["borde"]))
@@ -1537,7 +1537,7 @@ class Plan:
         return neutro
 
     def _actualizar_videos(self, ctx):
-        """Sube el fotograma que toca de cada video en uso y cierra los que ya no se usan."""
+        """Uploads the frame that touches for each video in use and closes those that are no longer used."""
         usados = set()
         for nombre in self.orden:
             p = self.pasada[nombre]
@@ -1552,7 +1552,7 @@ class Plan:
         for nombre in [n for n in self._videos if n not in usados]:
             self._videos.pop(nombre).cerrar()
 
-    # --- uniformes y enlace de una pasada ---
+    # --- uniforms and binding of a pass ---
     def _loc(self, pasada):
         gl = self.gl
 
@@ -1591,9 +1591,9 @@ class Plan:
             seg = ahora.tm_hour * 3600 + ahora.tm_min * 60 + ahora.tm_sec
             gl.glUniform4f(l, float(ahora.tm_year), float(ahora.tm_mon - 1), float(ahora.tm_mday), float(seg))
 
-    # --- interfaz con decks.Neon ---
+    # --- interface with decks.Neon ---
     def pasadas(self, ctx, neon):
-        """Ejecuta los buffers A..D (en orden) y deja listo el fotograma de la pasada final."""
+        """Runs buffers A..D (in order) and prepares the frame of the final pass."""
         gl = self.gl
         if self.formato is None and any(n != "imagen" for n in self.orden):
             self._crear_buffers()
@@ -1627,11 +1627,11 @@ class Plan:
                 decks._fijar_viewport(gl, (0, 0, ctx.ancho, ctx.alto))
 
     def enlazar(self, ctx, loc):
-        """Texturas y uniformes de canales de la pasada final (con su programa ya en uso)."""
+        """Textures and uniforms of the final pass channels (with its program already in use)."""
         self._enlazar_pasada(self.pasada["imagen"], loc, ctx, True)
 
     def desenlazar(self):
-        """Suelta las unidades de textura usadas (el resto del renderer no espera nada enlazado)."""
+        """Releases the used texture units (the rest of the renderer does not wait for anything bound)."""
         gl = self.gl
         for i, objetivo in self._enlazados:
             gl.glActiveTexture(_k(gl, "GL_TEXTURE0") + i)
@@ -1673,15 +1673,15 @@ class Plan:
 
 
 def fabrica(neon, ident, fuente):
-    """Gancho de decks.Neon (decks.FABRICA_CANALES): None si el shader no usa canales ni
-    directivas (camino de siempre); si no, (plan, programa de la pasada final). Lanza
-    RuntimeError si la declaracion es invalida o no compila (Neon conserva el shader anterior)."""
+    """Hook of decks.Neon (decks.FABRICA_CANALES): None if the shader does not use channels nor
+    directives (always path); if not, (plan, program of the final pass). Raises
+    RuntimeError if the declaration is invalid or does not compile (Neon keeps the previous shader)."""
     try:
         decl = catalog.analizar_fuente(fuente)
         if not (decl["dirigido"] or decl["usa_canales"]):
             return None
-    except Exception as e:                       # nunca estropear un shader que no usa canales
-        decks._log("canales: no se pudo analizar %s (%s); se compila como siempre" % (ident, e))
+    except Exception as e:                       # never break a shader that doesn't use channels
+        decks._log("channels: could not parse %s (%s); compiling as usual" % (ident, e))
         return None
     problemas = catalog.validar(decl)
     if problemas:

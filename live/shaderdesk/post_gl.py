@@ -4,7 +4,7 @@ from effects import source, uses_history, HISTORY_KEYS
 
 
 class PostProcess:
-    """Programas GLSL perezosos y textura de historia mientras hay estela."""
+    """Lazy GLSL programs and history texture while there is a trail."""
 
     def __init__(self, gl, base, width, height):
         self.gl = gl
@@ -16,8 +16,8 @@ class PostProcess:
         self._feedback_ready = False
 
     def program(self, enabled, base=None, clave=None):
-        """Programa con los efectos `enabled` aplicados a `base` (por defecto la fuente del
-        constructor). `clave` distingue variantes de la misma base (p. ej. con/sin malla)."""
+        """Program with the effects `enabled` applied to `base` (by default the source of
+        the constructor). `clave` distinguishes variants of the same base (e.g. with/without mesh)."""
         key = (clave, enabled)
         if key in self._programs:
             self._programs.move_to_end(key)
@@ -27,7 +27,7 @@ class PostProcess:
         prog = compilar_programa(gl, VERTICE_PANTALLA, source(self.base if base is None else base, enabled))
         uniforms = {}
 
-        # [programa, cache de uniforms, ultima malla subida]; el tercero lo usa la pasada de salida.
+        # [program, uniforms cache, last mesh uploaded]; the third one is used by the output pass.
         self._programs[key] = [prog, uniforms, None]
         while len(self._programs) > 12:
             _, old = self._programs.popitem(last=False)

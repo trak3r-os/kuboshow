@@ -1,4 +1,4 @@
-"""Validación declarativa de campos de salida: cada campo describe tipo, default, límites y checks."""
+"""Declarative validation of output fields: each field describes type, default, limits, and checks."""
 
 import math
 from collections import namedtuple
