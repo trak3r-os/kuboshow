@@ -115,7 +115,7 @@ The sixteen post-processing effects applied to the same scene (the feedback and 
 - **Venue profiles and portable shows.** Save the output setup per venue and pack a show with its assets into one package (`tools/show_package.py`) to move it to another Pi.
 - **External sync.** An Ableton Link bridge and timecode input (LTC/MTC bridge) drive the musical clock and cues. [Link and timecode](docs/MANUAL.md#link-and-timecode)
 - **Installations.** Motion and idle scenes, scheduled startup and a fallback look on signal loss, with camera motion as a source. [Motion installations](docs/MANUAL.md#motion-installations)
-- **Operator access on the LAN.** Token, a 12-hour operator session and an access log. Guests can only read the status.
+- **Operator access on the LAN.** Token, a 12-hour operator session and an access log. Guests can only read the status. To turn it off, create an empty `<data>/.no-operator-auth` file (e.g. `touch ~/kuboshow-data/.no-operator-auth`) and restart the service.
 - **Multi-projector.** Up to four outputs with region, crop, blend ramp, gamma and brightness. Each output's geometry uses an **exact four-corner homography**, a global **keystone** and a **warp mesh** from 3×3 to 9×9 points (Catmull-Rom spline) for curved surfaces. Edit by dragging or with the arrow keys (1 px, Shift = 10 px) and copy the result to other outputs. The overlap of two projectors adds up to unity over a uniform region.
 - **Two HDMI outputs on one Pi.** `--dual-drm` shares the scene render and applies warp and blend per output. In the GPU test on the Pi 4, with two 9 × 9 meshes and scaling to 720p, `neon` and `cintas_de_luz` took about 26 ms per frame. The test with two physical projectors is pending. [Startup and settings](docs/MANUAL.md#two-projectors-on-the-same-pi).
 - **Live output adjustments.** Link an output's region, crop, blend, corners, gamma or brightness to a MIDI fader, an OSC source or an LFO. The global margins and the horizontal crop interval act on each projector's window. The Projection panel guides black-level and RGB gamma adjustment with black, gray and color charts.
@@ -221,6 +221,16 @@ journalctl -u kuboshow -f                               # logs
 | Phone or tablet apps (TouchOSC, Sensors2OSC, GyrOSC) | OSC over Wi-Fi to `hub.py --osc 9000` | Motion sensors arrive as `osc.accelerometer.x` and similar; browsers block motion sensors on plain HTTP, so use an OSC app |
 | Lighting desk, QLC+, Resolume, Chamsys | Art-Net or sACN to `hub.py --artnet 0` / `--sacn 1` | One universe per hub flag; only changed channels are sent |
 | Potentiometers and faders wired to the Pi | ADS1115 on I2C, `hub.py --adc` | Enable I2C in `raspi-config`; the ADS1115 sits at address 0x48 (`--adc 1:0x49` for others). Not yet tested on real hardware |
+
+### Control from an AI agent (MCP)
+
+`live/shaderdesk/mcp_server.py` is an MCP server over stdio, with no dependencies beyond Python 3. It drives the desk through its HTTP API, so it can run on any machine that reaches the desk. It gives an agent tools to read the show status, search shaders, set parameters, run the transport and scenes, edit projection zones (mode, shader, level, outline style), inject MIDI, audio or OSC values, and call any other `/api/` route. To add it to Claude Code:
+
+```
+claude mcp add kuboshow -- python3 /path/to/live/shaderdesk/mcp_server.py --url http://kshow.local:8090
+```
+
+When operator access is on, pass `--token-file <data>/.operator-token` or set `KUBOSHOW_OPERATOR_TOKEN`.
 
 ## Shaders and licenses
 
