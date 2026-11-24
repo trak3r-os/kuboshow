@@ -186,6 +186,7 @@ TOOLS = [
         },
     },
 ]
+TOOL_NAMES = frozenset(tool["name"] for tool in TOOLS)
 
 
 def _require(args, key, kind):
@@ -247,14 +248,10 @@ class McpServer:
 
     def _tools_call(self, ident, params):
         name = params.get("name")
-        tool = next((t for t in TOOLS if t["name"] == name), None)
-        if tool is None:
+        if name not in TOOL_NAMES:
             return self._error(ident, -32602, f"unknown tool '{name}'")
-        arguments = params.get("arguments") or {}
-        if not isinstance(arguments, dict):
-            return self._tool_error(ident, "arguments must be an object")
         try:
-            result = self._dispatch(name, arguments)
+            result = self.call(name, params.get("arguments") or {})
         except (DeskError, ValueError) as exc:
             return self._tool_error(ident, str(exc))
         except Exception as exc:  # an unexpected reply must not take the server down
@@ -265,8 +262,13 @@ class McpServer:
             "isError": False,
         })
 
-    def _dispatch(self, name, args):
-        return getattr(self, "_" + name)(args)
+    def call(self, name, arguments):
+        """Run one tool and return its result; raises LookupError, ValueError or DeskError."""
+        if name not in TOOL_NAMES:
+            raise LookupError(f"unknown tool '{name}'")
+        if not isinstance(arguments, dict):
+            raise ValueError("arguments must be an object")
+        return getattr(self, "_" + name)(arguments)
 
     def _get_status(self, args):
         state = self.client.get("/api/state")

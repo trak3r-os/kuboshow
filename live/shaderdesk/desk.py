@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, unquote
 
+import agent_api
 import catalog
 import hubctl
 import rutas
@@ -62,6 +63,10 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                                   "clips": media.names() if media else []})
         elif self.path == "/api/shaders":
             self._serve_shaders()
+        elif self.path == "/api/agent":
+            self._send_json(200, agent_api.catalog())
+        elif self.path == "/mcp":
+            self.send_error(405, "MCP takes POST only")  # no server-sent event stream
         elif self.path.partition("?")[0] == "/api/songs":
             if not self.operator_access.authorized(self.headers):
                 self._send_json(401, {"error": "Unauthorized"})
@@ -152,6 +157,9 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if self._operator_session(self.path) or not self._permit_write(self.path):
+            return
+        if self.path == "/mcp" or self.path.startswith("/api/agent/"):
+            self._serve_agent()
             return
         ruta = rutas.RUTAS_POST.get(self.path)
         if ruta is None:
@@ -447,11 +455,13 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
 
     def _serve_shaders(self) -> None:
         try:
-            entries = catalog.biblioteca_drm(SHADERS_DIR, dual=getattr(self.server, "dual_drm", False),
-                                           mode=getattr(self.server, "output_mode", None))
+            self._send_json(200, self._shader_list())
         except Exception:
             self.send_error(500, "Internal Server Error")
-            return
+
+    def _shader_list(self) -> Dict[str, Any]:
+        entries = catalog.biblioteca_drm(SHADERS_DIR, dual=getattr(self.server, "dual_drm", False),
+                                       mode=getattr(self.server, "output_mode", None))
         shaders = []
         for e in entries:
             if not catalog.runnable(e):
@@ -471,7 +481,28 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 "uses_channels": e["uses_channels"],
                 "runnable": True,
             })
-        self._send_json(200, {"shaders": shaders})
+        return {"shaders": shaders}
+
+    def _serve_agent(self) -> None:
+        """Agent API: POST /api/agent/<tool> with the tool arguments, or one MCP JSON-RPC message on /mcp."""
+        if self.headers.get("Content-Length", "0") == "0":
+            payload = {}
+        else:
+            payload = self._read_json()
+            if payload is None:
+                return
+        client = agent_api.LocalClient(self.server, {"/api/state": self.server.store.state,
+                                                     "/api/shaders": self._shader_list})
+        if self.path == "/mcp":
+            reply = agent_api.mcp_message(client, payload)
+            if reply is None:
+                self.send_response(202)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            else:
+                self._send_json(200, reply)
+        else:
+            self._send_json(*agent_api.call_tool(client, unquote(self.path.removeprefix("/api/agent/")), payload))
 
     def _send_json(self, code: int, data: Any) -> None:
         raw = json.dumps(data).encode("utf-8")

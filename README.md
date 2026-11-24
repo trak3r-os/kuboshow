@@ -232,6 +232,16 @@ claude mcp add kuboshow -- python3 /path/to/live/shaderdesk/mcp_server.py --url 
 
 When operator access is on, pass `--token-file <data>/.operator-token` or set `KUBOSHOW_OPERATOR_TOKEN`.
 
+The desk also serves the same tools itself, with nothing to install on the agent's side:
+
+| Endpoint | Use |
+|---|---|
+| `GET /api/agent` | Tool catalog with JSON Schemas, in MCP form and as OpenAI function-calling `tools` |
+| `POST /api/agent/<tool>` | Run one tool; the JSON body holds its arguments (`{}` or empty for none). Returns `{"result": ...}`, or `{"error": ...}` with 400, 404 or 500 |
+| `POST /mcp` | MCP over HTTP (JSON-RPC, JSON replies, no event stream): `claude mcp add --transport http kuboshow http://kshow.local:8090/mcp` |
+
+For example, `curl -X POST http://kshow.local:8090/api/agent/update_zone -d '{"zone": "Door", "patch": {"outline": {"style": "trace", "hold": 0.3}}}'`. With operator access on, send `Authorization: Bearer <token>`. Cross-site browser requests are refused.
+
 ## Shaders and licenses
 
 The Library lists the shaders that sustained at least **25 fps** on a Raspberry Pi 4, with DRM/KMS on `HDMI-A-1`, measured at **1280 × 720 and 60 Hz** (525 shaders). A desk started with `--mode 800x600` uses its own log, [`drm_800x600.json`](live/shaderdesk/shaders/drm_800x600.json), which adds the 30 shaders that only reach 25 fps at that smaller size (555 in total). The measurement uses 100 % internal resolution, manual quality and a single deck with default parameters and no caption. After warm-up, the meter checks two consecutive windows of 18 frame intervals. The card shows the lower of the two windows. The second deck, post-processing and projection settings can change the frame rate.
