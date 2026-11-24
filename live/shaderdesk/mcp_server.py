@@ -289,7 +289,7 @@ class McpServer:
                     "enabled": zone.get("enabled"),
                     "level": zone.get("level"),
                 }
-                if "shader" in zone:
+                if zone.get("shader"):
                     summary["shader"] = zone["shader"]
                 zones.append(summary)
             outputs.append({

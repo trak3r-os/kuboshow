@@ -27,7 +27,7 @@ STATE = {
         "outputs": [{
             "name": "main", "enabled": True,
             "zones": [
-                {"name": "Door", "mode": "outline", "enabled": True, "level": 1.0,
+                {"name": "Door", "mode": "outline", "enabled": True, "level": 1.0, "shader": "",
                  "points": [[0, 0], [1, 0], [1, 1]], "outline": {"style": "chase", "speed": 0.5}},
                 {"name": "Wall", "mode": "shader", "enabled": True, "level": 0.8, "shader": "plasma",
                  "points": [[0, 0], [1, 0], [0, 1]]},
@@ -168,6 +168,7 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(zone, {"index": 1, "name": "Wall", "mode": "shader", "enabled": True, "level": 0.8,
                                 "shader": "plasma"})
         self.assertNotIn("points", status["outputs"][0]["zones"][0])
+        self.assertNotIn("shader", status["outputs"][0]["zones"][0])  # the desk stores "" for no shader
 
     def test_list_shaders_filters_and_limits(self):
         found = payload(call(self.server, "list_shaders", {"query": "FUEGO"}))
