@@ -25,6 +25,15 @@ class AccessTest(unittest.TestCase):
             self.assertEqual(first.token, load_access("0.0.0.0", root).token)
             self.assertEqual(stat.S_IMODE((root / ".operator-token").stat().st_mode), 0o600)
 
+    def test_fichero_marcador_desactiva_el_control_en_la_lan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".no-operator-auth").touch()
+            access = load_access("0.0.0.0", root)
+            self.assertFalse(access.enabled)
+            self.assertTrue(access.authorized({}))
+            self.assertFalse((root / ".operator-token").exists())
+
     def test_sesion_caduca_y_ratelimit(self):
         now = [0.]
         access = Access(TOKEN, clock=lambda: now[0], wall_clock=lambda: now[0])

@@ -128,6 +128,8 @@ def main():
                 url = f"http://{host}:8090/"
             if access.enabled:
                 cmd += ["--token-file", str(access.path)]
+            elif kind != "video":
+                cmd.append("--no-auth")
             try:
                 proc = subprocess.Popen(cmd, start_new_session=True)
             except Exception:

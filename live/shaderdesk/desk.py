@@ -21,7 +21,7 @@ import rutas
 from av_output import AVOutput
 from netinfo import Banner, NetInfo
 from export_jobs import ExportJobs
-from operator_access import OperatorMixin, load_access
+from operator_access import Access, OperatorMixin, load_access
 from show import Store
 from song_library import SongLibrary, MAX_LENGTH as MAX_SONG_BODY
 from video_library import ClipLibrary
@@ -556,6 +556,7 @@ def main() -> None:
                         help="Existing output directory, including a mounted SMB share")
     parser.add_argument("--video-data", type=Path, help="directorio compartido de escaletas y MP4")
     parser.add_argument("--token-file", type=Path, help="fichero 0600 con el token de operador")
+    parser.add_argument("--no-auth", action="store_true", help="desactiva el control de operador (también en la LAN)")
     parser.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activa MIDI en el hub (aseqdump); se guarda en <data>/hub/hub.json")
     parser.add_argument("--audio", nargs="?", const="default", default=None, metavar="DISPOSITIVO", help="activa audio ALSA en el hub")
     parser.add_argument("--osc", type=int, default=None, metavar="PUERTO_UDP", help="activa OSC por UDP en el hub")
@@ -592,7 +593,7 @@ def main() -> None:
     httpd.store = store
     httpd.dual_drm = args.dual_drm
     httpd.output_mode = args.mode
-    httpd.access = load_access(args.host, data_dir, args.token_file)
+    httpd.access = Access() if args.no_auth else load_access(args.host, data_dir, args.token_file)
 
     # Hub de entradas (MIDI/audio/OSC/GPIO): su config vive en <data>/hub/hub.json y se gestiona desde la web.
     # Los flags explícitos mandan sobre lo guardado y se persisten.
