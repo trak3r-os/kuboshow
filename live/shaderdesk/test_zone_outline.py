@@ -1,7 +1,7 @@
 import unittest
 
 from projection_zones import validate_zones
-from zone_outline import DEFAULT_OUTLINE, NEON_OUTLINE, STYLES, outline_arc, validate_outline
+from zone_outline import DEFAULT_OUTLINE, NEON_OUTLINE, STYLES, outline_arc, upload_outline, validate_outline
 from zone_timeline import active_act, validate_acts
 
 SQUARE = [[.2, .2], [.8, .2], [.8, .8], [.2, .8]]
@@ -15,6 +15,27 @@ class ZoneOutlineTest(unittest.TestCase):
     def test_every_style_is_accepted(self):
         for style in STYLES:
             self.assertEqual(validate_outline({"style": style})["style"], style)
+
+    def test_hold_is_bounded_and_pen_styles_send_it_as_their_span(self):
+        self.assertEqual(validate_outline({"style": "trace", "hold": .5})["hold"], .5)
+        for hold in (-.1, .95, "1"):
+            with self.subTest(hold=hold), self.assertRaises(ValueError):
+                validate_outline({"hold": hold})
+        sent = []
+
+        class Gl:
+            def glUniform4f(self, location, *values):
+                sent.append((location, values))
+
+            def glUniform1i(self, *args):
+                pass
+
+        for style, span in (("draw", .3), ("trace", .3), ("chase", .18)):
+            sent.clear()
+            upload_outline(Gl(), lambda name: name, dict(DEFAULT_OUTLINE, style=style, hold=.3, speed=-1), .25)
+            motion = dict(sent)["outlineMotion"]
+            self.assertEqual(motion[1], span)
+            self.assertEqual(motion[3], -1.0)
 
     def test_rejects_bad_settings(self):
         for raw in ("chase", {"style": "neon"}, {"width": 0}, {"width": 99}, {"speed": 9}, {"count": 0},

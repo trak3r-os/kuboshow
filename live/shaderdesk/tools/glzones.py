@@ -87,6 +87,16 @@ def main():
         # Draw: phase .2 = the pen is 40% round the contour, so the start is drawn and the far side is not yet.
         show({"style": "draw", "speed": 0, "phase": .2}, 6)
         assert pixel(.3, .2)[0] >= 250 and pixel(.2, .6) == BLACK
+        # Contour loop: no erase. Pen 60% round at phase .3 (hold .5), whole figure lit while holding at phase .8.
+        show({"style": "trace", "speed": 0, "phase": .3, "hold": .5}, 6)
+        assert pixel(.6, .45)[0] >= 250 and pixel(.2, .45) == BLACK
+        show({"style": "trace", "speed": 0, "phase": .8, "hold": .5}, 6)
+        assert pixel(.3, .2)[0] >= 250 and pixel(.2, .45)[0] >= 250
+        # Draw and erase with hold .5: drawing ends at .25, hold to .75, then the start is wiped first.
+        show({"style": "draw", "speed": 0, "phase": .5, "hold": .5}, 6)
+        assert pixel(.3, .2)[0] >= 250 and pixel(.2, .45)[0] >= 250
+        show({"style": "draw", "speed": 0, "phase": .8, "hold": .5}, 6)
+        assert pixel(.3, .2) == BLACK and pixel(.2, .45)[0] >= 250
         for style in ("dashes", "lightning", "echo", "sparkle", "rainbow"):
             show({"style": style, "phase": .3}, 7, "#ff8000")
             assert GL.glGetError() == GL.GL_NO_ERROR, style

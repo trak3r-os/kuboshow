@@ -469,14 +469,15 @@ An **Outline** zone draws only the contour line, in the zone colour, and the sty
 | --- | --- |
 | Solid | Steady line. |
 | Chase | A comet runs around the contour. **Length** sets the tail. |
-| Draw and erase | The contour is drawn from its first vertex with a bright pen tip, held, then wiped away. |
+| Draw and erase | The contour is drawn from its first vertex with a bright pen tip, stays lit for **Hold**, then is wiped away. |
+| Contour loop | Same pen, but never erased: it draws the closed figure over the rest of the loop, keeps it lit for **Hold**, then restarts with a bare line. Use it to loop the contour effect. |
 | Marching dashes | **Count** dashes travel along the line. **Length** is the dash duty. |
 | Lightning | The line jitters like an electric arc. **Width** and **Halo** set how far it strays. |
 | Echo rings | Rings leave the contour and travel inwards. **Halo** is the ring spacing and **Count** the number of rings. |
 | Sparkle | Random sparks flare along the line. **Count** sets how many. |
 | Rainbow | The colour cycles around the perimeter. **Count** sets how many loops. |
 
-**Line width** is the half thickness. **Halo** and **Halo glow** add a soft glow around the line. **Motion depth** 0 turns the animation into a steady line. **Speed** is in loops per second and a negative value runs backwards. **Start offset** shifts the animation, so two contours can run out of step.
+**Line width** is the half thickness. **Halo** and **Halo glow** add a soft glow around the line. **Motion depth** 0 turns the animation into a steady line. **Speed** is in loops per second and a negative value runs backwards. **Hold** (draw and contour loop) is the share of each loop, 0 to 0.9, that the finished figure stays lit. At 1 loop per second and Hold 0.3, the contour is drawn in 0.7 s and held for 0.3 s. **Start offset** shifts the animation, so two contours can run out of step.
 
 New outlines in the browser start in **Chase (comet)**. Use **Neon chase preset** to apply a cyan chase with a soft halo to an existing outline. Motion follows the show playhead. For a preset change during a show, choose **Outline** as the content of an act and set its own color, style, and motion controls. Each act starts its motion clock at its start time.
 

@@ -2,7 +2,8 @@
 
 from math import hypot
 
-STYLES = ("solid", "chase", "draw", "dashes", "lightning", "echo", "sparkle", "rainbow")
+STYLES = ("solid", "chase", "draw", "dashes", "lightning", "echo", "sparkle", "rainbow", "trace")
+PEN_STYLES = ("draw", "trace")  # styles that draw the contour with a pen; they read "hold" in place of "length"
 _LIMITS = {
     "width": (3.0, 0.5, 36.0),     # half thickness of the core line, in projector pixels
     "halo": (0.0, 0.0, 100.0),     # soft glow around the line, in projector pixels (echo: ring spacing)
@@ -12,6 +13,7 @@ _LIMITS = {
     "length": (0.18, 0.02, 0.95),  # comet length, dash duty
     "phase": (0.0, 0.0, 1.0),
     "count": (8.0, 1.0, 32.0),     # dashes, sparks, rainbow loops or echo rings
+    "hold": (0.1, 0.0, 0.9),       # draw and trace: share of each loop the finished figure stays lit
 }
 DEFAULT_OUTLINE = {"style": "solid", **{key: default for key, (default, _, _) in _LIMITS.items()}}
 NEON_OUTLINE = dict(DEFAULT_OUTLINE, style="chase", width=4, halo=20, glow=.65, pulse=.9, speed=.45, length=.22)
@@ -54,10 +56,11 @@ def outline_reach(style):
 
 def upload_outline(gl, loc, style, time, prefix="outline"):
     speed = style["speed"]
-    rate = abs(speed) if style["style"] == "draw" else speed
+    pen = style["style"] in PEN_STYLES
+    rate = abs(speed) if pen else speed
     gl.glUniform4f(loc(prefix + "Stroke"), *(style[key] for key in ("width", "halo", "glow", "pulse")))
     gl.glUniform4f(loc(prefix + "Motion"), (style["phase"] + time * rate) % 1.0,
-                   style["length"], style["count"], -1.0 if speed < 0 else 1.0)
+                   style["hold"] if pen else style["length"], style["count"], -1.0 if speed < 0 else 1.0)
     gl.glUniform1i(loc(prefix + "Style"), STYLES.index(style["style"]))
 
 
@@ -71,6 +74,7 @@ OUTLINE_GLSL = """
 #define OUTLINE_ECHO 5
 #define OUTLINE_SPARKLE 6
 #define OUTLINE_RAINBOW 7
+#define OUTLINE_TRACE 8
 
 uniform vec2 zoneArc[ZONE_POINTS_MAX];
 uniform vec4 outlineStroke;
@@ -142,14 +146,16 @@ vec3 outlineColor(vec2 edge, bool inside, vec3 color, vec4 stroke, vec4 motion, 
         float comet = behind < span ? pow(1.0 - behind / span, 2.0) : 0.0;
         lit = mix(1.0, 0.12 + comet, amount);
         tip = comet * comet * amount;
-    } else if (style == OUTLINE_DRAW) {
-        // Draw the contour from its start, hold it, then wipe it away in the same direction.
-        float head = clamp(phase / 0.5, 0.0, 1.0);
-        float tail = clamp((phase - 0.6) / 0.4, 0.0, 1.0);
+    } else if (style == OUTLINE_DRAW || style == OUTLINE_TRACE) {
+        // The pen (span carries "hold" here) draws the contour from its start, the closed figure stays lit for
+        // "hold" of the loop, then draw wipes it away in the same direction while trace restarts with a bare line.
+        float rise = style == OUTLINE_TRACE ? 1.0 - span : (1.0 - span) * 0.5;
+        float head = clamp(phase / rise, 0.0, 1.0);
+        float tail = style == OUTLINE_TRACE ? 0.0 : clamp((phase - rise - span) / (1.0 - rise - span), 0.0, 1.0);
         if (direction < 0.0) s = 1.0 - s;
         float shown = (1.0 - smoothstep(head - 0.002, head + 0.002, s)) * smoothstep(tail - 0.002, tail + 0.002, s);
         lit = mix(1.0, shown, amount);
-        float near = (head < 1.0 && phase < 0.5 ? exp(-abs(s - head) * 60.0) : 0.0);
+        float near = (head < 1.0 && phase < rise ? exp(-abs(s - head) * 60.0) : 0.0);
         tip = near * amount * step(s, head + 0.02);
     } else if (style == OUTLINE_DASHES) {
         // Capsules that brighten towards their leading end, over a faint guide line.
