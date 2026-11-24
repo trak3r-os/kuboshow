@@ -247,7 +247,7 @@ class Renderer(Input):
                 self._publicar_estado()
             modo = {"A": 0, "B": 1, "AB": 2}[resultado.modo]
 
-        names = () if blackout else zone_shader_names(snapshot.get("outputs"))
+        names = () if blackout else zone_shader_names(snapshot.get("outputs"), self._width, self._height)
         if names:
             if self._zone_shaders is None:
                 self._zone_shaders = ZoneShaders(self._gl)

@@ -1,19 +1,37 @@
 """Render a catalogue shader per projection zone into its own texture.
 
-A zone in "shader" mode shows a shader of its own instead of a region of the current scene. Each distinct
-shader gets one Decks instance (a full render pass), so the number of distinct shaders is capped.
+A zone in "shader" mode shows a shader of its own instead of a region of the current scene. The shader is
+rendered at the pixel size of the zone's bounding box, so its ``iResolution`` is the zone's and nothing is
+stretched. Each distinct (shader, size) gets one Decks instance (a full render pass), so the number of
+renders is capped.
 """
 
 from decks import Decks
-from projection_zones import MAX_SHADER_ZONES
+from projection_zones import MAX_SHADER_ZONES, zone_geometry
+
+_STEP = 8       # zone sizes are rounded up to this many pixels so a small drag keeps the same render
+_MIN_SIDE = 16
 
 
 def act_shader_key(act):
     return act["media"], act["start"], act["offset"], act["speed"]
 
 
-def shader_names(outputs):
-    """Distinct shader names used by enabled shader zones, in first-use order (capped)."""
+def zone_shader_key(zone, width, height):
+    """(shader, pixel width, pixel height) of the frame a shader zone needs on a width x height output."""
+    left, top, right, bottom = zone_geometry(zone)[0]
+    size = []
+    for span, full in ((right - left, width), (bottom - top, height)):
+        pixels = -(-round(span * full, 3) // _STEP) * _STEP
+        size.append(int(min(full, max(_MIN_SIDE, pixels))))
+    return (zone["shader"], *size)
+
+
+def shader_names(outputs, width, height):
+    """Distinct render keys used by enabled shader zones, in first-use order (capped).
+
+    A zone key is (name, w, h) at the output's size; an act key is the 4-tuple of act_shader_key.
+    """
     names = []
     transition_names = []
     for output in outputs or ():
@@ -28,9 +46,8 @@ def shader_names(outputs):
                     if frame and frame["content"] == "shader":
                         key = act_shader_key(frame)
                         (transition_names if "_previous" in act else names).append(key)
-            name = zone.get("shader")
-            if zone.get("mode") == "shader" and name:
-                names.append(name)
+            if zone.get("mode") == "shader" and zone.get("shader"):
+                names.append(zone_shader_key(zone, width, height))
     return list(dict.fromkeys(transition_names + names))[:MAX_SHADER_ZONES]
 
 
@@ -53,14 +70,17 @@ class ZoneShaders:
         base.update(deckA="neon", deckB="object", mix=0.0, blend="normal")
         textures = {}
         for key in names:
-            name, local, wall_clock, shader_frame = key, tiempo, ahora, frame
-            if isinstance(key, tuple):
+            size = (width, height)
+            local, wall_clock, shader_frame = tiempo, ahora, frame
+            if len(key) == 3:
+                name, *size = key
+            else:
                 name, start, offset, speed = key
                 local = wall_clock = max(0, params.get("_projection_time", 0) - start) * speed + offset
                 shader_frame = int(local * 25)
             deck = self._decks.get(key)
             if deck is None:
-                deck = self._decks[key] = self._make(self._gl, width, height, msaa=msaa)
+                deck = self._decks[key] = self._make(self._gl, *size, msaa=msaa)
             textures[key] = deck.renderizar(dict(base, shader=name), local, wall_clock, shader_frame, vao).tex_a
         return textures
 

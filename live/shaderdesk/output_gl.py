@@ -7,6 +7,7 @@ import decks
 import proyeccion
 from effects import active as active_effects
 from projection_zones import MAX_POINTS, ZONE_MODES, zone_geometry
+from zone_shaders import zone_shader_key
 from zone_media import ACT_GLSL, ZoneMedia
 from zone_outline import DEFAULT_OUTLINE, OUTLINE_GLSL, outline_arc, outline_reach, upload_outline
 
@@ -529,7 +530,7 @@ class OutputPass:
                     GL.glUniform1f(self._loc("zoneLevel"), zone["level"])
                     if zone["mode"] == "shader":
                         GL.glActiveTexture(GL.GL_TEXTURE5)
-                        GL.glBindTexture(GL.GL_TEXTURE_2D, (textures or {}).get(zone["shader"], 0))
+                        GL.glBindTexture(GL.GL_TEXTURE_2D, (textures or {}).get(zone_shader_key(zone, self._width, self._height), 0))
                         GL.glUniform1i(self._loc("zoneTex"), 5)
                         GL.glActiveTexture(GL.GL_TEXTURE0)
                     if styles:
