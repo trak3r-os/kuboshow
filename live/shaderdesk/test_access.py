@@ -16,23 +16,30 @@ TOKEN = "prueba-" + "x" * 32
 
 
 class AccessTest(unittest.TestCase):
-    def test_token_de_disco_y_loopback(self):
+    def test_access_is_off_by_default_even_on_the_lan(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.assertFalse(load_access("127.0.0.1", root).enabled)
-            first = load_access("0.0.0.0", root)
-            self.assertTrue(first.enabled)
-            self.assertEqual(first.token, load_access("0.0.0.0", root).token)
-            self.assertEqual(stat.S_IMODE((root / ".operator-token").stat().st_mode), 0o600)
-
-    def test_fichero_marcador_desactiva_el_control_en_la_lan(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / ".no-operator-auth").touch()
             access = load_access("0.0.0.0", root)
             self.assertFalse(access.enabled)
             self.assertTrue(access.authorized({}))
             self.assertFalse((root / ".operator-token").exists())
+
+    def test_marker_file_turns_on_a_persistent_token_on_the_lan_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".operator-auth").touch()
+            self.assertFalse(load_access("127.0.0.1", root).enabled)
+            first = load_access("0.0.0.0", root)
+            self.assertTrue(first.enabled)
+            self.assertFalse(first.authorized({}))
+            self.assertEqual(first.token, load_access("0.0.0.0", root).token)
+            self.assertEqual(stat.S_IMODE((root / ".operator-token").stat().st_mode), 0o600)
+
+    def test_token_file_turns_it_on_without_the_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "token"
+            self.assertTrue(load_access("0.0.0.0", tmp, path).enabled)
+            self.assertTrue(load_access("127.0.0.1", tmp, path).enabled)
 
     def test_sesion_caduca_y_ratelimit(self):
         now = [0.]

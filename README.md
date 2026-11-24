@@ -36,7 +36,7 @@ Shader Desk can record the generated projection with its live audio input to a l
 
 Beyond live VJing it runs song rehearsals with a timeline, staged cues (Preview and Take), event operation with a guest confidence display, unattended installations, offline renders and portable show packages. See [Features](#features).
 
-Operator access on the LAN protects editing and projection control.
+Optional operator access on the LAN protects editing and projection control.
 
 The full usage and installation guide is in the [manual](docs/MANUAL.md).
 
@@ -115,7 +115,7 @@ The sixteen post-processing effects applied to the same scene (the feedback and 
 - **Venue profiles and portable shows.** Save the output setup per venue and pack a show with its assets into one package (`tools/show_package.py`) to move it to another Pi.
 - **External sync.** An Ableton Link bridge and timecode input (LTC/MTC bridge) drive the musical clock and cues. [Link and timecode](docs/MANUAL.md#link-and-timecode)
 - **Installations.** Motion and idle scenes, scheduled startup and a fallback look on signal loss, with camera motion as a source. [Motion installations](docs/MANUAL.md#motion-installations)
-- **Operator access on the LAN.** Token, a 12-hour operator session and an access log. Guests can only read the status. To turn it off, create an empty `<data>/.no-operator-auth` file (e.g. `touch ~/kuboshow-data/.no-operator-auth`) and restart the service.
+- **Operator access on the LAN (optional).** Off by default, so anyone on the network can edit. To turn it on, create an empty `<data>/.operator-auth` file (e.g. `touch ~/kuboshow-data/.operator-auth`) and restart the service: you get a token, a 12-hour operator session and an access log, and guests can only read the status.
 - **Multi-projector.** Up to four outputs with region, crop, blend ramp, gamma and brightness. Each output's geometry uses an **exact four-corner homography**, a global **keystone** and a **warp mesh** from 3×3 to 9×9 points (Catmull-Rom spline) for curved surfaces. Edit by dragging or with the arrow keys (1 px, Shift = 10 px) and copy the result to other outputs. The overlap of two projectors adds up to unity over a uniform region.
 - **Two HDMI outputs on one Pi.** `--dual-drm` shares the scene render and applies warp and blend per output. In the GPU test on the Pi 4, with two 9 × 9 meshes and scaling to 720p, `neon` and `cintas_de_luz` took about 26 ms per frame. The test with two physical projectors is pending. [Startup and settings](docs/MANUAL.md#two-projectors-on-the-same-pi).
 - **Live output adjustments.** Link an output's region, crop, blend, corners, gamma or brightness to a MIDI fader, an OSC source or an LFO. The global margins and the horizontal crop interval act on each projector's window. The Projection panel guides black-level and RGB gamma adjustment with black, gray and color charts.
@@ -307,7 +307,7 @@ Project in development. What has been verified and what has not:
 - **Panels.** The deck, object, trigger, channel, Devices, Event, Song and Scenes panels have been reviewed with Chromium screenshots and unit tests, not with long interactive use on a phone during a real event.
 - **New event features.** Song timeline, export queue, offline render, portable show packages, the Ableton Link and timecode bridges, installation mode and the guest confidence display are covered by unit tests; the bridges and installation fallback have not been exercised against real Link peers, timecode sources or a real signal loss.
 - **Several Pis.** Synchronization between Pis (`peer.py`) is written but not connected to the desk.
-- **Security.** Operator access protects editing and projection control with a token and a 12-hour session, but traffic is plain HTTP and guests can still read the status. Use it on an isolated event network.
+- **Security.** Operator access is off by default, so anyone on the network can edit and project. When it is turned on it protects editing and projection control with a token and a 12-hour session, but traffic is plain HTTP and guests can still read the status. Use it on an isolated event network.
 
 ## Credits
 

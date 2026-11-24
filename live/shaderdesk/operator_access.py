@@ -125,16 +125,16 @@ _AUDIT = logging.getLogger("control.operador")
 
 
 def load_access(host, data_dir, token_file=None):
-    """La LAN crea un token persistente. En loopback se puede indicar uno.
+    """Operator access is off unless asked for.
 
-    Si existe el fichero ``<data>/.no-operator-auth`` (y no se pasa --token-file)
-    el control de operador queda desactivado también en la LAN.
+    It turns on with --token-file, or on the LAN when the file ``<data>/.operator-auth`` exists; then the token
+    lives in ``<data>/.operator-token`` and is created on first use. Loopback never needs it.
     """
     try:
         loopback = ipaddress.ip_address(host).is_loopback
     except ValueError:
         loopback = host.lower() == "localhost"
-    if token_file is None and (loopback or (Path(data_dir) / ".no-operator-auth").exists()):
+    if token_file is None and (loopback or not (Path(data_dir) / ".operator-auth").exists()):
         return Access()
     path = Path(token_file) if token_file is not None else Path(data_dir) / ".operator-token"
     path = path.absolute()

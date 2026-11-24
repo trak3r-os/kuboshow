@@ -62,7 +62,7 @@ The selector shares the `media/` directory between both interfaces. To open the 
 
 ## Operator access on the LAN
 
-When listening on the LAN, the application creates `.operator-token` with 0600 permissions in the data directory. With the selector, both interfaces share the same token. **Access** opens a 12-hour operator session. Guests can check the status. Write requests require a session or `Authorization: Bearer <token>` header. Access attempts and operator actions are logged without request content.
+Operator access is off by default: anyone who reaches the desk can edit and project. To turn it on, create an empty `.operator-auth` file in the data directory (for example `touch ~/kuboshow-data/.operator-auth`) and restart the service, or start it with `--token-file`. The application then creates `.operator-token` with 0600 permissions in the data directory. With the selector, both interfaces share the same token. **Access** opens a 12-hour operator session. Guests can check the status. Write requests require a session or `Authorization: Bearer <token>` header. Access attempts and operator actions are logged without request content.
 
 `--token-file` allows specifying a credentials file. To display a QR from a trusted terminal, use the optional `tools/pairing_qr.py` tool with the mobile-accessible URL and the token file. This tool uses the `qrcode` package.
 
