@@ -22,7 +22,7 @@
 
 <br>
 
-<img src="docs/img/mesa.png" alt="KuboShow Live desk: parameters, transport and blackout" width="880">
+<img src="docs/img/desk.png" alt="KuboShow Live desk: playback, shader, live output monitor, links and sections" width="880">
 
 </div>
 
@@ -42,34 +42,51 @@ The full usage and installation guide is in the [manual](docs/MANUAL.md).
 
 ## Screenshots
 
-> All screenshots are real: the output was rendered with Mesa EGL via `--mesa` and the panels were captured with Chromium. The Inputs and Devices panels use simulated sources.
+> All screenshots are real: the output was rendered with Mesa EGL via `--mesa` and the panels were captured with Chromium on a desk with a small "Saturday gala" show loaded and simulated inputs. `python3 live/shaderdesk/tools/docshots.py --out docs/img` regenerates them.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/img/proyeccion.png" alt="Projection panel: virtual canvas with one region per projector"><br><b>Projection.</b> Virtual canvas with one region per projector, crop, blend, gamma, draggable corners, keystone and warp mesh.</td>
-    <td width="50%"><img src="docs/img/entradas.png" alt="Inputs panel: live sources and learn mode"><br><b>Inputs.</b> Each source shows its live value. Pick a parameter, press <i>Learn</i> and move a control.</td>
+    <td width="50%"><img src="docs/img/create-event.png" alt="Create event: a checklist with the first steps done and the grid of looks open"><br><b>Create event.</b> A checklist takes you from an empty show to a saved project: name it, check the projector, choose where to project, tap a look thumbnail, animate, save.</td>
+    <td width="50%"><img src="docs/img/animate.png" alt="Animate dialog on a control with the Wave style and a preview"><br><b>Animate.</b> Pick any control, choose a style (fade, pulse, wave, steps...), set low and high values and see the curve before pressing Apply.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/img/dispositivos.png" alt="Devices panel: MIDI, audio, OSC and GPIO"><br><b>Devices.</b> MIDI, audio, OSC and GPIO are enabled and configured from the web, without touching the terminal.</td>
-    <td width="50%"><img src="docs/img/biblioteca.png" alt="Library panel: shaders and demos"><br><b>Library.</b> Shaders with real thumbnails and visible licenses, measured on the Pi, and 25 demos ready to launch.</td>
+    <td width="50%"><img src="docs/img/projection-zones.png" alt="Projection zones: a shader zone, an outline zone and a gradient zone with the content cards"><br><b>Projection zones.</b> Add zones from ready shapes, drag the corners onto the real surfaces and choose what each one shows: colour, gradient, outline, shader, part of the picture or a mask. The Animate tab adds quick animations.</td>
+    <td width="50%"><img src="docs/img/projection.png" alt="Projection: two projectors on one canvas, blended, with corner, region, crop and blend sections"><br><b>Projector layout.</b> A virtual canvas with one region per projector; corners and keystone, crop, edge blend and colour live in collapsible sections.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/scenes.png" alt="Scenes: scene cards with thumbnails and a cue list marked Live and Next"><br><b>Scenes and cues.</b> Save the current look as a scene with a fade, launch any card, or press <i>Go</i> to run the cue list; the live and next cues are marked.</td>
+    <td width="50%"><img src="docs/img/inputs.png" alt="Inputs: quick links and active links with live meters"><br><b>Inputs.</b> One tap links a source to a control (Bass to Level, Beat to Pulse...), or use <i>Learn</i> and move a knob. Each active link shows its source and result meters.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/devices.png" alt="Devices: sound, MIDI, OSC and gamepad cards with signal status"><br><b>Devices.</b> Switch on what you plug in; each card says whether it is really sending data (<i>Receiving data</i>, <i>No signal</i>, <i>Waiting for the first signal</i>).</td>
+    <td width="50%"><img src="docs/img/library.png" alt="Library: project list and shader grid with cost filters"><br><b>Library.</b> Saved projects, ready-made shows and a searchable shader grid with cost, favourites, knobs and commercial-use filters.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/search.png" alt="Search palette open with a query"><br><b>Search.</b> <i>Ctrl K</i> finds any control, panel or action by name and runs it with Enter.</td>
+    <td width="50%"><img src="docs/img/perform.png" alt="Perform mode: editing panels locked, cues and tap tempo at hand"><br><b>Perform.</b> Locks editing during the event and keeps decks, mix, colour, <i>Tap tempo</i> and the cue buttons at hand.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/timeline.png" alt="Timeline with three animated tracks"><br><b>Timeline.</b> Animated controls become tracks with keyframes you can drag, or record by moving a control while the show plays.</td>
+    <td width="50%"><img src="docs/img/desk-phone.png" alt="The desk on a phone" width="240"><br><b>On a phone.</b> The same desk, with a bottom bar instead of the side rail, is the usual controller during an event.</td>
   </tr>
 </table>
 
+The <b>+ Advanced</b> button in the rail adds the panels for finer control:
+
 <table>
-  <tr>
-    <td width="50%"><img src="docs/img/escenas.png" alt="Scenes panel: scene pads and cue list"><br><b>Scenes and cues.</b> Save the visible configuration as a scene, with a fade, and chain scenes into a cue list that can also be triggered by MIDI or audio.</td>
-    <td width="50%"><img src="docs/img/directo.png" alt="Live mode: editing panels locked"><br><b>Live mode.</b> Locks editing during the event and keeps decks, mix, color, transport, <i>Tap tempo</i> and cues at hand.</td>
-  </tr>
   <tr>
     <td width="50%"><img src="docs/img/layers.png" alt="Layers panel: two layers with blend, opacity and per-layer parameters"><br><b>Layers.</b> A stack of shader, particle and other sources with blend, opacity and masks. Edit a draft, <i>Stage preview</i> it, then apply it to the program.</td>
     <td width="50%"><img src="docs/img/morph.png" alt="XY Morph panel: four corner looks and a pad"><br><b>XY Morph.</b> Capture up to four looks in the corners and blend between them by dragging the pad, with the keyboard or from a controller.</td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/launchpad.png" alt="Launchpad panel: an 8x8 pad grid with a few configured pads and a slider"><br><b>Launchpad.</b> Turn each pad of a Launchpad Mini into a switch, a step, a set-value button or part of a slider.</td>
+    <td width="50%"><img src="docs/img/song.png" alt="Song panel with a waveform and markers"><br><b>Song.</b> Upload a track, place markers that switch scene during playback and rehearse the show against the song.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/event.png" alt="Event panel with current and next cue, notes, timers and score"><br><b>Event.</b> Current and next cue, per-scene notes and timers, score, lower third and the guest confidence display.</td>
+    <td width="50%"></td>
+  </tr>
 </table>
-
-<p align="center">
-  <img src="docs/img/mesa-movil.png" alt="The desk on a phone" width="300"><br>
-  <sub>The same desk on a phone, which is the usual controller during an event.</sub>
-</p>
 
 ### What goes out to the projector
 
@@ -82,7 +99,7 @@ Original demos, rendered as-is by the Shader Desk (640 × 360, Mesa EGL):
 The sixteen post-processing effects applied to the same scene (the feedback and slit-scan effects only show their full character in motion). Each effect compiles its GLSL variant on demand, and at zero the original output pass is used:
 
 <p align="center">
-  <img src="docs/img/efectos.png" alt="No effect plus the sixteen post-processing effects on the same scene: bloom, aberration, kaleidoscope, pixelate, feedback, feedback warp, slit scan, vignette, grain, ink edges, screen print, stipple, crosshatch, duotone, thermal and pixel sort" width="920">
+  <img src="docs/img/effects.png" alt="No effect plus the sixteen post-processing effects on the same scene: bloom, aberration, kaleidoscope, pixelate, feedback, feedback warp, slit scan, vignette, grain, ink edges, screen print, stipple, crosshatch, duotone, thermal and pixel sort" width="920">
 </p>
 
 ## Features
@@ -97,11 +114,13 @@ The sixteen post-processing effects applied to the same scene (the feedback and 
 - **Event triggers.** Rules that, on a condition over any source (edge, threshold or every N pulses), change a parameter, the shader, the image, the object or the text.
 - **Launchpad Mini pads.** An 8×8 grid editor in the frontend turns each pad into a momentary or toggle switch, a ± step, a set-value button, a scene launcher, or part of a slider made from a row of pads. The pad LEDs mirror the state (Mini MK3 and older Mini). [Configure it](docs/MANUAL.md#launchpad-pads)
 - **Finding the desk.** The output shows the desk's addresses in a corner panel after boot (and on demand from Devices), and `live/deploy/hotspot.sh` sets up a Wi-Fi hotspot at `10.42.0.1` for venues without a network. The panel also shows the `kshow.local` name and, with the optional `qrcode` package, a QR code; `live/deploy/optimize.sh` tunes the Pi for shows. [Connection banner and hotspot](docs/MANUAL.md#finding-the-desk-connection-banner-and-hotspot)
-- **Links and learn mode.** Any source can be linked to any numeric parameter, with an editable low-high range.
+- **Links and quick links.** One tap links a source to a control (Bass to Level, Beat to Pulse...), or press Learn and move a knob. Any source can be linked to any numeric parameter, with an editable low-high range.
+- **Create event checklist.** A guided checklist (name, check the projector, choose where to project, pick looks, animate, save) from an empty show to a saved project; the other panels stay in the rail, and **+ Advanced** adds the rest.
+- **Animate any control.** The Animate dialog turns a control into a timeline track with a style (fade, pulse, wave, steps, random...), a preview and a continuous option. **Ctrl K** searches controls, panels and actions.
 - **Audio presets.** Aurora, 3D pulse, Oscilloscope, Warp Drive, Twister Bands, Bob Pulse and Spectrum Bands react to live audio from the Library. [Set up the input](docs/MANUAL.md#audio-presets)
 - **Timeline.** Tracks with linear or step keyframes; controller moves can be recorded to tracks with optional BPM quantization.
 - **Scenes and cues.** Save the visible configuration as a scene, with a fade, and organize a cue list triggered by pads, buttons, MIDI or audio. Demos start with their first cue.
-- **Live mode.** Locks the editing panels during the event. The master blackout, transport and deck controls stay at hand, with keyboard shortcuts and 30 undo and redo steps.
+- **Perform mode.** Locks the editing panels during the event. The master blackout, transport and deck controls stay at hand, with keyboard shortcuts and 30 undo and redo steps.
 - **Musical clock.** Manual BPM, audio-detected BPM or *Tap tempo*; `clock.beat` and `clock.bar` pulses, four oscillators (`lfo.1` to `lfo.4`) and actions quantized to "next beat".
 - **Post-processing.** Sixteen effects (glow, chromatic aberration, kaleidoscope, pixelate, trail, vignette, grain, Ink Edges, Screen Print, Stipple, Crosshatch, Duotone, Thermal, Pixel Sort, Feedback Warp and Slit Scan) that can be linked to any source. The history effects (trail, Feedback Warp, Slit Scan) clear on blackout. Each GLSL variant compiles on demand with an LRU cache to protect the Pi's memory.
 - **Adaptive performance.** The desk measures fps and, in automatic mode, lowers or raises the internal resolution and MSAA with hysteresis to hold 25 fps. It includes a server-less benchmark (`--bench`).
@@ -279,11 +298,11 @@ Save named mapping templates, rehearse each contour with a numbered projector ch
 
 **Projection → Zones** maps multiple closed contours on one projector. Trace a wall, a triangular roof, or an irregular door in the browser, then assign built-in colors and effects, a region of the live scene, or a dark mask. Time each zone with brightness keyframes on the show playhead. Load **Facade Mapping** from **Library → Demos** to see an example. [Zone setup and animation](docs/MANUAL.md#projection-zones)
 
-![Projection geometry: uncorrected, four corners, keystone, mesh, wall at 30° and wall at 30° with a cylinder](docs/img/proyeccion-geometria.png)
+![Projection geometry: uncorrected, four corners, keystone, mesh, wall at 30° and wall at 30° with a cylinder](docs/img/projection-geometry.png)
 
 The same test grid rendered with Mesa in six configurations. The bottom row corrects a 30° wall and a 30° wall with a cylindrical column; the maximum error measured against the ideal grid is about 2 content pixels at 640 × 360 (`tools/glproyeccion.py`).
 
-![Projection panel with the warp mesh active](docs/img/proyeccion-malla.png)
+![Projection panel in mesh mode](docs/img/projection-mesh.png)
 
 ## Status and roadmap
 

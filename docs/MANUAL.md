@@ -16,6 +16,8 @@ With the Pi on and the projector connected, open the selector at `http://PI-IP:8
 
 Between steps 4 and 5 there is an optional step, **Animate over time (optional)**: press **Animate a control…** to make a colour drift or a level swell, or **Skip, no animation**. The choices "looks right", "no zones" and "skip" are remembered in this browser; **Reset checklist** forgets them. In Perform mode the checklist is read-only. Every step has a finer-grained panel in the left bar if you need more control, described in the sections below.
 
+![Create event: the first steps done and the grid of looks open](img/create-event.png)
+
 ## Booting on the Raspberry Pi
 
 Copy the `live/` folder to the Pi. Boot Raspberry Pi OS Lite with KMS enabled and the projector on. From a local session on the Pi's console, with access to the DRM device, run the following inside `live/`.
@@ -113,7 +115,7 @@ It sets the CPU governor to `performance` at every boot, turns off Wi-Fi power s
 
 ## Live and Keyboard Mode
 
-![Live mode with the editing panels locked](img/directo.png)
+![Perform mode with the editing panels locked, cues and tap tempo at hand](img/perform.png)
 
 **Perform** (top bar) locks the editing panels in that tab. Desk, Scenes, XY Morph, Live Workspace, Clips, Macros and Event stay available, so you keep the deck controls, mixer, color and transport. The master blackout stays visible in the top bar: it reads **● LIVE** with "Press to black out" while the output is live, and **■ BLACKOUT** with "Press to go live" while it is dark. Blackout stops nothing, it only blacks out the output.
 
@@ -142,6 +144,9 @@ The desk opens on **Create event**, the checklist described in the quick start a
 
 - **Project name and Save.** The top bar shows the project name with a **Save** button. The line under the name says "New show", "Not saved yet", "Unsaved changes" or "All changes saved". Click the name to rename the project or save a copy as a new project. A show that is still untitled asks for a name the first time you save. **Library → Projects** and the last step of **Create event** save the same project. Blackout is not part of a project, so it never counts as an unsaved change.
 - **Search.** Press **Ctrl + K**, **/**, or the **Search** button. Type to jump to any panel, to find a Desk control by name (the Desk opens its section, scrolls to the control and flashes it), to launch a scene, to open a project, or to run an action such as Play, Blackout, Save, Perform, Help and Keyboard shortcuts.
+
+![Search palette open with a query](img/search.png)
+
 - **Left bar.** Panels are grouped by job: **Start** (Create event), **Build** (Desk, Scenes, Projection, Timeline, Library) and **Connect** (Inputs, Devices). **+ Advanced (N)** at the end of the bar adds two groups, **Live** (Live Workspace, Clips, XY Morph, Macros, Event) and **Advanced** (Layers, Song, Tempo, Arrangement, Triggers, Launchpad), and the extra controls inside the basic panels. **− Hide advanced** goes back. The browser remembers the choice. On a phone the bar sits at the bottom and slides sideways.
 - **What the advanced view adds inside the basic panels.** Desk: the Live/Staged cue bar, tap tempo, zone cues, **Output tools** (record or stream, export video, performance), and the Channels, Color, Margin, Crop and Projection sections. Scenes and Library: the **Stage** buttons (Library shader cards also get **Deck A** and **Deck B**). Inputs: **Fine tune** on each link and the Sound bands. Devices: the GPIO, Art-Net, sACN and analog-knob cards and each card's **More options**. Projection: Mapping templates, Color calibration, Deformation mesh and Venue profiles, plus **Cues and output monitor** in the zone Animate tab.
 - **Connection.** If the desk stops answering, a red banner, "Lost connection to the desk — retrying…", appears with a **Retry now** button. It clears by itself when the desk is back.
@@ -152,7 +157,7 @@ Values that range from 0 to 1 appear from 0 to 100 in the browser; the API and s
 
 Set up a look on the Desk, then open **Scenes** and press **Save this look**. It stores what is on the output right now as a scene: the shader, the decks, their parameters and the text and object/image layers. The name is suggested (**Scene name**), and **Fade into it** sets the seconds until the new scene, with the presets Cut, 1 s, 2 s and 5 s or any value from 0 to 15 in **Fade (s)**. A zero value cuts immediately. Blackout has priority over any fade. Saving under an existing name asks before replacing that scene. The scene is added to the cue list unless you untick **Also add to the cue list**.
 
-![Scenes panel: scene pads and cue list](img/escenas.png)
+![Scenes: scene cards with thumbnails and a cue list marked Live and Next](img/scenes.png)
 
 Each scene card has a **Launch** button and an **Edit** menu:
 
@@ -295,6 +300,10 @@ LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/tools/make_thumbnails.py
 
 ## Audio Presets
 
+![Inputs: quick links and active links with live meters](img/inputs.png)
+
+![Devices: sound, MIDI, OSC and gamepad cards with signal status](img/devices.png)
+
 In **Devices**, switch on **Sound** and pick the **Sound device** (**Automatic (USB interface)** picks a USB interface by itself). Flipping the switch saves the setting and restarts the input hub by itself, and the card shows **Receiving data** when sound arrives or **No signal** when it does not. To test without a connected source, switch on **Rehearsal**. In **Library → Audio presets**, press **Load** on **Aurora** (light bands), **3D pulse** (shape expanding to the beat), **Oscilloscope** (Lissajous trace), **Warp Drive** (starfield speed from the bass band), **Twister Bands** (twist, spin and width from three octave bands), **Bob Pulse** (bobs swelling on the beat), or **Spectrum Bands** (eight bars, one per octave band, with onset flashes). The last four bind the octave bands `audio.b1`…`audio.b8` (40 Hz to 10 kHz, one octave each, auto-gained and smoothed), which you can also link to any control in **Inputs** (the **Sound bands** group is listed in the advanced view). Their onset envelopes are `audio.o1`…`audio.o8`. Shaders can also read the live values directly, with no binding, as the uniforms `iBand1`…`iBand8` and `iOnset1`…`iOnset8` (0 to 1, back to 0 after a second without audio); `spectrum_bands` is an example. The hub sends all sources in one batched `POST /api/input` with `{"events": [...]}` (up to 64 per request) and falls back to single events on an older desk. The reaction starts upon receiving a signal, with the timeline stopped or running.
 
 Loading a preset replaces the open show and keeps the projection and performance settings. If the open show has changes that are not saved as a project, the Library says what would be replaced and asks first, so save it first (**Save** in the top bar). Adjust the preset's ranges in **Inputs** and save the result as a project. When restoring that project, launch its cue in **Scenes** to load its shader.
@@ -323,7 +332,7 @@ In an offscreen 720p rehearsal on a Pi 4 with the HDMI service running, median f
 
 ## Post-processing
 
-![The sixteen effects on the same scene](img/efectos.png)
+![The sixteen effects on the same scene](img/effects.png)
 
 **Post-processing** contains sixteen effects: bloom, aberration, kaleidoscope, pixelate, feedback, feedback warp, slit scan, vignette, grain, Ink Edges, Screen Print, stipple, crosshatch, duotone, thermal and pixel sort. The knobs can be linked and are saved in scenes. At zero, the original output pass is used. The trail keeps a texture of the previous frame, and the master blackout clears it.
 
@@ -439,6 +448,10 @@ Technical fields:
 
 ## Shader Desk: Desk VJ
 
+![Animate dialog: Wave style with a preview of the curve](img/animate.png)
+
+![Timeline with three animated tracks](img/timeline.png)
+
 Desk for live projection: GLSL shaders, timeline, links from any source to any parameter, and up to four projectors with edge blending. Lives in `live/shaderdesk/`.
 
 ```bash
@@ -489,7 +502,7 @@ The shader calculates the crop, inverse mesh, inverse homography (with keystone 
 
 Global margins `left/right/top/bottom` are measured within each output's crop. In the remaining space, `cropStart` and `cropEnd` (0 to 1, left to right) bound the window. The content fits that window, and the edges are black. If the end is equal or before the start, the output is black.
 
-![Six geometry configurations over the same grid](img/proyeccion-geometria.png)
+![Six geometry configurations over the same grid](img/projection-geometry.png)
 
 1. **Corners (exact homography).** `corners` stores four displacements `[dx, dy]` (TL, TR, BR, BL) in normalized crop coordinates, each between −0.3 and 0.3. With them, the projective homography from the unit square to the quadrilateral is calculated (Heckbert), and the shader applies its inverse, so that lines remain straight over a tilted wall. If the quadrilateral is not convex (crossed corners), it is ignored, and the identity is used; the panel draws it in red with «⚠ crossed corners».
 2. **Keystone.** The global parameter `keystone` (−0.6 to 0.6) moves the top (positive) or bottom (negative) corners horizontally and is added to `corners` before calculating the homography. It can be linked to a controller like any other parameter. When dragging a corner, the panel subtracts the keystone displacement, so the saved `corners` is only your adjustment.
@@ -504,9 +517,11 @@ Global margins `left/right/top/bottom` are measured within each output's crop. I
 
 **Check without hardware.** `tools/glwarplut.py warplut` checks the LUT against `proyeccion.warp_inverso` (< 0.5 px) and that it doesn't leave GL state. `tools/glproyeccion.py [DIR_PNG]` (with `LIBGL_ALWAYS_SOFTWARE=1`) renders the test grid in Desk and checks the identity, homography, keystone, mesh, blend mask, and GL errors; a 30° wall and a 30° wall with cylinder are within a few pixels of content. With `DIR_PNG`, it saves the captures and the `proy_hoja.png` sheet of the previous figure. The numerical logic (homography, spline, inversion) is in `proyeccion.py` and tested without GPU in `test_proyeccion.py` and `test_proyeccion_show.py`.
 
-![Projection panel in mesh mode](img/proyeccion-malla.png)
+![Projection panel in mesh mode](img/projection-mesh.png)
 
 ### Projection zones
+
+![Zones tab: three zones with the content cards](img/projection-zones.png)
 
 1. Select the physical output in **Projection** and open the **Zones** tab (next to **Projector layout**). Use **Project grid** to see the alignment pattern on that projector.
 2. Press **＋ Add zone** and choose **Rectangle**, **Triangle**, **Circle** or **Full screen**, or **Draw zone** to tap 3 to 16 points along the surface. Select **Close contour** or tap the first point again. Drag the white dots onto the surface, drag inside the zone to move it, and tap an edge to add a dot (**Outline points** also has **Insert vertex** and **Remove vertex**). Nearby vertices snap together to align two surfaces along an edge. Hold Alt to move freely. **Draw mask** starts a cutout to keep a window or opening dark.
