@@ -1,0 +1,73 @@
+// Dialogs shared by the zone editors: a searchable shader gallery (confirmations use App.confirm).
+(() => {
+  'use strict';
+
+  App.addCSS(`
+    dialog.pz-dlg{max-width:min(94vw,560px);width:100%;color:var(--text);background:var(--panel);border:1px solid var(--line);
+      border-radius:12px;padding:16px}
+    dialog.pz-dlg::backdrop{background:rgba(0,0,0,.6)}
+    .pz-dlg h3{margin:0 0 8px;font-size:15px}
+    .pz-dlg p{margin:0 0 12px;color:var(--dim);font-size:13px}
+    .pz-dlg-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .pz-dlg input[type=search]{width:100%;padding:8px 10px;margin-bottom:10px}
+    .pz-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:min(56vh,420px);overflow:auto;
+      padding:2px;-webkit-overflow-scrolling:touch}
+    .pz-gal button{display:grid;gap:4px;text-align:left;padding:4px;border:1px solid var(--line);border-radius:8px;
+      background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;font-size:11px}
+    .pz-gal button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+    .pz-gal img,.pz-gal .pz-nothumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:#05080d}
+    .pz-gal .pz-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pz-gal .pz-heavy{color:var(--amber)}
+  `);
+
+  let shaderList = null;
+  function shaders() {
+    if (!shaderList) {
+      shaderList = fetch('/api/shaders').then(res => res.json()).then(data =>
+        (data.shaders || []).filter(item => /^[\w-]{1,64}$/.test(item.id))).catch(() => { shaderList = null; return []; });
+    }
+    return shaderList;
+  }
+
+  function dialog(...children) {
+    const el = App.el('dialog', {class: 'dlg pz-dlg'}, ...children);
+    document.body.append(el);
+    el.addEventListener('close', () => el.remove());
+    el.addEventListener('click', event => { if (event.target === el) el.close(); });
+    return el;
+  }
+
+  // Opens the gallery; onPick(id) runs when a shader is chosen.
+  function shaderGallery({current, onPick, title = 'Choose a shader'}) {
+    const PAGE = 36;
+    let items = [], shown = PAGE, query = '';
+    const search = App.el('input', {type: 'search', placeholder: 'Search shaders', 'aria-label': 'Search shaders',
+      oninput: () => { query = search.value.trim().toLowerCase(); shown = PAGE; paint(); }});
+    const grid = App.el('div', {class: 'pz-gal', role: 'listbox', 'aria-label': 'Shaders'});
+    const more = App.el('button', {type: 'button', class: 'btn sm', onclick: () => { shown += PAGE; paint(); }}, 'Show more');
+    const box = dialog(App.el('h3', {}, title), search, grid,
+      App.el('div', {class: 'pz-dlg-actions'}, more, App.el('button', {type: 'button', class: 'btn sm', onclick: () => box.close()}, 'Close')));
+    box.setAttribute('aria-label', title);
+    function paint() {
+      const found = items.filter(item => !query || (item.title + ' ' + item.id + ' ' + (item.author || '')).toLowerCase().includes(query));
+      grid.replaceChildren(...found.slice(0, shown).map(item => {
+        const heavy = item.cost && item.cost !== 'low';
+        const card = App.el('button', {type: 'button', role: 'option', class: item.id === current ? 'on' : '',
+          'aria-selected': String(item.id === current), title: item.title || item.id,
+          onclick: () => { onPick(item.id); box.close(); }},
+        item.thumbnail ? App.el('img', {src: item.thumbnail, alt: '', loading: 'lazy'}) : App.el('span', {class: 'pz-nothumb'}),
+        App.el('span', {class: 'pz-name'}, item.title || item.id),
+        heavy ? App.el('span', {class: 'pz-heavy'}, 'Heavy: slows the Pi') : '');
+        return card;
+      }));
+      if (!found.length) grid.replaceChildren(App.el('p', {}, 'No shaders match.'));
+      more.hidden = found.length <= shown;
+    }
+    box.showModal();
+    shaders().then(list => { items = list; paint(); });
+    search.focus();
+    return box;
+  }
+
+  window.ZonePickers = {shaderGallery, shaders};
+})();

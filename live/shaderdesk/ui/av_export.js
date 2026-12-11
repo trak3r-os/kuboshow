@@ -3,12 +3,14 @@
 
   App.addCSS(`
     .av-export { margin: 0 0 1rem; border: 1px solid var(--line); border-radius: 8px; padding: .7rem; }
-    .av-export summary { cursor: pointer; font-weight: 600; }
+    .av-export summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+    .av-export label { min-height: 40px; }
+    .av-export input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
     .av-export form { display: grid; gap: .65rem; margin-top: .65rem; }
     .av-export fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .65rem 1rem; }
     .av-export label { display: inline-flex; align-items: center; gap: .4rem; }
     .av-export input[type=text], .av-export input[type=number], .av-export select {
-      background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: .3rem;
+      background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: .3rem; min-height: 40px;
     }
     .av-export input[type=number] { width: 5.5rem; }
     .av-export input[type=text] { width: min(11rem, 42vw); }
@@ -48,7 +50,8 @@
       label('Song', song),
       label('Keep live audio as a second track', keepRecordingAudio));
     const form = App.el('form', {}, fields, App.el('div', { class: 'av-actions' }, submit));
-    root.append(form, info, status);
+    root.append(App.el('p', { class: 'av-meta' },
+      'Turn a recorded take, the whole show or a seamless loop into a video file you can download.'), form, info, status);
 
     let state = { recordings: [], jobs: [] };
     let fetching = false;

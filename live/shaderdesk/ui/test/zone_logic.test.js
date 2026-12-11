@@ -1,0 +1,110 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../zone_logic.js');
+
+const act = (start, end, extra = {}) => ({name: 'A' + start, start, end, content: 'solid', media: '', color: '#ffffff',
+  fit: 'contain', fadeIn: 0, fadeOut: 0, offset: 0, speed: 1, motion: [], ...extra});
+
+test('shapes have 3 to 16 distinct points inside the canvas', () => {
+  for (const {id} of L.SHAPES) for (const count of [0, 1, 4, 9]) {
+    const points = L.shapePoints(id, {aspect: 16 / 9, count});
+    assert.ok(points.length >= 3 && points.length <= 16, id);
+    assert.equal(new Set(points.map(p => p.join(','))).size, points.length);
+    for (const [x, y] of points) assert.ok(x >= 0 && x <= 1 && y >= 0 && y <= 1, `${id} ${x},${y}`);
+  }
+  assert.deepEqual(L.shapePoints('full'), [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  assert.equal(L.shapePoints('circle').length, 12);
+});
+
+test('uniqueName appends a number within the length limit', () => {
+  assert.equal(L.uniqueName(['Zone'], 'Zone copy'), 'Zone copy');
+  assert.equal(L.uniqueName(['Zone copy'], 'Zone copy'), 'Zone copy 2');
+  assert.ok(L.uniqueName(['x'.repeat(32)], 'x'.repeat(32)).length <= 32);
+});
+
+test('duplicate and reorder zones', () => {
+  const zones = [{name: 'A', points: [[.1, .1], [.5, .1], [.5, .5]]}, {name: 'B', points: [[.6, .6], [.9, .6], [.9, .9]]}];
+  const dup = L.duplicateZone(zones, 1);
+  assert.equal(dup.zones.length, 3);
+  assert.equal(dup.index, 2);
+  assert.equal(dup.zones[2].name, 'B copy');
+  assert.ok(dup.zones[2].points.every(([x, y]) => x >= 0 && x <= 1 && y >= 0 && y <= 1));
+  assert.equal(L.moveZone(zones, 0, -1), null);
+  const moved = L.moveZone(zones, 0, 1);
+  assert.deepEqual(moved.zones.map(z => z.name), ['B', 'A']);
+  assert.equal(moved.index, 1);
+  assert.equal(L.duplicateZone(Array(16).fill(zones[0]), 0), null);
+});
+
+test('budget stays quiet for a light set-up and warns for heavy ones', () => {
+  const sq = [[0, 0], [1, 0], [1, 1], [0, 1]], small = [[0, 0], [.2, 0], [.2, .2], [0, .2]];
+  assert.equal(L.budget([{mode: 'color', points: sq}, {mode: 'shader', points: small, enabled: true}]).level, 'ok');
+  const heavy = {mode: 'outline', points: sq, outline: {style: 'lightning', halo: 40}};
+  assert.match(L.budget([heavy]).notes[0], /over budget/);
+  assert.equal(L.budget([{...heavy, enabled: false}]).level, 'ok');
+  const shaders = Array.from({length: 4}, () => ({mode: 'shader', points: sq}));
+  assert.equal(L.budget(shaders).shaderZones, 4);
+  assert.equal(L.budget(shaders).level, 'warn');
+  assert.equal(L.budget([{mode: 'mask', points: sq}]).level, 'ok');
+});
+
+test('fade presets build valid acts relative to the playhead', () => {
+  let result = L.buildAct('fade-in', {playhead: 3, duration: 20, acts: []});
+  assert.deepEqual([result.act.start, result.act.end, result.act.content, result.act.fadeOut], [3, 5, 'black', 2]);
+  result = L.buildAct('fade-out', {playhead: 10, duration: 20, acts: []});
+  assert.deepEqual([result.act.start, result.act.end, result.act.fadeIn], [10, 20, 2]);
+  result = L.buildAct('show', {playhead: 0, duration: 20, acts: [], color: '#112233'});
+  assert.deepEqual([result.act.start, result.act.end, result.act.fadeIn, result.act.color], [0, 4, .5, '#112233']);
+  result = L.buildAct('outline', {playhead: 1, duration: 20, acts: []});
+  assert.equal(result.act.content, 'outline');
+  assert.equal(result.act.outline.style, 'chase');
+});
+
+test('presets skip over existing acts and respect the next act', () => {
+  const acts = [act(0, 4), act(6, 8)];
+  let result = L.buildAct('show', {playhead: 1, duration: 20, acts});
+  assert.deepEqual([result.act.start, result.act.end], [4, 6]);
+  assert.equal(result.acts.length, 3);
+  result = L.buildAct('show', {playhead: 9, duration: 10, acts});
+  assert.deepEqual([result.act.start, result.act.end], [9, 10]);
+  const full = L.buildAct('show', {playhead: 0, duration: 8, acts});
+  assert.equal(full.acts.length, 3);
+  assert.match(L.buildAct('show', {playhead: 0, duration: 8, acts: [act(0, 8)]}).error, /No free time/);
+});
+
+test('cross-fade preset adds a touching act with a valid crossfade', () => {
+  assert.match(L.buildAct('crossfade', {playhead: 0, duration: 20, acts: []}).error, /Add an act first/);
+  const acts = [act(2, 6, {color: '#ff4fa3'})];
+  const result = L.buildAct('crossfade', {playhead: 0, duration: 20, acts, selectedStart: 2});
+  assert.deepEqual([result.act.start, result.act.end, result.act.crossfade], [6, 10, 1]);
+  assert.notEqual(result.act.color, '#ff4fa3');
+  assert.match(L.buildAct('crossfade', {playhead: 0, duration: 6, acts, selectedStart: 2}).error, /free time/);
+});
+
+test('dragAct moves and resizes between the neighbours', () => {
+  const acts = [act(0, 2), act(3, 5, {fadeIn: 1, fadeOut: 1}), act(6, 8)];
+  let result = L.dragAct(acts, 1, 'move', 10, 20);
+  assert.deepEqual([result.acts[1].start, result.acts[1].end], [4, 6]);
+  result = L.dragAct(acts, 1, 'move', -5, 20);
+  assert.deepEqual([result.acts[1].start, result.acts[1].end], [2, 4]);
+  result = L.dragAct(acts, 1, 'end', 5.5, 20);
+  assert.equal(result.acts[1].end, 5.5);
+  result = L.dragAct(acts, 1, 'end', 3.05, 20);
+  assert.equal(result.acts[1].end, 3.1);
+  assert.ok(result.acts[1].fadeIn + result.acts[1].fadeOut <= .1 + 1e-9);
+  assert.equal(L.dragAct(acts, 1, 'start', 3, 20), null);
+  result = L.dragAct(acts, 2, 'end', 99, 10);
+  assert.equal(result.acts[2].end, 10);
+});
+
+test('dragging drops a crossfade when the acts stop touching and trims motion keys', () => {
+  const acts = [act(0, 2), act(2, 5, {crossfade: 1, motion: [{t: 0}, {t: 2.5}]})];
+  let result = L.dragAct(acts, 1, 'move', 3, 20);
+  assert.equal('crossfade' in result.acts[1], false);
+  result = L.dragAct(acts, 1, 'end', 3, 20);
+  assert.equal(result.acts[1].crossfade, 1);
+  assert.deepEqual(result.acts[1].motion, [{t: 0}]);
+  result = L.dragAct(acts, 0, 'end', 1, 20);
+  assert.equal('crossfade' in result.acts[1], false);
+});

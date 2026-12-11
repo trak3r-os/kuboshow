@@ -18,18 +18,20 @@
       }
       document.body.classList.toggle('is-direct', this.active);
       document.getElementById('direct').setAttribute('aria-pressed', String(this.active));
+      A.toast(this.active ? 'Perform mode on: editing panels are locked.' : 'Perform mode off: everything is editable again.', 'ok');
+      A.emit('perform', this.active);
       for (const panel of A.panels) panel.btn.disabled = !this.allowed(panel.id);
       if (!this.allowed(A.current)) A.select('mesa');
     },
     onKey(e) {
       const target = e.target;
-      if (e.repeat || e.ctrlKey || e.metaKey || target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.defaultPrevented || target.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
       if (!e.altKey && e.key.toLowerCase() === 'b') {
         A.set({ blackout: !A.state.values.blackout });
       } else if (!e.altKey && e.key === ' ' && !target.closest('button, a')) {
         A.transport(A.state.playing ? 'pause' : 'play');
       } else if (e.altKey && /^Digit[1-9]$/.test(e.code)) {
-        const panel = A.panels.filter(p => this.allowed(p.id))[Number(e.code.slice(-1)) - 1];
+        const panel = A.panels.filter(p => this.allowed(p.id) && !p.btn.hidden)[Number(e.code.slice(-1)) - 1];   // the rail order
         if (!panel) return;
         A.select(panel.id);
       } else return;

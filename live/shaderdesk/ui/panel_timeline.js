@@ -1,23 +1,52 @@
-/* panel_timeline.js — track editor with keyframes (canvas, adaptive ruler, zoom/pan) */
+/* panel_timeline.js — track editor with keyframes (canvas, adaptive ruler, zoom/pan). New animations come from
+   the "Animate" dialog (animate_dialog.js); keys can still be edited by hand, with mouse or touch. */
 (() => {
-  const C = { bg: '#0f141c', grid: '#1e2733', acc: '#2ee6c5', mag: '#ff3d9a', warn: '#ffb454', txt: '#8b98a9' };
-  const H = 64, RH = 28, STEPS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
-  let bar, board, rowsEl, emptyEl, clockEl, playBtn, loopBtn, recBtn, gridSel, durIn, addSel, addBtn, rulerCv, headSp;
-  let view = { t0: 0, span: 60, fit: true }, sel = null, drag = null, local = null, rows = [], listSig = '', selSig = '', raf = 0, lastSeek = 0;
+  const C = { bg: '#0f141c', grid: '#1e2733', acc: '#2ee6c5', mag: '#ff3d9a', warn: '#ffb454', txt: '#a7b4c3' };
+  const RH = 28, STEPS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+  const DURATIONS = [[30, '30 s'], [60, '1 min'], [180, '3 min']];
+  const narrow = window.matchMedia('(max-width: 720px)');
+  let H = 96;
+  let bar, board, rowsEl, emptyEl, clockEl, playBtn, loopBtn, recBtn, gridSel, durIn, durChips, songChip, rulerCv, panIn, keyBar, keyText, editBtn, root;
+  let view = { t0: 0, span: 60, fit: true }, sel = null, drag = null, local = null, rows = [], listSig = '', keySig = '', raf = 0, lastSeek = 0;
+  let editMode = false, songInfo = null, songReq = '';
 
   App.addCSS(`
     .tl-wrap{display:flex;flex-direction:column;gap:12px}
     .tl-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    .tl-clock{font:600 20px var(--mono);margin:0 8px;min-width:180px;text-align:center}
-    .tl-bar input[type=number]{width:70px}
-    .tl-board{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel);user-select:none}
+    .tl-bar2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .tl-clock{font:600 20px var(--mono);margin:0 8px;min-width:150px;text-align:center}
+    .tl-bar input[type=number],.tl-bar2 input[type=number]{width:84px;min-height:var(--touch)}
+    .tl-zoom{display:flex;gap:6px;align-items:center;margin-left:auto}
+    .tl-bar select{min-height:var(--touch)}
+    .tl-durs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    .tl-board{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel);user-select:none;-webkit-user-select:none}
     .tl-row{display:flex;border-bottom:1px solid var(--line)}.tl-row:last-child{border-bottom:0}
-    .tl-head{width:150px;flex:none;padding:6px 10px;display:flex;flex-direction:column;justify-content:center;gap:3px;border-right:1px solid var(--line);font-size:12px}
-    .tl-head b{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600}
-    .tl-head i{font:11px var(--mono);color:var(--dim);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .tl-cv{flex:1;min-width:0;display:block;cursor:crosshair}
-    .tl-empty{padding:34px;text-align:center;color:var(--dim)}
-    .tl-hint{font-size:12px;color:var(--dim)}
+    .tl-head{width:176px;flex:none;padding:6px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;border-right:1px solid var(--line);font-size:12px;min-width:0}
+    .tl-name{display:flex;flex-direction:column;min-width:0}
+    .tl-name b{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tl-name small{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tl-val{font:11px var(--mono);color:var(--dim);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tl-acts{display:flex;gap:6px}
+    .tl-acts .btn{padding:3px 10px}
+    .tl-cv{flex:1;min-width:0;display:block;cursor:crosshair;touch-action:pan-y}
+    .tl-edit .tl-lane{touch-action:none}
+    .tl-empty{padding:30px 18px;text-align:center;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:10px}
+    .tl-empty h3{margin:0;color:var(--text);font-size:17px}
+    .tl-empty p{margin:0;max-width:46ch}
+    .tl-hint{font-size:13px;color:var(--dim);line-height:1.5}
+    .tl-hint-touch,.tl-touchonly{display:none}
+    .tl-keybar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--accent);border-radius:var(--r-sm);background:#102923}
+    .tl-keybar span{font:13px var(--mono);margin-right:auto}
+    .tl-pan{width:100%;min-height:var(--touch);accent-color:var(--accent)}
+    @media (pointer:coarse){.tl-hint-touch{display:block}.tl-hint-mouse{display:none}.tl-touchonly{display:inline-flex}}
+    @media (max-width:720px){
+      .tl-clock{margin:0;min-width:0;flex:1 1 100%;order:-1;font-size:18px}
+      .tl-row{flex-direction:column}
+      .tl-rhead{display:none}
+      .tl-head{width:auto;flex-direction:row;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid var(--line-soft);padding:4px 8px;gap:8px}
+      .tl-head .tl-name{flex:1}
+      .tl-head .tl-val{order:3}
+    }
   `);
 
   const dur = () => doc().duration;
@@ -27,7 +56,8 @@
   const edit = fn => { const d = App.show(); fn(d); return App.configure(d); };
   const fit = (cv, h) => {
     const dpr = window.devicePixelRatio || 1, w = cv.clientWidth;
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; }
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    if (cv.style.height !== h + 'px') cv.style.height = h + 'px';
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return g;
   };
   const v2y = (sp, v) => {
@@ -44,7 +74,8 @@
     if (sp.type === 'bool') return f > .5;
     return old;
   };
-  const fmtV = (sp, v) => sp.type === 'number' ? App.fmtValue(+v, sp.min, sp.max, sp.step) : sp.type === 'bool' ? (v ? 'ON' : 'OFF') : String(v).slice(0, 14);
+  const optLabel = (sp, v) => sp.type === 'bool' ? (v ? 'ON' : 'OFF') : ((sp.option_labels && sp.option_labels[v]) || String(v));
+  const fmtV = (sp, v) => sp.type === 'number' ? App.fmtValue(+v, sp.min, sp.max, sp.step) : optLabel(sp, v).slice(0, 14);
   const step = W => STEPS.find(s => s / view.span * W >= 70) || STEPS[STEPS.length - 1];
   const fmtTick = (t, s) => s < 1 ? t.toFixed(2).replace(/0$/, '') + 's' : Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2, '0');
 
@@ -67,6 +98,7 @@
   function drawTrack(r, pos, W, s) {
     const { cv, tr, sp } = r, g = fit(cv, H), ks = tr.keys;
     g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+    if (!ks.length) { g.fillStyle = C.txt; g.font = '12px system-ui'; g.fillText('No keys. Use Animate… or add keys by hand.', 10, H / 2); return; }
     g.strokeStyle = C.grid; g.fillStyle = C.grid;
     for (let t = Math.ceil(view.t0 / s) * s; t <= view.t0 + view.span; t += s) g.fillRect(Math.round(t2x(cv, t)), 0, 1, H);
     for (let i = 1; i < 4; i++) g.fillRect(0, Math.round(H * i / 4), W, 1);
@@ -88,6 +120,7 @@
     }
     ks.forEach((k, i) => {
       const on = sel && sel.p === tr.param && sel.i === i, [x, y] = pts[i], y2 = sp.type === 'number' || sp.type === 'bool' || sp.type === 'enum' ? y : H / 2;
+      if (x < -8 || x > W + 8) return;
       g.fillStyle = on ? C.mag : '#fff'; g.strokeStyle = on ? '#fff' : C.acc; g.lineWidth = 2;
       g.beginPath(); if (k.curve === 'hold') g.rect(x - 5, y2 - 5, 10, 10); else g.arc(x, y2, 5, 0, 7); g.fill(); g.stroke(); g.lineWidth = 1;
       if (on) { g.fillStyle = '#e8eef5'; g.font = '11px ui-monospace,monospace'; g.textBaseline = 'alphabetic'; g.fillText(fmtV(sp, k.value) + '  @' + k.t.toFixed(2) + 's', Math.min(x + 9, W - 110), y2 < 22 ? y2 + 18 : y2 - 9); }
@@ -109,21 +142,35 @@
     if (final || n - lastSeek > 60) { lastSeek = n; App.transport('seek', { position: t }); }
     App.state.position = t; schedule();
   };
-  const hit = (r, x, y) => {
-    let best = -1, bd = 11;
+  const hit = (r, x, y, touch) => {
+    let best = -1, bd = touch ? 18 : 11;
     r.tr.keys.forEach((k, i) => { const d = Math.hypot(t2x(r.cv, k.t) - x, v2y(r.sp, k.value) - y); if (d < bd) { bd = d; best = i; } });
     return best;
   };
   const delKey = (p, i) => { sel = null; edit(d => { const T = d.tracks.find(t => t.param === p); if (!T) return; if (T.keys.length <= 1) d.tracks = d.tracks.filter(t => t !== T); else T.keys.splice(i, 1); }); };
+  const toggleCurve = (p, i) => edit(d => { const k = d.tracks.find(t => t.param === p).keys[i]; k.curve = k.curve === 'hold' ? 'linear' : 'hold'; });
   const flush = App.debounce(() => { if (local) App.configure(local); }, 120);
+  /* adds a key to the local copy of the show; returns its index, or the index of a key already at that time */
+  function addKeyLocal(r, x, y) {
+    const T = local.tracks.find(q => q.param === r.param), t = +App.clamp(x2t(r.cv, x), 0, dur()).toFixed(3);
+    const near = T.keys.findIndex(k => Math.abs(k.t - t) < .01);
+    if (near >= 0) return near;
+    if (T.keys.length >= 256) { App.toast('A track holds at most 256 keys.', 'bad'); return -1; }
+    T.keys.push({ t, value: y2v(r.sp, y, App.state.values[r.param]), curve: 'linear' }); T.keys.sort((a, b) => a.t - b.t);
+    return T.keys.findIndex(k => k.t === t);
+  }
   function bindTrack(r) {
     const cv = r.cv, pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     cv.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return; const [x, y] = pos(e), i = hit(r, x, y); cv.setPointerCapture(e.pointerId);
-      if (i >= 0) {
+      if (e.button !== 0) return; const [x, y] = pos(e), touch = e.pointerType === 'touch', i = hit(r, x, y, touch); cv.setPointerCapture(e.pointerId);
+      const keysMode = !touch || editMode;      // a touch outside Edit mode only moves the playhead (and lets the page scroll)
+      if (keysMode && i >= 0) {
         sel = { p: r.param, i };
-        if (e.shiftKey || e.altKey) { drag = null; edit(d => { const k = d.tracks.find(t => t.param === r.param).keys[i]; k.curve = k.curve === 'hold' ? 'linear' : 'hold'; }); }
+        if (e.shiftKey || e.altKey) { drag = null; toggleCurve(r.param, i); }
         else { local = App.show(); drag = { p: r.param, i }; }
+      } else if (editMode && !e.shiftKey) {
+        local = App.show(); const n = addKeyLocal(r, x, y);
+        if (n < 0) { local = null; drag = null; } else { sel = { p: r.param, i: n }; drag = { p: r.param, i: n }; }
       } else { sel = null; drag = { seek: true }; seek(cv, x); }
       schedule();
     });
@@ -146,42 +193,84 @@
     });
     cv.addEventListener('contextmenu', e => { e.preventDefault(); const [x, y] = pos(e), i = hit(r, x, y); if (i >= 0) delKey(r.param, i); });
   }
+
+  const animate = param => { if (App.animate) App.animate.open(param); };
   function buildRows(d) {
     rows = d.tracks.filter(t => App.schema[t.param]).map(tr => {
-      const sp = App.schema[tr.param], cv = App.el('canvas', { class: 'tl-cv' }), val = App.el('i', {});
-      const x = App.el('button', { class: 'btn sm bad', title: 'Delete track', onclick: () => { sel = null; edit(q => { q.tracks = q.tracks.filter(t => t.param !== tr.param); }); } }, '✕');
-      const r = { param: tr.param, tr, sp, cv, val, el: App.el('div', { class: 'tl-row' }, App.el('div', { class: 'tl-head' }, App.el('b', {}, App.el('span', {}, sp.label || tr.param), x), val), cv) };
+      const sp = App.schema[tr.param], cv = App.el('canvas', { class: 'tl-cv tl-lane', 'aria-label': (sp.label || tr.param) + ' keys' }), val = App.el('i', { class: 'tl-val' });
+      const name = sp.label || tr.param;
+      const head = App.el('div', { class: 'tl-head' },
+        App.el('div', { class: 'tl-name', title: (sp.group ? sp.group + ' › ' : '') + name }, App.el('b', {}, name), sp.group ? App.el('small', {}, sp.group) : null),
+        val,
+        App.el('div', { class: 'tl-acts' },
+          App.el('button', { class: 'btn sm', type: 'button', title: 'Apply an animation to ' + name, 'aria-label': 'Animate ' + name, onclick: () => animate(tr.param) }, 'Animate…'),
+          App.el('button', { class: 'btn sm bad', type: 'button', title: 'Delete the track of ' + name, 'aria-label': 'Delete track ' + name, onclick: () => { sel = null; edit(q => { q.tracks = q.tracks.filter(t => t.param !== tr.param); }); } }, '✕')));
+      const r = { param: tr.param, tr, sp, cv, val, el: App.el('div', { class: 'tl-row' }, head, cv) };
       bindTrack(r); return r;
     });
     rowsEl.replaceChildren(...rows.map(r => r.el));
     emptyEl.style.display = rows.length ? 'none' : '';
-    const free = Object.keys(App.schema).filter(k => k !== 'blackout' && !d.tracks.some(t => t.param === k));
-    addSel.replaceChildren(...free.map(k => App.el('option', { value: k }, App.schema[k].label || k)));
-    addBtn.disabled = !free.length;
+  }
+
+  /* ---- duration ---- */
+  function setDuration(v) {
+    v = App.clamp(v, 1, 86400); let dropped = 0;
+    const p = edit(d => { d.duration = v; d.tracks.forEach(t => { const n = t.keys.length; t.keys = t.keys.filter(k => k.t <= v); dropped += n - t.keys.length; }); d.tracks = d.tracks.filter(t => t.keys.length); });
+    p.then(r => { if (r && dropped) App.toast(dropped + ' key' + (dropped > 1 ? 's' : '') + ' after the new end ' + (dropped > 1 ? 'were' : 'was') + ' removed. Undo brings them back.'); });
+  }
+  function loadSong(show) {
+    const id = show.song && show.song.id != null ? String(show.song.id) : '';
+    if (id === songReq) return; songReq = id; songInfo = null;
+    if (!id) return;
+    fetch('/api/songs/' + encodeURIComponent(id)).then(r => r.ok ? r.json() : null).then(j => { if (songReq === id && j && j.duration > 0) { songInfo = { id, duration: Math.ceil(j.duration), name: j.name }; listSig = ''; } }).catch(() => {});
   }
 
   App.panel({
     id: 'timeline', title: 'Timeline', icon: '⏱', order: 40,
-    init(root) {
-      playBtn = App.el('button', { class: 'btn', onclick: () => App.transport(App.state.playing ? 'pause' : 'play') }, '▶');
-      loopBtn = App.el('button', { class: 'btn', title: 'Loop', onclick: () => edit(d => { d.loop = !d.loop; }) }, '🔁');
+    init(el) {
+      root = el;
+      playBtn = App.el('button', { class: 'btn', 'aria-label': 'Play', onclick: () => App.transport(App.state.playing ? 'pause' : 'play') }, '▶');
+      loopBtn = App.el('button', { class: 'btn', title: 'Loop', 'aria-label': 'Loop', onclick: () => edit(d => { d.loop = !d.loop; }) }, '🔁');
       clockEl = App.el('div', { class: 'tl-clock' }, '00:00.0 / 00:00.0');
       recBtn = App.el('button', { class: 'btn', title: 'Record knob and slider movements while playing (requires play). When stopped, tracks are created or completed.', onclick: () => {
         if (App.state.recording && App.state.recording.active) App.post('/api/record', { action: 'stop', grid: parseFloat(gridSel.value) || 0 });
         else App.post('/api/record', { action: 'start' });
       } }, '⏺ Record');
-      gridSel = App.el('select', { title: 'Quantize to tempo when stopping (requires the musical clock to be active)' },
+      gridSel = App.el('select', { 'aria-label': 'Quantize recording', title: 'Quantize to tempo when stopping (requires the musical clock to be active)' },
         [['0', 'No grid'], ['0.25', '1/16'], ['0.5', '1/8'], ['1', '1/4 (beat)'], ['2', '1/2'], ['4', 'Bar']].map(([v, l]) => App.el('option', { value: v }, l)));
-      durIn = App.el('input', { type: 'number', min: 1, max: 86400, step: 1, onchange: () => { const v = App.clamp(parseFloat(durIn.value) || 1, 1, 86400); edit(d => { d.duration = v; d.tracks.forEach(t => { t.keys = t.keys.filter(k => k.t <= v); }); d.tracks = d.tracks.filter(t => t.keys.length); }); } });
-      addSel = App.el('select', {});
-      addBtn = App.el('button', { class: 'btn pri', onclick: () => { const p = addSel.value; if (!p) return; edit(d => d.tracks.push({ param: p, keys: [{ t: 0, value: App.state.values[p], curve: 'linear' }] })); } }, '+ Track');
-      bar = App.el('div', { class: 'tl-bar card' }, App.el('button', { class: 'btn', title: 'Stop', onclick: () => App.transport('stop') }, '⏮'), playBtn, loopBtn, recBtn, gridSel, clockEl,
-        App.el('span', { class: 'dim' }, 'Duration (s)'), durIn, App.el('span', { class: 'sp' }), addSel, addBtn);
-      rulerCv = App.el('canvas', { class: 'tl-cv' });
-      emptyEl = App.el('div', { class: 'tl-empty' }, 'No tracks yet — choose a parameter and press “+ Track” to animate it over time.');
+      durIn = App.el('input', { type: 'number', min: 1, max: 86400, step: 'any', 'aria-label': 'Show duration in seconds', onchange: () => setDuration(parseFloat(durIn.value) || 1) });
+      durChips = DURATIONS.map(([s, text]) => App.el('button', { class: 'btn sm', type: 'button', 'data-dur': s, title: 'Make the show ' + text + ' long', onclick: () => setDuration(s) }, text));
+      songChip = App.el('button', { class: 'btn sm', type: 'button', hidden: true, onclick: () => songInfo && setDuration(songInfo.duration) });
+      const zoom = f => { const d = dur(), W = rulerCv.clientWidth, c = view.t0 + view.span / 2; view.span = App.clamp(view.span * f, d / 64, d); view.fit = view.span >= d - 1e-6; view.t0 = App.clamp(c - view.span / 2, 0, d - view.span); schedule(); };
+      editBtn = App.el('button', { class: 'btn tl-touchonly', type: 'button', 'aria-pressed': 'false', title: 'Touch editing: tap a lane to add a key, drag a key to move it', onclick: () => {
+        editMode = !editMode; editBtn.setAttribute('aria-pressed', String(editMode)); editBtn.classList.toggle('on', editMode); root.classList.toggle('tl-edit', editMode); schedule();
+      } }, '✎ Edit keys');
+      const addBtn = App.el('button', { class: 'btn pri', type: 'button', onclick: () => animate() }, '+ Animation');
+      bar = App.el('div', { class: 'tl-bar card' },
+        App.el('button', { class: 'btn', title: 'Stop', 'aria-label': 'Stop', onclick: () => App.transport('stop') }, '⏮'), playBtn, loopBtn, clockEl, recBtn, gridSel, App.el('span', { class: 'sp' }), addBtn);
+      const bar2 = App.el('div', { class: 'tl-bar2' },
+        App.el('span', { class: 'dim' }, 'Show length (s)'), durIn, App.el('div', { class: 'tl-durs' }, ...durChips, songChip),
+        App.el('div', { class: 'tl-zoom' }, editBtn,
+          App.el('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoom(1.5) }, '−'),
+          App.el('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoom(1 / 1.5) }, '+'),
+          App.el('button', { class: 'btn sm', type: 'button', title: 'Show the whole show', onclick: () => { view.fit = true; schedule(); } }, 'Fit')));
+      rulerCv = App.el('canvas', { class: 'tl-cv', 'aria-label': 'Time ruler' });
+      emptyEl = App.el('div', { class: 'tl-empty' },
+        App.el('h3', {}, 'Nothing moves over time yet'),
+        App.el('p', {}, 'Make any control change by itself: a fade, a pulse, a slow wave or a pattern of steps. Pick a style, see the curve, press Apply.'),
+        App.el('button', { class: 'btn pri', type: 'button', onclick: () => animate() }, 'Add an animation…'),
+        App.el('p', {}, 'Or press ⏺ Record, play the show and move any control: your movements are captured as animations.'));
       rowsEl = App.el('div', {});
-      board = App.el('div', { class: 'tl-board' }, App.el('div', { class: 'tl-row' }, App.el('div', { class: 'tl-head' }, App.el('i', {}, 'time')), rulerCv), rowsEl, emptyEl);
-      root.append(App.el('div', { class: 'tl-wrap' }, bar, board, App.el('div', { class: 'tl-hint' }, 'Double click: new key · Drag: move · Right click / Del: delete · Shift/Alt+click: linear ↔ step · Ctrl+wheel: zoom · wheel: scroll · click on the ruler: move head')));
+      board = App.el('div', { class: 'tl-board' }, App.el('div', { class: 'tl-row' }, App.el('div', { class: 'tl-head tl-rhead' }, App.el('i', { class: 'tl-val' }, 'time')), rulerCv), rowsEl, emptyEl);
+      panIn = App.el('input', { type: 'range', class: 'tl-pan', min: 0, max: 1, step: 'any', value: 0, hidden: true, 'aria-label': 'Scroll the timeline', oninput: () => { view.t0 = parseFloat(panIn.value) || 0; schedule(); } });
+      keyText = App.el('span', {});
+      keyBar = App.el('div', { class: 'tl-keybar', hidden: true, role: 'group', 'aria-label': 'Selected key' }, keyText,
+        App.el('button', { class: 'btn sm', type: 'button', 'data-act': 'curve', onclick: () => sel && toggleCurve(sel.p, sel.i) }, 'Step / smooth'),
+        App.el('button', { class: 'btn sm bad', type: 'button', 'data-act': 'del', onclick: () => sel && delKey(sel.p, sel.i) }, 'Delete key'),
+        App.el('button', { class: 'btn sm', type: 'button', 'aria-label': 'Deselect key', onclick: () => { sel = null; schedule(); } }, '✕'));
+      root.append(App.el('div', { class: 'tl-wrap' }, bar, bar2, board, panIn, keyBar,
+        App.el('div', { class: 'tl-hint tl-hint-mouse' }, 'Double-click a lane to add a key · drag a key to move it · right-click or Del deletes it · Shift+click switches smooth/step · Ctrl+wheel zooms · click the ruler to move the playhead.'),
+        App.el('div', { class: 'tl-hint tl-hint-touch' }, 'Tap a lane to move the playhead. Press ✎ Edit keys, then tap a lane to add a key and drag a key to move it. A selected key can be deleted or switched between smooth and step.')));
       rulerCv.addEventListener('pointerdown', e => { rulerCv.setPointerCapture(e.pointerId); drag = { seek: true }; seek(rulerCv, e.clientX - rulerCv.getBoundingClientRect().left); });
       rulerCv.addEventListener('pointermove', e => { if (drag && drag.seek) seek(rulerCv, e.clientX - rulerCv.getBoundingClientRect().left); });
       rulerCv.addEventListener('pointerup', e => { if (drag && drag.seek) { drag = null; seek(rulerCv, e.clientX - rulerCv.getBoundingClientRect().left, true); } });
@@ -194,19 +283,37 @@
         schedule();
       }, { passive: false });
       document.addEventListener('keydown', e => {
-        if ((e.key === 'Delete' || e.key === 'Backspace') && sel && board.offsetParent && !/INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName)) { e.preventDefault(); delKey(sel.p, sel.i); }
+        if ((e.key === 'Delete' || e.key === 'Backspace') && sel && board.offsetParent && !/INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target || {}).tagName)) { e.preventDefault(); delKey(sel.p, sel.i); }
       });
       new ResizeObserver(schedule).observe(board);
+      narrow.addEventListener('change', () => { H = narrow.matches ? 72 : 96; schedule(); });
+      H = narrow.matches ? 72 : 96;
     },
     render(state) {
       if (!board) return; const d = doc();
+      loadSong(state.show);
       if (view.fit || view.span > d.duration) { view.span = d.duration; view.t0 = 0; }
       view.t0 = App.clamp(view.t0, 0, Math.max(0, d.duration - view.span));
-      const ls = d.tracks.map(t => t.param).join(',') + '|' + Object.keys(App.schema).length;
-      if (ls !== listSig && !drag) { listSig = ls; buildRows(d); }
-      playBtn.textContent = state.playing ? '⏸' : '▶'; loopBtn.classList.toggle('on', !!d.loop);
+      const ls = d.tracks.map(t => t.param).join(',') + '|' + Object.keys(App.schema).length + '|' + (songInfo ? songInfo.duration : '');
+      if (ls !== listSig && !drag) {
+        listSig = ls; buildRows(d);
+        songChip.hidden = !songInfo; if (songInfo) { songChip.textContent = 'Song ' + App.fmtTime(songInfo.duration).replace(/\.\d$/, ''); songChip.title = 'Make the show as long as the song' + (songInfo.name ? ' (' + songInfo.name + ')' : ''); }
+      }
+      durChips.forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.dur - d.duration) < 1e-6));
+      songChip.classList.toggle('on', !!songInfo && Math.abs(songInfo.duration - d.duration) < 1e-6);
+      const zoomed = view.span < d.duration - 1e-6;
+      if (panIn.hidden === zoomed) panIn.hidden = !zoomed;
+      if (zoomed) { panIn.max = d.duration - view.span; if (document.activeElement !== panIn) panIn.value = view.t0; }
+      playBtn.textContent = state.playing ? '⏸' : '▶'; playBtn.setAttribute('aria-label', state.playing ? 'Pause' : 'Play'); loopBtn.classList.toggle('on', !!d.loop);
       const rec = state.recording && state.recording.active; recBtn.classList.toggle('bad', !!rec); recBtn.textContent = rec ? '⏹ Stop recording' : '⏺ Record';
       if (document.activeElement !== durIn) durIn.value = d.duration;
+      const T = sel && d.tracks.find(t => t.param === sel.p), key = T && T.keys[sel.i];
+      if (sel && !key && !drag) sel = null;
+      const sg = key && sel ? sel.p + sel.i + key.t + key.curve + key.value : '';
+      if (sg !== keySig) {
+        keySig = sg; keyBar.hidden = !key;
+        if (key) { const sp = App.schema[sel.p]; keyText.textContent = (sp.label || sel.p) + ': ' + fmtV(sp, key.value) + ' at ' + key.t.toFixed(2) + ' s (' + (key.curve === 'hold' ? 'step' : 'smooth') + ')'; }
+      }
       schedule();
     }
   });

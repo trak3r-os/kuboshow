@@ -6,40 +6,50 @@
 
   const GENERAL = {
     id: 'general', title: 'Getting started',
-    summary: 'The desk mixes two shader decks (A and B) plus layers, and sends it to the projectors. Everything is handled from the browser, without touching the Pi.',
+    summary: 'Shaderdesk mixes visuals (shaders, video, text, 3D objects) and sends them to your projectors. You run everything from this browser; nothing needs to be touched on the Pi.',
     items: [
-      ['Top bar', 'Shows if the desk responds (connection point), the position of the show clock, the Perform button and the general blackout.'],
-      ['● LIVE / ■ BLACKOUT', 'General blackout: leaves the projection in black without stopping anything. Press again to return. Shortcut: B.'],
-      ['Perform', 'Locks the edit panels in this tab to not break anything during the event. Desk, Scenes, XY Morph, Live Workspace, Clips, Macros and Event remain.'],
-      ['Side panel', 'Each button opens a panel. On mobile, the panel bar moves down and slides sideways.'],
-      ['Save the work', 'Projects (Library → Projects) save scenes, bindings, projection, and zones. Save before changing the show.'],
-      ['Deshacer', 'Ctrl+Z undoes and Ctrl+Shift+Z redoes, up to 30 steps.'],
+      ['Start here', 'Open Create event (first button on the left) for a guided setup: event name, projector, zones and looks, then save.'],
+      ['Project name and Save', 'The name of your show is in the top bar, next to Save. It says “Unsaved changes” when the show differs from the last save. Click the name to rename it or save a copy.'],
+      ['Search (Ctrl+K or /)', 'Jump to any panel, find a control by its name, or run an action such as Play, Blackout or Save.'],
+      ['Left bar', 'Panels are grouped by job: Start, Build, Connect. “+ Advanced” adds more panels and extra controls inside the others. On a phone the bar sits at the bottom and slides sideways. The choice is remembered in this browser.'],
+      ['Show time', 'The clock shows the position and the length of the show. The timeline, bindings and zone cues follow it.'],
+      ['LIVE / BLACKOUT', 'Turns the whole projection black without stopping anything. Press again to go live. Shortcut: B.'],
+      ['Perform', 'Locks the editing panels in this browser tab so nothing changes by accident during the event. Desk, Scenes, XY Morph, Live Workspace, Clips, Macros and Event stay available.'],
+      ['Lost connection', 'If the desk stops answering, a red banner appears and the page keeps retrying by itself. Changes made while offline are not applied.'],
+      ['Undo', 'Ctrl+Z undoes and Ctrl+Shift+Z redoes, up to 30 steps.'],
     ],
   };
 
   const TOPICS = [
     { id: 'guide', title: 'Guide',
-      summary: 'Steps to create a project, from the first scene to Perform, with a glossary of terms.',
+      summary: 'The Create event checklist: name the event, check the projector, choose zones, pick looks, animate (optional), save and perform. Each step has a Next button; done steps fold into one line.',
       items: [
-        ['Basic view', 'The sidebar shows only the basic panels. “Show all”, at the end of the bar, shows the advanced panels and, in Desk, the Live/Staged bar, recording, export, tap tempo, and zone cues; in Scenes and Library, the Stage/Take buttons; in Inputs, the simulator. The choice is remembered in this browser.'],
+        ['The checklist', 'Steps complete by themselves when the show has what they need (a name, a scene, a saved project). “Looks right” and “no zones” are remembered in this browser; Reset checklist forgets them. In Perform mode the checklist is read-only.'],
+        ['Looks', 'Search the shader thumbnails, tap one to put it on the output, then Save as scene. Each scene becomes a cue; use the arrows to set the running order.'],
+        ['Basic view', 'The sidebar shows only the basic panels. “+ Advanced”, at the end of the bar, adds the advanced panels and the extra controls inside the basic ones: in Desk the Live/Staged cues, recording, export, render quality and tap tempo; in Scenes and Library the Stage buttons; in Projection colour calibration, the deformation mesh and venue profiles; in Devices and Inputs the less common options. The choice is remembered in this browser.'],
         ['Values', 'Values from 0 to 1 are displayed from 0 to 100. The mouse wheel over a field or slider moves it; with Shift, in fine steps.'],
       ] },
     { id: 'mesa', title: 'Desk',
-      summary: 'The control station: the shader controls on screen, the decks, the mix, and the transport.',
+      summary: 'The main control surface: play the show, pick a shader, and move the controls of the decks, the mix and the effects.',
       items: [
-        ['Shader controls', 'Each shader publishes its own parameters, grouped by blocks. Move a slider and the change is seen instantly on the output.'],
-        ['Decks A and B', 'Two sources that are mixed. The mix control (mix) passes from A to B; each deck has its parameters.'],
-        ['Transport', 'Play, pause and position of the show. Bindings and the timeline follow this clock.'],
-        ['Assign MIDI', 'Press Assign (learn) on a parameter and move a controller knob: it becomes linked, with editable range.'],
+        ['Top strip', 'Playback (play, stop, loop), the Output monitor, Undo and Redo. In the full view it also has the Live / Staged cues and Tap tempo.'],
+        ['Output monitor', 'Shows what the projector shows, on this screen, so you can work away from it. It is remembered in this browser. On wide screens it stays beside the controls; on a phone it stays pinned at the top while you scroll.'],
+        ['Choose a shader', 'Press the Shader button to open a grid with thumbnails. Search by name, filter by cost, or use Recent and Favorites. Arrow keys move through the grid, Enter picks.'],
+        ['Sections', 'The sections for the sources your decks use are open; the others are collapsed with a note on when they apply. Open or close any section: the desk remembers your choice in this browser.'],
+        ['Decks A and B', 'Two sources that are mixed. The Mix control passes from A to B; each source has its own section of controls.'],
+        ['The ⋯ button', 'Every control has a ⋯ menu: link it to a MIDI knob or input, animate it over time, or reset it. A ⚡ chip shows what it is linked to; ▦ means a timeline track is moving it.'],
+        ['Reset to default', 'Double-click a control name (or press and hold it on a touch screen) to put it back to its default value.'],
         ['Stage and Take', 'Stage prepares a scene in the preview without touching the output. Take passes it to the program with its fade.'],
+        ['Output tools', 'At the bottom (full view): record or stream the output, export video, and the Performance settings if the output stutters.'],
       ] },
     { id: 'scenes', title: 'Scenes',
-      summary: 'Save the visible configuration as a Scene and launch it with a button.',
+      summary: 'Save the look on the output as a scene, launch it with one tap, and put scenes in running order.',
       items: [
-        ['Save scene', 'Save shaders, decks, and parameters, including text and object or image layers.'],
-        ['Fade', 'Seconds until the new scene. With 0 it cuts immediately. General blackout overrides any fade.'],
-        ['List of cues', 'Add cue repeats a scene; arrows change the order. Previous and Next traverse the list, also in Perform.'],
-        ['Stage and Take', 'Prepares a scene or a cue and change it whenever you want with Take. Delete removes the preview.'],
+        ['Save this look', 'Saves what is on the output right now (shader, decks, sliders, text, object and image layers). The name is suggested; type your own if you like. Saving under an existing name replaces that scene.'],
+        ['Fade', 'How long the output takes to change into the scene. Cut changes instantly; 1, 2 or 5 seconds blend. The general blackout overrides any fade.'],
+        ['Scene cards', 'Launch brings the scene on screen. Edit lets you rename it, overwrite it with what is on screen now, duplicate it, add it to the cue list or delete it.'],
+        ['Cue list', 'The running order. Go launches the cue marked Next. Tap a cue to jump to it, drag the handle to reorder (or use the arrows), and × takes it off the list without deleting the scene. Go, Previous and Next also work in Perform.'],
+        ['Stage and Take', 'In the advanced view, Stage prepares a scene or cue in the preview and Take sends it to the output with its fade.'],
       ] },
     { id: 'workspace', title: 'Live Workspace',
       summary: 'A single screen for the event: program, preview, cues, clips, macros, and rundown.',
@@ -56,15 +66,15 @@
         ['Confidence', 'Open it on a second screen to follow the script and the clock in read-only mode.'],
       ] },
     { id: 'proj', title: 'Projection',
-      summary: 'How the image exits each projector: region, crop, edge blend, geometry, and content zones.',
+      summary: 'How the image exits each projector (layout, geometry, colour), and the zones drawn over real surfaces.',
       items: [
-        ['Output', 'Choose the physical projector. Each output has a canvas region, crop, gamma, brightness, and edge blending.'],
-        ['Geometry', 'Four corners, keystone, and deformation mesh to adjust the image to the wall. Projection grid is used for alignment.'],
-        ['Zones', 'Draws outlines over surfaces (3 to 16 points) and gives them content: color, gradient, pulse, outline, scene region, mask or shader. Drag the vertices to refine; with Alt they move freely.'],
-        ['Zone: outline', 'Draws only the edge line. Styles: solid, chase, draw, dashes, lightning, echo, sparkle and rainbow; width, halo, brightness and speed are adjusted in pixels of the projector.'],
-        ['Zone: shader', 'A shader from the catalog within the zone. Maximum 4 distinct at a time. It costs render time: see the budget in the manual (Zone budget).'],
-        ['Zone: mask', 'Keeps a window or hole dark. Masks cover the lit zones.'],
-        ['Zone timelines', 'Each zone can have acts with times: fades, movement, drawing, shader, image or MP4 clip.'],
+        ['Output', 'Choose the physical projector. Each output has a canvas region, crop, gamma, brightness, and edge blending. Sections show a one-line summary when closed and have their own Reset.'],
+        ['Geometry', 'Drag the four corners (or the keystone slider, or the deformation mesh) until the picture fits the wall. “Test” projects a grid to help with alignment.'],
+        ['Zones in three steps', '1. Zones tab, Add zone: pick Rectangle, Triangle, Circle or Full screen, or draw your own by tapping points. 2. Drag its dots onto the surface and choose what it shows. 3. Animate: tap a quick animation or build acts on the timeline.'],
+        ['Zone content', 'Solid colour, Gradient, Pulse, Outline, Shader, Show image (part of the main picture) or Mask (stays dark). Drag inside a zone to move it, tap an edge to add a dot. Remove, Duplicate and order are above the content cards.'],
+        ['Zone: outline', 'Pick a look from the gallery (Neon chase, Contour loop, Marching dashes, Lightning, Echo rings…), then set colour, width, speed and hold. More options has halo, glow and the rest.'],
+        ['Zone: shader', 'A shader from the catalog inside the zone. Maximum 4 at a time, and each costs frame time: a warning appears when the set-up is likely too heavy for the Pi (see Zone budget in the manual).'],
+        ['Animate', 'Quick animations (Fade in, Fade out, Show from A to B, Animated outline, Go dark, Cross-fade to next) add an act at the playhead. Drag an act bar to move it, drag its ends to change its length, or type exact times below.'],
         ['Venues', 'Save the Outputs layout with the venue name and retrieve it there.'],
       ] },
     { id: 'launchpad', title: 'Launchpad',
@@ -82,12 +92,12 @@
         ['Use the nearest pulse', 'Adjust time to the nearest detected pulse.'],
       ] },
     { id: 'tempo', title: 'Tempo',
-      summary: 'Internal clock and oscillators to move things in time.',
+      summary: 'The show clock: how fast the beat is and where it comes from.',
       items: [
-        ['Clock', 'Activate it, choose manual BPM or by audio, and press Apply tempo.'],
-        ['Tap tempo', 'Marks the pulse with touches without leaving Perform.'],
-        ['Oscillators', 'Up to four (lfo.1 to lfo.4): sine, triangle, ramp, or random, with their duration in beats. They serve as a source in Inputs and Triggers.'],
-        ['Pulses', 'clock.beat sounds on each quarter note and clock.bar at the start of each measure.'],
+        ['Tap tempo', 'Tap the big button in time with the music. After a few taps the BPM is set and the clock starts by itself.'],
+        ['Where the tempo comes from', 'Tap or type (manual), Listen (follows the sound), MIDI clock (follows a sequencer) or Ableton Link (follows other apps on the network). Pick one and press Apply tempo.'],
+        ['Slow waves (LFO)', 'Up to four waves that move by themselves in time with the tempo (sine, triangle, ramp or random). Each shows up in Inputs as a source called Slow wave 1 to 4.'],
+        ['Beat and bar', 'The beat pulse and the bar pulse are available as sources in Inputs and Triggers.'],
       ] },
     { id: 'arrangement', title: 'Arrangement',
       summary: 'A musical rule with sections, scenes, clips, lyrics, and effects placed in beats.',
@@ -119,42 +129,51 @@
         ['Link input', 'Link a MIDI fader, audio band, clock phase, or LFO to a macro or a layer parameter.'],
       ] },
     { id: 'triggers', title: 'Triggers',
-      summary: 'Rules "when X happens, do Y".',
+      summary: 'Rules that read like a sentence: when something happens, do something.',
       items: [
-        ['Source (when)', 'Any Inputs source (MIDI, audio, OSC, GPIO, clock) with a condition, for example when it rises above a certain level.'],
-        ['Action (what it does)', 'Set a parameter, change shader, show or hide a deck, change an object or an image, launch a scene or put a text.'],
-        ['In the next pulse', 'Delays the action until the next clock pulse.'],
+        ['When', 'Choose a source (a knob, the bass, the beat...), then when it counts: goes up past a level, is above, drops below, is below, or pulses every N times. \u201cIs above\u201d keeps firing while the level stays high, so add a wait in More options.'],
+        ['Do', 'Launch a scene, switch blackout, set a control, change the shader, show or hide a deck, change the object or image, or show a text.'],
+        ['Test', 'Sends a made-up signal on the source so you can see the rule fire without any equipment. The Fired counter goes up.'],
+        ['More options', 'Ignore repeats for a few seconds, undo the action after a while, or wait for the next beat before firing.'],
       ] },
     { id: 'timeline', title: 'Timeline',
-      summary: 'Tracks with linear or stepped keys, and movement recording.',
+      summary: 'Make controls change by themselves over time: pick a style, see the curve, apply.',
       items: [
-        ['Duration', 'Set the show duration here; zones and markers use this clock.'],
+        ['+ Animation', 'Pick a control, a style (fade, pulse, wave, steps, blink...), the values, when it starts and how long it lasts, and press Apply. The show is extended if it is too short. One Undo takes it back.'],
+        ['Animate… on a track', 'Applies a new style to that control. You can replace the whole animation or only the stretch you choose.'],
+        ['Continuous', 'The second tab of the dialog makes a control swing with the tempo clock all the time, without using the timeline.'],
+        ['Show length', 'Set the length of the show in seconds, or press 30 s, 1 min, 3 min or the song length. Zones and markers use this clock.'],
+        ['Editing keys', 'Double-click a lane to add a key, drag a key to move it, right-click or Del deletes it, Shift+click switches smooth/step. On a phone press ✎ Edit keys, then tap to add and drag to move; a selected key can be deleted from the bar below.'],
         ['⏺ Record', 'With the show running, press Record, move sliders or MIDI knobs, and press Stop: each touched parameter becomes a track.'],
         ['Quantize', 'The selector next to Record adjusts the times to a grid.'],
       ] },
     { id: 'lib', title: 'Library',
-      summary: 'Shaders, demos, audio presets, projects and export.',
+      summary: 'Start a show, save projects, browse shaders, try demos and audio presets, and upload clips.',
       items: [
-        ['Shaders', 'Only those measured on the Pi (25 fps or more at the projector\'s resolution). Each card shows a thumbnail, author, and license. Stage prepares it, Take takes it.'],
-        ['Demos and Start a show', 'Example shows ready to launch and startup recipes.'],
-        ['Audio presets', 'Pre-wired sound reactions: Aurora, Pulse 3D, Oscilloscope, Warp Drive and more. Loading one replaces the open show.'],
-        ['Projects', 'Save and load complete Projects. This is where the work is saved.'],
-        ['Export / import show', 'A portable show with its media, to take it to another machine.'],
+        ['Start a show', 'Ready-made shows with scenes and a cue list. Load replaces the open show; you are asked first if it has changes not saved as a project.'],
+        ['Projects', 'Save the whole show under a name and load it later. This is where your work is kept. The header Save button does the same.'],
+        ['Shaders', 'Search, filter by cost and keep favorites (the star) at the top. Tap a card to put the shader on screen. Cost says how hard it works the Raspberry Pi: Low runs smoothly, High may drop frames. The advanced view adds Deck A and Deck B buttons.'],
+        ['Demos and audio presets', 'Example shows and ready-made sound reactions. Loading one replaces the open show (an audio preset keeps your projector setup). Stage, in the advanced view, prepares it in the preview first.'],
+        ['Clips', 'Upload an MP4 from this device (up to 512 MB), pick it, then Mix clip with shader. Video rundowns import a whole planned show.'],
+        ['Export / import show', 'A show as a file, to take it to another machine. Importing replaces the open show.'],
       ] },
     { id: 'devices', title: 'Devices',
-      summary: 'Activate and configure MIDI, audio, OSC, and GPIO from the web.',
+      summary: 'Switch on what you plug in, and see whether it is really sending data.',
       items: [
-        ['Sources', 'Activate the ones you use. MIDI ports and detected audio cards are listed.'],
-        ['Rehearsal', 'Simulated sources for testing without hardware.'],
-        ['Apply and restart', 'Save the configuration and restart the Inputs hub.'],
-        ['Log', 'Hub output, useful if something doesn\'t arrive.'],
+        ['Switches', 'Each card has one switch. Flipping it saves and restarts the input hub by itself; the card then says Receiving data, or No signal if nothing arrives.'],
+        ['No signal', 'For Sound it means the capture is on but nothing comes in: check the cable, the volume and the device chosen in the card.'],
+        ['More options', 'Ports, universes and I\u00b2C addresses live under More options (+ Advanced). Changes there wait for Apply and restart.'],
+        ['Rehearsal', 'Makes up sound and knob movement so you can try links and rules with no hardware.'],
+        ['Show the address', 'The button in Connection puts the QR and the addresses on the projector for 30 seconds so the crew can open the desk.'],
       ] },
     { id: 'inputs', title: 'Inputs',
-      summary: 'All live sources with their values, and the bindings of each to a parameter.',
+      summary: 'A source (a knob, the sound, the beat, a slow wave) moves a control.',
       items: [
-        ['Live values', 'Each source (MIDI, audio, OSC, GPIO, clock, LFO) shows how it moves.'],
-        ['Link', 'Choose a parameter, press Assign (learn), and move the controller. The low-high range is edited.'],
-        ['Audio bands', 'audio.b1 to b8 are eight bands per octave; serve as source for any binding.'],
+        ['Quick links', 'One tap links Bass to Level, Beat to Pulse, Treble to Hue and more. Tap again to remove. Knobs 1-4 asks you to move four MIDI knobs in turn.'],
+        ['Learn', 'Choose the control, press Learn and move a knob or make a sound: the first thing that moves is linked. It stops by itself after 20 seconds.'],
+        ['Active links', 'Each link shows its source and the resulting value live. Set where the control starts and ends (in percent), invert it, or smooth it. Fine tune is in + Advanced.'],
+        ['Live sources', 'Everything that is sending a signal now, grouped by family. Link to... opens a list of controls with search.'],
+        ['No hardware?', 'Simulate one: pick a source, drag the slider, and it appears as if it were real.'],
       ] },
     { id: 'layers', title: 'Layers',
       summary: 'Compose up to six sources from bottom to top, each with opacity, mix, and effects.',
@@ -167,19 +186,23 @@
 
   const KEYS = {
     id: 'keys', title: 'Keyboard shortcuts',
-    summary: 'Only work if you are not typing in a field.',
+    summary: 'Single keys only work while you are not typing in a field.',
     items: [
-      ['B', 'General blackout.'],
-      ['Space', 'Play or pause.'],
-      ['Alt + 1 … 9', 'Opens the panel that occupies that position in the list.'],
+      ['Ctrl + K  or  /', 'Search: jump to a panel or a control, or run an action.'],
+      ['B', 'Blackout on or off.'],
+      ['Space', 'Play or pause (not while a button has the focus).'],
+      ['Alt + 1 … 9', 'Open the 1st to 9th panel of the left bar, counting from the top.'],
       ['Ctrl + Z', 'Undo.'],
       ['Ctrl + Shift + Z', 'Redo.'],
-      ['? o F1', 'Opens and closes this help.'],
-      ['Esc', 'Closes the help. In XY Morph it also releases the pad.'],
+      ['? or F1', 'Open or close this help.'],
+      ['Esc', 'Close a dialog, the search or this help. In XY Morph it releases the pad.'],
+      ['Delete / Backspace', 'Timeline: delete the selected key.'],
+      ['Arrow keys', 'Projection: move the selected corner, mesh point or zone vertex (Shift = 10 times more). XY Morph: move the pad.'],
+      ['[ and ]', 'Zone editor: select the previous or next vertex. Enter finishes a zone you are drawing.'],
     ],
   };
 
-  const byId = new Map(TOPICS.map(topic => [topic.id, topic]));
+  const byId = new Map([...TOPICS, GENERAL, KEYS].map(topic => [topic.id, topic]));
   const matches = (topic, query) => !query || [topic.title, topic.summary, ...topic.items.flat()]
     .some(text => text.toLowerCase().includes(query));
 
@@ -221,14 +244,15 @@
     E('div', { class: 'help-in' }, E('p', { class: 'help-sum' }, topic.summary),
       E('dl', {}, topic.items.map(([label, text]) => [E('dt', {}, label), E('dd', {}, text)]))));
 
+  let pinned = null;     // a topic opened on purpose (App.help.open('keys')) instead of the one for the current panel
   function fill() {
     const query = search.value.trim().toLowerCase();
-    const current = byId.get(A.current);
+    const current = byId.get(pinned || A.current);
     const live = A.live && A.live.active;
     const ordered = [GENERAL, ...TOPICS, KEYS];
     const kids = [];
     if (current && !query) {
-      kids.push(E('p', { class: 'help-here' }, 'This panel'), card(current, true, true),
+      kids.push(E('p', { class: 'help-here' }, pinned ? 'Help topic' : 'This panel'), card(current, true, true),
         E('p', { class: 'help-here' }, 'Everything else'));
     }
     for (const topic of ordered) {
@@ -241,7 +265,9 @@
     body.scrollTop = 0;
   }
 
-  function open() {
+  function open(topic) {
+    pinned = typeof topic === 'string' && byId.has(topic) ? topic : null;
+    search.value = '';
     fill();
     drawer.hidden = false;
     button.setAttribute('aria-expanded', 'true');
@@ -250,17 +276,20 @@
   function close() {
     if (drawer.hidden) return;
     drawer.hidden = true;
+    pinned = null;
     button.setAttribute('aria-expanded', 'false');
     button.focus();
   }
   function toggle() { drawer.hidden ? open() : close(); }
+  A.help = { open, close, toggle, get isOpen() { return !drawer.hidden; } };
 
   // The drawer follows the panel in view.
   const select = A.select;
-  A.select = id => { select(id); if (!drawer.hidden && !search.value.trim()) fill(); };
+  A.select = id => { select(id); pinned = null; if (!drawer.hidden && !search.value.trim()) fill(); };
 
   document.addEventListener('keydown', event => {
     const typing = event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]');
+    if (document.querySelector('dialog[open]')) return;      // a dialog (search, confirm...) owns Esc and the keys
     if (event.key === 'Escape' && !drawer.hidden) {
       close();
       event.preventDefault();

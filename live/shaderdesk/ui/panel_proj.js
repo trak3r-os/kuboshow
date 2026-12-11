@@ -17,10 +17,12 @@
   const render = {};
   const ctl = [];            // controls that synchronize with the selected output
   let nameIn, enChk, tpBtn, cornerIn = [];
+  let touchHit = false;                              // the last pointer on the canvas was a finger
+  const coarse = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   let mode = 'corners', selH = null, ks = 0;       // edit mode, selected handle (keyboard) and global keystone
   let colsIn, rowsIn, meshBtn, modeBtns = {}, copyBox, copyLbl, meshInfo;
   let calibSel, calibFinish;
-  let zonesEditor, zonesOpen = false, zonesBtn, canvasBtn, projectorTools, leftCard;
+  let right, zonesEditor, zonesOpen = false, zonesBtn, canvasBtn, projectorTools, leftCard;
   let chartBar, chartLabel, chartSends = Promise.resolve();
 
   const cur = () => outs[Math.min(sel, outs.length - 1)];
@@ -70,7 +72,29 @@
       sync(o) { if (document.activeElement === rg && Date.now() < editUntil) return; const v = get(o); rg.value = v; apply(+rg.value); } };
     ctl.push(c); return c.el;
   }
-  const group = (title, ...kids) => App.el('div', { class: 'pj-g' }, App.el('div', { class: 'pj-gt' }, title), ...kids);
+  // Collapsible settings section: title + one-line summary when closed, Reset on the right.
+  const sections = [], sectionOpen = {};
+  function section(id, title, opts, ...kids) {
+    const body = App.el('div', { class: 'pj-sb', id: 'pj-sb-' + id }, ...kids);
+    const sum = App.el('span', { class: 'pj-ss' });
+    const chev = App.el('span', { class: 'pj-chev', 'aria-hidden': 'true' }, '▸');
+    const toggle = App.el('button', { type: 'button', class: 'pj-st', 'aria-controls': body.id, 'aria-label': title,
+      onclick: () => setOpen(!sectionOpen[id]) }, chev, App.el('span', { class: 'pj-stt' }, title), sum);
+    const head = App.el('div', { class: 'pj-sh' }, toggle);
+    if (opts.reset) head.append(App.el('button', { type: 'button', class: 'btn sm pj-sr', 'aria-label': 'Reset ' + title.toLowerCase(),
+      onclick: () => { if (!App.live.active) opts.reset(); } }, '↺ Reset'));
+    const el = App.el('div', { class: 'pj-g pj-sec' + (opts.advanced ? ' advanced' : '') }, head, body);
+    function setOpen(open) {
+      sectionOpen[id] = open;
+      body.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      chev.textContent = open ? '▾' : '▸';
+      sum.hidden = open;
+    }
+    setOpen(sectionOpen[id] ?? !!opts.open);
+    sections.push({ sum, summary: opts.summary });
+    return el;
+  }
 
   const regionSet = (k, v) => {
     const r = { ...cur().region, [k]: v };
@@ -234,12 +258,14 @@
         ctx.strokeStyle = c; ctx.lineWidth = 2;
         const hot = (kind, id) => selH && selH.kind === kind && selH[kind === 'corner' ? 'k' : 'n'] === id;
         if (mode === 'corners') {
-          g.q.forEach((p, k) => { ctx.fillStyle = hot('corner', k) ? c : '#fff'; ctx.beginPath(); ctx.arc(p[0], p[1], hot('corner', k) ? 7 : 6, 0, 7); ctx.fill(); ctx.stroke(); });
+          const big = coarse() ? 4 : 0;
+          g.q.forEach((p, k) => { ctx.fillStyle = hot('corner', k) ? c : '#fff'; ctx.beginPath(); ctx.arc(p[0], p[1], (hot('corner', k) ? 7 : 6) + big, 0, 7); ctx.fill(); ctx.stroke(); });
           ctx.fillStyle = rgba(c, .9); g.nodes.forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], 2, 0, 7); ctx.fill(); });
         } else {
-          g.nodes.forEach((p, n) => { ctx.fillStyle = hot('node', n) ? '#fff' : c; ctx.beginPath(); ctx.arc(p[0], p[1], hot('node', n) ? 6 : 4.5, 0, 7); ctx.fill(); ctx.stroke(); });
+          g.nodes.forEach((p, n) => { ctx.fillStyle = hot('node', n) ? '#fff' : c; ctx.beginPath(); ctx.arc(p[0], p[1], (hot('node', n) ? 6 : 4.5) + (coarse() ? 3 : 0), 0, 7); ctx.fill(); ctx.stroke(); });
         }
-        ctx.fillStyle = c; ctx.fillRect(g.rx + g.rw - 9, g.ry + g.rh - 9, 9, 9);
+        const grip = coarse() ? 14 : 9;
+        ctx.fillStyle = c; ctx.fillRect(g.rx + g.rw - grip, g.ry + g.rh - grip, grip, grip);
       }
       ctx.restore();
     }
@@ -259,9 +285,10 @@
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   function hit(px, py) {
     const o = cur(), g = geom(o);
-    if (mode === 'corners') { for (let k = 0; k < 4; k++) if (Math.hypot(g.q[k][0] - px, g.q[k][1] - py) < 11) return { kind: 'corner', k, i: sel }; }
-    else { let best = null, bd = 12; g.nodes.forEach((p, n) => { const d = Math.hypot(p[0] - px, p[1] - py); if (d < bd) { bd = d; best = n; } }); if (best != null) return { kind: 'node', n: best, i: sel }; }
-    if (Math.abs(g.rx + g.rw - 4 - px) < 9 && Math.abs(g.ry + g.rh - 4 - py) < 9) return { kind: 'size', i: sel };
+    const reach = touchHit ? 2 : 1;                       // fingers need a bigger target than a mouse
+    if (mode === 'corners') { for (let k = 0; k < 4; k++) if (Math.hypot(g.q[k][0] - px, g.q[k][1] - py) < 11 * reach) return { kind: 'corner', k, i: sel }; }
+    else { let best = null, bd = 12 * reach; g.nodes.forEach((p, n) => { const d = Math.hypot(p[0] - px, p[1] - py); if (d < bd) { bd = d; best = n; } }); if (best != null) return { kind: 'node', n: best, i: sel }; }
+    if (Math.abs(g.rx + g.rw - 4 - px) < 9 * reach && Math.abs(g.ry + g.rh - 4 - py) < 9 * reach) return { kind: 'size', i: sel };
     for (let i = outs.length - 1; i >= 0; i--) {
       if (i === sel) continue;
       const q = geom(outs[i]);
@@ -280,6 +307,7 @@
     return best == null ? v : v + best;
   }
   function onDown(e) {
+    touchHit = e.pointerType === 'touch';
     const [px, py] = pos(e), h = hit(px, py); if (!h) return;
     if (h.i !== sel) select(h.i);
     drag = { ...h, px, py, o: JSON.parse(JSON.stringify(cur())) };
@@ -402,7 +430,7 @@
       event.preventDefault();
       request('save-mapping', name.value.trim());
     } }, name, save);
-    const box = el('details', { class: 'pz-details pj-mappings' }, el('summary', {}, 'Mapping templates'),
+    const box = el('details', { class: 'pz-details pj-mappings advanced' }, el('summary', {}, 'Mapping templates'),
       el('p', { class: 'pj-note' }, 'Reuse projector calibration and contours. Existing zones keep their acts. New surfaces start disabled.'),
       form, el('div', { class: 'pj-row' }, list, apply));
     function sync() {
@@ -478,6 +506,7 @@
   function syncAll() {
     const o = cur(); if (!o) return;
     ctl.forEach(c => c.sync(o));
+    for (const item of sections) { const text = item.summary(o); if (item.sum.textContent !== text) item.sum.textContent = text; }
     calibSel.value = calib();
     calibFinish.hidden = calib() === 'off';
     if (document.activeElement !== nameIn) nameIn.value = o.name;
@@ -498,6 +527,8 @@
     zonesBtn.setAttribute('aria-pressed', String(zonesOpen));
     projectorTools.hidden = zonesOpen;
     leftCard.classList.toggle('pj-zones-open', zonesOpen);
+    pane.classList.toggle('pj-wide', zonesOpen);
+    right.hidden = zonesOpen;
     const chart = App.state?.zoneCalibration;
     chartBar.hidden = !chart;
     if (chart) {
@@ -514,6 +545,7 @@
     @media(min-width:1001px){.pj>.card:first-child{position:sticky;top:8px}}   /* the canvas doesn't move when editing below */
     .pj>.card.pj-zones-open{position:static}
     @media(max-width:1000px){.pj{grid-template-columns:1fr}}
+    .pj.pj-wide{grid-template-columns:minmax(0,1fr)}
     .pj-cv{position:relative;width:100%}.pj-cv canvas{display:block;width:100%;touch-action:none;border-radius:10px}
     .pj-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 0}
     .pj-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;font:inherit;font-size:12px}
@@ -521,6 +553,15 @@
     .pj-chip.on{border-color:var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 35%,transparent)}.pj-chip.off{opacity:.5}
     .pj-hint{color:var(--dim);font-size:11px;margin-top:8px}
     .pj-g{padding:10px 0;border-top:1px solid var(--line)}.pj-g:first-child{border-top:0;padding-top:0}
+    .pj-sec{padding:4px 0}
+    .pj-sh{display:flex;align-items:center;gap:6px}
+    .pj-st{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;min-height:var(--touch,44px);padding:0 4px;border:0;background:none;
+      color:var(--text);font:inherit;text-align:left;cursor:pointer}
+    .pj-stt{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);font-weight:700;white-space:nowrap}
+    .pj-ss{color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+    .pj-chev{color:var(--dim);width:12px}
+    .pj-sb{padding:2px 4px 8px}
+    .pj-st:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
     .pj-gt{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);margin-bottom:6px;font-weight:700}
     .pj-sl{display:grid;grid-template-columns:62px 1fr 44px;gap:8px;align-items:center;height:26px}
     .pj-lb{color:var(--dim);font-size:12px;cursor:default}.pj-ro{font-size:11px;text-align:right;color:var(--text)}
@@ -559,6 +600,12 @@
     .pj-mappings{margin-top:10px}.pj-mappings input,.pj-mappings select{flex:1;min-width:8em;padding:5px 7px}
   `);
 
+  // For other panels (the Create event wizard): open the Zones view of the Projection panel.
+  App.projection = {
+    openZones() { selectView(true); zonesEditor.showAnimate(false); App.select('proj'); },
+    openAnimate() { selectView(true); zonesEditor.showAnimate(true); App.select('proj'); },
+  };
+
   App.panel({
     id: 'proj', title: 'Projection', icon: '📽', order: 20,
     init(root) {
@@ -581,9 +628,10 @@
         App.el('button', { class: 'btn sm', onclick: spread, title: 'Distributes the outputs in a row with the indicated overlap and calculates the overlaps' }, '⇔ Distribute in row'),
         ovInput, App.el('span', { class: 'dim', style: { fontSize: '12px' } }, '% overlap'),
         App.el('button', { class: 'btn sm', onclick: autoBlend, title: 'Calculates blend l/r/t/b from the real overlap of the regions' }, '◐ Auto-overlap'));
-      const hint = App.el('div', { class: 'pj-hint' }, 'Drag the body to move the region (Alt: without magnet), the lower box to scale it; in Corners mode drag the circles (exact homography) and in Mesh mode the nodes. With a marked circle or node, the arrows move it 1 px (Shift: 10 px).');
+      const hint = App.el('div', { class: 'pj-hint' }, 'Drag the circles to fit the picture to the wall. Drag inside to move this projector, the small square to resize it. Arrow keys nudge a selected circle (Shift: 10 px).');
       canvasBtn = App.el('button', { class: 'btn sm', type: 'button', onclick: () => selectView(false) }, 'Projector layout');
-      zonesBtn = App.el('button', { class: 'btn sm', type: 'button', onclick: () => selectView(true) }, 'Zones');
+      zonesBtn = App.el('button', { class: 'btn sm', type: 'button', onclick: () => selectView(true),
+        title: 'Draw zones over real surfaces, give them content and animate them' }, 'Zones');
       zonesEditor = ProjectionZones.create({
         update: zones => { if (!App.live.active) edit({ zones }); },
         test: () => { if (!App.live.active) { edit({ testPattern: !cur().testPattern }); syncAll(); } },
@@ -604,7 +652,8 @@
 
       nameIn = App.el('input', { type: 'text', maxLength: 24, onchange: () => { const v = nameIn.value.trim(); if (v) { edit({ name: v }); flush(); buildChips(); } } });
       enChk = App.el('input', { type: 'checkbox', onchange: () => { edit({ enabled: enChk.checked }); flush(); buildChips(); } });
-      tpBtn = App.el('button', { class: 'btn sm', onclick: () => { edit({ testPattern: !cur().testPattern }); flush(); syncAll(); } }, '▦ Test');
+      tpBtn = App.el('button', { class: 'btn sm', title: 'Project a test grid on this output to align it', 'aria-label': 'Test pattern',
+        onclick: () => { edit({ testPattern: !cur().testPattern }); flush(); syncAll(); } }, '▦ Test');
       const top = App.el('div', { class: 'pj-top' }, nameIn, App.el('label', { class: 'row dim', style: { gap: '5px', fontSize: '12px' } }, enChk, 'Activate'), tpBtn);
 
       const rg = (k, l) => slider(l, o => o.region[k], v => regionSet(k, v), 0, 1, 0.005, k === 'w' || k === 'h' ? 1 : 0, pct);
@@ -624,7 +673,7 @@
       const calibBtn = App.el('button', { class: 'btn sm', onclick: () => {
         edit({ calibrationPattern: 'black' }); flush(); syncAll(); draw();
       } }, 'Calibrate color');
-      const calibGroup = group('Color calibration',
+      const calibGroup = [
         App.el('div', { class: 'pj-row', style: { marginTop: 0 } }, calibBtn, calibSel, calibFinish),
         App.el('div', { class: 'pj-note' }, 'Equalize the black level inside and outside the overlap. Use Grayscale to equalize brightness and mid-tones, and RGB to check each channel.'),
         slider('Black R', o => o.blackLevel.r, v => sub('blackLevel', 'r', v), 0, 0.25, 0.005, 0, pct),
@@ -632,8 +681,8 @@
         slider('Black B', o => o.blackLevel.b, v => sub('blackLevel', 'b', v), 0, 0.25, 0.005, 0, pct),
         slider('Gamma R', o => o.gammaRGB.r, v => sub('gammaRGB', 'r', v), 0.5, 2.5, 0.05, 1, dec),
         slider('Gamma G', o => o.gammaRGB.g, v => sub('gammaRGB', 'g', v), 0.5, 2.5, 0.05, 1, dec),
-        slider('Gamma B', o => o.gammaRGB.b, v => sub('gammaRGB', 'b', v), 0.5, 2.5, 0.05, 1, dec));
-      const venueName = App.el('input', { type: 'text', maxLength: 24, 'aria-label': 'Venue profile name' });
+        slider('Gamma B', o => o.gammaRGB.b, v => sub('gammaRGB', 'b', v), 0.5, 2.5, 0.05, 1, dec)];
+      const venueName = App.el('input', { type: 'text', maxLength: 24, 'aria-label': 'Venue profile name', placeholder: 'e.g. Town hall' });
       venueSel = App.el('select', { 'aria-label': 'Venue profile loaded' });
       const venueSave = App.el('button', { class: 'btn sm', onclick: () => {
         const name = venueName.value.trim();
@@ -647,36 +696,57 @@
           if (j) { local = null; outs = j.show.outputs; select(Math.min(sel, outs.length - 1)); App.toast('Profile loaded'); }
         });
       } }, 'Load');
-      const venueGroup = group('Venue profiles',
+      const venueGroup = [
         App.el('div', { class: 'pj-row', style: { marginTop: 0 } }, venueName, venueSave),
-        App.el('div', { class: 'pj-row' }, venueSel, venueLoad));
-      const right = App.el('div', { class: 'card' }, top,
-        venueGroup,
-        calibGroup,
-        group('Region on canvas', rg('x', 'X'), rg('y', 'Y'), rg('w', 'Width'), rg('h', 'Height')),
-        group('Crop (black)', cr('l', 'Left'), cr('r', 'Right'), cr('t', 'Top'), cr('b', 'Bottom')),
-        group('Edge-blend', bl('l', 'Left'), bl('r', 'Right'), bl('t', 'Top'), bl('b', 'Bottom'),
-          slider('Curve', o => o.blendGamma, v => edit({ blendGamma: v }), 1, 3, 0.05, 1, dec),
-          slider('Power', o => o.blendPower, v => edit({ blendPower: v }), 0.5, 4, 0.05, 1, dec)),
-        group('Color', slider('Gamma', o => o.gamma, v => edit({ gamma: v }), 0.5, 2.5, 0.05, 1, dec),
-          slider('Brightness', o => o.brightness, v => edit({ brightness: v }), 0, 1.5, 0.01, 1, pct)),
-        group('Geometry · corners', App.el('div', { class: 'pj-row', style: { marginTop: 0, marginBottom: '6px' } },
-          App.el('span', { class: 'pj-seg' }, modeBtns.corners = App.el('button', { class: 'btn sm', onclick: () => setMode('corners') }, '◢ Corners'),
-            modeBtns.mesh = App.el('button', { class: 'btn sm', onclick: () => setMode('mesh') }, '⌗ Mesh'))),
+        App.el('div', { class: 'pj-row' }, venueSel, venueLoad)];
+      const zero4 = c => c.every(p => p[0] === 0 && p[1] === 0);
+      const allZero = o => Object.values(o).every(v => v === 0);
+      const sides = (o, names) => ['l', 'r', 't', 'b'].filter(k => o[k]).map(k => names[k] + ' ' + pct(o[k])).join(', ');
+      const SIDE = { l: 'Left', r: 'Right', t: 'Top', b: 'Bottom' };
+      right = App.el('div', { class: 'card' }, top,
+        section('corners', 'Corners and keystone', { open: true,
+          summary: o => (zero4(o.corners) && !ks ? 'Default' : 'Adjusted') + (calib() === 'off' ? '' : ' · card showing'),
+          reset: () => { edit({ corners: ZERO4() }); ks = 0; App.set({ keystone: 0 }); flush(); syncAll(); } },
+          App.el('div', { class: 'pj-row', style: { marginTop: 0, marginBottom: '6px' } },
+            App.el('span', { class: 'pj-seg' }, modeBtns.corners = App.el('button', { class: 'btn sm', onclick: () => setMode('corners') }, '◢ Corners'),
+              modeBtns.mesh = App.el('button', { class: 'btn sm', onclick: () => setMode('mesh') }, '⌗ Mesh'))),
           slider('Keystone', () => ks, v => { ks = v; editUntil = Date.now() + 600; App.set({ keystone: v }); draw(); }, -0.6, 0.6, 0.01, 0, v => (v > 0 ? '+' : '') + v.toFixed(2)),
           ...cn,
-          App.el('div', { class: 'pj-note' }, 'dx, dy as a fraction of the image. The keystone is global (all outputs).'),
-          App.el('button', { class: 'btn sm', style: { marginTop: '8px' }, onclick: () => { edit({ corners: ZERO4() }); flush(); syncAll(); } }, '↺ Corners')),
-        group('Deformation mesh', App.el('div', { class: 'pj-row', style: { marginTop: 0 } },
-          colsIn = App.el('input', { type: 'number', min: WARP_MIN_N, max: WARP_MAX_N, step: 1, value: 5, title: 'Horizontal nodes (3..9)', onchange: meshResize }),
+          App.el('div', { class: 'pj-note' }, 'dx, dy as a fraction of the image. The keystone is global (all outputs).')),
+        section('region', 'Region on canvas', { summary: o => (o.region.x || o.region.y || o.region.w < 1 || o.region.h < 1)
+            ? `${pct(o.region.w)} × ${pct(o.region.h)} at ${pct(o.region.x)}, ${pct(o.region.y)}` : 'Whole canvas',
+          reset: () => { edit({ region: { x: 0, y: 0, w: 1, h: 1 } }); syncAll(); } },
+          rg('x', 'X'), rg('y', 'Y'), rg('w', 'Width'), rg('h', 'Height')),
+        section('crop', 'Crop (black)', { summary: o => allZero(o.crop) ? 'None' : sides(o.crop, SIDE),
+          reset: () => { edit({ crop: { l: 0, r: 0, t: 0, b: 0 } }); syncAll(); } },
+          cr('l', 'Left'), cr('r', 'Right'), cr('t', 'Top'), cr('b', 'Bottom')),
+        section('blend', 'Edge-blend', { summary: o => allZero(o.blend) ? 'None' : sides(o.blend, SIDE),
+          reset: () => { edit({ blend: { l: 0, r: 0, t: 0, b: 0 }, blendGamma: 1, blendPower: 1 }); syncAll(); } },
+          bl('l', 'Left'), bl('r', 'Right'), bl('t', 'Top'), bl('b', 'Bottom'),
+          slider('Curve', o => o.blendGamma, v => edit({ blendGamma: v }), 1, 3, 0.05, 1, dec),
+          slider('Power', o => o.blendPower, v => edit({ blendPower: v }), 0.5, 4, 0.05, 1, dec)),
+        section('color', 'Color', { summary: o => (o.gamma === 1 && o.brightness === 1) ? 'Default' : `Gamma ${dec(o.gamma)} · Brightness ${pct(o.brightness)}`,
+          reset: () => { edit({ gamma: 1, brightness: 1 }); syncAll(); } },
+          slider('Gamma', o => o.gamma, v => edit({ gamma: v }), 0.5, 2.5, 0.05, 1, dec),
+          slider('Brightness', o => o.brightness, v => edit({ brightness: v }), 0, 1.5, 0.01, 1, pct)),
+        section('calibration', 'Color calibration', { advanced: true,
+          summary: o => (allZero(o.blackLevel) && Object.values(o.gammaRGB).every(v => v === 1)) ? 'Default' : 'Adjusted',
+          reset: () => { edit({ blackLevel: { r: 0, g: 0, b: 0 }, gammaRGB: { r: 1, g: 1, b: 1 }, calibrationPattern: 'off' }); flush(); syncAll(); } },
+          ...calibGroup),
+        section('mesh', 'Deformation mesh', { advanced: true,
+          summary: o => !o.warp ? 'Off' : o.warp.cols + '×' + o.warp.rows + (warpOn(o.warp) ? ' · active' : ' · neutral'),
+          reset: () => { const o = cur(); if (o && o.warp) { edit({ warp: null }); if (mode === 'mesh') mode = 'corners'; selH = null; flush(); syncAll(); draw(); } } },
+          App.el('div', { class: 'pj-row', style: { marginTop: 0 } },
+          colsIn = App.el('input', { type: 'number', min: WARP_MIN_N, max: WARP_MAX_N, step: 1, value: 5, title: 'Horizontal nodes (3..9)', 'aria-label': 'Mesh columns', onchange: meshResize }),
           App.el('span', { class: 'dim' }, '×'),
-          rowsIn = App.el('input', { type: 'number', min: WARP_MIN_N, max: WARP_MAX_N, step: 1, value: 4, title: 'Vertical nodes (3..9)', onchange: meshResize }),
+          rowsIn = App.el('input', { type: 'number', min: WARP_MIN_N, max: WARP_MAX_N, step: 1, value: 4, title: 'Vertical nodes (3..9)', 'aria-label': 'Mesh rows', onchange: meshResize }),
           meshBtn = App.el('button', { class: 'btn sm', onclick: meshToggle }, '＋ Create mesh')),
           App.el('div', { class: 'pj-row' },
             App.el('button', { class: 'btn sm', onclick: meshSmooth, title: 'Average each node with its neighbors' }, '≈ Smooth'),
             App.el('button', { class: 'btn sm', onclick: meshZero, title: 'Leaves all nodes in place (neutral mesh)' }, '↺ Neutral'),
             App.el('span', { class: 'sp' }), copyLbl = App.el('span', { class: 'dim', style: { fontSize: '12px' } }, 'Copy to'), copyBox = App.el('span', { class: 'pj-row', style: { margin: 0 } })),
-          meshInfo = App.el('div', { class: 'pj-note' })));
+          meshInfo = App.el('div', { class: 'pj-note' })),
+        section('venue', 'Venue profiles', { advanced: true, summary: () => (App.state.venues || []).length + ' saved' }, ...venueGroup));
 
       pane = App.el('div', { class: 'pj' }, leftCard, right);
       root.append(pane);

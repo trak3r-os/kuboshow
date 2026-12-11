@@ -98,7 +98,7 @@ The sixteen post-processing effects applied to the same scene (the feedback and 
 - **Launchpad Mini pads.** An 8×8 grid editor in the frontend turns each pad into a momentary or toggle switch, a ± step, a set-value button, a scene launcher, or part of a slider made from a row of pads. The pad LEDs mirror the state (Mini MK3 and older Mini). [Configure it](docs/MANUAL.md#launchpad-pads)
 - **Finding the desk.** The output shows the desk's addresses in a corner panel after boot (and on demand from Devices), and `live/deploy/hotspot.sh` sets up a Wi-Fi hotspot at `10.42.0.1` for venues without a network. The panel also shows the `kshow.local` name and, with the optional `qrcode` package, a QR code; `live/deploy/optimize.sh` tunes the Pi for shows. [Connection banner and hotspot](docs/MANUAL.md#finding-the-desk-connection-banner-and-hotspot)
 - **Links and learn mode.** Any source can be linked to any numeric parameter, with an editable low-high range.
-- **Audio presets.** Aurora, Pulso 3D, Oscilloscope, Warp Drive, Twister Bands, Bob Pulse and Spectrum Bands react to live audio from the Library. [Set up the input](docs/MANUAL.md#audio-presets)
+- **Audio presets.** Aurora, 3D pulse, Oscilloscope, Warp Drive, Twister Bands, Bob Pulse and Spectrum Bands react to live audio from the Library. [Set up the input](docs/MANUAL.md#audio-presets)
 - **Timeline.** Tracks with linear or step keyframes; controller moves can be recorded to tracks with optional BPM quantization.
 - **Scenes and cues.** Save the visible configuration as a scene, with a fade, and organize a cue list triggered by pads, buttons, MIDI or audio. Demos start with their first cue.
 - **Live mode.** Locks the editing panels during the event. The master blackout, transport and deck controls stay at hand, with keyboard shortcuts and 30 undo and redo steps.
@@ -121,6 +121,7 @@ The sixteen post-processing effects applied to the same scene (the feedback and 
 - **Live output adjustments.** Link an output's region, crop, blend, corners, gamma or brightness to a MIDI fader, an OSC source or an LFO. The global margins and the horizontal crop interval act on each projector's window. The Projection panel guides black-level and RGB gamma adjustment with black, gray and color charts.
 - **Devices from the web.** MIDI, ALSA audio (auto-picks a USB interface), OSC over UDP, gamepad, Art-Net, sACN, ADS1115 knobs and GPIO buttons, with a *Rehearsal* mode to test without hardware. A fresh Pi starts with MIDI, audio, OSC and gamepad already listening; everything is changed from the Devices panel, no keyboard needed.
 - **Profile selector** on port 8079 to switch between the video running order and the Shader Desk without a terminal.
+- **Starts without a projector.** If the projector is off or not detected at boot, the desk still comes up in preparation mode so the show can be built, and moves onto the projector when it appears. [Starting without a projector](docs/MANUAL.md#starting-without-a-projector)
 - **Automatic startup** with a systemd service.
 - **Budget designed for the Pi:** 640 × 360 at 25 fps as the target.
 
@@ -288,7 +289,7 @@ The same test grid rendered with Mesa in six configurations. The bottom row corr
 
 Project in development. What has been verified and what has not:
 
-**Verified in development (PC with Mesa):** 903 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
+**Verified in development (PC with Mesa):** 994 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
 
 **Verified on the Raspberry Pi 4:**
 

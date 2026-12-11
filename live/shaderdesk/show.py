@@ -92,6 +92,7 @@ class Store(ShowPerformance):
         self._last_source = None
         self._performance = None
         self._render = None        # real state of the decks, published by renderer.py (not saved)
+        self._display = ("screen", None)   # (kind, reason): set by desk.py, see set_display
         self._seen = {}
         self._blackout = False
         self._scene_entered_at = clock()
@@ -396,6 +397,8 @@ class Store(ShowPerformance):
             "demos": self._demo_names(),
             "audioPresets": audio_presets.list_presets(),
             "render": copy.deepcopy(self._render),
+            "display": self._display[0],
+            "displayReason": self._display[1],
             "performance": dict(self._performance) if self._performance else None,
             "musical": self._musical_state(pos),
             "preview": self.preview.status(),
@@ -448,6 +451,18 @@ class Store(ShowPerformance):
     def set_performance(self, status):
         with self._lock:
             self._performance = dict(status)
+
+    def set_display(self, kind, reason=None):
+        """Where the output goes: "screen" (DRM/HDMI) or "none" (EGL off-screen / headless).
+
+        ``reason`` is only given when the desk was meant to use a screen and fell back to none (the rig passes
+        --no-screen-reason); the web UI shows its "no projector" banner only in that case.
+        """
+        if kind not in ("screen", "none"):
+            raise ValueError("display must be 'screen' or 'none'")
+        reason = " ".join(str(reason).split())[:200] if reason else None
+        with self._lock:
+            self._display = (kind, reason)
 
     def set_render_status(self, info):
         """Real state of the decks (active source of A/B, compilation errors) for /api/state."""
@@ -1245,6 +1260,9 @@ class Store(ShowPerformance):
     def scene(self, cmd):
         with self._lock:
             ok = self._scene_command(cmd)
+            if isinstance(cmd, dict) and cmd.get("action") == "rename":
+                self._triggers.configure(self._doc["triggers"])
+                self._pads.configure(self._doc.get("launchpad", default_launchpad()))
             if ok and isinstance(cmd, dict) and cmd.get("action") in ("launch", "next", "previous", "take"):
                 name = self._scenes.state().get("current")
                 if any(scene["name"] == name for scene in self._doc["scenes"]):

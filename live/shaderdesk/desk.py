@@ -587,6 +587,9 @@ def main() -> None:
                         help="Existing output directory, including a mounted SMB share")
     parser.add_argument("--video-data", type=Path, help="shared directory of rundowns and MP4")
     parser.add_argument("--token-file", type=Path, help="file 0600 with the operator token")
+    parser.add_argument("--no-screen-reason", default=None, metavar="TEXT",
+                        help="with --mesa: why the desk runs without a projector (the rig passes it; the web UI "
+                             "then shows a \"no projector\" notice)")
     parser.add_argument("--no-auth", action="store_true", help="disables operator control (also on the LAN)")
     parser.add_argument("--midi", nargs="?", const="", default=None, metavar="PUERTO", help="activates MIDI in the hub (aseqdump); saved in <data>/hub/hub.json")
     parser.add_argument("--audio", nargs="?", const="default", default=None, metavar="DEVICE", help="activates ALSA audio in the hub")
@@ -596,6 +599,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.dual_drm and (args.connector is not None or args.output != 0):
         parser.error("--dual-drm uses outputs 0 and 1, without --connector or --output")
+    if args.no_screen_reason is not None and not args.mesa:
+        parser.error("--no-screen-reason requires --mesa")
     if args.projection_scale is not None and (not args.dual_drm or not 0 < args.projection_scale <= 1):
         parser.error("--projection-scale requires --dual-drm and a value greater than 0 and less than or equal to 1")
 
@@ -610,6 +615,7 @@ def main() -> None:
     media = ClipLibrary(args.video_data or data_dir)
     store = Store(data=str(data_dir), media=media)
     store.netinfo = NetInfo(args.port)
+    store.set_display("none" if args.headless or args.mesa else "screen", args.no_screen_reason)
     store.banner = Banner(args.banner)
     store.songs = SongLibrary(Path(args.video_data or data_dir) / "songs")
     store.av_output = AVOutput(args.recording_dir or data_dir / "recordings",

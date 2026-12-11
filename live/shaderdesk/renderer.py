@@ -394,7 +394,7 @@ def _run_drm(store, args):
         raise RuntimeError(
             "shaderbang init failed: could not open DRM/KMS output. Check that there is a monitor "
             "or projector connected by HDMI (with correct --connector/--mode), that the user is in the "
-            "video and render groups and no other process uses the screen. Without a screen, use --desk.")
+            "video and render groups and no other process uses the screen. Without a screen, use --mesa (the rig does this by itself).")
 
     if sb.run() != 0:
         raise RuntimeError("shaderbang run failed")

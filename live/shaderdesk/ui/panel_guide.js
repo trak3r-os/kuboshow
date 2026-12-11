@@ -1,25 +1,11 @@
-/* panel_guide.js — first panel: how a project is built, step by step, plus a glossary. Text in Spanish like the UI. */
+/* panel_guide.js — "Create event" wizard shell: step accordion, progress, next buttons, Perform lock and glossary.
+   The steps live in ui/wizard_step_*.js and register with App.wizard.step({id, title, stay?, build(body), render(state, body)});
+   stay: true keeps the step open when it becomes done (the user moves on with the Next button);
+   build runs once, render runs on every state poll while the step is open, so it must only touch what changed.
+   Pure logic (progress, summaries, advance) is in ui/wizard_logic.js. */
 (() => {
+  'use strict';
   const E = App.el;
-
-  const STEPS = [
-    { title: 'Start a show', panels: ['lib'],
-      text: 'In Library, load a “Start a show” template or a demo, or continue with the show already on screen. Loading replaces the current show, so save what you want to keep before (step 7).' },
-    { title: 'Choose the look', panels: ['mesa', 'lib'],
-      text: 'In Desk, you choose the shader of deck A (and B if you want to mix two) and adjust it: hue, speed, level, and knobs 1 to 4. Mix transitions from A to B. Look for more shaders in Library → Shaders. Double-clicking a control returns it to its default value.' },
-    { title: 'Save scenes', panels: ['scenes'],
-      text: 'When you like a look, press “Save Scene” in Scenes: saves shader, decks, and controls, with an entrance fade. Add cues to order the show; Previous and Next traverse them during the live performance.' },
-    { title: 'Adjust the projection', panels: ['proj'],
-      text: 'In Projection, you choose the output and fit the image on the wall with the corners, keystone, and grid. In Zones, you draw outlines on surfaces (doors, windows, cubes) and give them content: color, gradient, pulse, animated outline, a region of the scene, a custom shader, or a mask that leaves that space dark.' },
-    { title: 'Animate it over time', panels: ['timeline', 'proj'],
-      text: 'In Timeline, you set the duration of the show and place keyframes on the controls. In Projection → Zones → Zone timelines, you program acts by zone (shader, image, clip, or outline). Play starts the show\'s clock: the keyframes, acts, and animated outlines follow it.' },
-    { title: 'Connect knobs and audio', panels: ['devices', 'inputs'],
-      text: 'In Devices, activate MIDI, audio, or OSC. To link a knob, press “Assign” next to a Desk control and move the knob. In Inputs, you see all live sources and adjust the range of each binding. The shaders also read the audio bands without linking anything.' },
-    { title: 'Save the Project', panels: ['lib'],
-      text: 'In Library → Projects, type a name and press Save. To return to it, press it in the list. What you do not save is lost when restarting the Pi.' },
-    { title: 'Perform', panels: ['scenes', 'mesa'],
-      text: 'During the event press “Perform”: locks editing and leaves only what\'s necessary to operate. “● LIVE” turns off the output immediately (blackout) and another press restores it. The “?” button explains the panel you\'re in.' },
-  ];
 
   const TERMS = [
     ['Project', 'The complete show saved with name: scenes, cues, bindings, timeline, outputs, and zones.'],
@@ -45,44 +31,177 @@
   App.addCSS(`
 .p-guide{max-width:880px}
 .p-guide h1{font-size:20px;margin:0 0 6px}
-.p-guide .gd-lead{color:var(--dim);line-height:1.5;margin:0 0 18px}
-.p-guide ol{list-style:none;padding:0;margin:0 0 24px;counter-reset:step}
-.p-guide li{counter-increment:step;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 12px;
-  padding:12px;margin:0 0 10px;border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--panel2)}
-.p-guide li::before{content:counter(step);grid-row:span 3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
-  background:var(--accent);color:var(--bg);font-weight:700}
-.p-guide li h2{margin:4px 0 0;font-size:15px}
-.p-guide li p{margin:0;line-height:1.5}
-.p-guide .gd-go{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.p-guide .gd-tips{border-left:3px solid var(--amber);padding:8px 12px;margin:0 0 24px;background:var(--panel2);line-height:1.5}
+.p-guide .gd-lead{color:var(--dim);line-height:1.5;margin:0 0 10px}
+.p-guide .wz-progress{font-weight:600;margin:0 0 14px}
+.p-guide ol.wz-steps{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:10px}
+.wz-step{border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--panel2);overflow:hidden}
+.wz-step.open{border-color:var(--accent)}
+.wz-head{display:grid;grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"num title badge" "num sum badge";
+  gap:0 12px;align-items:center;width:100%;min-height:var(--touch);padding:8px 12px;background:none;border:0;
+  color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wz-head:hover{background:#18222d}
+.wz-num{grid-area:num;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  background:var(--line);color:var(--text);font-weight:700}
+.wz-step.open .wz-num{background:var(--accent);color:var(--bg)}
+.wz-step.done .wz-num{background:var(--accent-d);color:var(--text)}
+.wz-title{grid-area:title;font-weight:600;font-size:15px}
+.wz-sum{grid-area:sum;color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wz-sum:empty,.wz-badge:empty{display:none}
+.wz-step.open .wz-sum{display:none}
+.wz-badge{grid-area:badge;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim);font-size:11px}
+.wz-step.done .wz-badge{color:var(--ok);border-color:#1f5a38}
+.wz-body{padding:2px 12px 14px 54px}
+.wz-fields{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.wz-fields:disabled{opacity:.55}
+.wz-lock{margin:0 0 8px;color:var(--warn)}
+.wz-foot{display:flex;justify-content:flex-end;margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.wz-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wz-row>label{display:flex;gap:6px;align-items:center}
+.wz-row input[type=text]{flex:1 1 180px;min-height:var(--touch)}
+.wz-row input[type=number]{width:84px;min-height:var(--touch)}
+.wz-note{color:var(--dim);line-height:1.45;margin:0}
+.wz-note:empty{display:none}
+.wz-h{margin:6px 0 0;font-size:13px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.wz-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.wz-list li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-height:var(--touch);padding:4px 8px;
+  border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--bg2)}
+.wz-list .wz-grow{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+.wz-ok{color:var(--ok)}
+.p-guide .btn.wz-big{min-height:48px;font-size:14px}
+.wz-restart{display:flex;justify-content:flex-end;margin:0 0 6px}
 .p-guide dl{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:8px 16px;margin:0}
 .p-guide dt{font-weight:600;color:var(--accent)}
 .p-guide dd{margin:0;line-height:1.45}
-@media(max-width:560px){.p-guide dl{grid-template-columns:1fr}.p-guide dd{margin-bottom:6px}}
+.p-guide details.wz-glossary{margin-top:18px}
+.p-guide details.wz-glossary summary{font-size:16px;font-weight:600;cursor:pointer;min-height:var(--touch);display:flex;align-items:center}
+.p-guide .gd-tips{border-left:3px solid var(--amber);padding:8px 12px;margin:12px 0 24px;background:var(--panel2);line-height:1.5}
+@media(max-width:560px){.p-guide dl{grid-template-columns:1fr}.p-guide dd{margin-bottom:6px}.wz-body{padding-left:12px}}
 `);
 
-  const go = id => {
-    const panel = App.panels.find(p => p.id === id);
-    return panel && E('button', { class: 'btn sm', type: 'button', onclick: () => App.select(id) }, 'Go to ' + panel.title);
+  const L = WizardLogic;
+  const steps = [];            // step definitions, in registration order
+  const refs = {};             // step id -> { li, head, num, badge, sum, body, fields, lock, foot, next }
+  let progressEl = null;
+  let openId;                  // undefined until the first render, then a step id or null (all collapsed)
+  let prevProg = null;         // progress of the previous render, to notice a step becoming done
+  let lastOpen;
+
+  const clear = () => { try { localStorage.removeItem('desk.wizard'); } catch (_) {} };
+
+  App.wizard = {
+    step(def) { steps.push(def); },
+    /* Confirmations that are not visible in the show ({fit, noZones, skipAnimate}), kept in this browser. */
+    ack() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem('desk.wizard') || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_) { return {}; }
+    },
+    setAck(patch) {
+      const merged = { ...this.ack(), ...patch };
+      for (const key of Object.keys(merged)) if (merged[key] === null) delete merged[key];
+      try { localStorage.setItem('desk.wizard', JSON.stringify(merged)); } catch (_) {}
+      this.render(App.state);
+    },
+    reset() {
+      clear();
+      openId = undefined;
+      prevProg = null;
+      this.render(App.state);
+    },
+    open(id) {
+      openId = id;
+      this.render(App.state);
+    },
+    next() {
+      const following = openId && L.nextStep(L.progress(App.state, this.ack()), openId);
+      if (following) this.open(following);
+    },
+    get locked() { return !!(App.live && App.live.active); },
+    /* helpers for step render(): touch the DOM only when something differs, and never overwrite a field being edited */
+    text(node, text) { if (node.textContent !== text) node.textContent = text; },
+    value(input, value) {
+      const text = String(value);
+      if (document.activeElement !== input && input.value !== text) input.value = text;
+    },
+    render(state) {
+      if (!state || !progressEl) return;
+      const ack = App.wizard.ack();
+      const prog = L.progress(state, ack);
+      const sums = L.summaries(state, ack);
+      if (openId === undefined) openId = L.firstOpen(prog) || 'save';
+      else openId = L.advance(prevProg, prog, openId, steps.filter(def => def.stay).map(def => def.id));
+      prevProg = prog;
+      App.wizard.text(progressEl, L.progressText(prog));
+      const locked = App.wizard.locked;
+      prog.forEach(step => {
+        const r = refs[step.id];
+        if (!r) return;
+        const open = step.id === openId;
+        r.li.classList.toggle('done', step.done);
+        r.li.classList.toggle('open', open);
+        r.head.setAttribute('aria-expanded', String(open));
+        App.wizard.text(r.num, step.done ? '✓' : String(prog.indexOf(step) + 1));
+        App.wizard.text(r.sum, step.done ? sums[step.id] : '');
+        App.wizard.text(r.badge, step.done ? 'Done' : (step.optional ? 'Optional' : ''));
+        r.body.hidden = !open;
+        if (!open) return;
+        r.fields.disabled = locked;
+        r.lock.hidden = !locked;
+        const following = L.nextStep(prog, step.id);
+        r.foot.hidden = !following;
+        if (following) {
+          const title = refs[following].title;
+          App.wizard.text(r.next, (step.done ? 'Next: ' : 'Skip to: ') + title + ' →');
+          r.next.classList.toggle('pri', step.done);
+        }
+        try { r.def.render(state, r.fields); } catch (e) { console.error('wizard step ' + step.id + ': ' + (e && e.stack || e)); }
+      });
+      if (lastOpen !== undefined && openId && openId !== lastOpen && App.current === 'guide') {
+        refs[openId].li.scrollIntoView({ block: 'nearest' });
+      }
+      lastOpen = openId;
+    },
   };
 
   App.panel({
-    id: 'guide', title: 'Guide', order: 1,
+    id: 'guide', title: 'Create event', order: 1,
     init(root) {
+      const list = E('ol', { class: 'wz-steps' });
+      progressEl = E('p', { class: 'wz-progress', role: 'status' });
+      steps.forEach(def => {
+        const bodyId = 'wz-body-' + def.id;
+        const r = refs[def.id] = { def, title: def.title };
+        r.num = E('span', { class: 'wz-num' });
+        r.sum = E('span', { class: 'wz-sum' });
+        r.badge = E('span', { class: 'wz-badge' });
+        r.head = E('button', { class: 'wz-head', type: 'button', 'aria-expanded': 'false', 'aria-controls': bodyId, onclick: () => {
+          openId = openId === def.id ? null : def.id;
+          App.wizard.render(App.state);
+        } }, r.num, E('span', { class: 'wz-title' }, def.title), r.sum, r.badge);
+        r.lock = E('p', { class: 'wz-lock', hidden: true }, 'Perform mode is on: this checklist is read-only. Leave Perform to change anything.');
+        r.fields = E('fieldset', { class: 'wz-fields' });
+        r.next = E('button', { type: 'button', class: 'btn wz-next', onclick: () => App.wizard.next() });
+        r.foot = E('div', { class: 'wz-foot' }, r.next);
+        r.body = E('div', { class: 'wz-body', id: bodyId, hidden: true }, r.lock, r.fields, r.foot);
+        r.li = E('li', { class: 'wz-step', 'data-step': def.id }, r.head, r.body);
+        list.append(r.li);
+        try { def.build(r.fields); } catch (e) { console.error('wizard step ' + def.id + ': ' + (e && e.stack || e)); }
+      });
       root.append(
-        E('h1', {}, 'How to create a project'),
-        E('p', { class: 'gd-lead' }, 'A project is your named saved show. It is assembled in this order; each step has a button that takes you to the panel. The sidebar shows only the basic panels: “Show all”, at the end of the bar, shows the advanced panels (Launchpad, macros, triggers, layers…) and other controls to operate: in Desk, the Live/Staged bar, recording, video export, tap tempo and zone cues; in Scenes and Library, the Stage/Take buttons; in Inputs, the source simulator.'),
-        E('ol', {}, STEPS.map(step => E('li', {},
-          E('h2', {}, step.title), E('p', {}, step.text), E('div', { class: 'gd-go', 'data-panels': step.panels.join(' ') })))),
-        E('div', { class: 'gd-tips' },
-          E('strong', {}, 'To move values: '),
-          'the values from 0 to 1 are displayed from 0 to 100. With the mouse over a field or slider, the wheel moves it by a step and Shift + wheel, a fine step. Ctrl+Z undoes.'),
-        E('h1', {}, 'Glossary'),
-        E('dl', {}, TERMS.map(([term, text]) => [E('dt', {}, term), E('dd', {}, text)])));
+        E('h1', {}, 'Create an event'),
+        E('p', { class: 'gd-lead' }, 'Five steps, plus an optional animation, take you from an empty show to a saved project you can perform. The other panels stay in the rail if you want finer control.'),
+        progressEl, list,
+        E('div', { class: 'wz-restart' },
+          E('button', { id: 'wz-restart', type: 'button', class: 'btn sm', title: 'Forget the "looks right", "no zones" and "skip" confirmations kept in this browser',
+            onclick: () => { App.wizard.reset(); App.toast('Checklist reset'); } }, 'Reset checklist')),
+        E('details', { class: 'wz-glossary' },
+          E('summary', {}, 'Glossary'),
+          E('dl', {}, TERMS.map(([term, text]) => [E('dt', {}, term), E('dd', {}, text)])),
+          E('div', { class: 'gd-tips' },
+            E('strong', {}, 'To move values: '),
+            'the values from 0 to 1 are displayed from 0 to 100. With the mouse over a field or slider, the wheel moves it by a step and Shift + wheel, a fine step. Ctrl+Z undoes.')));
     },
-    render() {
-      // Panels register in any order, so the "go to" buttons are filled once all of them exist.
-      for (const box of this.root.querySelectorAll('.gd-go:empty')) box.append(...box.dataset.panels.split(' ').map(go).filter(Boolean));
-    },
+    render(state) { App.wizard.render(state); },
   });
 })();

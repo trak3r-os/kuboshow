@@ -4,6 +4,18 @@ Usage and installation manual. The project presentation is in the [README](../RE
 
 Web-based desk for preparing an event and launching video or generated scenes on a Raspberry Pi 4 with 1 GB. The projector connects via HDMI to the Pi. The operator can close the browser or switch devices while playback continues.
 
+## Quick start: your first show in five steps
+
+With the Pi on and the projector connected, open the selector at `http://PI-IP:8079` and press **Open the desk** (or go straight to `http://PI-IP:8090`). The desk opens on **Create event**, a checklist that follows the steps below. A step ticks itself off when the show has what it needs, and the next one opens (the looks step stays open so you can add more scenes; press its **Next: …** button when you are done). Each open step has a **Next: …** button (**Skip to: …** while it is not done), finished steps fold into a one-line summary, and **?** opens help at any time. If the projector is off, the desk still works in preparation mode: see *Starting without a projector* below.
+
+1. **Name the event.** Type a name and press **Start new event**. To keep what is already on screen and only change the name, press **Rename current show**. If the show already has content, **Start new event** asks for a second tap (**Tap again to clear the current show**).
+2. **Check the projector.** Press **▦ Show test pattern** and look at the wall: the grid should reach every edge and the squares should look square. If it does, press **It fills the screen: looks right**. If not, press **It does not: fix corners in Projection** and drag the four corners until it fits (see *Projection geometry*).
+3. **Choose where to project.** Press **Project on the whole screen, no zones** to use the whole picture. To light only some surfaces (a door, a window, a cube), press **Draw zones**; if the venue was mapped before, press **Apply "name"** next to its saved mapping.
+4. **Choose looks.** Search the thumbnails, tap one to put it on the output, type a scene name and a fade, and press **Save as scene**. Every scene becomes a cue in the running order. Repeat for each look you want.
+5. **Save and perform.** Type a project name and press **Save project**, then **Start Perform mode**. Perform locks the editing panels so nothing changes by accident; the **● LIVE** button (or the **B** key) blacks the output out at once.
+
+Between steps 4 and 5 there is an optional step, **Animate over time (optional)**: press **Animate a control…** to make a colour drift or a level swell, or **Skip, no animation**. The choices "looks right", "no zones" and "skip" are remembered in this browser; **Reset checklist** forgets them. In Perform mode the checklist is read-only. Every step has a finer-grained panel in the left bar if you need more control, described in the sections below.
+
 ## Booting on the Raspberry Pi
 
 Copy the `live/` folder to the Pi. Boot Raspberry Pi OS Lite with KMS enabled and the projector on. From a local session on the Pi's console, with access to the DRM device, run the following inside `live/`.
@@ -13,7 +25,7 @@ sudo apt install --no-install-recommends python3 mpv
 python3 server.py --mode drm --host 0.0.0.0 --data "$HOME/kuboshow-data"
 ```
 
-Open `http://IP-DE-LA-PI:8080` on the operator's laptop or mobile. You can check the address with `hostname -I` on the Pi. The desk grants control of the session to devices on that network, so use the production LAN. The default output is **a 1280 × 720 resolution**. To select the projector, check the names shown by `mpv --drm-connector=help` and add, for example, `--connector HDMI-A-1` to the boot command.
+Open `http://PI-IP:8080` on the operator's laptop or mobile. You can check the address with `hostname -I` on the Pi. The desk grants control of the session to devices on that network, so use the production LAN. The default output is **a 1280 × 720 resolution**. To select the projector, check the names shown by `mpv --drm-connector=help` and add, for example, `--connector HDMI-A-1` to the boot command.
 
 ## First pass
 
@@ -56,7 +68,7 @@ From `live/`, `python3 -m unittest -v` checks the chunked upload, running order 
 
 ## Clips and running orders in the unified Desk
 
-In **Video Library**, you can upload an MP4, choose **Blend clip with shader**, or import an existing running order. The clip stays in deck B and responds to the Desk's mix, title, and cues. Importation preserves order, names, tone, and speed. Translate Tunnel to Neon, Waves to Mercury Tide, and Calibration to Grid. HDMI capture inputs are omitted and available in the classic profile. The Desk uses the opened project's calibration.
+In **Library → Clips and video rundowns**, you can upload an MP4, mix it with a shader, or import an existing running order. To upload, choose the file under **Local file** and press **Upload MP4** (up to 512 MB; a progress bar shows the upload). Then choose it under **Clip MP4** and press **Mix clip with shader**: the shader goes on deck A, the clip on deck B at a 50% mix, and the desk opens on the Desk panel. The clip responds to the Desk's mix, title, and cues. To import a running order, choose it under **Video rundown** and press **Import rundown**. Importation preserves order, names, tone, and speed. Translate Tunnel to Neon, Waves to Mercury Tide, and Calibration to Grid. HDMI capture inputs are omitted and available in the classic profile. The Desk uses the opened project's calibration.
 
 The selector shares the `media/` directory between both interfaces. To open the Desk separately with the same library, add `--video-data DIRECTORY` to `desk.py`.
 
@@ -73,7 +85,7 @@ For the first 90 seconds after the desk starts, the output shows a panel in the 
 - When Avahi is running (it is on Raspberry Pi OS) and the hostname is a plain name, the panel adds a `Name` line such as `http://kshow.local:8090`. It works on phones and laptops that support mDNS and is the address to remember.
 - If the optional `qrcode` package is installed (`pip install qrcode`), a QR code for the first address appears at the right of the panel, sized to about a quarter of the screen height so a phone can scan it from a few metres. It encodes only that address, never the `.local` name and never the operator token. Without the package the panel is text only.
 - `--banner SECONDS` sets how long it stays after start. `--banner 0` keeps it hidden until switched on.
-- **Devices → Connection** lists the same addresses and has a switch to show or hide the panel on the output at any time (`POST /api/banner {"visible": true}`). Use it again before a show to check which address the Pi has.
+- **Devices → Connection** lists the same addresses ("Open this desk from a phone or laptop"). **Show the address on the projector for 30 s** puts the panel on the output so the crew can read it; **Hide now** takes it off at once. The 30 seconds is a timer in the browser, so it only hides by itself while that tab stays open. The underlying call is `POST /api/banner {"visible": true}`. Use it before a show to check which address the Pi has.
 
 ### Hotspot for venues without a network
 
@@ -103,27 +115,58 @@ It sets the CPU governor to `performance` at every boot, turns off Wi-Fi power s
 
 ![Live mode with the editing panels locked](img/directo.png)
 
-**Perform** locks the editing panels in that tab and keeps the deck controls, mixer, color, and transport. The master blackout remains visible above the panels and also turns off the color card. Press **B** to turn off or restore the image, **Space** to play or pause, and **Alt + 1–9** to switch panels. **Ctrl + Z** undoes an edit and **Ctrl + Shift + Z** redoes it. The history keeps 30 steps, groups fader movements, and maintains the master blackout when undoing.
+**Perform** (top bar) locks the editing panels in that tab. Desk, Scenes, XY Morph, Live Workspace, Clips, Macros and Event stay available, so you keep the deck controls, mixer, color and transport. The master blackout stays visible in the top bar: it reads **● LIVE** with "Press to black out" while the output is live, and **■ BLACKOUT** with "Press to go live" while it is dark. Blackout stops nothing, it only blacks out the output.
+
+| Key | What it does |
+| --- | --- |
+| **B** | Blackout on or off. |
+| **Space** | Play or pause (not while a button has the focus). |
+| **Alt + 1 … 9** | Open the 1st to 9th panel of the left bar, counting from the top. |
+| **Ctrl + K** or **/** | Open the search (see *Built-in help*). |
+| **Ctrl + Z**, **Ctrl + Shift + Z** | Undo and redo. The history keeps 30 steps, groups fader movements, and keeps the master blackout as it is when undoing. |
+| **?** or **F1** | Open or close the help drawer. |
+| **Esc** | Close a dialog, the search or the help. In XY Morph it releases the pad. |
+| **Delete** / **Backspace** | Timeline: delete the selected key. |
+| **Arrow keys** | Projection: move the selected corner, mesh point or zone vertex (**Shift**: ten times more). XY Morph: move the pad. |
+| **[** and **]** | Zone editor: select the previous or next vertex. **Enter** finishes a zone you are drawing. |
+
+Single keys only work while you are not typing in a field.
 
 ## Built-in help
 
 The **?** button in the top bar (or the **?** / **F1** key) opens a help drawer on the right. It lists what every panel does, with the panel you are on first, plus the keyboard shortcuts. The drawer follows you as you switch panels, has a search box to filter topics, and closes with **Esc** or the **?** button. In Perform mode it also notes which panels are locked. The text lives in `ui/help.js`.
 
-The desk opens on **Guide**, a page that walks through building a project step by step (start a show, pick the look, save scenes, fit the projection and zones, animate over time, connect controllers, save, perform) with a button to each panel and a glossary. Its text lives in `ui/panel_guide.js`.
+The desk opens on **Create event**, the checklist described in the quick start above. Its page also has a **Glossary** of the terms used in the desk (project, scene, cue, zone, act, binding…). Its text lives in `ui/panel_guide.js`.
 
-The rail starts in a basic view with the panels needed to build and run a show: Guide, Desk, Scenes, Projection, Inputs, Devices, Timeline and Library. **Show all** at the end of the rail adds the advanced panels and, in Desk, the Live/Staged cue bar, recording, video export, tap tempo, zone cues and render quality; in Scenes and Library, the Stage/Take buttons; in Inputs, the source simulator. **Show basic** goes back. The browser remembers the choice.
+### Top bar, search and the left bar
+
+- **Project name and Save.** The top bar shows the project name with a **Save** button. The line under the name says "New show", "Not saved yet", "Unsaved changes" or "All changes saved". Click the name to rename the project or save a copy as a new project. A show that is still untitled asks for a name the first time you save. **Library → Projects** and the last step of **Create event** save the same project. Blackout is not part of a project, so it never counts as an unsaved change.
+- **Search.** Press **Ctrl + K**, **/**, or the **Search** button. Type to jump to any panel, to find a Desk control by name (the Desk opens its section, scrolls to the control and flashes it), to launch a scene, to open a project, or to run an action such as Play, Blackout, Save, Perform, Help and Keyboard shortcuts.
+- **Left bar.** Panels are grouped by job: **Start** (Create event), **Build** (Desk, Scenes, Projection, Timeline, Library) and **Connect** (Inputs, Devices). **+ Advanced (N)** at the end of the bar adds two groups, **Live** (Live Workspace, Clips, XY Morph, Macros, Event) and **Advanced** (Layers, Song, Tempo, Arrangement, Triggers, Launchpad), and the extra controls inside the basic panels. **− Hide advanced** goes back. The browser remembers the choice. On a phone the bar sits at the bottom and slides sideways.
+- **What the advanced view adds inside the basic panels.** Desk: the Live/Staged cue bar, tap tempo, zone cues, **Output tools** (record or stream, export video, performance), and the Channels, Color, Margin, Crop and Projection sections. Scenes and Library: the **Stage** buttons (Library shader cards also get **Deck A** and **Deck B**). Inputs: **Fine tune** on each link and the Sound bands. Devices: the GPIO, Art-Net, sACN and analog-knob cards and each card's **More options**. Projection: Mapping templates, Color calibration, Deformation mesh and Venue profiles, plus **Cues and output monitor** in the zone Animate tab.
+- **Connection.** If the desk stops answering, a red banner, "Lost connection to the desk — retrying…", appears with a **Retry now** button. It clears by itself when the desk is back.
 
 Values that range from 0 to 1 appear from 0 to 100 in the browser; the API and saved shows keep 0 to 1. With the pointer over a number field or slider, the mouse wheel moves it one step, and Shift with the wheel moves it a tenth of a step.
 
 ## Scenes and Cues
 
-Save the visible configuration from **Scenes**. Each scene keeps the shader, the decks, and their parameters, including text and object/image layers. **Fade** indicates the seconds until the new scene. A zero value cuts immediately. Blackout has priority over any fade.
+Set up a look on the Desk, then open **Scenes** and press **Save this look**. It stores what is on the output right now as a scene: the shader, the decks, their parameters and the text and object/image layers. The name is suggested (**Scene name**), and **Fade into it** sets the seconds until the new scene, with the presets Cut, 1 s, 2 s and 5 s or any value from 0 to 15 in **Fade (s)**. A zero value cuts immediately. Blackout has priority over any fade. Saving under an existing name asks before replacing that scene. The scene is added to the cue list unless you untick **Also add to the cue list**.
 
 ![Scenes panel: scene pads and cue list](img/escenas.png)
 
-Launch scenes with their pads or with **Previous** and **Next**, also available in the Desk and in Live. Use **Add cue** to repeat a scene and the arrows to change the order. Save the project in the Library to keep the scenes and their list. To trigger a cue from MIDI or audio, select the **Launch scene** action in Triggers.
+Each scene card has a **Launch** button and an **Edit** menu:
 
-Use **Stage next** in the Desk or **Stage** next to a saved scene or cue to prepare it. The Desk shows a low-resolution image of the staged cue alongside the live output monitor. The **Staged** status shows its name and fade. Press **Take** to start the fade or **Clear staged cue** to discard the preview. The preview uses the clean canvas and keeps its own render buffers.
+- **Rename**: renames the scene and keeps everything that points at it (cues, triggers, Launchpad pads, event notes and song markers).
+- **Update from screen**: overwrites the scene with what is on the output now.
+- **Duplicate**: makes a copy (named "… copy") and adds it to the cue list.
+- **Add to cue list**: adds the scene to the end of the list again, to repeat it.
+- **Delete**: removes the scene.
+
+The **Cue list** is the running order. The cue that is live and the next one are marked, and **Go** launches the next one. **Previous** and **Next** step through the list from Scenes, from the Live Workspace and, in the advanced view, from the Desk. Tap a cue to jump to it, drag its handle (or use the arrows) to reorder, and press **×** to take it off the list without deleting the scene. **Go**, **Previous** and **Next** also work in Perform mode. Save the project (**Save** in the top bar) to keep the scenes and their list. To trigger a cue from MIDI or audio, choose the "launch a scene" action in **Triggers**.
+
+The same actions are available over the API: `POST /api/scene` accepts the actions `rename` and `duplicate` with `{"name": ..., "new_name": ...}` alongside the existing ones.
+
+In the advanced view, use **Stage next** in the Desk or **Stage** next to a saved scene or cue to prepare it. The Desk shows a low-resolution image of the staged cue alongside the live output monitor. The **Staged** status shows its name and fade. Press **Take** to start the fade or **Clear staged cue** to discard the preview. The preview uses the clean canvas and keeps its own render buffers.
 
 ## XY Morph and Layers
 
@@ -154,7 +197,7 @@ Each pad has a colour and a short label. The pad LEDs light in that colour while
 
 The pads arrive as the sources `midi.note.CH.N` and `midi.cc.CH.N`, so a pad you do not configure still works as a normal MIDI source for links and triggers.
 
-**LEDs and the MIDI output.** In **Devices**, choose the **Output (LEDs)** port. It is saved as `midi.out` in `hub.json`, and the hub sends the LED colours to that port with `amidi`. The Mini MK3 exposes two ALSA MIDI ports and which one accepts the LED messages has not been verified: if no LEDs light, choose the other port. On the MK3 the hub switches the device to Programmer mode (pad notes 11 to 88, the round buttons on CC 91 to 98 and 19 to 89) when the configuration is applied. The older Mini uses its own note layout (`16·row + column`) and colour numbers.
+**LEDs and the MIDI output.** In **Devices**, open **MIDI controller → More options** (advanced view) and choose the **Pad lights (output)** port. It is saved as `midi.out` in `hub.json`, and the hub sends the LED colours to that port with `amidi`. The Mini MK3 exposes two ALSA MIDI ports and which one accepts the LED messages has not been verified: if no LEDs light, choose the other port. On the MK3 the hub switches the device to Programmer mode (pad notes 11 to 88, the round buttons on CC 91 to 98 and 19 to 89) when the configuration is applied. The older Mini uses its own note layout (`16·row + column`) and colour numbers.
 
 Status: tested against the simulated desk, the unit tests and Chromium. It has **not** been tried on a real Launchpad yet; if the pad layout or colours differ on your unit, tell us the model and the `aseqdump -l` output.
 
@@ -162,13 +205,13 @@ The pure grid logic is covered by `node --test live/shaderdesk/ui/test/launchpad
 
 ## Tempo and Oscillators
 
-In **Tempo**, activate the internal clock, choose **Manual** or **Audio** BPM, and press **Apply tempo**. Keep the beat with **Tap tempo** in the Desk to adjust the BPM without leaving Live. With the audio source, the clock recovers the manual BPM after two seconds without data.
+**Tempo** is in the **Advanced** group of the left bar (press **+ Advanced**). The quickest way to set the clock is the big **Tap tempo** button: tap in time with the music, four or five taps are enough, and the clock starts by itself. The **Tap tempo** button in the Desk (advanced view) does the same without leaving Live. To choose where the tempo comes from, pick one source under **Where the tempo comes from**: **Tap or type** (the manual BPM), **Listen** (the tempo heard in the sound, which needs **Sound** switched on in Devices), **MIDI clock** or **Ableton Link**. Then set **Enable clock** and **Manual BPM** and press **Apply tempo**; the panel says "Unapplied changes: press Apply tempo." until you do. With the audio source, the clock recovers the manual BPM after two seconds without data.
 
-`clock.beat` emits a pulse on each quarter note and `clock.bar` at the start of each measure. Configure up to four oscillators (`lfo.1` to `lfo.4`) with sine, triangle, ramp, or held random and their duration in quarter notes. You can choose them as any source in Inputs and Triggers. **On next pulse** delays an action until the next clock pulse.
+`clock.beat` emits a pulse on each quarter note and `clock.bar` at the start of each measure. Under **Slow waves (LFO)**, configure up to four oscillators (`lfo.1` to `lfo.4`, shown in Inputs as "Slow wave 1" to "Slow wave 4"): choose Off, Sine, Triangle, Ramp or Random for each and its **Beats per cycle** (0.125 to 64 quarter notes), then press **Apply slow waves**. You can choose them as any source in Inputs and Triggers. In a trigger, **More options → Fire → On the next beat** delays the action until the next clock pulse.
 
 ### MIDI Clock and phrase modulation
 
-Enable the MIDI input in **Devices**, then enable **MIDI Clock** in **Tempo**. Select the sender's MIDI port in Devices if multiple devices are sending clocks. The Tempo panel shows the sender, measured BPM, bar, beat and running status.
+Switch on **MIDI controller** in **Devices**, then choose **MIDI clock** under **Where the tempo comes from** in **Tempo** and press **Apply tempo**. If several devices send clocks, choose the sender under **MIDI controller → More options → Input device** in Devices (advanced view). The Tempo panel shows the sender, measured BPM, bar, beat and running status.
 
 **Start** returns the effects clock to the beginning. **Stop** holds the current modulation values. **Continue** resumes from that position. A Song Position Pointer moves the phase to the sender's playhead without emitting beats for the skipped area. If the cable or clock disappears, effects hold their last position. KuboShow's uploaded song and cue transport remain under their own controls.
 
@@ -192,13 +235,13 @@ Load **Event Rundown** from the Library. The **Event** panel edits scene notes, 
 
 ![Event panel with the run of show, notes, timers, score and lower third](img/event.png)
 
-Open **Export video** in the Desk and choose **Recording**, **Render show**, or **Seamless loop**. Choose landscape or vertical framing and 25 or 30 fps. Start and duration are in seconds. Show rendering supports a clean canvas or the mapped first output. When using the current show's song, you can keep the recording audio as a second track. Download becomes available when the export finishes.
+In the advanced view, open **Export video** under **Output tools** in the Desk and choose **Recording**, **Render show**, or **Seamless loop**. Choose landscape or vertical framing and 25 or 30 fps. Start and duration are in seconds. Show rendering supports a clean canvas or the mapped first output. When using the current show's song, you can keep the recording audio as a second track. Download becomes available when the export finishes.
 
-The **Projection** panel can save the current output layout and recall it by venue name. Recall applies the saved output geometry and color controls to the show.
+In the advanced view, **Projection → Venue profiles** saves the current output layout under a venue name (type the name and press **Save**) and recalls it later (choose it and press **Load**). Recall applies the saved output geometry and color controls to the show.
 
-For a setup you want to reuse across shows, open **Projection → Mapping templates**, type a name, and select **Save mapping**. The template holds per-projector crop, blend, color calibration, warp, and named contours. Open another show, select the template, and choose **Apply mapping**. The projector number and the zone name determine where each contour goes. Existing zones keep their acts and content. Template-only surfaces start disabled, so open **Zones → Contours** to enable and fill them when ready. Template-only masks keep their saved enabled state. The usual show undo restores the layout before applying a template.
+For a setup you want to reuse across shows, open **Projection → Mapping templates** (advanced view), type a name, and select **Save mapping** (the button reads **Update mapping** when the name already exists). The template holds per-projector crop, blend, color calibration, warp, and named contours. Open another show, choose the template under **Select mapping**, and press **Apply mapping**. The **Create event** checklist offers the same saved mappings as **Apply "name"** buttons in its zones step. The projector number and the zone name determine where each contour goes. Existing zones keep their acts and content. Template-only surfaces start disabled, so open **Projection → Zones**, select the surface and tick **Enabled** (or use the eye button in the zone list) to enable and fill them when ready. Template-only masks keep their saved enabled state. The usual show undo restores the layout before applying a template.
 
-The new Library recipes have playable samples. Use **Stage** to inspect the recipe in Preview and **Take** to put it on program. In **Flow Ribbons** or **Diffusion Garden**, choose a texture or video for iChannel1 and raise **Mask strength** to use it.
+The new Library recipes have playable samples. Use **Load** to put it on program, or, in the advanced view, **Stage** to inspect the recipe in Preview first and **Take** to send it out. In **Flow Ribbons** or **Diffusion Garden**, choose a texture or video for iChannel1 and raise **Mask strength** to use it.
 
 ## Offline renders and portable shows
 
@@ -220,9 +263,9 @@ python tools/show_package.py restore show.zip RESTORED
 
 ## Link and timecode
 
-Select **Link** in Tempo and enable the clock. Feed it from the native Ableton Link C library using `python link_bridge.py --url http://127.0.0.1:8090 --lib /path/to/libabl_link.so`. Set `KUBOSHOW_OPERATOR_TOKEN` in the bridge environment when operator access is enabled. The Tempo panel shows the lock state and the clock uses the saved manual BPM when Link drops out. Build the optional library from the Ableton Link project under its terms. [Ableton Link source](https://github.com/Ableton/link)
+In **Tempo**, choose **Ableton Link** under **Where the tempo comes from**, tick **Enable clock** and press **Apply tempo**. Feed it from the native Ableton Link C library using `python link_bridge.py --url http://127.0.0.1:8090 --lib /path/to/libabl_link.so`. Set `KUBOSHOW_OPERATOR_TOKEN` in the bridge environment when operator access is enabled. The Tempo panel shows the lock state and the clock uses the saved manual BPM when Link drops out. Build the optional library from the Ableton Link project under its terms. [Ableton Link source](https://github.com/Ableton/link)
 
-Enable timecode following and set the offset in Tempo. `python timecode_bridge.py --url http://127.0.0.1:8090 --port 9100` receives OSC on localhost. An operator can also send `seconds` and `running` to `/api/timecode`. The timeline continues running if samples stop during playback and seeks again when it reacquires timecode.
+Open the **Timecode** section of Tempo (advanced view), tick **Timecode active**, set **Offset timecode (s)** and press **Apply timecode**. `python timecode_bridge.py --url http://127.0.0.1:8090 --port 9100` receives OSC on localhost. An operator can also send `seconds` and `running` to `/api/timecode`. The timeline continues running if samples stop during playback and seeks again when it reacquires timecode.
 
 ## Motion installations
 
@@ -232,7 +275,7 @@ The saved show's `installation` settings define startup, idle, motion, and lost-
 
 ## Performance and Benchmark
 
-The Desk shows fps and the average interval between frames. **Performance** allows setting internal resolution, MSAA, and text depth, or enabling auto-adjust. At a 25 fps target, the auto mode drops a level after two windows of 25 intervals below 23 fps. It rises after four windows with at least 24.5 fps; if the rise fails immediately (the shader only meets at lower resolution), the wait for the next attempt doubles up to 16 times the initial and is forgotten after a stable period. The output keeps its resolution. Changing scale or MSAA recreates the decks. Text depth changes extrusion.
+The Desk shows fps and the average interval between frames. **Performance** (advanced view, under **Output tools**) allows setting internal resolution, MSAA, and text depth, or enabling auto-adjust. At a 25 fps target, the auto mode drops a level after two windows of 25 intervals below 23 fps. It rises after four windows with at least 24.5 fps; if the rise fails immediately (the shader only meets at lower resolution), the wait for the next attempt doubles up to 16 times the initial and is forgotten after a stable period. The output keeps its resolution. Changing scale or MSAA recreates the decks. Text depth changes extrusion.
 
 ```bash
 python live/shaderdesk/desk.py --bench 60 --mode 640x360
@@ -252,9 +295,9 @@ LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/tools/make_thumbnails.py
 
 ## Audio Presets
 
-In **Devices**, enable **Audio**, select the ALSA input, and press **Apply and restart**. To test without a connected source, enable **Rehearsal**. In **Library → Audio Presets**, choose **Aurora** (light bands), **Pulse 3D** (shape expanding to the beat), **Oscilloscope** (Lissajous trace), **Warp Drive** (starfield speed from the bass band), **Twister Bands** (twist, spin and width from three octave bands), **Bob Pulse** (bobs swelling on the beat), or **Spectrum Bands** (eight bars, one per octave band, with onset flashes). The last four bind the octave bands `audio.b1`…`audio.b8` (40 Hz to 10 kHz, one octave each, auto-gained and smoothed), which you can also bind to any knob in the Bindings panel. Their onset envelopes are `audio.o1`…`audio.o8`. Shaders can also read the live values directly, with no binding, as the uniforms `iBand1`…`iBand8` and `iOnset1`…`iOnset8` (0 to 1, back to 0 after a second without audio); `spectrum_bands` is an example. The hub sends all sources in one batched `POST /api/input` with `{"events": [...]}` (up to 64 per request) and falls back to single events on an older desk. The reaction starts upon receiving a signal, with the timeline stopped or running.
+In **Devices**, switch on **Sound** and pick the **Sound device** (**Automatic (USB interface)** picks a USB interface by itself). Flipping the switch saves the setting and restarts the input hub by itself, and the card shows **Receiving data** when sound arrives or **No signal** when it does not. To test without a connected source, switch on **Rehearsal**. In **Library → Audio presets**, press **Load** on **Aurora** (light bands), **3D pulse** (shape expanding to the beat), **Oscilloscope** (Lissajous trace), **Warp Drive** (starfield speed from the bass band), **Twister Bands** (twist, spin and width from three octave bands), **Bob Pulse** (bobs swelling on the beat), or **Spectrum Bands** (eight bars, one per octave band, with onset flashes). The last four bind the octave bands `audio.b1`…`audio.b8` (40 Hz to 10 kHz, one octave each, auto-gained and smoothed), which you can also link to any control in **Inputs** (the **Sound bands** group is listed in the advanced view). Their onset envelopes are `audio.o1`…`audio.o8`. Shaders can also read the live values directly, with no binding, as the uniforms `iBand1`…`iBand8` and `iOnset1`…`iOnset8` (0 to 1, back to 0 after a second without audio); `spectrum_bands` is an example. The hub sends all sources in one batched `POST /api/input` with `{"events": [...]}` (up to 64 per request) and falls back to single events on an older desk. The reaction starts upon receiving a signal, with the timeline stopped or running.
 
-Loading a preset replaces the open show and keeps the projection and performance settings. Adjust its ranges in **Inputs** and save the result as a project from the Library. When restoring that project, launch its cue in **Scenes** to load its shader.
+Loading a preset replaces the open show and keeps the projection and performance settings. If the open show has changes that are not saved as a project, the Library says what would be replaced and asks first, so save it first (**Save** in the top bar). Adjust the preset's ranges in **Inputs** and save the result as a project. When restoring that project, launch its cue in **Scenes** to load its shader.
 
 ## Original Demos
 
@@ -266,13 +309,13 @@ The seven new backgrounds measured between 8.81 and 13.69 ms median in llvmpipe 
 
 ### Generative Studies
 
-Load **Generative studies** in the Library's **Demos** section, then select a cue in the Desk. The demo sets internal resolution to 67%, which renders the decks at 858 × 482 for a 720p output. The shaders expose four controls. You can link them to MIDI, audio, OSC, or an LFO.
+Load **Generative studies** in the Library's **Demos** section, then launch a cue in **Scenes**. The demo sets internal resolution to 67%, which renders the decks at 858 × 482 for a 720p output. The shaders expose four controls. You can link them to MIDI, audio, OSC, or an LFO.
 
 | Cue | What you see | Controls 1–4 |
 |---|---|---|
 | Magnetic Etching | Copper and teal contours with moving dashes that follow a changing field | Density, deformation, line width, tracers |
 | Diffusion Garden | Gray–Scott reaction–diffusion that grows and reorganizes over successive frames | Pattern, growth, pigment, palette |
-| Screen Print | The garden with darker edges and a fixed five-level print pattern | The same shader controls, plus Ink Edges and Screen Print under **Posproceso** |
+| Screen Print | The garden with darker edges and a fixed five-level print pattern | The same shader controls, plus Ink Edges and Screen Print under **Post-processing** |
 
 Magnetic Etching draws on the techniques described in [The Path Chosen](https://www.reddit.com/r/creativecoding/comments/df1b7a/) and [Domain warp as mask and background](https://www.reddit.com/r/generative/comments/17bcka3/). Diffusion Garden draws on the [interactive Gray–Scott study](https://www.reddit.com/r/generative/comments/1tvqf7f/grayscott_reactiondiffusion/) and [Pearson's model](https://arxiv.org/abs/patt-sol/9304003).
 
@@ -308,7 +351,7 @@ With the Shaderbang virtual environment active and from the repository root:
 LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/desk.py --mesa --mode 640x360 --refresh 25
 ```
 
-Open the Desk and press **Output Monitor** to see the updated JPEG of the selected output. The `--mesa` mode creates an off-screen EGL output and allows rehearsing without HDMI. The monitor starts off. When activated, it reduces one out of every five frames to a maximum of 320 × 180 and encodes the JPEG in the background. `GET /preview.jpg` returns the latest available capture.
+Open the Desk and press **Output monitor** in the top strip to see the updated JPEG of the selected output. The `--mesa` mode creates an off-screen EGL output and allows rehearsing without HDMI. The monitor starts off; the browser remembers if you leave it on, so it comes back on after a reload. On wide screens it stays beside the controls, and on a phone it stays pinned at the top. When activated, it reduces one out of every five frames to a maximum of 320 × 180 and encodes the JPEG in the background. `GET /preview.jpg` returns the latest available capture.
 
 On llvmpipe with two threads and 75 frames per batch at 640 × 360: median of 12.97 ms off and 13.94 ms on. The 15 reads had a median of 7.30 ms and a P95 of 11.62 ms. With the monitor off, zero reads and zero capture FBOs were verified. Mobile playback in Chromium showed the live signal and blackout.
 
@@ -324,7 +367,7 @@ python3 -m venv "$HOME/kuboshow-shader"
 "$HOME/kuboshow-shader/bin/pip" install PyOpenGL Pillow 'git+https://github.com/astefanutti/shaderbang.git@22db88a5e54a3a7788ff56f26504a234de35d18d'
 ```
 
-To start this profile only, stop the video desk and run `"$HOME/kuboshow-shader/bin/python" shaderdesk/desk.py --host 0.0.0.0 --port 8090 --mode 1280x720`. The panel is at `http://IP-DE-LA-PI:8090`. Use `--shader ruta.glsl` to load another single-pass fragment with the `mainImage` function. The included example uses the panel controls. Shaders can declare passes and channels with `//!` directives (see *Textures, buffers and video as channel*). [Shaderbang](https://github.com/astefanutti/shaderbang)
+To start this profile only, stop the video desk and run `"$HOME/kuboshow-shader/bin/python" shaderdesk/desk.py --host 0.0.0.0 --port 8090 --mode 1280x720`. The panel is at `http://PI-IP:8090`. Use `--shader ruta.glsl` to load another single-pass fragment with the `mainImage` function. The included example uses the panel controls. Shaders can declare passes and channels with `//!` directives (see *Textures, buffers and video as channel*). [Shaderbang](https://github.com/astefanutti/shaderbang)
 
 - **Input HDMI.** Connect the HDMI source to the capture device and the capture device to the Pi's USB. The Pi's micro-HDMI output goes to the projector. The capture cue requests MJPEG at 640 × 480 and 25 fps. [Configure the capture device](../live/CAPTURA.md)
 - **USB MIDI.** The bridge accepts CC1 for tone, CC2 for speed and note 60 to trigger a text. [Connect MIDI](../live/inputs/README.md)
@@ -332,7 +375,7 @@ To start this profile only, stop the video desk and run `"$HOME/kuboshow-shader/
 
 ### Record the projection with audio
 
-Install `ffmpeg` on the machine running Shader Desk. Enable the ALSA input in **Devices**, then open **Record / stream** on the main desk. Choose **Record to file**, **Stream over UDP**, or both. **Include input audio** uses the same input as the audio-reactive controls. Start at 360p and use 720p if the show has enough rendering headroom.
+Install `ffmpeg` on the machine running Shader Desk. Switch on **Sound** in **Devices**, then, in the advanced view, open **Record / stream** under **Output tools** on the Desk. Choose **Record to file**, **Stream over UDP**, or both. **Include input audio** uses the same input as the audio-reactive controls. Start at 360p and use 720p if the show has enough rendering headroom.
 
 The result is H.264 video at 25 fps with optional AAC audio. The audio hub captures mono PCM at 22.05 kHz. Capture uses the selected projector output or the first output in dual-HDMI mode. It includes the projection geometry, fades, effects and blackout. If the renderer produces fewer than 25 fps, the encoder repeats the latest available frame. **Auto** uses the Pi 4's V4L2 hardware encoder on BCM2711 systems and `libx264` on other systems. [Encoding with FFmpeg and V4L2](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-010033-WP-1-H.264%20encoding%20performance%20on%20Raspberry%20Pi%205_series%20computers.pdf)
 
@@ -375,9 +418,24 @@ With the dependencies of both profiles installed, run from `live/`:
 python3 rig.py --host 0.0.0.0 --data "$HOME/kuboshow-data" --shader-python "$HOME/kuboshow-shader/bin/python"
 ```
 
-Open `http://IP-DE-LA-PI:8079`. The selector starts in the Unified Desk. When switching profiles, it stops the previous process, starts the next one and offers a link to its desk. The switch interrupts the image, so it's best done between passes. The saved running order remains on disk. With `--headless`, you can rehearse the switching and joysticks from a computer without occupying its screen.
+Open `http://PI-IP:8079`. The page says in plain words what the desk is doing (starting, running on the projector, running without one, or being restarted) and has an **Open the desk** link. The selector starts in the Unified Desk. When switching profiles, it stops the previous process, starts the next one and offers a link to its desk. The switch interrupts the image, so it's best done between passes. The saved running order remains on disk. With `--headless`, you can rehearse the switching and joysticks from a computer without occupying its screen.
 
 Development testing included switching between profiles, desk operation in Chromium, Shaderbang renderer compilation, OpenGL ES fragment rendering, text changes, blackout and HTTP control with simulated MIDI, PCM and GPIO. The Pi's total memory, dropped frames and latency with the three event USB devices remain to be measured.
+
+### Starting without a projector
+
+The projector does not have to be on when the Pi boots. If the rig finds no projector (switched off, an HDMI converter that is not detected, a venue not yet set up), it still starts the desk, in *preparation mode*: the desk renders off-screen (`--mesa`), the web page works normally, and a notice at the top of the page says **No projector detected** and that nothing is being projected. A short reason may follow, such as "The projector output could not be opened." The **✕** on the notice hides it for the rest of the browser session. Use this time to build the show: nothing you do reaches a wall until the desk moves onto the projector.
+
+- **Connect or switch on the projector.** The rig watches the HDMI connectors. Once a projector has stayed connected for a few seconds and the show has not been edited since the desk started, the rig restarts the desk on it by itself and reloads the project that was open, and the page reconnects.
+- **If you have unsaved changes**, the rig does not move on its own, because a restart drops anything not saved. The notice then says that a projector was detected. Save the project (**Save** in the top bar), then press **Switch to the projector** in the notice. If something is still unsaved the button asks once more (**Switch anyway (unsaved changes are lost)**). The rig page at `http://PI-IP:8079` has the same action as **Start it on the projector now**.
+- **If the desk cannot use the projector** (the output cannot be opened, or the desk stops within seconds of starting on it), the rig falls back to preparation mode with the reason, and tries the projector again after a cooldown of one minute that doubles up to ten minutes.
+- **If the desk stops**, the rig restarts it by itself, waiting longer after repeated failures (up to 30 seconds), and reloads the last saved project it saw open (it checks every 30 seconds). The rig page says what happened and when it will try again.
+
+Technical fields:
+
+- `desk.py --no-screen-reason TEXT` records why the desk has no projector. It requires `--mesa`, and the rig passes it when it starts the desk without a screen. Without it, the page shows no notice, so a desk you start by hand with `--mesa` or `--headless` for rehearsal stays quiet.
+- `GET /api/state` on the desk has `display` (`"screen"` for DRM/HDMI output, `"none"` for off-screen or headless) and `displayReason` (the text, at most 200 characters, or `null`). The notice shows only when `display` is `"none"` and `displayReason` is set.
+- `GET /status` on the rig (port 8079, readable from the desk page) returns `active`, `alive`, `pid`, `phase` (`stopped`, `starting`, `running` or `waiting`), `display`, `screenDetected`, `headless`, `reason`, `lastError`, `retrying`, `nextRetryIn` (seconds), `needsRestart` (a projector is available and the desk is not on it), `switchBlocked` (`"unsaved"`, `"unknown"` or `null`) and `restarts`. `POST /shader` on the rig restarts the desk and tries the projector.
 
 ## Shader Desk: Desk VJ
 
@@ -388,14 +446,19 @@ python3 shaderdesk/desk.py --host 0.0.0.0 --port 8090 --data "$HOME/kuboshow-dat
 python3 shaderdesk/desk.py --headless --port 8090                                          # desk and API only, no GPU
 ```
 
-The interface (`http://IP:8090`) has seven panels. **Desk**: parameters, transport, blackout, and projects. **Projection**: virtual canvas with one region per projector, crop, blend, gamma, brightness, and draggable corners with exact homography, keystone, and deformation mesh. **Inputs**: live sources and learning. **Devices**: activates and configures MIDI, audio, OSC, and GPIO from the web. **Triggers**: rules by event. **Timeline**: tracks with linear or step keys and movement recording (see below). **Library**: shaders and demos.
+The interface (`http://PI-IP:8090`) opens on **Create event** (see the quick start) and groups its panels in the left bar as **Start**, **Build** and **Connect**; **+ Advanced** adds **Live** and **Advanced** (see *Built-in help*). The main ones: **Desk**: the shader picker, transport, output monitor, history, and every control of the decks, mix and effects. **Scenes**: save looks and run them as a cue list. **Projection**: virtual canvas with one region per projector, crop, blend, gamma, brightness, draggable corners with exact homography, keystone, deformation mesh, and zones. **Timeline**: animations and recorded movements as tracks with linear or step keys (see below). **Library**: start a show, projects, shaders, demos, audio presets, clips. **Inputs**: live sources and linking. **Devices**: switches MIDI, sound, OSC and more on from the web. **Triggers**: rules by event.
 
-- **Link and learn.** Each source appears with its value as it moves. Choose a parameter, press *Learn*, move a controller, and it gets linked, with editable low-high range. Normalized sources are `midi.cc.CHANNEL.N`, `midi.note.CHANNEL.N`, `midi.pitch.CHANNEL`, `audio.{rms,level,bass,mid,high,beat,bpm}`, `osc.<path>`, and `gpio.N`.
-- **Devices (hub.py).** `hub.py` translates hardware to those sources and `desk.py` manages it: in the *Devices* panel, MIDI, audio, OSC (UDP port), GPIO (BCM pins), and *Rehearsal* mode (simulated sources, no hardware) are activated, detected MIDI ports and audio cards are listed, and *Apply and restart* saves the configuration to `<data>/hub/hub.json` and relaunches the hub. It starts with the desk if something is active and stops with it. The flags `--midi [PORT] --audio [DEVICE] --osc PORT --gpio N,N --simulate` of `desk.py` and `rig.py` (which forwards them) seed and save that configuration; without flags, it sends the saved one. You can still launch it manually: `python3 shaderdesk/hub.py --url http://127.0.0.1:8090 --midi --audio --osc 9000 --gpio 17,27`.
-- **Record controller movements (Timeline).** With the timeline running (play), press **⏺ Record**, move sliders or linked MIDI/OSC controllers, and press **⏹ Stop recording**: each touched parameter becomes a track with simplified keys (those that linear interpolation reproduces with an error less than 0.005 and never exceeds 256 keys per track are discarded; non-numeric values, like enumerated and booleans, are saved as steps). If you record over an existing track, only the recorded segment is replaced, and the rest is preserved. The selector next to the button quantizes times to a grid (1/16, 1/8, pulse, 1/2, or bar) according to the musical clock's BPM; without an active clock or with «No grid», real times are preserved. The recording is discarded if canceled with `POST /api/record {"action":"cancel"}`, and it can be undone with the history. If the loop wraps during recording, samples before the wrap are discarded, and the recorded segment goes to the end. API: `POST /api/record` with `{"action":"start","params":["hue"]}` (`params` optional), `{"action":"stop","grid":1}`, or `{"action":"cancel"}`; the state returns `recording`. There are no markers, region loop, copy/paste keys, or smoothing yet.
+- **Choose a shader (Desk).** The **Shader** button at the top of the Desk shows the current shader, its author and its cost. Press it to open **Choose a shader**, a grid of thumbnails. Search by name or author under **Find a shader**, filter with **Recent**, **★ Favorites**, **With knobs** (shaders whose Knob 1–4 are named) or the cost chips **Low cost**, **Medium** and **High**; the arrow keys move through the grid and **Enter** picks. Cost says how hard the shader works the Raspberry Pi. Star favorites in the Library.
+- **Desk sections and controls.** The Desk groups its controls in sections. The sections for the sources your decks use (shader, image, 3D object, text…) are open, and the others are collapsed with a note on when they apply ("Used when a deck is set to…"). Open or close any section by pressing its title; the browser remembers your choice. Every control has a **⋯** menu: **Link to a knob or input…** (then move a MIDI knob or fader), **Animate…**, and **Reset to default**. A **⚡ Linked to …** chip shows what drives a control (its **✕** unlinks it), and **▦ Animated by the timeline** means a timeline track moves it. Double-click a control's name, or press and hold it on a touch screen, to reset it to its default.
+- **Library.** **Start a show** and **Demos** load a ready-made show and **Audio presets** a sound reaction; each replaces the open show. The Library says what would be replaced and asks only if the show has changes that are not saved as a project, so save first under **Projects** (name, **Save project**; **Load** on a listed project). **Shaders**: search, filter by cost (**Low** runs smoothly on the Pi, **High** can drop frames), **★ Favorites**, **With knobs** and **Commercial use**; star a shader to keep it first, and tap a card to put it on screen (the one on screen reads **On screen**). The advanced view adds **Deck A** and **Deck B** buttons to each card. **Clips and video rundowns** uploads MP4s (see *Clips and running orders in the unified Desk*). **Export / import show** downloads the show as a file or imports one (importing replaces the open show).
+- **Link and learn (Inputs).** **Live sources** lists every source that is sending, with its value as it moves. Three ways to link one to a control: tap a **Quick link** (Bass → Level, Beat → Pulse, Treble → Hue, Mids → Glow, Slow wave → Speed; tap it again to remove it); or choose the control under **Learn**, press **⚡ Learn** and move a knob or make a sound, and the first thing that moves gets linked (if nothing moves, Learn stops by itself after 20 seconds); or press **Link to…** on a live source and pick the control from a searchable list. **Knobs 1–4 → Learn** asks you to move four MIDI knobs one after the other. **Active links** show each link's source and the resulting value live. Set where the control starts and ends (in percent), press **⇅ Invert** to swap the ends, choose a **Smoothing** preset (Off, Fade out, Light, Medium, Heavy), and, in the advanced view, open **Fine tune** (Ignore below, Rise time, Fall time, Curve). With no hardware, open **No hardware? Simulate one**, pick a source and drag the slider: it appears in Live sources as if it were real, so you can try links and rules without a controller. Normalized sources are `midi.cc.CHANNEL.N`, `midi.note.CHANNEL.N`, `midi.pitch.CHANNEL`, `audio.{rms,level,bass,mid,high,beat,bpm}`, `osc.<path>`, and `gpio.N`.
+- **Devices (hub.py).** `hub.py` translates hardware to those sources and `desk.py` manages it: in the **Devices** panel each input is a card with one switch: **Sound**, **MIDI controller**, **Phone or tablet (OSC)**, **Gamepad**, **Rehearsal** (simulated sources, no hardware) and, in the advanced view, **Buttons on the Pi (GPIO)**, **Lighting desk (Art-Net)**, **Lighting desk (sACN / E1.31)** and **Analog knobs (ADS1115)**. Flipping a switch saves the configuration to `<data>/hub/hub.json` and restarts the hub by itself. A badge on each card says **Off**, **Receiving data** (with the number of signals), **No signal: nothing is coming in** (Sound) or **On, waiting for the first signal** (the others). Detected MIDI ports and audio cards are listed in the cards; **Look for devices again** rescans. The UDP port, DMX universes, GPIO pins, I²C addresses and the MIDI ports are under **More options** (advanced view) and wait for **Apply and restart**, which saves and relaunches the hub. The hub status at the top has **Start**, **Restart** and **Stop** and a log. It starts with the desk if something is active and stops with it. The flags `--midi [PORT] --audio [DEVICE] --osc PORT --gpio N,N --simulate` of `desk.py` and `rig.py` (which forwards them) seed and save that configuration; without flags, it sends the saved one. You can still launch it manually: `python3 shaderdesk/hub.py --url http://127.0.0.1:8090 --midi --audio --osc 9000 --gpio 17,27`.
+- **Animate a control (Timeline).** Press **+ Animation** (or **Add an animation…** on an empty timeline, **Animate…** on a track, or **Animate…** in a Desk control's **⋯** menu; the menu entry reads **Edit animation…** when the control already has one). In **Animate a control**, pick the control (the list is searchable), a **Style** (Fade in, Fade out, Ramp, Pulse, Wave, Sawtooth, Bounce, Steps, Random, Blink, Step through or Hold, depending on the control), the **Values**, and **When** it happens: **Starts at** and **Lasts**, plus Repeats, Levels or Changes when the style uses them. The **Preview** shows the result as a curve (grey dashes: what is there now; teal: the new animation), and **Try it on the output** plays it without saving. If the show is too short, tick **Make the show … long so it all fits** and it is extended. If the control already has an animation, choose **Replace only this stretch (keep the rest)** or **Replace the whole animation of this control**. **Apply** saves the animation as a single history step, so one **Undo** reverts all of it. The second tab, **Continuous (no timeline)**, makes a number control swing with the tempo clock for as long as the show runs: choose **Shape** (Sine, Triangle, Ramp or Random), **Speed** (every beat, or every N beats), **Low** and **High**, and press **Start moving**. It takes one of the four slow waves (`lfo.1` to `lfo.4`), switches the tempo clock on if it is off, replaces any input already linked to that control, and is saved with the show without adding anything to the timeline.
+- **Show length and keys (Timeline).** Type the length under **Show length (s)** or press **30 s**, **1 min**, **3 min** or the song length. Shortening the show removes the keys after the new end; **Undo** brings them back. With a mouse, double-click a lane to add a key, drag a key to move it, right-click or press **Delete** to remove it, **Shift**+click to switch it between smooth and step, **Ctrl**+wheel to zoom, and click the ruler to move the playhead. On a phone or tablet, tap a lane to move the playhead; press **✎ Edit keys**, then tap a lane to add a key and drag a key to move it. The bar under the timeline deletes the selected key or switches it between smooth and step. **−**, **+**, **Fit** and the slider zoom and scroll.
+- **Record controller movements (Timeline).** With the timeline running (play), press **⏺ Record**, move sliders or linked MIDI/OSC controllers, and press **⏹ Stop recording**: each touched parameter becomes a track with simplified keys (those that linear interpolation reproduces with an error less than 0.005 and never exceeds 256 keys per track are discarded; non-numeric values, like enumerated and booleans, are saved as steps). If you record over an existing track, only the recorded segment is replaced, and the rest is preserved. The selector next to the button quantizes times to a grid (1/16, 1/8, 1/4 (beat), 1/2, or Bar) according to the musical clock's BPM; without an active clock or with «No grid», real times are preserved. The recording is discarded if canceled with `POST /api/record {"action":"cancel"}`, and it can be undone with the history. If the loop wraps during recording, samples before the wrap are discarded, and the recorded segment goes to the end. API: `POST /api/record` with `{"action":"start","params":["hue"]}` (`params` optional), `{"action":"stop","grid":1}`, or `{"action":"cancel"}`; the state returns `recording`. There are no markers, region loop, copy/paste keys, or smoothing yet.
 - **Simulated MIDI (no controller).** `python3 live/shaderdesk/tools/midi_sim.py --port 14:0 --demo` injects faders (CC1/7 and CC1/1), channel 10 pads (notes 36-38), and pitch bend into `Midi Through` with `aplaymidi`; also `--cc CHANNEL:CC:VALUE` and `--note CHANNEL:NOTE:VEL`, and `--list` shows write ports. With `hub.py --midi 14:0` (or the *Devices* panel with that port), it arrives by the same path as a real UA-25. `test_midi_sim.py` checks it end-to-end and skips if no ALSA.
 - **MIDI and OSC feedback (hub.py manually).** With `--midi-out AMIDI_PORT` (the port comes from `amidi -l`, e.g., `hw:1,0,0`), the value of each parameter linked to a `midi.cc`, `midi.note`, or `midi.pitch` source goes back to the controller: it lights its LED or moves its motorized fader when the parameter changes from the interface, a scene, or an LFO. With `--osc-out HOST:PORT`, it emits a UDP message `/kuboshow/<parameter>` (float 0..1; `.` becomes `/`, e.g., `/kuboshow/outputs/0/opacity`) for each parameter linked to a MIDI or OSC source. The hub queries `/api/state` every 0.1 s and only sends changes; what the controller itself just sent is not returned, so a motorized fader doesn't loop. To activate a note LED, link the parameter (boolean or enumerated) to `midi.note.CH.N`: 1 = note on, 0 = note off. This mode is not yet in the *Devices* panel or `hub.json`: it's launched manually.
-- **Multi-projector.** Each output has region, crop, blend ramp, gamma, brightness, corners, mesh, and keystone. *Distribute in row* and *Auto-blend* calculate regions and ramps. `desk.py --output N` selects an output and `--dual-drm` uses outputs 0 and 1 with a Pi's two HDMIs.
+- **Multi-projector.** Each output has region, crop, blend ramp, gamma, brightness, corners, mesh, and keystone. **Distribute in row** and **Auto-overlap** calculate regions and ramps. `desk.py --output N` selects an output and `--dual-drm` uses outputs 0 and 1 with a Pi's two HDMIs.
 
 ### Two projectors on the same Pi
 
@@ -416,7 +479,7 @@ The scene is drawn once. In the initial 720p profile, the canvas renders at 1216
 
 ### Links per output
 
-In **Inputs**, choose the parameter with the name of its output and press **Learn** before moving the MIDI fader or OSC source. For an LFO, activate it in **Tempo** and press **Link** in its **Inputs** card. The range extremes can be edited or inverted. Save the project to preserve the link and the output's starting adjustment.
+In **Inputs**, choose the parameter with the name of its output under **Learn** and press **⚡ Learn** before moving the MIDI fader or OSC source. For a slow wave (LFO), set it up under **Slow waves (LFO)** in **Tempo**, then press **Link to…** on its **Slow wave N** row in **Live sources** and pick the output parameter. The range extremes (in percent) can be edited, or swapped with **⇅ Invert**, in **Active links**. Save the project to preserve the link and the output's starting adjustment.
 
 The API uses paths like `outputs.1.brightness` for the second output's brightness, `outputs.0.blend.l` for the first output's left blend, and `outputs.0.corners.2.1` for the bottom-right corner's vertical displacement. It also supports the components of `region`, `crop`, `blend`, and the scales `gamma`, `blendGamma`, and `blendPower`. If a combination exceeds the limits of a region or crop axis, the saved adjustment of that axis is used.
 
@@ -434,10 +497,10 @@ Global margins `left/right/top/bottom` are measured within each output's crop. I
 
 **In the Projection panel:**
 
-- Press **◢ Corners** or **⌗ Mesh** to choose what to drag. The deformed contour and the homography guide (discontinuous) are drawn over the canvas.
-- **＋ Create mesh** generates a neutral 5×4 mesh; change columns and rows (3 to 9), and the shape is resampled. **≈ Smooth** reduces noise between nodes, **↺ Neutral** sets all nodes to zero, and **✕ Remove mesh** deletes `warp`. **↺ Corners** resets the corners to zero.
+- Under **Corners and keystone**, press **◢ Corners** or **⌗ Mesh** to choose what to drag (**⌗ Mesh** is available once a mesh exists). The deformed contour and the homography guide (discontinuous) are drawn over the canvas. The **Keystone** slider and the eight corner fields sit below. **▦ Test** projects a grid on the selected output to align it.
+- In **Deformation mesh** (advanced view), **＋ Create mesh** generates a neutral 5×4 mesh; change columns and rows (3 to 9), and the shape is resampled. **≈ Smooth** reduces noise between nodes, **↺ Neutral** sets all nodes to zero, and **✕ Remove mesh** deletes `warp`. Each section has its own **↺ Reset** (in **Corners and keystone** it resets the corners and the keystone) and a one-line summary when it is closed.
 - Click the canvas to give it focus and move the selected handle or node with the **arrows** (1 px of 640 × 360; with **Shift**, 10 px).
-- **Copy to → N** duplicates the current output's geometry (corners and mesh) to another output.
+- **Copy to → N** (in **Deformation mesh**) duplicates the current output's corners and mesh to another output.
 
 **Check without hardware.** `tools/glwarplut.py warplut` checks the LUT against `proyeccion.warp_inverso` (< 0.5 px) and that it doesn't leave GL state. `tools/glproyeccion.py [DIR_PNG]` (with `LIBGL_ALWAYS_SOFTWARE=1`) renders the test grid in Desk and checks the identity, homography, keystone, mesh, blend mask, and GL errors; a 30° wall and a 30° wall with cylinder are within a few pixels of content. With `DIR_PNG`, it saves the captures and the `proy_hoja.png` sheet of the previous figure. The numerical logic (homography, spline, inversion) is in `proyeccion.py` and tested without GPU in `test_proyeccion.py` and `test_proyeccion_show.py`.
 
@@ -445,14 +508,14 @@ Global margins `left/right/top/bottom` are measured within each output's crop. I
 
 ### Projection zones
 
-1. Select the physical output in **Projection** and open **Zones**. Use **Project grid** to see the alignment pattern on that projector.
-2. Select **Draw zone** and tap 3 to 16 points along the surface. Select **Close contour** or tap the first point again. Drag vertices to refine the outline. Nearby vertices snap together to align two surfaces along an edge. Hold Alt to move freely.
-3. Set **Content** to a solid color, gradient, pulse, outline, a region of the current scene, or a **Shader** from the catalogue. Start a cutout with **Draw mask** to keep a window or opening dark. Masks cover lit zones and the space outside all zones stays dark.
-4. Set the show duration in **Timeline**. Use the playhead in **Zones** to pick a time and add a **Brightness keyframe** to the selected zone. **Fade** interpolates to the next keyframe and **Hold** keeps the level until the next keyframe. Pulse also has its own period and phase.
+1. Select the physical output in **Projection** and open the **Zones** tab (next to **Projector layout**). Use **Project grid** to see the alignment pattern on that projector.
+2. Press **＋ Add zone** and choose **Rectangle**, **Triangle**, **Circle** or **Full screen**, or **Draw zone** to tap 3 to 16 points along the surface. Select **Close contour** or tap the first point again. Drag the white dots onto the surface, drag inside the zone to move it, and tap an edge to add a dot (**Outline points** also has **Insert vertex** and **Remove vertex**). Nearby vertices snap together to align two surfaces along an edge. Hold Alt to move freely. **Draw mask** starts a cutout to keep a window or opening dark.
+3. Select the zone in the list. Above the content cards are its **Name**, **Enabled**, **Duplicate**, **↑ Earlier** and **↓ Later** (the order matters because masks cover the zones under them) and **Remove zone**, which asks for confirmation. Under **What it shows**, choose the content: **Solid colour**, **Gradient**, **Pulse**, **Outline**, **Shader** (a **Shader** from the catalogue), **Show image** (a region of the current scene) or **Mask**. Masks cover lit zones and the space outside all zones stays dark. **Brightness** sets the level, and Pulse also has its own period and phase.
+4. Set the show duration in **Timeline**, or in the **Animate** tab. Use the playhead to pick a time and press **Add keyframe at playhead** under **Brightness keyframes**. **Fade** interpolates to the next keyframe and **Hold** keeps the level until the next keyframe. Brightness 0 turns a zone off. To change what a zone shows over time, see *Zone timelines*.
 
-Zone vertices use coordinates within the physical projector image. The output crop, blend, and color controls still apply. Each contour supplies its own geometry in zone mode. A convex four-point contour uses perspective mapping and other contours clip the scene in their bounding box. Use **Source region** to place different parts of the same scene (or of the same shader frame) on adjacent surfaces.
+Zone vertices use coordinates within the physical projector image. The output crop, blend, and color controls still apply. Each contour supplies its own geometry in zone mode. A convex four-point contour uses perspective mapping and other contours clip the scene in their bounding box. Use **Which part of the picture** (Left, Top, Width, Height) to place different parts of the same scene (or of the same shader frame) on adjacent surfaces.
 
-A **Shader** zone renders the chosen catalogue shader into its own frame and crops it with the zone's source region. The colour field does not apply. At most 4 different shaders can be in use at once, and each one costs an extra render pass, so mind the budget below. Shader zones follow the same blackout as every other zone and ignore the layers.
+A **Shader** zone renders the shader you picked with **Choose shader** (a searchable gallery) into its own frame and crops it with the zone's source region. The colour field does not apply. At most 4 different shaders can be in use at once, and each one costs an extra render pass, so mind the budget below: a note appears under the zone list when the set-up is likely too heavy for the Pi. Shader zones follow the same blackout as every other zone and ignore the layers.
 
 **Zone budget on the Pi.** Measured on DRM at 800 × 600, the whole frame has to fit in 40 ms to hold 25 fps. A deck alone takes 15 ms, and these are the totals with zones added:
 
@@ -469,23 +532,23 @@ A **Shader** zone renders the chosen catalogue shader into its own frame and cro
 
 A shader zone costs in proportion to its size and the weight of its shader, so a small zone is cheap and a heavy shader over the whole image is not. Outlines cost by the size of their bounding box and by their halo, not by their number: sixteen small ones cost the same as four. Use up to three shader zones with light shaders, keep large outlines solid or chase, and give lightning and echo a small halo. Over budget, the frame rate drops instead of failing.
 
-An **Outline** zone draws only the contour line, in the zone colour, and the style animates it along the perimeter. All distances are in projector pixels, so the line keeps its thickness at any resolution.
+An **Outline** zone draws only the contour line, in the zone colour, and the look animates it along the perimeter. Pick a look from the gallery, then set the colour, **Line width (px)**, **Speed (loops/s)** and, for the two drawing looks, **Hold lit**. Everything else is under **More options**, together with an **Outline style** list that offers the same styles by name. All distances are in projector pixels, so the line keeps its thickness at any resolution.
 
-| Style | What it does |
+| Look in the gallery | What it does |
 | --- | --- |
-| Solid | Steady line. |
-| Chase | A comet runs around the contour. **Length** sets the tail. |
-| Draw and erase | The contour is drawn from its first vertex with a bright pen tip, stays lit for **Hold**, then is wiped away. |
-| Contour loop | Same pen, but never erased: it draws the closed figure over the rest of the loop, keeps it lit for **Hold**, then restarts with a bare line. Use it to loop the contour effect. |
+| Steady line | Steady line with a soft glow (style Solid). |
+| Neon chase | A comet runs around the contour (style Chase). **Length** sets the tail. |
+| Draw and erase | The contour is drawn from its first vertex with a bright pen tip, stays lit for **Hold lit**, then is wiped away. |
+| Contour loop | Same pen, but never erased: it draws the closed figure over the rest of the loop, keeps it lit for **Hold lit**, then restarts with a bare line. Use it to loop the contour effect. |
 | Marching dashes | **Count** dashes travel along the line. **Length** is the dash duty. |
-| Lightning | The line jitters like an electric arc. **Width** and **Halo** set how far it strays. |
+| Lightning | The line jitters like an electric arc. **Line width** and **Halo** set how far it strays. |
 | Echo rings | Rings leave the contour and travel inwards. **Halo** is the ring spacing and **Count** the number of rings. |
 | Sparkle | Random sparks flare along the line. **Count** sets how many. |
-| Rainbow | The colour cycles around the perimeter. **Count** sets how many loops. |
+| Rainbow | The colour cycles around the perimeter and ignores the zone colour. **Count** sets how many loops. |
 
-**Line width** is the half thickness. **Halo** and **Halo glow** add a soft glow around the line. **Motion depth** 0 turns the animation into a steady line. **Speed** is in loops per second and a negative value runs backwards. **Hold** (draw and contour loop) is the share of each loop, 0 to 0.9, that the finished figure stays lit. At 1 loop per second and Hold 0.3, the contour is drawn in 0.7 s and held for 0.3 s. **Start offset** shifts the animation, so two contours can run out of step.
+**Line width** is the half thickness. Under **More options**, **Halo** and **Halo glow** add a soft glow around the line, and **Motion depth** 0 turns the animation into a steady line. **Speed** is in loops per second and a negative value runs backwards. **Hold lit** (draw and contour loop) is the share of each loop, 0 to 90, that the finished figure stays lit. At 1 loop per second and a Hold lit of 30, the contour is drawn in 0.7 s and held for 0.3 s. **Start offset** shifts the animation, so two contours can run out of step.
 
-New outlines in the browser start in **Chase (comet)**. Use **Neon chase preset** to apply a cyan chase with a soft halo to an existing outline. Motion follows the show playhead. For a preset change during a show, choose **Outline** as the content of an act and set its own color, style, and motion controls. Each act starts its motion clock at its start time.
+A new outline starts as **Neon chase**; pick another card to change the look (the colour stays the zone's own). Motion follows the show playhead. For a look change during a show, choose **Outline** as the content of an act and set its own colour and look. Each act starts its motion clock at its start time.
 
 Load **Neon stage** from **Library → Demos** for an 18-second sequence with three cube faces and a floor. It traces the outlines, runs chasing pulses, then switches to marching dashes while the floor shows **Light Cycle Arena Grid**. The demo includes three GO cues and direct crossfades on the cube faces and floor.
 
@@ -493,42 +556,42 @@ For a ready-made 12-second sequence, load **Facade Mapping** from **Library → 
 
 ### Rehearse a single zone
 
-In **Projection → Zones → Contours**, select a surface and press **Project zone chart**. That projector shows the selected contour and numbered vertices against black. Vertex **1** is amber and the arrow identifies the first edge, the reference for an outline's phase and direction. The other projectors continue their usual output.
+In **Projection → Zones**, select a zone and press **Project zone chart**. That projector shows the selected contour and numbered vertices against black. Vertex **1** is amber and the arrow identifies the first edge, the reference for an outline's phase and direction. The other projectors continue their usual output.
 
-Use **Previous zone**, **Next zone**, or the contour buttons to change the chart. You can drag the vertices while the chart is on. Select **Finish zone chart** to restore the show. Starting playback, launching a GO cue, or entering Perform mode also clears the chart. The chart is temporary and respects blackout.
+Use **Previous zone**, **Next zone**, or select another zone in the list to change the chart. You can drag the vertices while the chart is on. Select **Finish zone chart** to restore the show. Starting playback, launching a GO cue, or entering Perform mode also clears the chart. The chart is temporary and respects blackout.
 
 ### Zone timelines
 
-Open **Projection → Zones → Zone timelines** to schedule what each contour displays. Every lit zone has its own lane. All lanes share the show's playhead and follow its pause, seek, and loop controls.
+Open **Projection → Zones → Animate** (the tab next to **Shape & content**) to schedule what each zone displays. Every lit zone has its own lane. All lanes share the show's playhead and follow its pause, seek, and loop controls. Set **Show duration (s)** and **Loop show** at the top; if the show is only a few seconds long, the tab offers **Make the show 60 s**.
 
-1. Set the show duration and select a zone. Move the playhead to the desired time and choose **Add act**. Set its start, end, content, and fade times. Act bars select the editor, and **Go to act start** seeks to the selected act.
-2. Choose a built-in animation, a shader, a library image, or an MP4 uploaded in **Clips**. **Refresh media** updates the lists. MP4 acts use video only and support a source offset and playback speed. There can be up to four simultaneous MP4 acts per projector.
-3. Add motion keys to an image, clip, shader, or illustrated animation. Use X and Y to position it inside the zone, and keyframe its scale, rotation, and opacity. Key times are relative to the start of the act. **Linear**, **Ease in/out**, and **Hold** control the motion between keys.
-4. Use **Output monitor** to check the first projector's image. Adjust the physical contours under **Contours**, then save the show from the desk.
+1. The quickest way to start is **Quick animations**: **Fade in**, **Fade out**, **Show from A to B**, **Animated outline**, **Go dark** and **Cross-fade to next** each add an act at the playhead (**Cross-fade to next** adds one right after the selected act). To build your own, select a zone, move the playhead to the desired time and choose **Add act** (it adds a 4 second act). Drag an act bar to move it and its ends to resize it, or type exact times in **Start (s)** and **End (s)**, with **Fade in (s)** and **Fade out (s)**. Act bars select the editor; **Go to act start** seeks to the selected act and **Move to playhead** moves it there. **Duplicate act** and **Remove act** are beside them.
+2. Under **Act content**, choose a built-in animation, a shader (**Shader · change…** opens a searchable gallery), a library image, or an MP4 uploaded in **Library → Clips and video rundowns**. **Refresh media** (advanced view) updates the lists. MP4 acts use video only and support **Media offset (s)** and **Media speed**. There can be up to four simultaneous MP4 acts per projector.
+3. Under **Movement over the act**, add motion keys to an image, clip, shader, or illustrated animation with **Add motion key at playhead**. Use X and Y to position it inside the zone, and keyframe its scale, rotation, and opacity. Key times are relative to the start of the act. **Linear**, **Ease in/out**, and **Hold** control the motion between keys.
+4. In the advanced view, **Cues and output monitor** holds the **Output monitor** (press **Enable output monitor** to check the first projector's image) and the projection cues described below. Adjust the physical outlines under **Shape & content**, then save the project with **Save** in the top bar.
 
 During gaps and regular fades, the underlying zone content shows through. The contour, zone brightness keys, masks, and projector color calibration apply to all its acts.
 
 #### Crossfade between acts
 
-Place the two acts end to start on the same lane. Select the incoming act, choose **Crossfade from [previous act]** under **Start transition**, and set the crossfade duration. The striped start of the act bar shows the dissolve. Both acts keep playing through the transition. It replaces the fade-in of the incoming act and the fade-out of the outgoing act at that boundary. A crossfade between MP4s uses two of the four video slots while both clips play.
+Place the two acts end to start on the same lane (or select the first act and press **Cross-fade to next**). Select the incoming act, choose **Crossfade from [previous act]** under **Start transition**, and set the crossfade duration. The striped start of the act bar shows the dissolve. Both acts keep playing through the transition. It replaces the fade-in of the incoming act and the fade-out of the outgoing act at that boundary. A crossfade between MP4s uses two of the four video slots while both clips play.
 
 #### Run projection cues
 
-Line up the acts you want to launch together at the same show time. Move the playhead there and select **Add cue at playhead**. Name the cue and use **Edit cue list** to adjust its time when needed. Save the show to retain the cue list.
+Line up the acts you want to launch together at the same show time. In the advanced view, open **Cues and output monitor**, move the playhead there and select **Add cue at playhead**. Name the cue and use **Edit cue list** to adjust its time when needed. Save the project to retain the cue list.
 
-Choose an **Armed projection cue** and press **GO** in **Zone timelines** or **Desk**, including in Perform mode. GO starts the shared playhead at the armed cue across every projector and arms the next cue. **Hold for next GO** is on by default. It pauses the playhead just before the next cue, or the show end after the last cue. Turn it off for continuous playback. Pressing the regular **Play** button resumes playback without the current hold.
+Choose an **Armed projection cue** and press **GO** in **Cues and output monitor** or on the **Desk** (advanced view), including in Perform mode. GO starts the shared playhead at the armed cue across every projector and arms the next cue. **Hold for next GO** is on by default. It pauses the playhead just before the next cue, or the show end after the last cue. Turn it off for continuous playback. Pressing the regular **Play** button resumes playback without the current hold.
 
 GO is disabled while the show follows MIDI clock or is locked to external timecode. In either case the external transport controls the shared playhead.
 
-Load **Christmas Eve** from **Library → Demos** for a 36-second show with three editable lanes. Santa crosses the roof from 6 to 23 seconds, the children sleep under breathing quilts and a flickering lantern, and snow falls over the city's Christmas square. Edit the contours to fit the building and use the same act timings.
+Load **Christmas Eve** from **Library → Demos** for a 36-second show with three editable lanes. Santa crosses the roof from 6 to 23 seconds, the children sleep under breathing quilts and a flickering lantern, and snow falls over the city's Christmas square. Edit the outlines to fit the building and use the same act timings.
 
 ### Color calibration
 
-First, set up the geometry and blend edges. In **Projection**, select an output and open **Calibrate color**.
+First, set up the geometry and blend edges. In **Projection** (advanced view), select an output, open **Color calibration** and press **Calibrate color**. The projector shows the Black card; the **Calibration card** list switches between **No card**, **Black**, **Gray** and **RGB**.
 
-1. In **Black**, adjust **Black R/G/B** to match a single-projector zone with the zone where both projectors' blacks sum. `blackLevel` values go from 0 to 0.25 and lift the digital level out of the blend bands.
-2. In **Grays**, use **Brightness** to match whites and **Gamma R/G/B** to adjust mid-tones. Each channel multiplies the output's `gamma` exponent by its `gammaRGB` factor (from 0.5 to 2.5).
-3. In **RGB**, check the three channels with their ramps. Press **Finish calibration** to return to the show and save the project.
+1. With **Black**, adjust **Black R/G/B** to match a single-projector zone with the zone where both projectors' blacks sum. `blackLevel` values go from 0 to 0.25 and lift the digital level out of the blend bands.
+2. With **Gray**, use **Brightness** (in the **Color** section) to match whites and **Gamma R/G/B** to adjust mid-tones. Each channel multiplies the output's `gamma` exponent by its `gammaRGB` factor (from 0.5 to 2.5).
+3. With **RGB**, check the three channels with their ramps. Press **Finish calibration** to return to the show, then save the project.
 
 The ramps share canvas coordinates to compare extremes and blend. The chart follows the crop and geometry and respects blackout.
 
@@ -543,7 +606,7 @@ The ramps share canvas coordinates to compare extremes and blend. The chart foll
 - **Textures, buffers, and video as a channel.** A shader declares its passes and channels with directives `//!`, for example `//! pass A` and `//! iChannel0 = buffer:A filter=linear edge=clamp`, or `//! iChannel0 = texture:circuitos filter=mipmap edge=repeat`. A buffer can read itself to make feedback. The parameters `ch0` to `ch3` replace the final pass's channels (`auto` leaves what the shader declares). Examples: `eco_cromatico.glsl` and `refraccion_circuitos.glsl`. A USB HDMI capture appears as video `captura0` (`captura1`, etc.): use it in a *live* deck (`video = captura0`) or as a channel (`ch0 = video:captura0`). It is detected at startup and needs ffmpeg; see `live/CAPTURA.md`.
 - **3D object.** `model` chooses between `beveled_cube`, `icosphere`, `prism`, `supershape`, `terrain`, `torus`, and `trefoil_knot` (the OBJs from `assets/models/`, regenerable with `make_models.py`) and `material` between `weave`, `cobre`, `cian`, `holograma`, and `cromo`. Also: X/Y/Z rotation, `scale`, `posX`/`posY`, `spin` (auto-rotation), `pulse` (scale hit with exponential decay, meant to be linked to `audio.beat`), and `luz` (azimuth).
 - **3D text.** With a deck in `text`, the title (`text`, up to 24 characters) is drawn extruded, with `depth` from 0.02 to 1.0 and the same object controls. It is only scaled to fit the screen, and the mesh is recalculated only when the text or depth changes. While a deck is `text`, the plain title in the corner is hidden to avoid duplication.
-- **Triggers.** The *Triggers* panel creates up to 64 rules with a source, a condition (`rise`, `fall`, `above`, or `below` a threshold of 0 to 1, or `every` N rises), and an action: set a parameter (`set`), change shader, show or hide deck A or B, choose object, image, or text. Each rule supports `cooldown` and `duration` (the action is reversed after that time), both from 0 to 60 s.
+- **Triggers.** The **Triggers** panel (Advanced group) holds up to 64 rules. Press **+ New rule**, or, when there are no rules yet, tap one of the example rules and change it to taste. A rule reads like a sentence: **When** [a source] [goes up past, is above, drops below, is below, or pulses, every N] → [an action]. In API terms the conditions are `rise`, `above`, `fall`, `below` (a threshold of 0 to 1) and `every` N rises. The actions are: launch a scene, switch blackout on or off, set a control to a value (`set`), change the shader, show or hide deck A or B, change the 3D object, change the image, or show a text. **Test** fires the rule with a made-up signal, so you can check it with no equipment. "Is above" keeps firing while the level stays high, so add a wait. Under **More options**, **Ignore repeats for** sets a minimum wait (`cooldown`), **Undo after (0 = keep)** reverses the action after that time (`duration`), both from 0 to 60 s, and **Fire** chooses **Right away** or **On the next beat**.
 
 ### Masks, sprites and keying
 
@@ -594,14 +657,17 @@ journalctl -u kuboshow -f                          # logs
 bash live/deploy/install.sh --uninstall           # removes the service
 ```
 
-Installs and enables `kuboshow.service` (uses `sudo` internally), adds the user to the `video`, `render`, `audio`, `input`, and `gpio` groups if needed, and leaves the selector at `http://IP:8079`. If it adds groups, reboot the Pi once. `--mode WxH` (default 1280x720, for example `--mode 800x600`) sets the projector resolution in the unit; `rig.py` passes it to the desk. A running service keeps its old command line, so after changing the unit run `sudo systemctl daemon-reload && sudo systemctl restart kuboshow` and check that `/proc/$(systemctl show -p MainPID --value kuboshow)/cmdline` ends with the new `--mode`. Stop any desk started by hand first, because it holds the DRM output and port 8090. If the projector was off when the desk started, it fails with "no connected connector"; switch it on and restart the service. Everything else (profile, devices, running orders) is managed from the web.
+Installs and enables `kuboshow.service` (uses `sudo` internally), adds the user to the `video`, `render`, `audio`, `input`, and `gpio` groups if needed, and leaves the selector at `http://IP:8079`. If it adds groups, reboot the Pi once. `--mode WxH` (default 1280x720, for example `--mode 800x600`) sets the projector resolution in the unit; `rig.py` passes it to the desk. A running service keeps its old command line, so after changing the unit run `sudo systemctl daemon-reload && sudo systemctl restart kuboshow` and check that `/proc/$(systemctl show -p MainPID --value kuboshow)/cmdline` ends with the new `--mode`. Stop any desk started by hand first, because it holds the DRM output and port 8090. If the projector is off when the Pi boots, the service still starts and the desk comes up in preparation mode (see *Starting without a projector*); a desk started by hand with `desk.py` and no projector still fails with "no connected connector". Everything else (profile, devices, running orders) is managed from the web.
 
 ### Tests and state
 
 ```bash
 cd live/shaderdesk && python3 -m unittest -q test_show     # model, transport, links, outputs
 cd live/shaderdesk && python3 -m unittest -q test_hubctl   # hub management and device detection
+cd live/shaderdesk && python3 -m unittest -q test_display  # display state: display and displayReason in /api/state
 cd live && python3 -m unittest -q test_live
+cd live && python3 -m unittest -q test_rig                    # rig: supervision, projector detection, restarts, /status
+node --test live/shaderdesk/ui/test/*.test.js                # pure UI logic: wizard, animation presets, desk, shader ranking, zones, scenes, library, inputs, shell, display status, Launchpad
 python3 live/shaderdesk/tools/glcheck.py live/shaderdesk/shaders/creation_by_silexars.glsl   # compiles renderer and shader in OpenGL ES (Mesa)
 python3 live/shaderdesk/tools/glrender.py                                     # measures the blend sum with a uniform shader
 cd live/shaderdesk && python3 tools/gldecks.py --solo b,c,d,e                 # decks A/B and mix
@@ -610,7 +676,7 @@ cd live/shaderdesk && LIBGL_ALWAYS_SOFTWARE=1 python3 tools/glproyeccion.py     
 cd live/shaderdesk && python3 -m unittest discover -q                         # all tests without GPU
 ```
 
-GitHub Actions runs the Python tests and checks all `.js` in the panel with `node --check` in a GPU-less job. Another job runs the pixel battery with Mesa and the interactions in Chromium. You can repeat the battery with `bash live/shaderdesk/tools/test_gpu.sh python` from the virtual environment. [GitHub Actions workflow](../.github/workflows/mesa.yml)
+`python3 live/shaderdesk/tools/browsercheck.py` drives the full desk in headless Chromium (it needs Playwright): the Create event checklist, the header and search, the shader picker, the Desk sections and ⋯ menu, the animation dialog, the Tempo, Inputs, Devices and Triggers panels, zone presets, the Library and the no-projector notice, besides the existing panel checks. GitHub Actions runs the Python tests and checks all `.js` in the panel with `node --check` in a GPU-less job. Another job runs the pixel battery with Mesa and the interactions in Chromium. You can repeat the battery with `bash live/shaderdesk/tools/test_gpu.sh python` from the virtual environment. [GitHub Actions workflow](../.github/workflows/mesa.yml)
 
 Verified in development: the tests, the full desk in Chromium (panels and mobile), the compilation of the eighteen shaders, and the render of crop, blend, homography, keystone, deformation mesh, decks, textures, buffers, 3D object, and 3D text over OpenGL ES 3.2 (Mesa), and the selector startup with the simulated hub.
 

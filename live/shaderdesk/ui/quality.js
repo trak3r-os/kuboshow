@@ -1,11 +1,12 @@
 (() => {
   App.addCSS(`
     .quality-panel { margin-block-end: 1rem; }
-    .quality-panel summary { cursor: pointer; }
+    .quality-panel summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
     .quality-form { display: grid; gap: .55rem; margin-block-start: .7rem; max-width: 450px; }
     .quality-form label { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; align-items: center; }
     .quality-form select, .quality-form input { min-height: var(--touch); }
     .quality-status { margin-block: .6rem 0; }
+    .quality-help { margin: .6rem 0 0; font-size: .85rem; }
     #performance { color: var(--dim); font: .8rem var(--mono); }
   `);
 
@@ -17,7 +18,7 @@
       App.el('summary', {}, 'Performance'));
     const mode = select([['manual', 'Manual'], ['auto', 'Automatic']]);
     const scale = select([1, .85, .67, .5].map(i => [i, Math.round(i * 100) + '%']));
-    const msaa = select([['', 'Default'], [0, 'Blackout'], [2, '2×'], [4, '4×']]);
+    const msaa = select([['', 'Default'], [0, 'Off'], [2, '2×'], [4, '4×']]);
     const depth = App.el('input', { type: 'number', min: 25, max: 100, step: 'any', required: true });
     const status = App.el('p', { class: 'quality-status dim', role: 'status' });
     const form = App.el('form', { class: 'quality-form', onsubmit: event => {
@@ -28,9 +29,10 @@
       });
     }},
     field('Quality mode', mode), field('Internal resolution', scale),
-    field('MSAA', msaa), field('Text depth (%)', depth),
+    field('MSAA (edge smoothing)', msaa), field('Text depth (%)', depth),
     App.el('button', { type: 'submit', class: 'btn pri' }, 'Apply quality'));
-    root.append(form, status);
+    root.append(App.el('p', { class: 'dim quality-help' },
+      'If the output stutters, lower the internal resolution, or choose Automatic and let the desk do it.'), form, status);
     let signature;
     return {
       root,
@@ -46,7 +48,7 @@
         }
         const p = state.performance;
         const msg = p
-          ? `${p.width} × ${p.height} · MSAA ${p.msaa ?? 'predeterminado'} · texto ${Math.round(p.textDepth * 100)} %`
+          ? `${p.width} × ${p.height} · MSAA ${p.msaa ?? 'default'} · text depth ${Math.round(p.textDepth * 100)}%`
           : 'Waiting for signal';
         if (status.textContent !== msg) status.textContent = msg;
       }

@@ -15,27 +15,72 @@
     App.el('button', { type: 'button', class: 'btn', onclick: action, ...attrs }, text);
 
   App.addCSS(`
-    .cue-bar, .scene-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .cue-bar, .sc-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
     .cue-bar { margin-bottom: 1rem; }
-    .cue-bar button:disabled, .scene-row button:disabled { opacity: .4; cursor: default; }
+    .cue-bar button:disabled { opacity: .4; cursor: default; }
     .cue-position { color: var(--dim); margin-inline-start: .25rem; }
     .cue-group { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; }
     .cue-group-label { color: var(--dim); font-size: .85rem; }
     .cue-stage { color: var(--accent); }
-    .scene-layout { display: grid; gap: 1rem; }
-    .scene-pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: .65rem; }
-    .scene-pad { justify-content: space-between; text-align: left; min-height: 74px; overflow-wrap: anywhere; }
-    .scene-form label { display: grid; gap: .25rem; color: var(--dim); }
-    .scene-form input, .scene-form select { min-height: var(--touch); }
-    .scene-form input[type=number] { width: 7ch; }
-    .scene-list { padding-inline-start: 1.5rem; margin-block-end: 0; }
-    .scene-list li + li { margin-top: .45rem; }
-    .scene-name { flex: 1; justify-content: flex-start; overflow-wrap: anywhere; }
-    .scene-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
-    .stage-row-btn { min-height: var(--touch); }
-    @media (max-width: 390px) {
-      .cue-bar, .cue-group, .scene-row { gap: .35rem; }
-      .scene-pad { min-height: var(--touch); }
+
+    .sc-layout { display: grid; gap: 1rem; }
+    .sc-lead { margin: 0 0 .75rem; color: var(--dim); }
+    .sc-form { align-items: flex-end; gap: .75rem 1rem; }
+    .sc-form label, .sc-field { display: grid; gap: .25rem; color: var(--dim); }
+    .sc-form input[type=text] { min-height: var(--touch); min-width: 0; width: min(100%, 15rem); }
+    .sc-form input[type=number] { min-height: var(--touch); width: 6ch; }
+    .sc-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .sc-chips .btn { min-width: 3.4rem; padding-inline: .6rem; }
+    .sc-check { display: flex; align-items: center; gap: .5rem; min-height: var(--touch); color: var(--text); }
+    .sc-check input { width: 1.2rem; height: 1.2rem; }
+    .sc-save { align-self: flex-end; }
+    .sc-empty { color: var(--dim); margin: 0; }
+
+    .sc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .85rem; }
+    .sc-card { display: flex; flex-direction: column; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .sc-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+    .sc-thumb { position: relative; aspect-ratio: 16 / 9; background: var(--bg); display: grid; place-items: center; color: var(--dim); font-size: .85rem; text-align: center; padding: .4rem; overflow: hidden; }
+    .sc-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .sc-live, .sc-tag { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 99px; padding: .1rem .5rem; }
+    .sc-live { position: absolute; top: .4rem; left: .4rem; background: var(--accent); color: #04211b; }
+    .sc-card:not(.on) .sc-live { display: none; }
+    .sc-body { display: flex; flex-direction: column; gap: .5rem; padding: .65rem .75rem .75rem; flex: 1; }
+    .sc-title { font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
+    .sc-meta { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .sc-acts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; }
+    .sc-acts .sc-launch { flex: 1 1 auto; min-height: 48px; font-size: 1rem; }
+    .sc-more summary { border: 1px solid var(--line); border-radius: var(--r-sm); justify-content: center; min-height: var(--touch); display: flex; align-items: center; cursor: pointer; color: var(--dim); padding: 0 .25rem; list-style-position: inside; }
+    .sc-more[open] summary { color: var(--text); }
+    .sc-more-body { display: flex; flex-wrap: wrap; gap: .4rem; padding-bottom: .25rem; }
+
+    .sc-cuehead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+    .sc-cuehead p { margin: 0; color: var(--dim); flex: 1 1 14rem; }
+    .sc-go { min-height: 56px; min-width: 9rem; font-size: 1.15rem; letter-spacing: .04em; max-width: 100%; }
+    .sc-go span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; font-weight: 500; font-size: .85rem; }
+    .sc-cues { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+    .sc-cue { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: .25rem .4rem; touch-action: pan-y; }
+    .sc-cue.on { border-color: var(--accent); background: #102923; }
+    .sc-cue.next { border-color: var(--amber); border-style: dashed; }
+    .sc-cue.drag { z-index: 3; box-shadow: 0 6px 18px #000a; border-color: var(--accent); transition: none; }
+    .sc-cue.settle { transition: transform .12s; }
+    .sc-grip { cursor: grab; touch-action: none; min-width: var(--touch); padding-inline: 0; color: var(--dim); letter-spacing: -2px; user-select: none; }
+    .sc-num { width: 1.6rem; text-align: center; color: var(--dim); font-family: var(--mono); }
+    .sc-cuename { flex: 1 1 8rem; min-width: 0; justify-content: flex-start; text-align: left; overflow-wrap: anywhere; border-color: transparent; background: transparent; }
+    .sc-cuename small { color: var(--dim); margin-inline-start: .5rem; font-weight: 400; }
+    .sc-tag.live { background: var(--accent); color: #04211b; }
+    .sc-tag.next { background: var(--amber); color: var(--amber-ink); }
+    .sc-tag.staged { border: 1px solid var(--accent); color: var(--accent); }
+    .sc-mini { min-width: var(--touch); padding-inline: .5rem; }
+    .sc-mini:disabled { opacity: .35; cursor: default; }
+    .sc-cuebtns { display: flex; gap: .25rem; margin-inline-start: auto; }
+    @media (max-width: 560px) {
+      .sc-cards { grid-template-columns: 1fr; }
+      .sc-card { flex-direction: row; }
+      .sc-thumb { width: 38%; aspect-ratio: auto; min-height: 100px; flex: none; }
+      .sc-form input[type=text] { width: 100%; }
+      .sc-form > label:first-child { flex: 1 1 100%; }
+      .sc-go { width: 100%; }
+      .sc-cuename { flex-basis: 40%; }
     }
   `);
 
@@ -139,98 +184,307 @@
     return { root, render };
   };
 
-  let pads, list, bank, nav, editName, refs, rows;
-  let padsKey, listKey;
+  /* ---- Scenes panel: save a look, scene cards, cue list ---- */
+  const ask = (message, opts) => App.confirm ? App.confirm(message, opts) : Promise.resolve(confirm(message));
+  const askName = (label, value, validate) => App.prompt
+    ? App.prompt(label, { value, maxLength: 64, validate, ok: 'Rename', title: 'Rename scene' })
+    : Promise.resolve(prompt(label, value));
+  /* One shared request for the shader catalogue (Scenes shows thumbnails from it, the Library lists it). */
+  App.shaderCatalog = App.shaderCatalog || (() => {
+    let promise = null;
+    return () => promise || (promise = fetch('/api/shaders')
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(j => Array.isArray(j.shaders) ? j.shaders : [])
+      .catch(error => { promise = null; throw error; }));
+  })();
+  let catalog = new Map();          // shader id -> catalogue entry (thumbnail, title), once loaded
+  const FADES = [['Cut', 0], ['1 s', 1], ['2 s', 2], ['5 s', 5]];
+  const deckLabels = () => ({ ...(App.schema?.deckA?.option_labels || {}) });
 
-  function init(root) {
+  let nav, root, nameInput, fadeInput, addToCues, saveButton, fadeButtons, cardsBox, cueBox, goButton, cueHint;
+  let nameTouched = false, dragging = false;
+  let cardsKey, cueKey, cards = new Map(), cueRows = [];
+
+  function init(host) {
+    root = host;
     nav = App.cueControls();
-    pads = App.el('div', { class: 'scene-pads' });
-    list = App.el('ol', { class: 'scene-list' });
-    bank = App.el('select', { 'aria-label': 'Scene for the list' });
-    editName = App.el('input', { type: 'text', maxLength: 64, required: true });
-    const fade = App.el('input', { type: 'number', min: 0, max: 15, step: .1, value: 0, required: true });
-    const form = App.el('form', {
-      class: 'scene-form edit-only',
-      onsubmit: async event => {
-        event.preventDefault();
-        const name = editName.value.trim();
-        if (!name) return;
-        if (await command('save', { name, fade: fade.valueAsNumber })) {
-          editName.value = '';
-          editName.focus();
-        }
-      }
-    }, App.el('label', {}, 'Scene name', editName),
-    App.el('label', {}, 'Fade (s)', fade),
-    App.el('button', { class: 'btn pri', type: 'submit' }, 'Save scene'));
-    const editCues = App.el('div', { class: 'scene-form edit-only' }, bank,
-      button('Add cue', () => {
-        if (bank.value) setCues([...App.state.show.cues, bank.value]);
-      }),
-      button('Delete scene', () => {
-        if (bank.value && confirm(`Delete "${bank.value}” and its cues?`)) command('delete', { name: bank.value });
-      }, { class: 'btn bad' }));
-    root.append(nav.root, App.el('div', { class: 'scene-layout' },
-      App.el('section', { class: 'card' }, App.el('h2', {}, 'Scenes'), pads, form),
-      App.el('section', { class: 'card' }, App.el('h2', {}, 'List of cues'), editCues, list)));
+    nameInput = App.el('input', {
+      type: 'text', maxLength: 64, required: true, autocomplete: 'off', 'aria-label': 'Scene name',
+      oninput: () => { nameTouched = true; syncSaveLabel(); }
+    });
+    fadeInput = App.el('input', {
+      type: 'number', min: 0, max: 15, step: .5, value: 2, 'aria-label': 'Fade (s)',
+      oninput: syncFadeChips
+    });
+    fadeButtons = FADES.map(([text, seconds]) => App.el('button', {
+      type: 'button', class: 'btn', 'aria-pressed': 'false', 'aria-label': 'Fade ' + (seconds ? text : 'none (cut)'),
+      onclick: () => { fadeInput.value = seconds; syncFadeChips(); }
+    }, text));
+    addToCues = App.el('input', { type: 'checkbox', checked: true });
+    saveButton = App.el('button', { class: 'btn pri sc-save', type: 'submit' }, 'Save this look');
+    const form = App.el('form', { class: 'sc-form edit-only', onsubmit: saveLook },
+      App.el('label', {}, 'Scene name', nameInput),
+      App.el('div', { class: 'sc-field' }, App.el('span', {}, 'Fade into it'),
+        App.el('div', { class: 'sc-chips', role: 'group', 'aria-label': 'Fade presets' }, ...fadeButtons)),
+      App.el('label', {}, 'Fade (s)', fadeInput),
+      App.el('label', { class: 'sc-check' }, addToCues, 'Also add to the cue list'),
+      saveButton);
+    cardsBox = App.el('div', { class: 'sc-cards' });
+    cueBox = App.el('ol', { class: 'sc-cues', 'aria-label': 'Running order' });
+    cueHint = App.el('p', {}, '');
+    goButton = App.el('button', { type: 'button', class: 'btn pri sc-go', onclick: () => command('next') });
+    syncFadeChips();
+    App.shaderCatalog().then(list => { catalog = new Map(list.map(shader => [shader.id, shader])); cardsKey = null; }).catch(() => {});
+    root.append(nav.root, App.el('div', { class: 'sc-layout' },
+      App.el('section', { class: 'card', 'aria-label': 'Save this look' },
+        App.el('h2', {}, 'Save this look'),
+        App.el('p', { class: 'sc-lead edit-only' }, 'Saves what is on the output right now (shader, decks, sliders, layers) as a scene you can bring back with one tap.'),
+        form),
+      App.el('section', { class: 'card', 'aria-label': 'Scenes' }, App.el('h2', {}, 'Scenes'), cardsBox),
+      App.el('section', { class: 'card', 'aria-label': 'Cue list' },
+        App.el('h2', {}, 'Cue list'),
+        App.el('div', { class: 'sc-cuehead' }, cueHint, goButton), cueBox)));
+  }
+
+  function syncFadeChips() {
+    const value = fadeInput.valueAsNumber;
+    fadeButtons.forEach((b, i) => {
+      const on = value === FADES[i][1];
+      if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('on', on);
+    });
+  }
+
+  function syncSaveLabel() {
+    const exists = App.state.show.scenes.some(s => s.name === nameInput.value.trim());
+    const label = exists ? 'Overwrite this scene' : 'Save this look';
+    if (saveButton.textContent !== label) saveButton.textContent = label;
+    saveButton.classList.toggle('bad', exists);
+    saveButton.classList.toggle('pri', !exists);
+  }
+
+  async function saveLook(event) {
+    event.preventDefault();
+    const name = nameInput.value.trim();
+    const fade = fadeInput.valueAsNumber;
+    if (!name) { nameInput.focus(); return; }
+    if (!(fade >= 0 && fade <= 15)) { App.toast('The fade must be between 0 and 15 seconds', 'bad'); fadeInput.focus(); return; }
+    const exists = App.state.show.scenes.some(s => s.name === name);
+    if (exists && !await ask(`A scene called "${name}" already exists. Replace it with what is on screen now?`,
+      { danger: true, ok: 'Replace', title: 'Replace scene?' })) return;
+    const result = await command('save', { name, fade });
+    if (!result) return;
+    if (!exists && !addToCues.checked) {
+      const cues = result.show.cues;
+      if (cues[cues.length - 1] === name) await setCues(cues.slice(0, -1));
+    }
+    App.toast(exists ? `Scene "${name}" updated` : `Saved "${name}"` + (addToCues.checked ? ' and added to the cue list' : ''), 'ok');
+    nameTouched = false;
+    nameInput.value = '';
   }
 
   function setCues(cues) {
     return command('set_cues', { cues });
   }
 
-  function editCue(index, offset) {
-    const cues = [...App.state.show.cues];
-    if (offset === 0) cues.splice(index, 1);
-    else [cues[index], cues[index + offset]] = [cues[index + offset], cues[index]];
-    setCues(cues);
+  /* ---- scene cards ---- */
+  function sceneCard(scene) {
+    const { name, shader, fade } = scene;
+    const look = SceneLogic.lookSummary(scene, deckLabels());
+    const entry = catalog.get(shader);
+    const thumb = App.el('div', { class: 'sc-thumb' },
+      look.shaderDeck ? (entry?.title || shader.replace(/_/g, ' ')) : (look.decks.join(' + ') || 'Scene'));
+    if (look.shaderDeck && entry?.thumbnail) {
+      thumb.append(App.el('img', { src: entry.thumbnail, alt: '', loading: 'lazy', decoding: 'async', width: 320, height: 180,
+        onerror: event => event.target.remove() }));
+    }
+    thumb.append(App.el('span', { class: 'sc-live' }, 'Live'));
+    const where = App.el('span', { class: 'chip' });
+    const launch = button('Launch', () => command('launch', { name }),
+      { class: 'btn pri sc-launch', 'aria-label': 'Launch ' + name, 'aria-pressed': 'false' });
+    const stage = button('Stage', () => command('stage', { name }), { class: 'btn advanced', 'aria-label': 'Stage scene ' + name });
+    const close = el => { const d = el.closest('details'); if (d) d.open = false; };
+    const more = App.el('details', { class: 'sc-more edit-only' }, App.el('summary', { 'aria-label': 'Edit ' + name }, 'Edit'),
+      App.el('div', { class: 'sc-more-body' },
+        button('Rename', event => { close(event.target); renameScene(name); }, { 'aria-label': 'Rename ' + name }),
+        button('Update from screen', event => { close(event.target); updateScene(scene); },
+          { 'aria-label': 'Overwrite ' + name + ' with what is on screen now', title: 'Overwrite this scene with what is on screen now' }),
+        button('Duplicate', event => { close(event.target); duplicateScene(name); }, { 'aria-label': 'Duplicate ' + name }),
+        button('Add to cue list', event => { close(event.target); setCues([...App.state.show.cues, name]); }, { 'aria-label': 'Add ' + name + ' to the cue list' }),
+        button('Delete', event => { close(event.target); deleteScene(name); }, { class: 'btn bad', 'aria-label': 'Delete ' + name })));
+    const card = App.el('article', { class: 'sc-card', 'data-scene': name }, thumb,
+      App.el('div', { class: 'sc-body' },
+        App.el('div', { class: 'sc-title' }, name),
+        App.el('div', { class: 'sc-meta' },
+          App.el('span', { class: 'chip', title: fade ? `Fades in over ${fade} s` : 'Switches immediately' }, SceneLogic.fadeLabel(fade)), where),
+        App.el('div', { class: 'sc-acts' }, launch, stage), more));
+    return { card, launch, where };
+  }
+
+  async function renameScene(name) {
+    const taken = new Set(App.state.show.scenes.map(s => s.name));
+    const next = await askName('New name for "' + name + '"', name, text => {
+      if (!text) return 'Type a name.';
+      if (text.length > 64) return 'Use at most 64 characters.';
+      if (text !== name && taken.has(text)) return 'There is already a scene with that name.';
+      return '';
+    });
+    const clean = (next || '').trim();
+    if (!clean || clean === name) return;
+    if (await command('rename', { name, new_name: clean })) App.toast(`Renamed to "${clean}"`, 'ok');
+  }
+
+  async function updateScene(scene) {
+    if (!await ask(`Overwrite "${scene.name}" with what is on the output right now? Its fade (${SceneLogic.fadeLabel(scene.fade)}) and place in the cue list stay.`,
+      { ok: 'Overwrite', danger: true, title: 'Update scene?' })) return;
+    if (await command('save', { name: scene.name, fade: scene.fade })) App.toast(`Scene "${scene.name}" updated`, 'ok');
+  }
+
+  async function duplicateScene(name) {
+    const copy = SceneLogic.copyName(App.state.show.scenes, name);
+    if (await command('duplicate', { name, new_name: copy })) App.toast(`Created "${copy}"`, 'ok');
+  }
+
+  async function deleteScene(name) {
+    const used = SceneLogic.cuePositions(App.state.show.cues)[name];
+    const extra = used ? ' It is also removed from the cue list.' : '';
+    if (await ask(`Delete the scene "${name}"?${extra}`, { danger: true, ok: 'Delete', title: 'Delete scene?' })) {
+      command('delete', { name });
+    }
+  }
+
+  function drawCards(scenes) {
+    const key = JSON.stringify([scenes.map(c => [c.name, c.shader, c.fade, c.base?.deckA, c.base?.deckB]), App.schema?.deckA?.option_labels, catalog.size]);
+    if (key !== cardsKey) {
+      cardsKey = key;
+      cards = new Map();
+      cardsBox.replaceChildren(...(scenes.length
+        ? scenes.map(scene => { const c = sceneCard(scene); cards.set(scene.name, c); return c.card; })
+        : [App.el('p', { class: 'sc-empty' }, 'No scenes yet. Set up a look on the Desk, then press “Save this look” above.')]));
+    }
+  }
+
+  /* ---- cue list ---- */
+  function cueRow(name, i, cues) {
+    const scene = App.state.show.scenes.find(s => s.name === name);
+    const tag = App.el('span', { class: 'sc-tag', hidden: true });
+    const play = button(name, () => command('launch', { index: i }), {
+      class: 'btn sc-cuename', 'aria-label': `Launch cue ${i + 1}: ${name}`, 'aria-pressed': 'false' },
+    );
+    if (scene) play.append(App.el('small', {}, SceneLogic.fadeLabel(scene.fade)));
+    const grip = button('⋮⋮', null, { class: 'btn sc-grip edit-only', 'aria-label': `Drag to move cue ${i + 1}`, title: 'Drag to reorder' });
+    grip.addEventListener('pointerdown', event => startDrag(event, li, i));
+    const li = App.el('li', { class: 'sc-cue' }, grip, App.el('span', { class: 'sc-num' }, String(i + 1)), play, tag,
+      App.el('div', { class: 'sc-cuebtns' },
+        button('Stage', () => command('stage', { index: i }), { class: 'btn sc-mini advanced', 'aria-label': `Stage cue ${i + 1} ${name}` }),
+        button('↑', () => setCues(SceneLogic.move(cues, i, i - 1)), { class: 'btn sc-mini edit-only', 'aria-label': `Move cue ${i + 1} up`, disabled: i === 0 }),
+        button('↓', () => setCues(SceneLogic.move(cues, i, i + 1)), { class: 'btn sc-mini edit-only', 'aria-label': `Move cue ${i + 1} down`, disabled: i === cues.length - 1 }),
+        button('×', () => setCues(cues.filter((_, k) => k !== i)), { class: 'btn sc-mini edit-only', 'aria-label': `Remove cue ${i + 1}`, title: 'Remove from the cue list (the scene stays)' })));
+    return { li, play, tag };
+  }
+
+  function drawCues(cues) {
+    const key = JSON.stringify([cues, App.state.show.scenes.map(s => [s.name, s.fade])]);
+    if (key === cueKey || dragging) return;
+    cueKey = key;
+    cueRows = cues.map((name, i) => cueRow(name, i, cues));
+    cueBox.replaceChildren(...(cueRows.length ? cueRows.map(r => r.li)
+      : [App.el('li', { class: 'sc-empty' }, 'No cues yet. Saved scenes join the cue list automatically; Go and Next then step through it in order.')]));
+  }
+
+  /* Reorder by pointer (mouse, pen or touch): the grip follows the pointer, the other rows slide out of the way. */
+  function startDrag(event, li, from) {
+    if (App.live.active || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
+    const handle = event.currentTarget;
+    const rows = cueRows.map(r => r.li);
+    const rects = rows.map(r => r.getBoundingClientRect());
+    const centers = rects.map(r => r.top + r.height / 2);
+    const startY = event.clientY;
+    const step = rects.length > 1 ? rects[1].top - rects[0].top : rects[0].height;
+    let target = from;
+    dragging = true;
+    li.classList.add('drag');
+    rows.forEach(r => r !== li && r.classList.add('settle'));
+    handle.setPointerCapture(event.pointerId);
+    const place = y => {
+      const dy = y - startY;
+      li.style.transform = `translateY(${dy}px)`;
+      target = SceneLogic.dropIndex(centers, from, centers[from] + dy);
+      rows.forEach((r, i) => {
+        if (r === li) return;
+        const shift = from < target && i > from && i <= target ? -step : from > target && i >= target && i < from ? step : 0;
+        r.style.transform = shift ? `translateY(${shift}px)` : '';
+      });
+    };
+    const move = e => place(e.clientY);
+    const finish = commit => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', cancel);
+      rows.forEach(r => { r.style.transform = ''; r.classList.remove('drag', 'settle'); });
+      dragging = false;
+      if (commit && target !== from) {
+        const cues = App.state.show.cues;
+        cueKey = null;
+        setCues(SceneLogic.move(cues, from, target));
+      }
+    };
+    const up = () => finish(true);
+    const cancel = () => finish(false);
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', cancel);
   }
 
   function render(state) {
     nav.render(state);
     const { scenes, cues } = state.show;
-    const { current, cue } = state.scene;
-    const nextPads = JSON.stringify(scenes.map(({ name, fade }) => [name, fade]));
-    if (padsKey !== nextPads) {
-      padsKey = nextPads;
-      refs = scenes.map(({ name, fade }) => button(name, () => command('launch', { name }), {
-        class: 'btn scene-pad',
-        'aria-label': 'Launch ' + name, title: fade ? `Fade of ${fade} s` : 'Immediate change'
-      }));
-      pads.replaceChildren(...(refs.length ? refs.map((launchButton, index) => {
-        const name = scenes[index].name;
-        return App.el('div', { class: 'scene-row' }, launchButton, button('Stage', () => command('stage', { name }), { class: 'btn stage-row-btn advanced', 'aria-label': 'Stage scene ' + name }));
-      }) : [App.el('p', { class: 'dim' }, 'Save the Desk state to create a Scene.')]));
-      const previous = bank.value;
-      bank.disabled = !scenes.length;
-      bank.replaceChildren(...(scenes.length
-        ? scenes.map(({ name }) => App.el('option', { value: name }, name))
-        : [App.el('option', { value: '' }, 'First save a scene')]));
-      if (scenes.some(s => s.name === previous)) bank.value = previous;
-    }
-    const nextCues = JSON.stringify(cues);
-    if (listKey !== nextCues) {
-      listKey = nextCues;
-      rows = cues.map((name, index) => button(name, () => command('launch', { index }), { class: 'btn scene-name' }));
-      list.replaceChildren(...rows.map((control, i) => App.el('li', {},
-        App.el('div', { class: 'scene-row' }, control,
-          button(`Stage cue ${i + 1} [${cues[i]}]`, () => command('stage', { index: i }), {
-            class: 'btn stage-row-btn advanced',
-            'aria-label': `Stage cue ${i + 1} ${cues[i]}`
-          }),
-          button('↑', () => editCue(i, -1), { 'aria-label': `Upload cue ${i + 1}`, class: 'btn edit-only', disabled: i === 0 }),
-          button('↓', () => editCue(i, 1), { 'aria-label': `Lower cue ${i + 1}`, class: 'btn edit-only', disabled: i === rows.length - 1 }),
-          button('×', () => editCue(i, 0), { 'aria-label': `Remove cue ${i + 1}`, class: 'btn edit-only' })))));
-      if (!rows.length) list.replaceChildren(App.el('li', { class: 'dim', style: 'list-style:none' },
-        'No cues yet. Choose a scene and press “Add cue”: Previous and Next step through the list in order.'));
-    }
-    refs.forEach((element, i) => pressed(element, scenes[i].name === current));
-    rows.forEach((element, i) => pressed(element, i === cue));
-  }
+    const { current, cue, staged } = state.scene;
+    const positions = SceneLogic.cuePositions(cues);
+    drawCards(scenes);
+    drawCues(cues);
 
-  function pressed(element, active) {
-    element.classList.toggle('on', active);
-    if (element.getAttribute('aria-pressed') !== String(active)) element.setAttribute('aria-pressed', String(active));
+    // live state, updated in place
+    for (const [name, c] of cards) {
+      const on = name === current;
+      c.card.classList.toggle('on', on);
+      if (c.launch.getAttribute('aria-pressed') !== String(on)) c.launch.setAttribute('aria-pressed', String(on));
+      const text = positions[name] ? 'Cue ' + positions[name].join(', ') : 'Not in cue list';
+      if (c.where.textContent !== text) c.where.textContent = text;
+    }
+    const nextIndex = SceneLogic.nextCue(cue, cues.length);
+    cueRows.forEach((row, i) => {
+      const live = i === cue, next = i === nextIndex, isStaged = staged && staged.cue === i;
+      row.li.classList.toggle('on', live);
+      row.li.classList.toggle('next', next && !live);
+      if (row.play.getAttribute('aria-pressed') !== String(live)) row.play.setAttribute('aria-pressed', String(live));
+      const label = live ? 'Live' : isStaged ? 'Staged' : next ? 'Next' : '';
+      if (row.tag.textContent !== label) {
+        row.tag.textContent = label;
+        row.tag.hidden = !label;
+        row.tag.className = 'sc-tag ' + (live ? 'live' : isStaged ? 'staged' : 'next');
+      }
+    });
+    const nextName = nextIndex == null ? null : cues[nextIndex];
+    goButton.disabled = nextName == null;
+    goButton.hidden = !cues.length;   // an empty list has nothing to go to: the empty-state line below says what to do
+    const goLabel = nextName == null ? (cues.length ? 'End of the list' : 'No cues') : 'Go';
+    if (goButton.dataset.k !== goLabel + nextName) {
+      goButton.dataset.k = goLabel + nextName;
+      goButton.replaceChildren(goLabel + (nextName == null ? '' : ' ›'), ...(nextName == null ? [] : [App.el('br'), App.el('span', {}, nextName)]));
+      goButton.setAttribute('aria-label', nextName == null ? goLabel : 'Go to ' + nextName);
+    }
+    const hint = cues.length
+      ? `${cues.length} cue${cues.length === 1 ? '' : 's'}. Go launches the one marked Next; tap any cue to jump to it.`
+      : 'The running order of your show.';
+    if (cueHint.textContent !== hint) cueHint.textContent = hint;
+
+    // suggested name for the next save, unless the user is typing
+    if (!nameTouched && document.activeElement !== nameInput) {
+      const suggestion = SceneLogic.suggestName(scenes);
+      if (nameInput.value !== suggestion) { nameInput.value = suggestion; syncSaveLabel(); }
+    }
   }
 
   App.panel({ id: 'scenes', title: 'Scenes', order: 15, init, render });

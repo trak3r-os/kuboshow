@@ -4,6 +4,7 @@ import argparse
 import io
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -23,7 +24,7 @@ FULL_VIEW = "try { localStorage.setItem('desk.view', 'all') } catch (_) {}"
 
 
 @contextmanager
-def servidor(token=None, seed=None):
+def servidor(token=None, seed=None, extra=()):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -41,7 +42,7 @@ def servidor(token=None, seed=None):
                 options.extend(("--token-file", str(token_file), "--simulate"))
             with subprocess.Popen(
                 [sys.executable, str(ROOT / "desk.py"), "--mesa", "--mode", "640x360",
-                 "--port", str(port), "--data", temp, *options],
+                 "--port", str(port), "--data", temp, *options, *extra],
                 env=env, stdout=log, stderr=log,
             ) as process:
                 try:
@@ -84,20 +85,40 @@ def main():
         probar_directo(page)
         probar_escenas(page)
         probar_tempo(page)
+        test_tempo_panel(page)
+        test_inputs_panel(page)
+        test_devices_panel(page)
+        test_triggers_panel(page)
+        page.set_default_timeout(5000)
         probar_grabacion(page)
+        test_animation_dialog(page)
         probar_calidad(page)
         probar_efectos(page)
+        probar_selector_de_shaders(page)
+        probar_secciones_y_menu_de_control(page)
+        probar_nombres_de_mandos(page)
         probar_historial_y_biblioteca(page)
         probar_enlaces_de_salida(page)
         probar_calibracion_de_salida(page)
         test_projection_zones(page)
         test_zone_timelines(page)
         test_zone_crossfades(page)
+        test_zone_presets(page)
         test_zone_projection_cues(page)
         test_zone_chart(page)
+        test_create_event(page)
         assert not errores, errores
+        test_no_projector_notice(browser, url)
         if args.capturas:
             capturar(browser, url, args.capturas)
+        browser.close()
+    with servidor() as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        probar_shell(browser, url)
+        browser.close()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        probar_biblioteca(browser)
         browser.close()
     token = "prueba-" + "x" * 32
     with servidor(token, seed=preparar_video) as url, sync_playwright() as playwright:
@@ -108,18 +129,79 @@ def main():
         probar_acceso(page, url, token)
         probar_video(page, url)
         browser.close()
-    print("OK Chromium mobile: monitor, blackout, decks, object, text, channels, triggers, Perform, cues, access and clip mixing")
+    print("OK Chromium mobile: shell (rail, search, Save), monitor, blackout, decks, object, text, channels, triggers, Perform, cues, Create event wizard, access and clip mixing")
+
+
+def test_no_projector_notice(browser, plain_url):
+    """A desk the rig started without a projector says so; a plain --mesa desk (this test suite) does not."""
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(plain_url + "/#mesa")
+    page.wait_for_function("typeof App !== 'undefined' && App.state && App.state.display === 'none'")
+    assert page.locator("#ds-banner").count() == 0
+    page.close()
+    reason = "The projector output could not be opened."
+    with servidor(extra=("--no-screen-reason", reason)) as url:
+        status = {"active": "shader", "alive": True, "phase": "running", "display": "none", "screenDetected": True,
+                  "needsRestart": True, "switchBlocked": "unsaved"}
+        posts = []
+        for size in ({"width": 1440, "height": 900}, {"width": 390, "height": 844}):
+            context = browser.new_context(viewport=size, is_mobile=size["width"] < 500, has_touch=size["width"] < 500)
+            context.add_init_script(FULL_VIEW)
+            def rig(route):
+                if route.request.method == "POST":
+                    posts.append(route.request.url)
+                    route.fulfill(status=200, body="ok", headers={"Access-Control-Allow-Origin": "*"})
+                else:
+                    route.fulfill(status=200, json=status, headers={"Access-Control-Allow-Origin": "*"})
+            context.route("http://127.0.0.1:8079/**", rig)
+            page = context.new_page()
+            page.set_default_timeout(5000)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(url + "/#mesa")
+            banner = page.locator("#ds-banner")
+            expect(banner).to_contain_text("No projector detected")
+            expect(banner).to_contain_text("nothing is being projected")
+            expect(banner).to_contain_text(reason)
+            expect(banner).to_contain_text("Save your show first")
+            switch = banner.get_by_role("button", name="Switch to the projector")
+            expect(switch).to_be_visible()
+            assert switch.bounding_box()["height"] >= 40
+            for sel in ("#bo", "#direct", "#clock"):
+                if page.locator(sel).is_visible():
+                    top, box = page.locator(sel).bounding_box(), banner.bounding_box()
+                    assert top["y"] + top["height"] <= box["y"] + 1, (sel, top, box)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            assert banner.evaluate("e => e.getBoundingClientRect().height") < (230 if size["width"] < 500 else 140)
+            switch.click()                       # unsaved changes: a second, explicit click
+            confirm = banner.get_by_role("button", name=re.compile("Switch anyway"))
+            expect(confirm).to_be_visible()
+            assert not posts
+            confirm.click()
+            page.wait_for_function("() => document.querySelector('#ds-banner button').textContent.startsWith('Switching')")
+            assert posts == ["http://127.0.0.1:8079/shader"], posts
+            banner.get_by_role("button", name="Dismiss this notice").click()
+            expect(banner).to_be_hidden()
+            page.reload()
+            page.wait_for_function("typeof App !== 'undefined' && App.state")
+            page.wait_for_timeout(400)
+            assert page.locator("#ds-banner:visible").count() == 0   # dismissed for this session
+            assert not errors, errors
+            posts.clear()
+            context.close()
 
 
 def test_projection_zones(page):
     url = page.url.split("#", 1)[0].rstrip("/")
     previous = page.request.get(url + "/api/state").json()["show"]
-    assert page.request.post(url + "/api/configure", data={"duration": 8}).ok
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": []}]}).ok
     page.locator('#rail button[aria-label="Projection"]').click()
     page.reload()
     page.get_by_role("button", name="Zones", exact=True).click()
     canvas = page.get_by_label("Projector contour editor")
     expect(canvas).to_be_visible()
+    # Empty state: the shapes are offered at once.
+    expect(page.get_by_text("No zones yet", exact=False)).to_be_visible()
     page.get_by_role("button", name="Project grid").click()
     expect(page.get_by_role("button", name="Project grid")).to_have_attribute("aria-pressed", "true")
 
@@ -131,11 +213,17 @@ def test_projection_zones(page):
             page.touchscreen.tap(box["x"] + x * box["width"], box["y"] + y * box["height"])
         page.get_by_role("button", name="Close contour").click()
 
-    draw("Draw zone", [(0.2, 0.7), (0.5, 0.18), (0.8, 0.7)])
+    # A ready-made shape appears selected, with content, in one tap.
+    page.get_by_role("button", name="Triangle").click()
+    page.wait_for_function("""() => {
+      const zones = App.state.show.outputs[0].zones || [];
+      return zones.length === 1 && zones[0].points.length === 3 && zones[0].mode === 'color' && zones[0].name === 'Zone 1';
+    }""")
     name = page.get_by_label("Name", exact=True)
     name.fill("Gable")
     name.press("Tab")
-    page.get_by_label("Content").select_option("pulse")
+    content = page.get_by_role("group", name="Content")
+    content.get_by_role("button", name="Pulse").click()
     page.get_by_label("Period (s)").fill("4")
     page.get_by_label("Period (s)").press("Tab")
     page.get_by_text("Brightness keyframes", exact=True).click()
@@ -143,6 +231,7 @@ def test_projection_zones(page):
     level = page.locator(".pz-root").get_by_label("Level", exact=True)
     level.fill("40")  # 0..1 fields show 0..100
     level.press("Tab")
+    page.get_by_role("button", name="Add zone").click()
     draw("Draw mask", [(0.35, 0.5), (0.45, 0.5), (0.45, 0.6), (0.35, 0.6)])
     page.wait_for_function("""() => {
       const zones = App.state.show.outputs[0].zones || [];
@@ -153,19 +242,44 @@ def test_projection_zones(page):
     page.reload()
     page.get_by_role("button", name="Zones", exact=True).click()
     page.get_by_role("button", name="Gable", exact=True).click()
+    expect(page.locator(".pz-row.on")).to_contain_text("Gable")
     before = page.evaluate("App.state.show.outputs[0].zones[0].points[0][1]")
     canvas.press("ArrowUp")
     page.wait_for_function("y => App.state.show.outputs[0].zones[0].points[0][1] < y", arg=before)
-    page.get_by_label("Content").select_option("shader")
+    content = page.get_by_role("group", name="Content")
+    content.get_by_role("button", name="Shader").click()
     page.wait_for_function("""() => {
       const zone = App.state.show.outputs[0].zones[0];
       return zone.mode === 'shader' && /^[\\w-]+$/.test(zone.shader);
     }""")
-    expect(page.locator(".pz-root").get_by_label("Shader", exact=True)).to_be_visible()
-    page.get_by_label("Content").select_option("outline")
+    page.get_by_role("button", name="Choose shader").click()
+    gallery = page.get_by_role("dialog")
+    expect(gallery.get_by_role("option").first).to_be_visible()
+    gallery.get_by_role("option").nth(1).click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].shader !== ''")
+    content.get_by_role("button", name="Outline").click()
     page.wait_for_function("App.state.show.outputs[0].zones[0].outline?.style === 'chase'")
-    page.get_by_role("button", name="Neon chase preset").click()
-    page.wait_for_function("App.state.show.outputs[0].zones[0].color === '#4eeaff'")
+    outline = page.locator(".pz-inspector")
+    outline.get_by_role("button", name="Contour loop").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].outline?.style === 'trace'")
+    hold = outline.get_by_label("Hold lit (0–90)")
+    hold.fill("40")
+    hold.dispatch_event("change")
+    page.wait_for_function("App.state.show.outputs[0].zones[0].outline?.hold === .4")
+    # Duplicate, reorder, hide and remove (with confirmation).
+    page.get_by_role("button", name="Duplicate", exact=True).click()
+    page.wait_for_function("App.state.show.outputs[0].zones.length === 3 && App.state.show.outputs[0].zones[1].name === 'Gable copy'")
+    page.get_by_role("button", name="Move zone later").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[2].name === 'Gable copy'")
+    page.get_by_role("button", name="Hide zone Gable copy").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[2].enabled === false")
+    page.get_by_role("button", name="Remove zone", exact=True).click()
+    page.get_by_role("dialog").get_by_role("button", name="Cancel").click()
+    assert page.evaluate("App.state.show.outputs[0].zones.length") == 3
+    page.get_by_role("button", name="Remove zone", exact=True).click()
+    page.get_by_role("dialog").get_by_role("button", name="Remove zone").click()
+    page.wait_for_function("App.state.show.outputs[0].zones.length === 2")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 
@@ -175,7 +289,7 @@ def test_zone_timelines(page):
     assert page.request.post(url + "/api/demo", data={"name": "christmas_eve"}).ok
     page.reload()
     page.get_by_role("button", name="Zones", exact=True).click()
-    page.get_by_role("button", name="Zone timelines", exact=True).click()
+    page.get_by_role("button", name="Animate", exact=True).click()
     for title in ("Santa crosses the sky", "Christmas dreams", "Snow falls over the city"):
         page.get_by_role("button", name=title, exact=True).click()
         expect(page.get_by_label("Act name", exact=True)).to_have_value(title)
@@ -188,6 +302,7 @@ def test_zone_timelines(page):
     page.wait_for_function("App.state.show.duration === 10")
     page.get_by_role("button", name="Add act", exact=True).click()
     page.get_by_label("Act content").select_option("sleigh")
+    page.get_by_text("Movement over the act", exact=True).click()
     page.get_by_role("button", name="Add motion key at playhead").click()
     center = page.get_by_label("Center X", exact=True)
     center.fill("0.25")
@@ -195,10 +310,10 @@ def test_zone_timelines(page):
     page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0]?.motion[0]?.x === 0.25")
     page.get_by_label("Act content").select_option("outline")
     timeline = page.locator(".za")
-    expect(timeline.get_by_label("Outline style")).to_have_value("chase")
+    expect(timeline.get_by_role("button", name="Neon chase")).to_have_attribute("aria-pressed", "true")
     speed = timeline.get_by_label("Speed (loops/s)")
     speed.fill("-0.75")
-    speed.press("Tab")
+    speed.dispatch_event("change")
     page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0]?.outline?.speed === -0.75")
     assert page.request.post(url + "/api/configure", data=previous).ok
 
@@ -215,7 +330,7 @@ def test_zone_crossfades(page):
     page.reload()
     page.get_by_role("button", name="Projection", exact=True).click()
     page.get_by_role("button", name="Zones", exact=True).click()
-    page.get_by_role("button", name="Zone timelines", exact=True).click()
+    page.get_by_role("button", name="Animate", exact=True).click()
     page.get_by_role("button", name="Blue wash", exact=True).click()
     page.get_by_label("Start transition").select_option("crossfade")
     duration = page.get_by_label("Crossfade duration (s)")
@@ -230,6 +345,74 @@ def test_zone_crossfades(page):
       const acts = App.state.show.outputs[0].zones[0].acts;
       return acts.length === 1 && !acts[0].crossfade;
     }""")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_presets(page):
+    """Quick animations, dragging act bars, the zone budget hint and the output sections with Reset."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    square = lambda x, y: [[x, y], [x + .4, y], [x + .4, y + .4], [x, y + .4]]
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        {"name": name, "mode": "shader", "shader": "neon", "points": square(x, y)}
+        for name, x, y in (("A", .05, .05), ("B", .5, .05), ("C", .05, .5), ("D", .5, .5))
+    ]}]}).ok
+    assert page.request.post(url + "/api/transport", data={"action": "stop"}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    expect(page.locator(".pz-budget")).to_contain_text("4 shader zones")
+    page.get_by_role("button", name="Animate", exact=True).click()
+    expect(page.get_by_text("only a few seconds long")).to_be_visible()
+    page.get_by_role("button", name="Make the show 60 s").click()
+    page.wait_for_function("App.state.show.duration === 60")
+    expect(page.get_by_text("No animation on this zone yet")).to_be_visible()
+    acts = lambda: page.evaluate("App.state.show.outputs[0].zones[0].acts || []")
+    page.get_by_role("button", name="Fade in", exact=True).click()
+    page.wait_for_function("(App.state.show.outputs[0].zones[0].acts || []).length === 1")
+    first = acts()[0]
+    assert (first["start"], first["end"], first["content"], first["fadeOut"]) == (0, 2, "black", 2)
+    page.get_by_role("button", name="Cross-fade to next", exact=True).click()
+    page.wait_for_function("(App.state.show.outputs[0].zones[0].acts || []).length === 2")
+    second = acts()[1]
+    assert second["start"] == 2 and second["crossfade"] == 1
+    page.get_by_role("button", name="Show from A to B", exact=True).click()
+    page.wait_for_function("(App.state.show.outputs[0].zones[0].acts || []).length === 3")
+    # Drag the last bar to the right, then pull its end.
+    clip = page.locator(".za-clip").last
+    track = page.locator(".za-line").first
+    clip.scroll_into_view_if_needed()      # on a phone the bar can sit under the fixed bottom rail
+    clip_box, track_box = clip.bounding_box(), track.bounding_box()
+    y = clip_box["y"] + clip_box["height"] / 2
+    x = clip_box["x"] + clip_box["width"] / 2
+    assert page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('.za-clip') !== null", [x, y])
+    start = acts()[2]["start"]
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + track_box["width"] / 6, y, steps=6)
+    page.mouse.up()
+    page.wait_for_function("s => (App.state.show.outputs[0].zones[0].acts || [])[2].start > s + 5", arg=start)
+    moved = acts()[2]
+    assert moved["end"] - moved["start"] == 4
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+    # Output sections: closed ones summarise, Reset restores the default.
+    page.reload()
+    panel = page.locator("#p-proj")
+    page.get_by_role("button", name="Projector layout", exact=True).click()
+    region = panel.get_by_role("button", name="Region on canvas", exact=True)
+    expect(region).to_have_attribute("aria-expanded", "false")
+    expect(panel.locator(".pj-sec").filter(has_text="Region on canvas").locator(".pj-ss")).to_have_text("Whole canvas")
+    region.click()
+    width = panel.locator("#pj-sb-region").get_by_label("Width")
+    width.fill("60")
+    width.dispatch_event("change")
+    page.wait_for_function("App.state.show.outputs[0].region.w === .6")
+    region.click()
+    expect(panel.locator(".pj-sec").filter(has_text="Region on canvas").locator(".pj-ss")).to_contain_text("60%")
+    panel.get_by_role("button", name="Reset region on canvas").click()
+    page.wait_for_function("App.state.show.outputs[0].region.w === 1")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 
@@ -259,6 +442,40 @@ def test_zone_chart(page):
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 
+def test_create_event(page):
+    """The Create event wizard from an empty show to a saved project, one step after the other."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    assert page.request.post(url + "/api/configure", data={"name": "Untitled", "duration": 60}).ok
+    page.evaluate("try { localStorage.removeItem('desk.wizard') } catch (_) {}")
+    page.locator('#rail button[aria-label="Create event"]').click()
+    step = lambda name: page.locator(f'#p-guide li.wz-step[data-step="{name}"]')
+    is_open = re.compile(r"\bopen\b")
+    expect(step("event")).to_have_class(is_open)
+    page.fill("#wz-name", "Full run")
+    page.click("#wz-new")
+    page.wait_for_function("App.state.show.name === 'Full run'")
+    expect(step("projector")).to_have_class(is_open)
+    page.click("#wz-fit")
+    expect(step("zones")).to_have_class(is_open)
+    page.click("#wz-nozones")
+    expect(step("looks")).to_have_class(is_open)
+    page.click("#wz-save-scene")
+    page.wait_for_function("App.state.show.scenes.length === 1 && App.state.show.cues.length === 1")
+    expect(step("looks")).to_have_class(is_open)  # stays open: more scenes can follow
+    page.click('li.wz-step[data-step="looks"] .wz-next')
+    expect(step("animate")).to_have_class(is_open)
+    page.click("#wz-skip")
+    expect(step("save")).to_have_class(is_open)
+    expect(page.locator("#wz-project")).to_have_value("Full run")
+    page.click("#wz-save")
+    page.wait_for_function("(App.state.projects || []).includes('Full run')")
+    expect(page.locator("#p-guide .wz-progress")).to_contain_text("5 of 5")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    page.evaluate("try { localStorage.removeItem('desk.wizard') } catch (_) {}")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
 def test_zone_projection_cues(page):
     url = page.url.split("#", 1)[0].rstrip("/")
     previous = page.request.get(url + "/api/state").json()["show"]
@@ -270,8 +487,9 @@ def test_zone_projection_cues(page):
     assert page.request.post(url + "/api/transport", data={"action": "stop"}).ok
     page.get_by_role("button", name="Projection", exact=True).click()
     page.get_by_role("button", name="Zones", exact=True).click()
-    page.get_by_role("button", name="Zone timelines", exact=True).click()
+    page.get_by_role("button", name="Animate", exact=True).click()
 
+    page.get_by_text("Cues and output monitor", exact=True).click()
     controls = page.locator(".za .zc")
     expect(controls.get_by_label("Hold for next GO")).to_be_checked()
     controls.get_by_role("button", name="Add cue at playhead").click()
@@ -328,6 +546,7 @@ def probar_monitor(page):
     toggle.click()
     expect(toggle).to_have_attribute("aria-pressed", "true")
     expect(image).to_be_visible()
+    page.wait_for_function("localStorage.getItem('desk.monitor') === '1'")  # remembered for the next visit
     page.wait_for_function("document.querySelector('.mesa-preview-img').naturalWidth === 320")
     previous_src = image.get_attribute("src")
     page.wait_for_function(
@@ -347,14 +566,25 @@ def probar_monitor(page):
     toggle.click()
     expect(toggle).to_have_attribute("aria-pressed", "false")
     expect(image).to_be_hidden()
+    page.wait_for_function("localStorage.getItem('desk.monitor') === '0'")
 
 
 def estado(page):
     return page.request.get(page.url.split("#")[0].rstrip("/") + "/api/state").json()
 
 
+def abrir_grupo(page, name):
+    """Open a collapsed section of the Desk (sections for sources that no deck uses start collapsed)."""
+    details = page.locator(f'details[data-group="{name}"]')
+    if details.get_attribute("open") is None:
+        details.locator("summary").click()
+    expect(details).to_have_attribute("open", "")
+
+
 def probar_controles(page):
     for key, value in (("deckA", "grid"), ("deckB", "text"), ("model", "icosphere"), ("ch0", "ninguno")):
+        if key == "ch0":
+            abrir_grupo(page, "Channels")  # no deck uses a shader any more, so its channels start collapsed
         control = page.locator(f'[data-key="{key}"] select')
         with page.expect_response(lambda r: r.url.endswith("/api/update") and r.request.method == "POST"):
             control.select_option(value)
@@ -398,8 +628,10 @@ def probar_directo(page):
     direct.focus()
     page.keyboard.press("b")
     expect(page.locator("#bo")).to_contain_text("BLACKOUT")
+    expect(page.locator("#bo")).to_have_attribute("aria-pressed", "true")
     page.keyboard.press("b")
     expect(page.locator("#bo")).to_contain_text("LIVE")
+    expect(page.locator("#bo")).to_have_attribute("aria-pressed", "false")
     page.evaluate("document.activeElement.blur()")
     playing = page.evaluate("App.state.playing")
     with page.expect_response(lambda r: r.url.endswith("/api/transport")):
@@ -423,16 +655,226 @@ def probar_directo(page):
         assert box["height"] >= 44
 
 
+def probar_shell(browser, url):
+    """The application shell: grouped rail, project name and Save, search palette, shared dialogs, toasts, banner."""
+    ignorar = ("Failed to load resource", "net::ERR")
+    errores = []
+
+    def abrir(size, mobile=False, view=None, ruta=""):
+        context = browser.new_context(viewport=size, is_mobile=mobile, has_touch=mobile)
+        if view:
+            context.add_init_script("try { localStorage.setItem('desk.view', '%s') } catch (_) {}" % view)
+        page = context.new_page()
+        page.set_default_timeout(5000)
+        page.on("pageerror", lambda error: errores.append(str(error)))
+        page.on("console", lambda m: errores.append(m.text) if m.type == "error" and not any(i in m.text for i in ignorar) else None)
+        page.goto(url + "/" + ruta, wait_until="domcontentloaded")
+        page.wait_for_function("typeof App !== 'undefined' && App.state && App.current")
+        return page
+
+    desktop = {"width": 1440, "height": 900}
+    labels = "[...document.querySelectorAll('.rail-group:not([hidden]) .rail-label')].map(e => e.textContent)"
+    # --- rail: grouped by the job to do; the advanced groups only in the advanced view; a deep link wins
+    page = abrir(desktop)
+    assert page.evaluate("App.current") == "guide"
+    assert page.evaluate(labels) == ["Start", "Build", "Connect"]
+    more = page.locator(".rail-more")
+    assert re.fullmatch(r"\+ Advanced \(\d+\)", more.inner_text()), more.inner_text()
+    more.click()
+    assert page.evaluate(labels) == ["Start", "Build", "Connect", "Live", "Advanced"]
+    expect(more).to_have_text("\u2212 Hide advanced")
+    page.keyboard.press("Alt+2")
+    assert page.evaluate("App.current") == "mesa"        # Alt+1..9 follow the rail order
+    page.evaluate("App.select('launchpad')")
+    assert page.evaluate("(() => { const r = App.panels.find(p => p.id === 'launchpad').btn.getBoundingClientRect(), n = document.getElementById('rail').getBoundingClientRect(); return r.top >= n.top - 1 && r.bottom <= n.bottom + 1 })()")
+    page.close()
+    page = abrir(desktop, ruta="#timeline")
+    assert page.evaluate("App.current") == "timeline"
+    page.close()
+
+    # --- palette, help and Perform
+    page = abrir(desktop, view="all")
+    page.keyboard.press("Control+k")
+    expect(page.get_by_role("dialog", name="Search")).to_be_visible()
+    page.keyboard.type("hue")
+    expect(page.locator(".pal-row").first).to_contain_text("Hue")
+    page.keyboard.press("Enter")
+    page.wait_for_function("App.current === 'mesa'")
+    expect(page.locator(".pal-flash")).to_have_count(1)
+    page.evaluate("App.select('guide')")
+    page.locator("input[type=text]").first.focus()
+    page.keyboard.press("/")
+    assert not page.evaluate("App.palette.isOpen")       # a single key never fires while typing
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("/")
+    expect(page.get_by_role("dialog", name="Search")).to_be_visible()
+    page.keyboard.type("blackout")
+    page.keyboard.press("Enter")
+    page.wait_for_function("App.state.values.blackout === true")
+    expect(page.locator("#bo")).to_contain_text("BLACKOUT")
+    expect(page.locator("#bo")).to_have_attribute("aria-pressed", "true")
+    page.locator("#bo").click()
+    page.wait_for_function("App.state.values.blackout === false")
+    page.get_by_role("button", name="Search and commands").click()
+    page.keyboard.type("keyboard shortcuts")
+    page.keyboard.press("Enter")
+    expect(page.locator("#help")).to_contain_text("Search: jump to a panel")
+    page.keyboard.press("Control+k")
+    page.keyboard.press("Escape")                         # closes the search, not the help
+    expect(page.locator("#help")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#help")).to_be_hidden()
+    assert re.search(r"[a-z]", page.locator("#help-btn").get_attribute("aria-label"))
+    page.get_by_role("button", name="Perform mode").click()
+    expect(page.locator(".toast", has_text="Perform mode on")).to_be_visible()
+    page.keyboard.press("Control+k")
+    page.keyboard.type("triggers")
+    expect(page.locator(".pal-none")).to_be_visible()      # locked panels are not offered while performing
+    page.keyboard.press("Escape")
+    page.close()
+
+    # --- project name, Save and the unsaved-changes indicator
+    page = abrir(desktop)
+    status = page.locator("#proj-name .pn-status")
+    expect(page.locator("#proj-name .pn-name")).to_have_text("Untitled")
+    expect(status).to_have_text("New show")
+    page.get_by_role("button", name="Save project").click()
+    dialog = page.locator("dialog.dlg[open]")
+    field = dialog.get_by_label("Project name")
+    field.fill("a/b")
+    field.press("Enter")
+    expect(dialog.locator(".dlg-error")).to_be_visible()
+    field.fill("Shell check")
+    field.press("Enter")
+    expect(page.locator("#proj-name .pn-name")).to_have_text("Shell check")
+    expect(status).to_have_text("All changes saved")
+    assert "Shell check" in page.evaluate("App.state.projects")
+    page.evaluate("App.set({hue: 0.123})")
+    expect(status).to_have_text("Unsaved changes")
+    page.get_by_role("button", name="Save project").click()    # a named project saves without asking
+    expect(status).to_have_text("All changes saved")
+    page.evaluate("App.set({hue: 0.9})")
+    # App.set also writes the value into the local state at once and posts it 30 ms later, so ask the server:
+    # reloading before the post leaves would show the saved hue and "All changes saved".
+    for _ in range(100):
+        if page.request.get(url + "/api/state").json()["values"]["hue"] > 0.89:
+            break
+        time.sleep(.05)
+    else:
+        raise AssertionError("The desk never received the hue change")
+    page.reload()
+    page.wait_for_function("App.state")
+    expect(status).to_have_text("Unsaved changes")            # remembered across a reload
+    page.evaluate("App.project('load', 'Shell check')")
+    expect(status).to_have_text("All changes saved")
+    page.close()
+
+    # --- shared dialogs and toasts
+    page = abrir(desktop)
+    result = page.evaluate("""async () => {
+      const out = {};
+      let p = App.confirm('Delete it?', {ok: 'Delete', danger: true});
+      out.danger = document.activeElement.textContent;
+      document.querySelector('dialog.dlg[open] .btn.bad').click();
+      out.yes = await p;
+      p = App.confirm('Sure?');
+      out.plain = document.activeElement.textContent;
+      document.querySelector('dialog.dlg[open]').close();
+      out.closed = await p;
+      p = App.prompt('Scene name', {value: 'Intro', validate: t => t.length < 3 ? 'Too short' : ''});
+      const d = document.querySelector('dialog.dlg[open]'), i = d.querySelector('input');
+      out.value = i.value; i.value = 'ab'; d.querySelector('form').requestSubmit();
+      out.error = d.querySelector('.dlg-error').textContent;
+      i.value = ' abc '; d.querySelector('form').requestSubmit();
+      out.text = await p;
+      p = App.prompt('x'); document.querySelector('dialog.dlg[open] .btn:not(.pri)').click();
+      out.cancel = await p;
+      return out;
+    }""")
+    assert result == {"danger": "Cancel", "yes": True, "plain": "OK", "closed": False, "value": "Intro",
+                      "error": "Too short", "text": "abc", "cancel": None}, result
+    page.evaluate("App.toast('Boom', 'bad'); App.toast('Boom', 'bad'); App.toast('Fine')")
+    expect(page.locator(".toast")).to_have_count(2)
+    expect(page.locator(".toast.bad .toast-n")).to_have_text("\u00d72")
+    assert page.locator(".toast.bad").get_attribute("role") == "alert"
+    page.wait_for_timeout(4000)
+    expect(page.locator(".toast.ok")).to_have_count(0)    # success fades, errors stay until dismissed
+    page.get_by_role("button", name="Dismiss notification").click()
+    expect(page.locator(".toast")).to_have_count(0)
+    page.close()
+
+    # --- phone: header fits and is touchable; the banner appears and clears
+    page = abrir({"width": 390, "height": 844}, mobile=True)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    for selector in ("#proj-name", "#proj-save", "#search-btn", "#direct", "#bo"):
+        box = page.locator(selector).bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 390 and box["height"] >= 40 and box["width"] >= 40, (selector, box)
+    page.evaluate("App.toast('One'); App.toast('Two'); App.toast('Three')")
+    expect(page.locator(".toast")).to_have_count(2)         # at most two on a phone, above the bottom rail
+    assert page.evaluate("[...document.querySelectorAll('.toast')].every(t => t.getBoundingClientRect().bottom <= document.getElementById('rail').getBoundingClientRect().top)")
+    page.locator(".toast").last.click()                    # a tap anywhere on a toast dismisses it
+    expect(page.locator(".toast")).to_have_count(1)
+    page.route("**/api/state", lambda route: route.abort())
+    expect(page.locator("#conn-banner")).to_contain_text("Lost connection to the desk")
+    page.unroute("**/api/state")
+    expect(page.locator("#conn-banner")).to_be_hidden()
+    page.close()
+    assert not errores, errores
+
+
 def probar_escenas(page):
     page.get_by_role("button", name="Scenes", exact=True).click()
-    label = page.get_by_label("Scene name")
+    panel = page.locator("#p-scenes")
+    label = panel.get_by_label("Scene name")
+    expect(label).to_have_value("Scene 1")          # a suggested name
+    expect(panel.get_by_role("button", name="Fade 2 s")).to_have_attribute("aria-pressed", "true")
     label.fill("Input")
-    page.get_by_role("button", name="Save scene").click()
-    expect(page.get_by_role("button", name="Launch Input")).to_be_visible()
+    panel.get_by_role("button", name="Save this look").click()
+    expect(panel.get_by_role("button", name="Launch Input")).to_be_visible()
     label.fill("Final")
-    page.get_by_role("button", name="Save scene").click()
-    expect(page.get_by_role("button", name="Launch Final")).to_be_visible()
-    page.get_by_role("button", name="Launch Input").click()
+    panel.get_by_role("button", name="Save this look").click()
+    expect(panel.get_by_role("button", name="Launch Final")).to_be_visible()
+    shows = estado(page)["show"]
+    assert shows["cues"] == ["Input", "Final"] and shows["scenes"][0]["fade"] == 2   # saved into the cue list, 2 s fade
+    label.fill("Spare")
+    panel.get_by_label("Also add to the cue list").uncheck()
+    panel.get_by_role("button", name="Save this look").click()
+    expect(panel.get_by_role("button", name="Launch Spare")).to_be_visible()
+    page.wait_for_function("App.state.show.scenes.length === 3 && App.state.show.cues.join() === 'Input,Final'")
+    panel.get_by_label("Also add to the cue list").check()
+    # Edit menu: rename (references follow), duplicate, delete with confirmation
+    card = panel.locator(".sc-card[data-scene='Spare']")
+    card.locator("summary").click()
+    card.get_by_role("button", name="Rename Spare").click()
+    dialog = page.locator("dialog[open]")
+    dialog.locator("input").fill("Extra")
+    dialog.get_by_role("button", name="Rename").click()
+    page.wait_for_function("App.state.show.scenes.some(s => s.name === 'Extra')")
+    card = panel.locator(".sc-card[data-scene='Extra']")
+    card.locator("summary").click()
+    card.get_by_role("button", name="Duplicate Extra").click()
+    page.wait_for_function("App.state.show.cues.join() === 'Input,Final,Extra copy'")
+    card = panel.locator(".sc-card[data-scene='Extra copy']")
+    card.locator("summary").click()
+    card.get_by_role("button", name="Delete Extra copy").click()
+    page.locator("dialog[open]").get_by_role("button", name="Delete").click()
+    page.wait_for_function("App.state.show.cues.join() === 'Input,Final' && App.state.show.scenes.length === 3")
+    # cue list: reorder with the arrows and by dragging the handle, then Go
+    panel.get_by_role("button", name="Move cue 2 up").click()
+    page.wait_for_function("App.state.show.cues.join() === 'Final,Input'")
+    grip = panel.get_by_label("Drag to move cue 1").bounding_box()
+    last = panel.get_by_label("Drag to move cue 2").bounding_box()
+    page.mouse.move(grip["x"] + grip["width"] / 2, grip["y"] + grip["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(grip["x"] + 4, last["y"] + last["height"] + 8, steps=6)
+    page.mouse.up()
+    page.wait_for_function("App.state.show.cues.join() === 'Input,Final'")
+    panel.get_by_role("button", name="Launch Input", exact=True).click()
+    page.wait_for_function("App.state.scene.current === 'Input'")
+    expect(panel.locator(".sc-cue.next .sc-tag")).to_have_text("Next")
+    panel.get_by_role("button", name="Go to Final").click()
+    page.wait_for_function("App.state.scene.current === 'Final'")
+    panel.get_by_role("button", name="Launch Input", exact=True).click()
     page.wait_for_function("App.state.scene.current === 'Input'")
     page.get_by_role("button", name="Next cue").click()
     page.wait_for_function("App.state.scene.current === 'Final'")
@@ -466,6 +908,182 @@ def probar_tempo(page):
     expect(page.get_by_role("button", name="Tap tempo")).to_be_visible()
 
 
+def api_input(page, source, value):
+    base = page.url.split("#")[0].rstrip("/")
+    assert page.request.post(base + "/api/input", data={"source": source, "value": value}).ok
+
+
+def bindings(page):
+    return estado(page)["show"]["bindings"]
+
+
+def test_inputs_panel(page):
+    """Inputs: quick links, live meters, range/invert/smoothing, Learn with a timeout, the control picker, the knob mapping."""
+    page.set_default_timeout(15000)   # polls, hub restarts and slow machines
+    page.add_style_tag(content="#toasts, #toasts * { pointer-events: none !important }")
+    page.get_by_role("button", name="Inputs", exact=True).click()
+    before = bindings(page)
+    # quick link: one tap creates the link and shows it on the row
+    recipe = page.locator('[data-recipe="bass-level"]')
+    recipe.click()
+    page.wait_for_function("App.state.show.bindings.some(b => b.source === 'audio.bass' && b.param === 'level')")
+    expect(recipe).to_have_attribute("aria-pressed", "true")
+    row = page.locator(".pin-brow", has_text="audio.bass")
+    expect(row.get_by_text("Bass", exact=True).first).to_be_visible()
+    # live meters move with a simulated source
+    api_input(page, "audio.bass", .5)
+    expect(row.locator(".pin-mval").first).to_have_text("50%")
+    # range in percent: "20".."80" are stored as .2 and .8
+    row.get_by_label("Level range from").fill("20")
+    row.get_by_label("Level range to").fill("80")
+    page.wait_for_function("App.state.show.bindings.some(b => b.param === 'level' && b.low === .2 && b.high === .8)")
+    row.get_by_role("button", name="Invert").click()
+    page.wait_for_function("App.state.show.bindings.some(b => b.param === 'level' && b.low === .8 && b.high === .2)")
+    row.get_by_role("button", name="Invert").click()
+    page.wait_for_function("App.state.show.bindings.some(b => b.param === 'level' && b.low === .2 && b.high === .8)")
+    # smoothing preset writes attack/release, "Off" clears them
+    row.get_by_label("Smoothing for Level").select_option("medium")
+    page.wait_for_function("App.state.show.bindings.some(b => b.param === 'level' && b.response && b.response.attack === 120 && b.response.release === 400)")
+    row.get_by_label("Smoothing for Level").select_option("off")
+    page.wait_for_function("App.state.show.bindings.every(b => b.param !== 'level' || !b.response)")
+    # Learn: visible waiting state, Cancel, then a simulated knob gets linked to Hue
+    page.get_by_label("Control to learn").select_option("hue")
+    page.get_by_role("button", name="⚡ Learn", exact=True).click()
+    expect(page.get_by_text("Waiting for a control to move")).to_be_visible()
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    expect(page.get_by_text("Waiting for a control to move")).to_be_hidden()
+    page.get_by_role("button", name="⚡ Learn", exact=True).click()
+    expect(page.get_by_text("Waiting for a control to move")).to_be_visible()
+    api_input(page, "midi.cc.1.9", .6)
+    page.wait_for_function("App.state.show.bindings.some(b => b.source === 'midi.cc.1.9' && b.param === 'hue')")
+    expect(page.get_by_text("Waiting for a control to move")).to_be_hidden()
+    # "Link to..." picker with search
+    api_input(page, "midi.cc.1.10", .3)
+    page.get_by_role("button", name="Link MIDI knob 10 to a control").click()
+    dialog = page.locator("dialog.pin-dlg")
+    expect(dialog).to_be_visible()
+    dialog.get_by_label("Search controls").fill("glow")
+    dialog.locator('[data-param="bloom"]').click()
+    page.wait_for_function("App.state.show.bindings.some(b => b.source === 'midi.cc.1.10' && b.param === 'bloom')")
+    expect(dialog).to_be_hidden()
+    # remove with Undo
+    page.get_by_role("button", name="Remove link MIDI knob 10 to Glow").click()
+    page.wait_for_function("App.state.show.bindings.every(b => b.param !== 'bloom')")
+    page.get_by_role("button", name="Undo").evaluate("button => button.click()")   # toasts ignore the pointer in these checks
+    page.wait_for_function("App.state.show.bindings.some(b => b.param === 'bloom')")
+    page.get_by_role("button", name="Remove link MIDI knob 10 to Glow").click()
+    page.wait_for_function("App.state.show.bindings.every(b => b.param !== 'bloom')")
+    # knobs 1-4: four different MIDI knobs, one after the other
+    page.get_by_role("button", name="Knobs 1").click()
+    for n in range(4):
+        expect(page.get_by_text("Knob %d of 4" % (n + 1))).to_be_visible()
+        api_input(page, "midi.cc.1.%d" % (21 + n), .5)
+        page.wait_for_function("n => App.state.show.bindings.some(b => b.param === 'mando' + n)", arg=n + 1)
+    got = {b["param"]: b["source"] for b in bindings(page)}
+    assert [got["mando%d" % n] for n in range(1, 5)] == ["midi.cc.1.%d" % n for n in range(21, 25)], got
+    # the mobile layout never scrolls sideways
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    # clean up: the show goes back to the bindings it had
+    config = page.evaluate("App.show()")
+    config["bindings"] = before
+    assert page.request.post(page.url.split("#")[0].rstrip("/") + "/api/configure", data=config).ok
+    page.wait_for_function("n => App.state.show.bindings.length === n", arg=len(before))
+
+
+def test_devices_panel(page):
+    """Devices: state per family, switches that apply by themselves, the projector address button."""
+    page.set_default_timeout(15000)   # polls, hub restarts and slow machines
+    page.add_style_tag(content="#toasts, #toasts * { pointer-events: none !important }")
+    page.get_by_role("button", name="Devices", exact=True).click()
+    expect(page.locator('.dv-wrap[data-loaded="1"]')).to_be_visible()   # the first load has finished: no re-render can undo a click
+    expect(page.locator(".dv-status-title")).to_contain_text("Inputs")
+    audio = page.locator('[data-dev="audio"] .dv-badge')
+    expect(audio).to_be_visible()
+    osc = page.locator('[data-dev="osc"] .dv-badge')
+    expect(osc).not_to_contain_text("Off")
+    # a switch saves and restarts the hub by itself, then the card says Off
+    page.get_by_label("Switch Phone or tablet (OSC) on or off").uncheck(force=True)
+    expect(osc).to_have_text("Off", timeout=15000)
+    assert not page.evaluate("fetch('/api/hub').then(r => r.json()).then(j => j.config.osc.enabled)")
+    page.get_by_label("Switch Phone or tablet (OSC) on or off").check(force=True)
+    expect(osc).not_to_have_text("Off", timeout=15000)
+    # Rehearsal makes made-up sources, so Sound reads "Receiving data"
+    page.get_by_label("Switch Rehearsal on or off").check(force=True)
+    page.wait_for_function("'audio.bass' in App.state.inputs", timeout=20000)
+    expect(audio).to_contain_text("Receiving data", timeout=10000)
+    page.get_by_label("Switch Rehearsal on or off").uncheck(force=True)
+    expect(page.locator('[data-dev="simulate"] .dv-badge')).to_have_text("Off", timeout=15000)
+    # the projector address: shown for a while, hidden again on request
+    hide = page.get_by_role("button", name="Hide now")
+    if hide.is_visible():
+        hide.click()
+    page.wait_for_function("!App.state.network.banner.visible")
+    page.get_by_role("button", name="Show the address on the projector for 30 s").click()
+    page.wait_for_function("App.state.network.banner.visible")
+    expect(page.get_by_text("hides in")).to_be_visible()
+    page.get_by_role("button", name="Hide now").click()
+    page.wait_for_function("!App.state.network.banner.visible")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
+def test_triggers_panel(page):
+    """Triggers: a rule is built as a sentence, tested with its Test button, and removed after a confirmation."""
+    page.set_default_timeout(15000)   # polls, hub restarts and slow machines
+    page.add_style_tag(content="#toasts, #toasts * { pointer-events: none !important }")
+    page.get_by_role("button", name="Triggers", exact=True).click()
+    before = len(estado(page)["show"]["triggers"])
+    page.get_by_role("button", name="+ New rule").click()
+    page.wait_for_function("n => App.state.show.triggers.length === n + 1", arg=before)
+    card = page.locator(".trg-card").last
+    card.get_by_label("Source", exact=True).select_option("audio.bass")
+    card.get_by_label("Condition", exact=True).select_option("above")
+    card.get_by_label("Level", exact=True).evaluate("(slider, v) => { slider.value = v; slider.dispatchEvent(new Event('input', { bubbles: true })) }", .6)   # a 0..1 slider shown as percent
+    expect(card.locator(".trg-summary")).to_contain_text("When Bass is above 60%")
+    card.get_by_label("Action type").select_option("set")
+    card.get_by_label("Control to set").select_option("luz")
+    card.get_by_label("Value", exact=True).fill("90")
+    card.locator(".trg-more summary").click()
+    card.get_by_label("Revert after seconds").fill("1")
+    page.wait_for_function(
+        "n => { const r = App.state.show.triggers[n]; return r && r.source === 'audio.bass' && r.cond.type === 'above' && Math.abs(r.cond.level - .6) < 1e-6"
+        " && r.action.param === 'luz' && r.action.value === 90 && r.duration === 1 }", arg=before)
+    start = estado(page)["values"]["luz"]
+    page.wait_for_timeout(600)  # the rule is saved a moment after the last edit
+    card.get_by_role("button", name="Test", exact=True).click()
+    page.wait_for_function("v => App.state.values.luz === 90 || App.state.values.luz !== v", arg=start)
+    page.wait_for_function("(App.state.triggerState || []).some(t => t.count > 0 && t.id === App.state.show.triggers.at(-1).id)")
+    page.wait_for_function("v => App.state.values.luz === v", arg=start, timeout=6000)   # reverted after 1 s
+    # remove: asks first
+    card.get_by_role("button", name="Remove rule").click()
+    page.get_by_role("dialog").get_by_role("button", name="Remove", exact=True).click()
+    page.wait_for_function("n => App.state.show.triggers.length === n", arg=before)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
+def test_tempo_panel(page):
+    """Tempo: the big tap button starts the clock, the source is chosen with big buttons and applied with one button."""
+    page.set_default_timeout(15000)   # polls, hub restarts and slow machines
+    page.add_style_tag(content="#toasts, #toasts * { pointer-events: none !important }")
+    page.get_by_role("button", name="Tempo", exact=True).click()
+    tap = page.locator(".tempo-tap")
+    assert tap.bounding_box()["height"] >= 80
+    for _ in range(3):
+        tap.click()
+        page.wait_for_timeout(450)
+    page.wait_for_function("App.state.tempo.enabled && App.state.tempo.mode === 'manual'")
+    expect(page.locator(".tempo-bpm strong")).to_have_text(re.compile(r"^\d+(\.\d)?$"))
+    page.get_by_role("button", name="Listen").click()
+    expect(page.locator(".tempo-dirty")).to_contain_text("Unapplied changes")
+    page.get_by_role("button", name="Apply tempo").click()
+    page.wait_for_function("App.state.show.tempo.mode === 'audio'")
+    page.get_by_role("button", name="Tap or type").click()
+    page.get_by_label("Manual BPM").fill("108")
+    page.get_by_role("button", name="Apply tempo").click()
+    page.wait_for_function("App.state.show.tempo.mode === 'manual' && App.state.show.tempo.bpm === 108")
+    expect(page.locator(".tempo-dirty")).to_have_text("")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
 def probar_grabacion(page):
     page.get_by_role("button", name="Timeline", exact=True).click()
     boton = page.get_by_role("button", name="Record", exact=False)
@@ -480,6 +1098,84 @@ def probar_grabacion(page):
     page.wait_for_function("App.state.recording && !App.state.recording.active")
     assert any(t["param"] == "hue" for t in estado(page)["show"]["tracks"])
     page.evaluate("App.transport('stop')")
+    page.get_by_role("button", name="Desk", exact=True).click()
+
+
+def test_animation_dialog(page):
+    """Timeline: the Animate dialog writes a valid track from a preset (numbers and options), with one undo step,
+    extends a short show, works with touch and is refused in Perform mode."""
+    previous = page.evaluate("App.show()")
+    page.get_by_role("button", name="Timeline", exact=True).click()
+    page.evaluate("App.configure(Object.assign(App.show(), {tracks: [], bindings: [], duration: 1}))")
+    page.wait_for_function("App.state.show.tracks.length === 0 && App.state.show.duration === 1")
+    expect(page.get_by_text("Nothing moves over time yet")).to_be_visible()
+    page.get_by_role("button", name="Add an animation…").click()
+    dialog = page.locator("dialog.an-dlg[open]")
+    expect(dialog).to_be_visible()
+    dialog.get_by_label("Find a control to animate").fill("hue")
+    dialog.locator(".an-item:visible").first.click()
+    dialog.locator('.an-chip[data-preset="wave"]').click()
+    expect(dialog.locator(".an-ext-text")).to_contain_text("The show is only 1 s long")
+    page.wait_for_timeout(700)   # the server groups edits made within 0.35 s into one undo step
+    dialog.get_by_role("button", name="Apply").click()
+    page.wait_for_function("!App.animate.isOpen && App.state.show.tracks.length === 1")
+    show = estado(page)["show"]
+    keys = show["tracks"][0]["keys"]
+    assert show["tracks"][0]["param"] == "hue" and show["duration"] == 16, show["duration"]
+    assert 8 < len(keys) <= 256 and keys[0]["t"] == 0 and keys[-1]["t"] == 16
+    assert all(a["t"] < b["t"] for a, b in zip(keys, keys[1:])) and all(0 <= k["value"] <= 1 for k in keys)
+    expect(page.locator(".toast").last).to_contain_text("Hue: wave, 16 s")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    # one Apply is one undo step
+    page.evaluate("App.post('/api/history', {action: 'undo'})")
+    page.wait_for_function("App.state.show.tracks.length === 0 && App.state.show.duration === 1")
+    page.evaluate("App.post('/api/history', {action: 'redo'})")
+    page.wait_for_function("App.state.show.tracks.length === 1")
+    # an option control steps through its options
+    page.evaluate("App.animate.open('sprite_play', {preset: 'cycle'})")
+    page.locator("dialog.an-dlg[open] .an-apply").click()
+    page.wait_for_function("!App.animate.isOpen && App.state.show.tracks.length === 2")
+    options = page.evaluate("App.schema.sprite_play.options")
+    track = next(t for t in estado(page)["show"]["tracks"] if t["param"] == "sprite_play")
+    assert len(track["keys"]) >= 3 and all(k["value"] in options and k["curve"] == "hold" for k in track["keys"])
+    # each track has its own Animate button and a readable name
+    page.get_by_role("button", name="Animate Hue", exact=True).click()
+    expect(page.locator("#an-title")).to_have_text("Animate: Hue")
+    page.keyboard.press("Escape")
+    expect(page.locator("dialog.an-dlg[open]")).to_have_count(0)
+    # touch editing: Edit keys, then a tap on the lane adds a key
+    count = len(keys)
+    page.get_by_role("button", name="✎ Edit keys").click()
+    lane = page.locator("canvas.tl-lane").first
+    lane.scroll_into_view_if_needed()
+    box = lane.bounding_box()
+    page.touchscreen.tap(box["x"] + box["width"] * 4.1 / 16, box["y"] + 6)   # between keys, away from the curve
+    page.wait_for_function("App.state.show.tracks.find(t => t.param === 'hue').keys.length === %d" % (count + 1))
+    page.get_by_role("button", name="Delete key").click()
+    page.wait_for_function("App.state.show.tracks.find(t => t.param === 'hue').keys.length === %d" % count)
+    page.get_by_role("button", name="✎ Edit keys").click()
+    # the continuous tab binds an oscillator to the control
+    page.evaluate("App.animate.open('mix')")
+    page.get_by_role("tab", name="Continuous (no timeline)").click()
+    page.locator("dialog.an-dlg[open] .an-apply").click()
+    page.wait_for_function("!App.animate.isOpen && (App.state.show.bindings || []).some(b => b.param === 'mix' && b.source.startsWith('lfo.'))")
+    assert estado(page)["show"]["tempo"]["enabled"]
+    # a loaded song offers its length as a duration preset
+    def with_song(route):
+        state = route.fetch().json()
+        state["show"]["song"] = {"id": "demo", "markers": []}
+        route.fulfill(json=state)
+
+    page.route("**/songs/demo", lambda route: route.fulfill(body=b"", content_type="audio/wav"))   # also matches /api/songs/demo, so register it first
+    page.route("**/api/songs/demo", lambda route: route.fulfill(json={"id": "demo", "name": "Demo", "duration": 200.4}))
+    page.route("**/api/state", with_song)
+    expect(page.get_by_role("button", name="Song 03:21")).to_be_visible()
+    page.unroute("**/api/state"); page.unroute("**/api/songs/demo"); page.unroute("**/songs/demo")
+    # Perform mode refuses
+    page.evaluate("App.live.toggle()")
+    assert page.evaluate("App.animate.open('hue')") is False and not page.evaluate("App.animate.isOpen")
+    page.evaluate("App.live.toggle()")
+    assert page.evaluate("d => App.configure(d)", previous)
     page.get_by_role("button", name="Desk", exact=True).click()
 
 
@@ -501,6 +1197,98 @@ def probar_efectos(page):
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
         control.press("Home")
     assert estado(page)["values"]["vignette"] == 0
+
+
+def probar_selector_de_shaders(page):
+    """The Desk's shader picker: thumbnails grid, search, keyboard, recent first."""
+    page.get_by_role("button", name="Change shader").click()
+    dialog = page.locator("dialog.desk-pick")
+    expect(dialog).to_be_visible()
+    search = dialog.get_by_label("Find a shader")
+    expect(search).to_be_focused()
+    page.wait_for_function("document.querySelectorAll('.desk-pick-card').length >= 24")
+    assert dialog.locator(".desk-pick-card .chip").count() > 5  # cost badges
+    search.fill("cintas de luz")
+    card = dialog.get_by_role("button", name="Cintas De Luz")
+    expect(card).to_have_count(1)
+    page.keyboard.press("ArrowDown")
+    expect(card).to_be_focused()
+    with page.expect_response(lambda r: r.url.endswith("/api/shader")):
+        page.keyboard.press("Enter")
+    expect(dialog).to_be_hidden()
+    assert estado(page)["shader"] == "cintas_de_luz"
+    expect(page.get_by_role("button", name="Shader: Cintas De Luz")).to_be_visible()
+    # Reopened: the shader just used comes first, and Esc closes without changing anything.
+    page.get_by_role("button", name="Change shader").click()
+    assert page.evaluate("document.querySelector('.desk-pick-card').getAttribute('aria-label')").startswith("Cintas De Luz")
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    assert estado(page)["shader"] == "cintas_de_luz"
+
+
+def probar_secciones_y_menu_de_control(page):
+    """Sections follow the decks in use and remember what the user opened; each control has a menu."""
+    update = lambda **v: page.request.post(page.url.split("#")[0].rstrip("/") + "/api/update", data=v)
+    previous = estado(page)["show"]
+    update(deckA="neon", deckB="object")
+    page.wait_for_function("App.state.values.deckB === 'object'")
+    sprite = page.locator('details[data-group="Sprite"]')
+    expect(page.locator('details[data-group="Shader"]')).to_have_attribute("open", "")
+    expect(sprite).not_to_have_attribute("open", "")
+    expect(sprite.locator(".group-hint")).to_contain_text("Used when a deck is set to Sprite")
+    abrir_grupo(page, "Sprite")
+    page.reload()
+    expect(page.locator('details[data-group="Sprite"]')).to_have_attribute("open", "")
+    page.locator('details[data-group="Sprite"] summary').click()
+    expect(page.locator('details[data-group="Sprite"]')).not_to_have_attribute("open", "")
+    # Reset to default by double-clicking the name.
+    update(hue=.9)
+    page.wait_for_function("App.state.values.hue === 0.9")
+    page.locator("#label-hue").dblclick()
+    page.wait_for_function("App.state.values.hue === 0.5")
+    # The options menu: link, animate (only when the animation dialog exists) and reset.
+    page.evaluate("window.__animated = []; window.__animateBackup = App.animate; App.animate = { open: p => window.__animated.push(p) }")
+    page.get_by_role("button", name="Options for Speed").click()
+    menu = page.get_by_role("menu")
+    expect(menu.get_by_role("menuitem", name="Link to a knob or input")).to_be_visible()
+    menu.get_by_role("menuitem", name="Animate").click()
+    assert page.evaluate("window.__animated") == ["speed"]
+    page.evaluate("App.animate = undefined")
+    page.get_by_role("button", name="Options for Speed").click()
+    expect(page.get_by_role("menu").get_by_role("menuitem", name="Animate")).to_have_count(0)
+    page.keyboard.press("Escape")
+    page.evaluate("App.animate = window.__animateBackup")
+    # What drives a control is shown on its row.
+    page.evaluate("""(async () => { const d = App.show(); d.bindings = [{source: 'audio.bass', param: 'level', low: 0, high: 1}];
+      d.tracks = [{param: 'speed', keys: [{t: 0, value: 0, curve: 'linear'}, {t: 1, value: 2, curve: 'linear'}]}]; await App.configure(d); })()""")
+    expect(page.locator('[data-key="level"]')).to_contain_text("Linked to audio.bass")
+    expect(page.locator('[data-key="speed"]')).to_contain_text("timeline")
+    page.get_by_role("button", name="Unlink Level from audio.bass").click()
+    expect(page.locator('[data-key="level"]')).not_to_contain_text("Linked to")
+    assert page.request.post(page.url.split("#")[0].rstrip("/") + "/api/configure", data=previous).ok
+    expect(page.locator('[data-key="speed"]')).not_to_contain_text("timeline")
+
+
+def probar_nombres_de_mandos(page):
+    """Knob 1-4 take the names the current shader declares; shaders that declare none keep plain names."""
+    api = page.url.split("#")[0].rstrip("/")
+    shaders = page.request.get(api + "/api/shaders").json()["shaders"]
+    named = next(s for s in shaders if s["id"] == "rotozoomer")
+    plain = next(s for s in shaders if not s["controls"] and s["runnable"])
+    previous = estado(page)["shader"]
+    page.evaluate("id => App.shader(id)", named["id"])
+    page.wait_for_function("id => App.state.shader === id", arg=named["id"])
+    abrir_grupo(page, "Shader")  # the earlier checks left no deck on a shader, so the knobs start collapsed
+    label = page.locator('[data-key="mando1"] .control-label')
+    expect(label).to_contain_text("Rotation speed")
+    expect(label).to_contain_text("Knob 1")
+    expect(page.get_by_role("slider", name="Rotation speed")).to_be_visible()
+    expect(page.get_by_role("button", name="Options for Rotation speed")).to_be_visible()
+    page.evaluate("id => App.shader(id)", plain["id"])
+    page.wait_for_function("id => App.state.shader === id", arg=plain["id"])
+    expect(label).to_have_text("Knob 1")
+    page.evaluate("id => App.shader(id)", previous)
+    page.wait_for_function("id => App.state.shader === id", arg=previous)
 
 
 def probar_historial_y_biblioteca(page):
@@ -528,6 +1316,65 @@ def probar_historial_y_biblioteca(page):
     expect(page.get_by_text("No results.", exact=True)).to_be_visible()
 
 
+def probar_biblioteca(browser):
+    """Library: filter chips, favourites, chunked grid, marker on the shader on screen, demos and projects with confirmations."""
+    for size in ({"width": 1440, "height": 900}, {"width": 390, "height": 844}):
+        with servidor() as url:
+            probar_biblioteca_en(browser, url, size)
+
+
+def probar_biblioteca_en(browser, url, size):
+    mobile = size["width"] < 500
+    context = browser.new_context(viewport=size, is_mobile=mobile, has_touch=mobile)
+    context.add_init_script(FULL_VIEW)
+    page = context.new_page()
+    page.set_default_timeout(8000)
+    errores = []
+    page.on("pageerror", lambda error: errores.append(str(error)))
+    page.goto(url + "/#lib", wait_until="domcontentloaded")
+    panel = page.locator("#p-lib")
+    page.wait_for_function("document.querySelectorAll('#p-lib .lib-card').length > 0")
+    assert page.evaluate("document.querySelectorAll('#p-lib .lib-card').length") <= 36   # drawn in chunks, not all at once
+    page.evaluate("document.querySelector('#p-lib .lib-more button').scrollIntoView()")
+    page.wait_for_function("document.querySelectorAll('#p-lib .lib-card').length > 36")
+    panel.get_by_role("button", name="High cost").click()
+    page.wait_for_function("[...document.querySelectorAll('#p-lib .lib-card')].every(c => c.querySelector('.chip.bad'))")
+    panel.get_by_role("button", name="All costs").click()
+    search = panel.get_by_role("searchbox", name="Search shaders")
+    search.fill("Cintas De Luz")
+    panel.get_by_role("button", name="Add to favorites: Cintas De Luz").click()
+    search.fill("")
+    page.wait_for_function("document.querySelector('#p-lib .lib-card')?.dataset.shader === 'cintas_de_luz'")   # favourites first
+    with page.expect_response(lambda r: r.url.endswith("/api/shader")):
+        panel.get_by_role("button", name="Cintas De Luz", exact=True).click()
+    page.wait_for_function("document.querySelector('#p-lib .lib-card.on')?.dataset.shader === 'cintas_de_luz'")
+    assert estado(page)["values"]["deckA"] == "neon"          # tapping a shader makes sure a deck shows it
+    # a show with content is protected: Load asks, Cancel keeps it
+    page.evaluate("App.post('/api/scene', { action: 'save', name: 'Keep me', fade: 0 })")
+    page.wait_for_function("App.state.show.scenes.length === 1")
+    panel.get_by_role("button", name="Load Neon stage").click()
+    dialog = page.locator("dialog[open]")
+    expect(dialog).to_contain_text("replaces the open show")
+    dialog.get_by_role("button", name="Cancel").click()
+    assert estado(page)["show"]["scenes"][0]["name"] == "Keep me"
+    # save it as a project: now a Load is safe without asking, and the project can be loaded back
+    panel.get_by_label("Project name").fill("Gala 2026")
+    panel.get_by_role("button", name="Save project").click()
+    page.wait_for_function("App.state.projects.includes('Gala 2026')")
+    page.wait_for_function("App.projectStatus() === 'saved'")
+    panel.get_by_role("button", name="Load Neon stage").click()
+    page.wait_for_function("App.state.show.name === 'Neon Stage'")
+    assert page.locator("dialog[open]").count() == 0
+    page.wait_for_function("App.projectStatus() === 'unsaved'")
+    panel.get_by_role("button", name="Load project Gala 2026").click()
+    dialog = page.locator("dialog[open]")
+    dialog.get_by_role("button", name="Load").click()      # the demo is not saved as a project: asks first
+    page.wait_for_function("App.state.show.name === 'Gala 2026'")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert not errores, errores
+    context.close()
+
+
 def probar_enlaces_de_salida(page):
     root = page.url.split("#")[0].rstrip("/")
     result = page.request.post(root + "/api/output", data={
@@ -541,10 +1388,11 @@ def probar_enlaces_de_salida(page):
     target_count = select.locator(f'option[value="{target}"]').count()
     assert target_count == 1
     select.select_option(target)
-    page.get_by_role("button", name="Learn").click()
-    sim = page.locator(".pin-sim")
-    sim.locator('input[type="text"]').fill("midi.cc.1.12")
-    sim.get_by_role("button", name="Send").click()
+    page.get_by_role("button", name="⚡ Learn", exact=True).click()
+    page.get_by_text("No hardware? Simulate one").click()
+    page.get_by_label("Source to simulate").select_option("__other")
+    page.get_by_label("Source id").fill("midi.cc.1.12")
+    page.get_by_role("button", name="Send", exact=True).click()
     row = page.locator(".pin-brow").filter(has_text="midi.cc.1.12")
     expect(row).to_contain_text("Background")
     expect(row.locator('input[type="number"]').nth(0)).to_have_value("0")
@@ -569,16 +1417,17 @@ def probar_enlaces_de_salida(page):
             {"id": 1, "wave": "ramp", "beats": 1},
         ]},
     })
-    lfo = page.locator(".pin-card").filter(has_text="lfo.1")
-    lfo.get_by_role("button", name="Link").click()
-    lfo.locator(".pin-bindsel").select_option("outputs.0.gamma")
-    lfo.get_by_role("button", name="Apply", exact=True).click()
+    page.get_by_role("button", name="Link Slow wave 1 to a control").click()
+    page.locator("dialog.pin-dlg").get_by_label("Search controls").fill("gamma")
+    page.locator('dialog.pin-dlg [data-param="outputs.0.gamma"]').click()
     expect(page.locator(".pin-brow").filter(has_text="lfo.1")).to_contain_text("Gamma")
     assert estado(page)["show"]["bindings"][-1]["param"] == "outputs.0.gamma"
 
 def probar_calibracion_de_salida(page):
     panel = page.locator("#p-proj")
     page.get_by_role("button", name="Projection", exact=True).click()
+    panel.get_by_role("button", name="Color calibration", exact=True).click()
+    expect(panel.get_by_role("button", name="Color calibration", exact=True)).to_have_attribute("aria-expanded", "true")
     panel.get_by_role("button", name="Calibrate color").click()
     step = panel.get_by_role("combobox", name="Calibration card")
     expect(step).to_be_visible()
@@ -650,6 +1499,11 @@ def probar_acceso(page, url, token):
     assert page.request.post(url + "/api/update", data={"hue": .8}).status == 401
     page.locator("#bo").click()
     field = page.get_by_label("Operator token")
+    expect(field).to_be_visible()
+    expect(page.locator("dialog.dlg.access-dialog[open]")).to_have_count(1)
+    field.press("Escape")
+    expect(field).to_be_hidden()
+    page.locator("#bo").click()
     expect(field).to_be_visible()
     field.fill(token)
     page.get_by_role("button", name="Enter", exact=True).click()

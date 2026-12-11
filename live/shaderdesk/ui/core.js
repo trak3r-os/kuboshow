@@ -68,10 +68,82 @@ const App = (() => {
     wheelChange.set(input, setTimeout(() => input.dispatchEvent(new Event('change', { bubbles: true })), 250));
   }, { passive: false });
   A.addCSS = css => document.head.append(A.el('style', {}, css));
-  A.toast = (msg, kind = 'ok') => {
-    const t = A.el('div', { class: 'toast ' + kind }, msg);
-    document.getElementById('toasts').append(t); setTimeout(() => t.remove(), 3200);
+  /* Toasts: success ones fade after 3.5 s, errors stay 9 s (role=alert), every toast can be dismissed with a click
+     or its ✕, an identical message that is still on screen only counts up (x2) instead of stacking. */
+  const toastLive = new Map();
+  const dropToast = key => {
+    const t = toastLive.get(key); if (!t) return;
+    clearTimeout(t.timer); toastLive.delete(key); t.node.remove();
   };
+  A.toast = (msg, kind = 'ok', opts = {}) => {
+    const box = document.getElementById('toasts'); if (!box) return;
+    const text = String(msg), key = kind + '|' + text;
+    const ms = opts.ms || (kind === 'bad' ? 9000 : 3500);
+    let t = toastLive.get(key);
+    if (t) {
+      clearTimeout(t.timer); t.n++; t.count.textContent = '\u00d7' + t.n; t.count.hidden = false;
+    } else {
+      const count = A.el('span', { class: 'toast-n', hidden: true });
+      const node = A.el('div', { class: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status', onclick: () => dropToast(key) },
+        A.el('span', { class: 'toast-msg' }, text), count,
+        A.el('button', { class: 'toast-x', type: 'button', 'aria-label': 'Dismiss notification', onclick: () => dropToast(key) }, '\u2715'));
+      t = { node, count, n: 1, timer: 0 };
+      toastLive.set(key, t); box.append(node);
+      const most = window.matchMedia('(max-width:760px)').matches ? 2 : 4;     // fewer on a phone: they sit over the page
+      while (toastLive.size > most) dropToast(toastLive.keys().next().value);
+    }
+    t.timer = setTimeout(() => dropToast(key), ms);
+  };
+
+  /* Dialogs: native <dialog class="dlg"> (styles in base.css). App.confirm and App.prompt replace the browser's
+     confirm()/prompt(): they resolve instead of blocking, look like the desk, and work with touch and keyboard. */
+  let dialogCount = 0;
+  const openDialog = build => new Promise(resolve => {
+    const dlg = A.el('dialog', { class: 'dlg' }), id = 'dlg-' + (++dialogCount);
+    let result = null;
+    const done = v => { result = v; if (dlg.open) dlg.close(); };
+    const focus = build(dlg, done, id);
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(result); });
+    document.body.append(dlg);
+    dlg.showModal();
+    if (focus) focus.focus();
+  });
+  /* App.confirm(message, {ok:'Delete', cancel:'Cancel', title:'Delete scene?', danger:true}) -> Promise<boolean> */
+  A.confirm = (message, o = {}) => openDialog((dlg, done, id) => {
+    const okBtn = A.el('button', { class: 'btn ' + (o.danger ? 'bad' : 'pri'), type: 'button', onclick: () => done(true) }, o.ok || 'OK');
+    const noBtn = A.el('button', { class: 'btn', type: 'button', onclick: () => done(false) }, o.cancel || 'Cancel');
+    dlg.setAttribute('aria-labelledby', id + '-t'); dlg.setAttribute('aria-describedby', id + '-m');
+    dlg.append(A.el('h2', { id: id + '-t' }, o.title || (o.danger ? 'Are you sure?' : 'Please confirm')),
+      A.el('p', { id: id + '-m', class: 'dlg-text' }, message),
+      A.el('div', { class: 'dlg-actions' }, noBtn, okBtn));
+    return o.danger ? noBtn : okBtn;       // a destructive question never has "yes" under the Enter key
+  }).then(v => v === true);
+  /* App.prompt(label, {value, placeholder, title, ok, maxLength, validate}) -> Promise<string|null>
+     validate(text) may return an error message (the dialog stays open and shows it); anything else accepts. */
+  A.prompt = (label, o = {}) => openDialog((dlg, done, id) => {
+    const input = A.el('input', { type: 'text', id: id + '-i', value: o.value || '', placeholder: o.placeholder || '',
+      maxLength: o.maxLength || 200, autocomplete: 'off', spellcheck: false, 'aria-describedby': id + '-e' });
+    const err = A.el('p', { id: id + '-e', class: 'dlg-error', role: 'alert' });
+    const form = A.el('form', { class: 'dlg-prompt', novalidate: true, onsubmit: e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      const problem = o.validate ? o.validate(text) : '';
+      if (problem !== undefined && problem !== null && problem !== true && problem !== '') {
+        err.textContent = typeof problem === 'string' ? problem : 'That value is not valid.';
+        input.setAttribute('aria-invalid', 'true'); input.focus(); return;
+      }
+      done(text);
+    } },
+      A.el('label', { for: id + '-i' }, label), input, err,
+      A.el('div', { class: 'dlg-actions' },
+        A.el('button', { class: 'btn', type: 'button', onclick: () => done(null) }, 'Cancel'),
+        A.el('button', { class: 'btn pri', type: 'submit' }, o.ok || 'OK')));
+    input.addEventListener('input', () => { err.textContent = ''; input.removeAttribute('aria-invalid'); });
+    dlg.setAttribute('aria-labelledby', id + '-t');
+    dlg.append(A.el('h2', { id: id + '-t' }, o.title || label), form);
+    setTimeout(() => input.select(), 0);
+    return input;
+  });
   A.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   /* Text for a value next to its control: fractions (a 0..1 range) as 0..100, like their inputs. */
   A.fmtValue = (v, min, max, step) => min >= 0 && max <= 1 && max > min
@@ -80,23 +152,41 @@ const App = (() => {
   A.debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 
   /* ---- API: every call returns the new state and emits 'state' ---- */
+  /* Connection health: the red dot shows at the first failed poll; the "lost connection" banner (shell.js) needs two
+     in a row so one slow request does not flash it. 'connection' is emitted with true/false when that changes. */
+  A.conn = { ok: true, fails: 0 };
+  const setConn = ok => {
+    const dot = document.getElementById('conn');
+    if (dot) { dot.classList.toggle('on', ok); dot.title = ok ? 'Connected to the desk' : 'No connection to the desk'; }
+    if (ok) {
+      A.conn.fails = 0;
+      if (!A.conn.ok) { A.conn.ok = true; A.emit('connection', true); }
+    } else if (++A.conn.fails >= 2 && A.conn.ok) { A.conn.ok = false; A.emit('connection', false); }
+  };
   A.post = async (path, body) => {
     if (!OperatorAccess.guard()) return null;
-    try {
-      const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-      const j = await r.json();
-      if (!r.ok) { A.toast(j.error || ('Error ' + r.status), 'bad'); return null; }
-      if (j.schema) A._setState(j);
-      return j;
-    } catch (e) { A.toast('No connection to desk.py', 'bad'); return null; }
+    let r;
+    try { r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); }
+    catch (e) { setConn(false); A.toast('No connection to the desk. The change was not applied.', 'bad'); return null; }
+    let j = null;
+    try { j = await r.json(); } catch (e) { /* a reply that is not JSON is handled below */ }
+    if (!r.ok) { A.toast((j && j.error) || ('Error ' + r.status), 'bad'); return null; }
+    if (!j) { A.toast('The desk sent a reply that could not be read.', 'bad'); return null; }
+    if (j.schema) A._setState(j);
+    return j;
   };
   A._setState = s => {
     // local values with "pin": while the user drags a control, the server does not overwrite it
     A.state = s; A.schema = s.schema; A.outputSchema = s.outputSchema || {}; A.emit('state', s);
   };
   A.refresh = async () => {
-    try { const r = await fetch('/api/state'); A._setState(await r.json()); document.getElementById('conn').classList.add('on'); }
-    catch (e) { document.getElementById('conn').classList.remove('on'); }
+    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 8000);
+    try {
+      const r = await fetch('/api/state', { signal: abort.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      A._setState(await r.json()); setConn(true); return true;
+    } catch (e) { setConn(false); return false; }
+    finally { clearTimeout(timer); }
   };
   A.set = (patch) => {                       // /api/update, with coalescing to ~30 ms
     if (!OperatorAccess.guard()) return;
@@ -149,23 +239,29 @@ const App = (() => {
   };
   A.unbind = param => { const d = A.show(); d.bindings = d.bindings.filter(b => b.param !== param); return A.configure(d); };
 
-  /* ---- paneles ---- */
+  /* ---- panels ---- */
   A.panel = def => A.panels.push(def);
-  /* Basic view: the rail shows only what it takes to build and run a show; "Show all" adds the advanced panels. */
-  const BASIC = new Set(['guide', 'mesa', 'scenes', 'proj', 'timeline', 'inputs', 'lib', 'devices']);
+  /* Basic view: the rail shows only what it takes to build and run a show; "Show advanced" adds the advanced panels
+     (and the controls marked .advanced inside the basic ones). The rail is grouped by the job to do, from ShellLogic. */
+  const BASIC = new Set(ShellLogic.BASIC);
   A.view = {
     all: (() => { try { return localStorage.getItem('desk.view') === 'all'; } catch (_) { return false; } })(),
     apply() {
       const extra = A.panels.filter(p => !BASIC.has(p.id));
       extra.forEach(p => { p.btn.hidden = !this.all && p.id !== A.current; });
-      this.btn.textContent = this.all ? 'Show basic' : 'Show all (+' + extra.length + ')';
-      this.btn.setAttribute('aria-pressed', String(this.all));
+      (A.railGroups || []).forEach(g => { g.el.hidden = g.btns.every(b => b.hidden); });
+      const label = this.all ? '\u2212 Hide advanced' : '+ Advanced (' + extra.length + ')';
+      if (this.btn.textContent !== label) this.btn.textContent = label;
+      this.btn.title = this.all ? 'Back to the basic view' : 'Advanced view: adds ' + extra.length + ' panels ('
+        + extra.map(p => p.title).join(', ') + ') and the extra controls inside the basic panels';
+      this.btn.setAttribute('aria-expanded', String(this.all));
       document.body.classList.toggle('basic-view', !this.all);
     },
     toggle() {
       this.all = !this.all;
       try { localStorage.setItem('desk.view', this.all ? 'all' : 'basic'); } catch (_) {}
       this.apply();
+      A.emit('view', this.all);
     },
   };       // {id,title,icon,order,init(root),render(state)}
   A.select = id => {
@@ -179,18 +275,49 @@ const App = (() => {
     });
     A.current = id; try { history.replaceState(null, '', '#' + id); } catch (_) {}
     if (A.view.btn) A.view.apply();
-    const p = A.panels.find(x => x.id === id); if (p && A.state && p.render) safe(p, 'render');
+    const p = A.panels.find(x => x.id === id);
+    if (p) {
+      document.title = p.title + ' \u00b7 Shaderdesk';
+      if (!p.btn.hidden) p.btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    if (p && A.state && p.render) safe(p, 'render');
+    A.emit('select', id);
   };
   const safe = (p, fn) => { try { p[fn](fn === 'render' ? A.state : p.root); } catch (x) { console.error('PANEL ' + p.id + ' ' + fn + ': ' + x.stack); } };
+
+  /* The poll: every 120 ms, never overlapping (a slow desk must not pile up requests); once per second while the
+     connection is down. */
+  const poll = async () => {
+    const t0 = performance.now();
+    if (!document.hidden) await A.refresh();
+    setTimeout(poll, A.conn.ok ? Math.max(0, 120 - (performance.now() - t0)) : 1000);
+  };
 
   A.boot = async () => {
     window.addEventListener('error', e => console.error('JS error: ' + e.message + ' @' + e.filename + ':' + e.lineno));
     window.addEventListener('unhandledrejection', e => console.error('Promise: ' + (e.reason && e.reason.stack || e.reason)));
     await OperatorAccess.init();
-    await A.refresh();
-    if (!A.state) { document.getElementById('main').textContent = 'desk.py no responde'; return; }
-    const rail = document.getElementById('rail'), main = document.getElementById('main');
-    A.panels.sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(p => {
+    const main = document.getElementById('main');
+    if (!await A.refresh()) {            // the desk is starting or the Wi-Fi is down: keep trying, the banner explains it
+      main.textContent = 'Waiting for the desk\u2026';
+      A.conn.fails = Math.max(A.conn.fails, 2); setConn(false);
+      while (!await A.refresh()) await new Promise(r => setTimeout(r, 1500));
+      main.textContent = '';
+    }
+    const rail = document.getElementById('rail');
+    const layout = ShellLogic.railLayout(A.panels);
+    const position = new Map(layout.flatMap(g => g.ids).map((id, i) => [id, i]));
+    A.panels.sort((a, b) => position.get(a.id) - position.get(b.id));    // Alt+1..9 follow the rail
+    const byId = new Map(A.panels.map(p => [p.id, p]));
+    A.railGroups = layout.map(g => {
+      const items = A.el('div', { class: 'rail-items' });
+      const label = A.el('span', { class: 'rail-label', id: 'rail-g-' + g.id }, g.label);
+      const el = A.el('div', { class: 'rail-group', role: 'group', 'aria-labelledby': 'rail-g-' + g.id, 'data-group': g.id }, label, items);
+      rail.append(el);
+      return { id: g.id, el, items, btns: [], ids: g.ids };
+    });
+    for (const g of A.railGroups) for (const id of g.ids) {
+      const p = byId.get(id);
       p.sec = A.el('section', { class: 'panel', id: 'p-' + p.id }); p.root = A.el('div', { class: 'p-' + p.id }); p.sec.append(p.root); main.append(p.sec);
       const ns = 'http://www.w3.org/2000/svg';
       const icon = document.createElementNS(ns, 'svg');
@@ -200,22 +327,36 @@ const App = (() => {
       icon.append(use);
       p.btn = A.el('button', { 'aria-label': p.title, onclick: () => A.select(p.id) },
         A.el('span', { class: 'ic' }, icon), p.title);
-      rail.append(p.btn); safe(p, 'init');
-    });
-    A.view.btn = A.el('button', { class: 'rail-more', type: 'button', onclick: () => A.view.toggle() });
+      g.items.append(p.btn); g.btns.push(p.btn); p.group = g.id; safe(p, 'init');
+    }
+    A.view.btn = A.el('button', { class: 'rail-more', type: 'button', 'aria-expanded': 'false', onclick: () => A.view.toggle() });
     rail.append(A.view.btn);
+    // header texts: write to the DOM only when they change (this runs on every poll)
+    const clock = document.getElementById('clock'), bo = document.getElementById('bo');
+    const boMain = A.el('span', { class: 'bo-main' }), boSub = A.el('span', { class: 'bo-sub' });
+    bo.replaceChildren(boMain, boSub); bo.setAttribute('aria-label', 'Blackout');
+    let clockText = '', boState = null;
     A.on('state', s => {
-      const c = document.getElementById('clock'); c.textContent = A.fmtTime(s.position) + ' / ' + A.fmtTime(s.show.duration);
+      const text = A.fmtTime(s.position) + ' / ' + A.fmtTime(s.show.duration);
+      if (text !== clockText) { clockText = text; clock.textContent = text; }
       const cur = A.panels.find(p => p.id === A.current); if (cur && cur.render) safe(cur, 'render');
-      const bo = document.getElementById('bo'); bo.classList.toggle('bad', !!s.values.blackout); bo.classList.toggle('on', !s.values.blackout);
-      bo.textContent = s.values.blackout ? '■ BLACKOUT' : '● LIVE';
+      const out = !!s.values.blackout;
+      if (out !== boState) {
+        boState = out;
+        bo.classList.toggle('bad', out); bo.classList.toggle('on', !out);
+        bo.setAttribute('aria-pressed', String(out));
+        bo.title = out ? 'Blackout is on: the projection is black. Click to go live again (B)' : 'Master blackout: click to turn the projection black without stopping anything (B)';
+        boMain.textContent = out ? '\u25a0 BLACKOUT' : '\u25cf LIVE';
+        boSub.replaceChildren(A.el('span', { class: 'bo-verb' }, 'Press to '), out ? 'go live' : 'black out');
+      }
     });
     A.live.init();
-    document.getElementById('bo').onclick = () => A.set({ blackout: !A.state.values.blackout });
+    bo.onclick = () => A.set({ blackout: !A.state.values.blackout });
     const hash = location.hash.slice(1);
     A.select(A.panels.some(p => p.id === hash) ? hash : A.panels[0].id);
     A._setState(A.state);
-    setInterval(() => { if (!document.hidden) A.refresh(); }, 120);
+    A.emit('ready', true);
+    poll();
   };
   return A;
 })();

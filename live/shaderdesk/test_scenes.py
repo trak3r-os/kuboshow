@@ -88,3 +88,39 @@ class SceneTest(unittest.TestCase):
             with self.subTest(cmd=cmd), self.assertRaises(ValueError):
                 self.store.scene(cmd)
         self.assertEqual(self.store.state()["show"]["cues"], ["A"])
+
+
+class SceneRenameDuplicateTest(unittest.TestCase):
+    def setUp(self):
+        self.store = Store(clock=lambda: 1.0)
+        for name in ("A", "B"):
+            self.store.scene({"action": "save", "name": name, "fade": 2})
+
+    def test_duplicate_copies_look_and_appends_cue(self):
+        self.store.scene({"action": "duplicate", "name": "A", "new_name": "A copy"})
+        show = self.store.state()["show"]
+        self.assertEqual(show["cues"], ["A", "B", "A copy"])
+        copy_ = next(s for s in show["scenes"] if s["name"] == "A copy")
+        original = next(s for s in show["scenes"] if s["name"] == "A")
+        self.assertEqual({**copy_, "name": "A"}, original)
+
+    def test_rename_updates_cues_current_and_references(self):
+        self.store.scene({"action": "launch", "name": "A"})
+        self.store.set_triggers([{"id": "t1", "name": "go", "source": "audio.beat", "cond": {"type": "rise", "level": 0.5}, "action": {"type": "scene", "name": "A"}}])
+        self.store.scene({"action": "rename", "name": "A", "new_name": "Intro"})
+        state = self.store.state()
+        self.assertEqual(state["show"]["cues"], ["Intro", "B"])
+        self.assertEqual(state["scene"]["current"], "Intro")
+        self.assertEqual(state["scene"]["cue"], 0)
+        self.assertEqual(state["show"]["triggers"][0]["action"]["name"], "Intro")
+
+    def test_rename_and_duplicate_reject_bad_names(self):
+        for cmd in (
+            {"action": "rename", "name": "A", "new_name": "B"},
+            {"action": "rename", "name": "missing", "new_name": "C"},
+            {"action": "duplicate", "name": "A", "new_name": "B"},
+            {"action": "duplicate", "name": "A", "new_name": ""},
+        ):
+            with self.subTest(cmd=cmd), self.assertRaises(ValueError):
+                self.store.scene(cmd)
+        self.assertEqual(self.store.state()["show"]["cues"], ["A", "B"])

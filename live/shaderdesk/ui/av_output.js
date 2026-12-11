@@ -3,12 +3,14 @@
 
   App.addCSS(`
     .av-output { margin: 0 0 1rem; border: 1px solid var(--line); border-radius: 8px; padding: .7rem; }
-    .av-output summary { cursor: pointer; font-weight: 600; }
+    .av-output summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+    .av-output label { min-height: 40px; }
+    .av-output input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
     .av-output form { display: grid; gap: .65rem; margin-top: .65rem; }
     .av-output fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .65rem 1rem; }
     .av-output label { display: inline-flex; align-items: center; gap: .4rem; }
     .av-output input[type=text], .av-output input[type=number], .av-output select {
-      background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: .3rem;
+      background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: .3rem; min-height: 40px;
     }
     .av-output input[type=number] { width: 5.5rem; }
     .av-output input[type=text] { width: min(11rem, 42vw); }
@@ -37,7 +39,8 @@
       label('Include input audio', audio), App.el('label', {}, 'Receiver address', host),
       App.el('label', {}, 'Port', port), App.el('label', {}, 'Resolution', resolution), App.el('label', {}, 'Encoder', encoder));
     const form = App.el('form', {}, fields, App.el('div', { class: 'av-actions' }, start, stop));
-    root.append(form, info, status);
+    root.append(App.el('p', { class: 'av-meta' },
+      'Save what the projector shows to a video file, and/or send it live to another computer on the network.'), form, info, status);
 
     let state = { phase: 'idle' }, wantsAudio = true, pending = false, lastFetch = 0, fetching = false;
     const captions = { starting: 'Waiting for inputs…', running: 'Output is live', stopping: 'Finishing…', error: 'Output failed' };

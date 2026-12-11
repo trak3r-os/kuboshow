@@ -1,0 +1,116 @@
+/* desk_logic.js — pure helpers for the Desk panel (no DOM): which control sections apply to the sources in use,
+   shader search/ranking for the picker, value units. Tested in ui/test/desk_logic.test.js. */
+(function (root) {
+  'use strict';
+  const Rank = typeof module !== 'undefined' ? require('./shader_rank.js') : root.ShaderRank;
+
+  /* Which deck/layer sources use each section of controls. A section not listed here is "always relevant". */
+  const GROUP_SOURCES = {
+    'Shader': ['neon', 'particles'],
+    'Channels': ['neon'],
+    '3D object': ['object', 'text'],
+    '3D text': ['text'],
+    'Image and video': ['texture', 'live'],
+    'Sprite': ['sprite'],
+    'Transformation': ['object', 'text'],
+    'Title': ['text'],
+  };
+  const SOURCE_LABELS = {
+    neon: 'Shader', texture: 'Image', object: '3D object', text: '3D text', grid: 'Grid', live: 'Video',
+    sprite: 'Sprite', particles: 'Particles',
+  };
+  /* Sections that are always on show, first. */
+  const CORE = ['Decks', 'Mix', 'Global'];
+  /* Final-output tuning: collapsed until opened, and kept out of the basic view (Projection has its own panel). */
+  const OUTPUT_TUNING = ['Color', 'Margin', 'Crop', 'Projection'];
+  const ADVANCED = ['Channels'].concat(OUTPUT_TUNING);
+  const UNITS = { rotX: '°', rotY: '°', rotZ: '°', luz: '°' };
+
+  const listJoin = (items, word) => items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' ' + word + ' ' + items[items.length - 1];
+
+  /* Sources currently in use: {sourceId: ['Deck A', ...]}. In layers mode these are the visible layers. */
+  function usedSources(state) {
+    const used = {};
+    const add = (source, by) => { if (source) (used[source] ||= []).push(by); };
+    const render = state && state.render;
+    if (render && render.modo === 'layers') {
+      for (const layer of (state.activeLayers || [])) if (layer.enabled !== false) add(layer.source, layer.name || 'a layer');
+    } else {
+      const values = (state && state.values) || {};
+      add(values.deckA || (render && render.decks && render.decks.A && render.decks.A.activa), 'Deck A');
+      add(values.deckB || (render && render.decks && render.decks.B && render.decks.B.activa), 'Deck B');
+    }
+    return used;
+  }
+
+  /* Description of a section for the given sources in use.
+     {tier, used, hint}: tier orders the sections (lower first); used false means "collapsed unless the user opens it". */
+  function groupInfo(group, used, layers) {
+    const wanted = GROUP_SOURCES[group];
+    const advanced = ADVANCED.includes(group);
+    if (CORE.includes(group)) return { tier: CORE.indexOf(group), used: true, hint: '', advanced };
+    if (group === 'Post-processing') return { tier: 50, used: true, hint: 'Effects on the final image', advanced };
+    if (OUTPUT_TUNING.includes(group)) return { tier: 90, used: false, hint: 'Output adjustment — usually set once per venue', advanced };
+    if (!wanted) return { tier: 60, used: true, hint: '', advanced };
+    const by = [];
+    for (const source of wanted) for (const name of used[source] || []) if (!by.includes(name)) by.push(name);
+    if (by.length) return { tier: 10 + Object.keys(GROUP_SOURCES).indexOf(group), used: true, hint: 'In use: ' + by.join(', '), advanced };
+    const names = wanted.map(source => SOURCE_LABELS[source] || source);
+    const where = layers ? 'a layer uses' : 'a deck is set to';
+    return { tier: 70 + Object.keys(GROUP_SOURCES).indexOf(group), used: false, hint: 'Used when ' + where + ' ' + listJoin(names, 'or'), advanced };
+  }
+
+  /* Unit text shown after a value: the schema's own `unit` first, then a few known ones. */
+  const unitFor = (key, spec) => (spec && spec.unit) || UNITS[key] || '';
+
+  /* ---- shader picker ---- */
+  const BUILTIN = { id: 'neon', title: 'Neon', cost: 'low', runnable: true, builtin: true, author: 'kuboshow', controls: {} };
+  const withBuiltin = shaders => (shaders || []).some(s => s.id === BUILTIN.id) ? shaders : [BUILTIN].concat(shaders || []);
+
+  /* Filter and order the shaders for the picker.
+     opts: {query, cost, knobs, recent: [id...], favs: Set|array, only: '' | 'recent' | 'favs', current: id}
+     Base order is ShaderRank's (made for this desk, named knobs, ...); current, recent and favourites go above it. */
+  function rankShaders(shaders, opts) {
+    const o = opts || {};
+    const recent = o.recent || [];
+    const favs = new Set(o.favs || []);
+    const tokens = String(o.query || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const out = [];
+    for (const shader of withBuiltin(shaders)) {
+      if (o.cost && shader.cost !== o.cost) continue;
+      if (o.knobs && !Rank.knobCount(shader)) continue;
+      if (o.only === 'recent' && !recent.includes(shader.id)) continue;
+      if (o.only === 'favs' && !favs.has(shader.id)) continue;
+      let score = 0;
+      if (tokens.length) {
+        const title = String(shader.title || shader.id).toLowerCase();
+        const rest = (String(shader.author || '') + ' ' + shader.id).toLowerCase();
+        let ok = true;
+        for (const token of tokens) {
+          if (title.startsWith(token)) score += 0;
+          else if (title.includes(' ' + token)) score += 1;
+          else if (title.includes(token)) score += 2;
+          else if (rest.includes(token)) score += 4;
+          else { ok = false; break; }
+        }
+        if (!ok) continue;
+      }
+      const r = recent.indexOf(shader.id);
+      // Without a query: current first, then recent (newest first), then favourites, then the default order.
+      const rank = shader.id === o.current ? 0 : r >= 0 ? 1 : favs.has(shader.id) ? 2 : 3;
+      out.push({ shader, score, rank, recentAt: r < 0 ? 1e9 : r });
+    }
+    const base = (a, b) => Rank.compare(a.shader, b.shader);
+    out.sort(tokens.length
+      ? (a, b) => a.score - b.score || a.rank - b.rank || a.recentAt - b.recentAt || base(a, b)
+      : (a, b) => a.rank - b.rank || a.recentAt - b.recentAt || base(a, b));
+    return out.map(item => item.shader);
+  }
+
+  /* New "recently used" list after picking `id` (newest first, no duplicates, at most `max`). */
+  const pushRecent = (recent, id, max = 12) => [id].concat((recent || []).filter(x => x !== id)).slice(0, max);
+
+  const api = { GROUP_SOURCES, SOURCE_LABELS, usedSources, groupInfo, unitFor, rankShaders, pushRecent, withBuiltin, BUILTIN };
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.DeskLogic = api;
+})(typeof window !== 'undefined' ? window : globalThis);

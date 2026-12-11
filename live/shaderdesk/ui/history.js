@@ -1,12 +1,18 @@
 (() => {
   const apply = action => App.post('/api/history', { action });
+  App.addCSS(`
+    .hist-bar { gap: .4rem; }
+    .hist-bar .btn { gap: .35rem; }
+    @media (max-width: 480px) { .hist-bar .hist-text { display: none; } }
+  `);
   App.historyControls = () => {
-    const undo = App.el('button', { type: 'button', class: 'btn', 'aria-label': 'Deshacer',
-      title: 'Undo (Ctrl+Z)', onclick: () => apply('undo') }, '↶');
-    const redo = App.el('button', { type: 'button', class: 'btn', 'aria-label': 'Redo',
-      title: 'Redo (Ctrl+Shift+Z)', onclick: () => apply('redo') }, '↷');
+    const button = (action, icon, text, hint) => App.el('button', {
+      type: 'button', class: 'btn', 'aria-label': text, title: hint, onclick: () => apply(action),
+    }, App.el('span', { 'aria-hidden': 'true' }, icon), App.el('span', { class: 'hist-text', 'aria-hidden': 'true' }, text));
+    const undo = button('undo', '↶', 'Undo', 'Undo the last change (Ctrl+Z)');
+    const redo = button('redo', '↷', 'Redo', 'Redo the change you undid (Ctrl+Shift+Z)');
     return {
-      root: App.el('div', { class: 'row edit-only', role: 'group', 'aria-label': 'Historial' }, undo, redo),
+      root: App.el('div', { class: 'row hist-bar edit-only', role: 'group', 'aria-label': 'History' }, undo, redo),
       render(state) {
         undo.disabled = !state.history.undo;
         redo.disabled = !state.history.redo;

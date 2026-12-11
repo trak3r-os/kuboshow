@@ -1,3 +1,4 @@
+import copy
 import re
 
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
@@ -90,6 +91,26 @@ def validate_scenes(raw_scenes, raw_cues, validate_base, validate_binding=None, 
             ]
         scenes.append(scene)
     return scenes, _validate_cues(raw_cues, seen)
+
+
+def _rename_references(doc, old, new):
+    """Point everything that names the scene (triggers, Launchpad pads, event script, song markers) at the new name."""
+    for rule in doc.get("triggers") or []:
+        action = rule.get("action")
+        if isinstance(action, dict) and action.get("type") == "scene" and action.get("name") == old:
+            action["name"] = new
+    for pad in (doc.get("launchpad") or {}).get("pads", []):
+        if pad.get("mode") == "scene" and pad.get("name") == old:
+            pad["name"] = new
+    event = doc.get("event") or {}
+    for table in (event.get("notes"), event.get("timers")):
+        if isinstance(table, dict) and old in table:
+            table[new] = table.pop(old)
+    if event.get("fallback") == old:
+        event["fallback"] = new
+    for marker in (doc.get("song") or {}).get("markers") or []:
+        if marker.get("scene") == old:
+            marker["scene"] = new
 
 
 class SceneBank:
@@ -227,6 +248,27 @@ class SceneBank:
             return None
 
         by_name = {s["name"]: s for s in scenes}
+        if action in ("rename", "duplicate"):
+            name = scene_name(cmd.get("name"))
+            new_name = scene_name(cmd.get("new_name"))
+            if name not in by_name:
+                raise ValueError("The specified scene does not exist.")
+            if new_name in by_name:
+                raise ValueError("A scene with that name already exists.")
+            if action == "duplicate":
+                if len(scenes) >= _MAX_SCENES or len(cues) >= _MAX_CUES:
+                    raise ValueError("Maximum number of scenes or cues reached.")
+                scenes.append(dict(copy.deepcopy(by_name[name]), name=new_name))
+                cues.append(new_name)
+                return None
+            by_name[name]["name"] = new_name
+            doc["cues"] = [new_name if cue == name else cue for cue in cues]
+            if self._current == name:
+                self._current = new_name
+            self._staged = None
+            self._recipe_stage = None
+            _rename_references(doc, name, new_name)
+            return None
         if action == "set_cues":
             doc["cues"] = _validate_cues(cmd.get("cues"), by_name)
             self._reindex(doc["cues"])

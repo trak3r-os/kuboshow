@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const content = {
-    base: 'Zone base', black: 'Black', solid: 'Solid color', sky: 'Winter sky',
+    base: 'Normal zone content', black: 'Black', solid: 'Solid color', sky: 'Winter sky',
     sleigh: 'Santa’s sleigh', bedroom: 'Sleeping children', city: 'Winter city',
     image: 'Library image', video: 'MP4 clip', shader: 'Shader', outline: 'Outline',
   };
@@ -26,13 +26,24 @@
     .za-zone{width:100%;text-align:left}
     .za-line{position:relative;height:34px;background:#0c131f;border:1px solid var(--line);border-radius:6px;overflow:hidden}
     .za-head{position:absolute;top:0;bottom:0;width:1px;z-index:2;background:#f5f7fa;pointer-events:none}
-    .za-clip{position:absolute;top:3px;bottom:3px;font-family:inherit;font-size:11px;text-align:left;cursor:pointer;
+    .za-clip{position:absolute;top:3px;bottom:3px;font-family:inherit;font-size:11px;text-align:left;cursor:grab;touch-action:none;user-select:none;
       border:1px solid #496489;border-radius:4px;padding:0 5px;color:#eff6ff;background:#233d61}
     .za-clip[data-kind="city"]{background:#164e51}.za-clip[data-kind="bedroom"]{background:#65452b}
     .za-clip[data-kind="sleigh"]{background:#78334a}.za-clip.is-current{border-color:#e7f4ff}
     .za-clip[aria-pressed="true"]{background:#12665e;border-color:#53dece}
     .za-clip[data-crossfade]::before{content:'';position:absolute;inset:0 auto 0 0;width:var(--za-crossfade);
       background:repeating-linear-gradient(125deg,#d8e7fa45 0 1px,transparent 1px 5px);pointer-events:none}
+    .za-clip.is-dragging{cursor:grabbing;opacity:.85;z-index:3}
+    .za-clip .za-edge{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize}
+    .za-clip .za-edge.l{left:0}.za-clip .za-edge.r{right:0}
+    .za-clip[aria-pressed="true"] .za-edge{background:#53dece55}
+    .za-presets{margin:10px 0 0}
+    .za-presets h3,.za-console h3{margin:0 0 6px;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent)}
+    .za-presets .za-row{display:flex;flex-wrap:wrap;gap:6px}
+    .za-empty{margin:8px 0 0;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;color:var(--dim);font-size:13px}
+    .za-short{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:8px 10px;border:1px solid var(--amber);
+      border-radius:8px;color:var(--amber);font-size:12px}
+    .za-more{margin-top:12px}
     .za-console{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
     .za-fields label>input[type=number]{width:75px}
     .za-fields label>input[type=text]{width:155px}
@@ -59,6 +70,7 @@
       const details = el('div', {class: 'za-console'});
       const tips = el('p', {class: 'pj-note'});
       const add = button('Add act', addAct);
+      add.title = 'Adds a 4 second act at the playhead';
       const time = el('input', {type: 'number', min: .01, max: 86400, step: 'any', onchange: () => {
         const value = time.valueAsNumber;
         if (!Number.isFinite(value) || value <= 0 || value > 86400) { time.value = duration; return; }
@@ -69,15 +81,36 @@
       }});
       const loop = el('input', {type: 'checkbox', onchange: () => settings({loop: loop.checked})});
       const refresh = button('Refresh media', loadMedia);
+      refresh.classList.add('advanced');
       const previewToggle = button('Enable output monitor', () =>
         App.post('/api/preview', {enabled: !App.state.preview.enabled}));
       const previewImage = el('img', {alt: 'Projector output 1', hidden: true});
       const preview = el('details', {class: 'pz-details za-preview'}, el('summary', {}, 'Output monitor'),
         previewToggle, previewImage);
       const projectionCues = ZoneCues.create({editable: true});
-      const root = el('div', {class: 'za', hidden: true}, preview,
+      const presetRow = el('div', {class: 'za-row', role: 'group', 'aria-label': 'Quick animations'},
+        ...ZoneLogic.PRESETS.map(preset => el('button', {type: 'button', class: 'btn sm', title: preset.hint,
+          onclick: () => applyPreset(preset.id)}, preset.label)));
+      const presets = el('div', {class: 'za-presets'}, el('h3', {}, 'Quick animations'), presetRow);
+      const empty = el('p', {class: 'za-empty'}, 'No animation on this zone yet. It shows its content the whole time. ' +
+        'Pick a quick animation above, or press Add act to build your own.');
+      const short = el('div', {class: 'za-short'}, el('span', {}, 'The show is only a few seconds long, so acts will be tiny.'),
+        button('Make the show 60 s', () => settings({duration: 60})));
+      const more = el('details', {class: 'pz-details za-more advanced'}, el('summary', {}, 'Cues and output monitor'),
+        projectionCues.root, preview);
+      const root = el('div', {class: 'za', hidden: true},
+        short,
         el('div', {class: 'za-toolbar'}, label('Show duration (s)', time), label('Loop show', loop), add, refresh),
-        projectionCues.root, lanes, tips, details);
+        presets, lanes, empty, tips, details, more);
+
+      function applyPreset(id) {
+        const zone = selectedZone();
+        if (!zone || App.live.active) return;
+        const result = ZoneLogic.buildAct(id, {playhead: playhead(), duration, acts: acts(), selectedStart,
+          color: zone.color || '#ffffff'});
+        if (result.error) return fail(result.error);
+        save(result.acts, result.select);
+      }
 
       async function loadMedia() {
         requested = true;
@@ -150,6 +183,55 @@
         save(acts().map(item => item === act ? next : item), next.start);
       }
 
+      let dragged = false, movesOpen = false;
+      // Drag an act bar sideways to move it, or its ends to change its length. Times snap to 0.05 s (0.1 s on long shows).
+      function enableDrag(clip, track, act) {
+        let gesture = null;
+        clip.addEventListener('pointerdown', event => {
+          if (!event.isPrimary || event.button !== 0 || App.live.active) return;
+          const rect = clip.getBoundingClientRect();
+          const grab = Math.min(12, rect.width / 3);
+          const mode = event.clientX - rect.left <= grab ? 'start' : rect.right - event.clientX <= grab ? 'end' : 'move';
+          gesture = {mode, id: event.pointerId, x: event.clientX, from: acts().slice(), index: acts().indexOf(act), result: null};
+          clip.setPointerCapture(event.pointerId);
+        });
+        clip.addEventListener('pointermove', event => {
+          if (!gesture || gesture.id !== event.pointerId) return;
+          if (!gesture.result && Math.abs(event.clientX - gesture.x) < 4) return;
+          const rect = track.getBoundingClientRect();
+          const shift = (event.clientX - gesture.x) / rect.width * duration;
+          const base = gesture.from[gesture.index];
+          const target = gesture.mode === 'move' ? base.start + shift : gesture.mode === 'start' ? base.start + shift : base.end + shift;
+          const step = duration > 30 ? .1 : .05;
+          const result = ZoneLogic.dragAct(gesture.from, gesture.index, gesture.mode, target, duration, step);
+          gesture.moved = true;
+          dragged = true;
+          clip.classList.add('is-dragging');
+          if (!result) return;
+          gesture.result = result;
+          const moved = result.acts.find(item => item.start === result.select) || result.acts[gesture.index];
+          clip.style.left = percent(moved.start, duration);
+          clip.style.width = percent(moved.end - moved.start, duration);
+          clip.title = `${moved.name} · ${seconds(moved.start)}–${seconds(moved.end)} s`;
+        });
+        const finishDrag = event => {
+          if (!gesture || gesture.id !== event.pointerId) return;
+          const done = gesture;
+          gesture = null;
+          clip.classList.remove('is-dragging');
+          if (done.result && event.type === 'pointerup') {
+            save(done.result.acts, done.result.select);
+            laneSignature = '';
+          } else if (done.moved) {
+            laneSignature = '';        // cancelled: redraw the bar where it was
+          }
+          if (!done.moved) dragged = false;
+          setTimeout(() => { dragged = false; }, 0);
+        };
+        clip.addEventListener('pointerup', finishDrag);
+        clip.addEventListener('pointercancel', finishDrag);
+      }
+
       function renderLanes() {
         const signature = JSON.stringify([duration, selection, selectedStart, zones.map(zone =>
           [zone.name, zone.mode, zone.enabled, zone.acts?.map(({name, start, end, content, crossfade}) =>
@@ -175,6 +257,7 @@
           for (const act of zone.acts || []) {
             const clip = button(act.name, event => {
               event.stopPropagation();
+              if (dragged) { dragged = false; return; }
               selectedStart = act.start;
               selection = index;
               selectZone(index);
@@ -185,13 +268,17 @@
             const width = Math.max(0, Math.min(act.end, duration) - start);
             clip.style.left = percent(start, duration);
             clip.style.width = percent(width, duration);
-            clip.title = `${act.name} · ${seconds(act.start)}–${seconds(act.end)} s`;
+            clip.title = `${act.name} · ${seconds(act.start)}–${seconds(act.end)} s · drag to move, drag the ends to resize`;
             if (act.crossfade && width) {
               clip.dataset.crossfade = 'true';
               clip.style.setProperty('--za-crossfade', percent(Math.min(act.crossfade, width), width));
               clip.title += ` · Crossfade ${seconds(act.crossfade)} s`;
             }
             clip.setAttribute('aria-pressed', String(index === selection && act.start === selectedStart));
+            if (index === selection) {
+              clip.append(el('span', {class: 'za-edge l', 'aria-hidden': 'true'}), el('span', {class: 'za-edge r', 'aria-hidden': 'true'}));
+              enableDrag(clip, track, act);
+            }
             track.append(clip);
             spans.push({act, clip});
           }
@@ -277,9 +364,8 @@
         const actModes = Object.fromEntries(Object.entries(content).filter(([kind]) =>
           kind === act.content || !libraries[kind] || Object.keys(libraries[kind]).length));
         const movable = ['sleigh', 'bedroom', 'city', 'image', 'video', 'shader'].includes(act.content);
-        const outline = act.content === 'outline' ? ZoneOutline.create((settings, tint) => patch({
+        const outline = act.content === 'outline' ? ZoneOutline.create(settings => patch({
           outline: {...ZoneOutline.defaults, ...act.outline, ...settings},
-          ...(tint ? {color: tint} : {}),
         })) : null;
         if (outline) outline.render(act.outline);
         const name = el('input', {type: 'text', value: act.name, maxLength: 48, onchange: event => {
@@ -294,15 +380,22 @@
         });
         const remove = button('Remove act', () => save(acts().filter(item => item !== act), null));
         remove.classList.add('bad');
+        const moves = el('details', {class: 'pz-details za-moves', open: movesOpen, ontoggle: () => { movesOpen = moves.open; }},
+          el('summary', {}, 'Movement over the act'), keyEditor(act));
         details.replaceChildren(
+          el('h3', {}, 'Selected act'),
           el('div', {class: 'za-fields'}, label('Act name', name),
             choose('Act content', actModes, act.content, kind => patch({
-              content: kind, media: Object.keys(libraries[kind] || {})[0] || '',
+              content: kind, media: kind === 'shader' ? (libraries.shader.neon ? 'neon' : Object.keys(libraries.shader)[0] || '') :
+                Object.keys(libraries[kind] || {})[0] || '',
               fit: ['city', 'bedroom'].includes(kind) ? 'cover' : 'contain',
               outline: kind === 'outline' ? ZoneOutline.neon : undefined,
             })),
-            library && choose('Media', {[act.media]: act.media, ...library},
-              act.media, value => patch({media: value})),
+            act.content === 'shader' ? el('div', {class: 'pz-field'}, el('span', {}, 'Shader'),
+              button((libraries.shader[act.media] || act.media || 'Choose') + ' · change…', () => ZonePickers.shaderGallery({
+                current: act.media, title: 'Choose a shader for this act', onPick: id => patch({media: id})}))) :
+              library && choose('Media', {[act.media]: act.media, ...library},
+                act.media, value => patch({media: value})),
             (act.content === 'solid' || outline) && label('Act color', el('input', {type: 'color', value: act.color,
               onchange: event => patch({color: event.currentTarget.value})})),
             movable && choose('Fit', {contain: 'Contain', cover: 'Cover'}, act.fit, fit => patch({fit}))),
@@ -325,7 +418,7 @@
               patch({start, end: start + length});
             }),
             duplicate, remove),
-          movable && keyEditor(act) || el('span', {}));
+          movable ? moves : el('span', {}));
       }
 
       return {
@@ -343,9 +436,15 @@
           loop.checked = App.state.show.loop;
           const zone = selectedZone();
           add.disabled = !zone || zone.mode === 'mask' || acts().length >= 48;
-          const hint = !zone ? 'Draw a contour first.' : zone.mode === 'mask' ?
-            'Select a lit zone to schedule its acts.' : !current() ? 'Select an act bar or add an act on this zone.' : '';
+          const hint = !zone ? 'Add a zone first (Shape & content tab).' : zone.mode === 'mask' ?
+            'Select a lit zone to schedule its acts.' : !current() && acts().length ?
+              'Tap a bar to edit it. Drag a bar to move it, or drag its ends to change its length.' : '';
           if (tips.textContent !== hint) tips.textContent = hint;
+          const lit = !!zone && zone.mode !== 'mask';
+          presets.hidden = !lit;
+          empty.hidden = !lit || acts().length > 0;
+          short.hidden = duration >= 10;
+          for (const item of presetRow.children) item.disabled = acts().length >= 48;
           renderLanes();
           renderDetails();
           const position = playhead();

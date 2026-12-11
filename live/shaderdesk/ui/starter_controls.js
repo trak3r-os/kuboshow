@@ -1,5 +1,15 @@
+/* Quick controls: the few knobs that matter most for the starter shows, shown above the full list. */
 App.starterControls = () => {
-  const root = App.el('div', { class: 'card' });
+  App.addCSS(`
+    .starter { margin-bottom: .9rem; }
+    .starter h2 { margin: 0 0 .1rem; color: var(--amber); }
+    .starter-hint { margin: 0 0 .4rem; color: var(--dim); font-size: .78rem; }
+    .starter-row { display: grid; grid-template-columns: minmax(80px, .5fr) minmax(0, 2fr) 4ch; gap: .6rem; align-items: center; min-height: var(--touch); }
+    .starter-row label { color: var(--dim); font-size: .85rem; }
+    .starter-row input[type=range] { height: var(--touch); margin: 0; }
+    .starter-value { text-align: right; font: .75rem var(--mono); }
+  `);
+  const root = App.el('div', { class: 'card starter' });
   let current;
   const sliders = new Map();
 
@@ -12,38 +22,36 @@ App.starterControls = () => {
   function render(state) {
     const name = state.show && state.show.name;
     if (!name || !presets[name]) {
-      root.style.display = 'none';
+      if (!root.hidden) root.hidden = true;
       return;
     }
-    root.style.display = '';
+    root.hidden = false;
     if (current !== name) {
       current = name;
-      root.innerHTML = '';
+      root.replaceChildren(App.el('h2', {}, 'Quick controls'),
+        App.el('p', { class: 'starter-hint' }, 'The main knobs for this show. The full list is below.'));
       sliders.clear();
       for (const [label, param] of presets[name]) {
         const spec = App.spec(param);
         if (!spec) continue;
-        const row = App.el('div', { class: 'row' });
-        const lbl = App.el('label', {}, label);
-        const input = App.el('input', {
-          type: 'range',
-          min: spec.min,
-          max: spec.max,
-          step: spec.step
-        });
+        const id = 'quick-' + param;
+        const value = App.el('span', { class: 'starter-value', 'aria-hidden': 'true' });
+        const input = App.el('input', { type: 'range', id, min: spec.min, max: spec.max, step: spec.step });
         input.addEventListener('input', () => {
+          value.textContent = App.fmtValue(Number(input.value), spec.min, spec.max, spec.step);
           App.set({ [param]: Number(input.value) });
         });
-        row.appendChild(lbl);
-        lbl.appendChild(input);
-        root.appendChild(row);
-        sliders.set(param, input);
+        root.append(App.el('div', { class: 'starter-row' }, App.el('label', { for: id }, label), input, value));
+        sliders.set(param, { input, value, spec });
       }
     }
-    for (const [param, input] of sliders) {
+    for (const [param, { input, value, spec }] of sliders) {
       if (document.activeElement === input) continue;
       const v = state.values && state.values[param];
-      if (v !== undefined) input.value = v;
+      if (v === undefined) continue;
+      input.value = v;
+      const text = App.fmtValue(v, spec.min, spec.max, spec.step);
+      if (value.textContent !== text) value.textContent = text;
     }
   }
 

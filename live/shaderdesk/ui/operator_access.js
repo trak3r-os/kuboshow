@@ -64,7 +64,7 @@ const OperatorAccess = (() => {
     container.append(action);
 
     dialog = el('dialog');
-    dialog.className = 'access-dialog';
+    dialog.className = 'dlg access-dialog';
     dialog.setAttribute('aria-labelledby', 'access-title');
     const title = el('h2', 'Operator access');
     title.id = 'access-title';
@@ -85,7 +85,10 @@ const OperatorAccess = (() => {
     status = el('p');
     status.setAttribute('role', 'status');
     const form = el('form');
-    form.append(label, status, submitButton, cancel);
+    const actions = el('div');
+    actions.className = 'dlg-actions';
+    actions.append(cancel, submitButton);
+    form.append(label, status, actions);
     form.addEventListener('submit', event => {
       event.preventDefault();
       login(input.value.trim());
