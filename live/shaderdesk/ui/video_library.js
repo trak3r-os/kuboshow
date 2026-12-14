@@ -10,6 +10,11 @@
     .video-library .row { flex-wrap: wrap; align-items: flex-end; }
     .video-library label { display: grid; gap: .25rem; color: var(--dim); flex: 1; min-width: 130px; }
     .video-library input, .video-library select { min-height: var(--touch); max-width: 100%; }
+    .video-library .vl-loop { display: flex; flex: none; align-items: center; gap: .5rem; min-height: var(--touch); color: inherit; }
+    .video-library .vl-loop input { width: 20px; min-height: 20px; accent-color: var(--accent); }
+    .video-library input:not([type=checkbox]), .video-library select { width: 100%; min-width: 0; }
+    .video-library summary { cursor: pointer; color: var(--dim); padding: .5rem 0; }
+    .video-library .vl-box, .video-library [role=status] { min-width: 0; overflow-wrap: anywhere; }
     .video-library progress { width: 100%; height: 10px; accent-color: var(--accent); }
     .video-library .${P}-err { color: var(--bad); }
   `);
@@ -26,7 +31,7 @@
     const field = (title, control) => App.el('label', {}, title, control);
     const button = (text, click) => App.el('button', { type: 'button', class: 'btn', onclick: click }, text);
     const project = App.el('select', { 'aria-label': 'Video rundown', onchange: update });
-    const clip = App.el('select', { 'aria-label': 'Clip MP4', onchange: update });
+    const clip = App.el('select', { 'aria-label': 'Clip MP4', onchange: selectClip });
     const file = App.el('input', { type: 'file', accept: '.mp4,video/mp4', onchange: chosen });
     const status = App.el('div', { class: 'dim', role: 'status' });
     const problem = App.el('div', { class: `${P}-err`, role: 'alert' });
@@ -41,10 +46,80 @@
       }
       update();
     });
-    const mix = button('Mix clip with shader', () => {
-      App.set({ clip: clip.value, deckA: 'neon', deckB: 'live', mix: .5 });
-      if (!OperatorAccess.guest) App.select('mesa');
-    });
+    const url = App.el('input', { type: 'url', placeholder: 'https://…/video.mp4',
+      autocomplete: 'off', spellcheck: false, maxLength: 4096 });
+    const importButton = button('Import URL', importUrl);
+    url.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); importUrl(); } });
+    const loop = App.el('input', { type: 'checkbox', checked: true });
+    const percent = value => App.el('input', { type: 'number', min: 0, max: 100, step: 0.1, value });
+    const start = percent(0), end = percent(100);
+    const reset = () => { start.value = 0; end.value = 100; };
+    const trim = App.el('details', {}, App.el('summary', {}, 'Trim clip'),
+      App.el('div', { class: 'row' }, field('Start (%)', start), field('End (%)', end), button('Reset trim', reset)));
+    const play = button('Play clip', () => launch(1));
+    play.classList.add('pri');
+    const mix = button('Mix clip with shader', () => launch(.5));
+
+    function selectClip() {
+      const current = App.state?.values;
+      reset();
+      loop.checked = true;
+      if (current && current.clip === clip.value) {
+        start.value = Math.round(current.vin * 1000) / 10;
+        end.value = Math.round(current.vout * 1000) / 10;
+        loop.checked = current.vloop !== false;
+      }
+      update();
+    }
+
+    async function importUrl() {
+      if (importButton.disabled) return;
+      const link = url.value.trim();
+      try {
+        const parsed = new URL(link);
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) throw new Error();
+      } catch {
+        say('Paste a direct HTTPS link to an MP4 file.', true);
+        url.focus();
+        return;
+      }
+      if (!OperatorAccess.guard()) return;
+      importButton.disabled = url.disabled = file.disabled = upload.disabled = true;
+      bar.removeAttribute('value');
+      bar.hidden = false;
+      say('Saving the clip on the desk…');
+      try {
+        const result = await App.post('/api/clips/import', { url: link });
+        if (!result?.name) { say('Import failed. Check the link or upload a local MP4.', true); return; }
+        populate(result);
+        clip.value = result.name;
+        selectClip();
+        url.value = '';
+        say(result.name + ' is ready to play.');
+      } finally {
+        importButton.disabled = url.disabled = file.disabled = false;
+        upload.disabled = !file.files[0];
+        bar.hidden = true;
+      }
+    }
+
+    async function launch(amount) {
+      const vin = start.valueAsNumber / 100, vout = end.valueAsNumber / 100;
+      if (!(vin >= 0 && vin < vout && vout <= 1)) {
+        trim.open = true;
+        say('Choose a start before the end, between 0 and 100%.', true);
+        start.focus();
+        return;
+      }
+      play.disabled = mix.disabled = true;
+      const result = await App.post('/api/update', { clip: clip.value, deckA: 'neon', deckB: 'live',
+        mix: amount, blend: 'normal', vhold: false, vloop: loop.checked, vin, vout, speed: 1 });
+      update();
+      if (result && root.isConnected) {
+        App.select('mesa');
+        if (result.values?.blackout) App.toast('Clip ready. Blackout is still on.');
+      }
+    }
     const upload = button('Upload MP4', () => send());
     upload.disabled = true;
 
@@ -74,7 +149,7 @@
       if (!/\.mp4$/i.test(source.name)) { say('Choose a file ending in .mp4', true); return; }
       if (source.size > MAX_BYTES) { say(`That file is ${size(source.size)}: the limit is 512 MB per clip.`, true); return; }
       const name = clipName(source);
-      upload.disabled = true;
+      upload.disabled = importButton.disabled = file.disabled = true;
       bar.value = 0; bar.hidden = false;
       say(`Uploading ${name}…`);
       const request = new XMLHttpRequest();
@@ -85,7 +160,7 @@
         bar.value = Math.round(event.loaded / event.total * 100);
         say(`Uploading ${name}… ${bar.value}%`);
       };
-      const done = () => { upload.disabled = !file.files[0]; bar.hidden = true; };
+      const done = () => { importButton.disabled = file.disabled = false; upload.disabled = !file.files[0]; bar.hidden = true; };
       request.onerror = request.ontimeout = request.onabort = () => { done(); say(failure(0), true); };
       request.onload = () => {
         done();
@@ -94,10 +169,10 @@
         if (request.status < 200 || request.status >= 300) { say(failure(request.status, data.error), true); return; }
         populate(data);
         clip.value = name;
-        update();
+        selectClip();
         file.value = '';
         upload.disabled = true;
-        say(`Clip ${name} uploaded. Use “Mix clip with shader” to put it on the output.`);
+        say(`Clip ${name} uploaded. Ready to play.`);
       };
       request.send(source);
     }
@@ -106,18 +181,20 @@
     retry.hidden = true;
     const root = App.el('section', { class: 'card video-library' },
       App.el('h2', {}, 'Clips and video rundowns'),
-      App.el('p', { class: `${P}-lead` }, 'Upload an MP4 from this device, then mix it with a shader. Video rundowns bring a whole planned show.'),
-      App.el('div', { class: `${P}-box` }, App.el('h3', {}, '1. Upload a clip'),
-        App.el('div', { class: 'row' }, field('Local file', file), upload), bar),
-      App.el('div', { class: `${P}-box` }, App.el('h3', {}, '2. Use a clip'),
-        App.el('div', { class: 'row' }, field('Clip MP4', clip), mix)),
+      App.el('div', { class: `${P}-box` }, App.el('h3', {}, 'Add an MP4'),
+        App.el('div', { class: 'row' }, field('MP4 URL', url), importButton),
+        App.el('p', { class: 'vl-lead' }, 'Direct HTTPS links only. Saved on the desk for offline playback. Up to 512 MiB.'),
+        App.el('div', { class: 'row' }, field('Local file', file), upload), bar, status, problem, retry),
+      App.el('div', { class: `${P}-box` }, App.el('h3', {}, 'Playback'),
+        App.el('div', { class: 'row' }, field('Clip MP4', clip),
+          App.el('label', { class: 'vl-loop' }, loop, 'Loop clip')), trim,
+        App.el('div', { class: 'row' }, play, mix)),
       App.el('div', { class: `${P}-box` }, App.el('h3', {}, 'Import a video rundown'),
-        App.el('div', { class: 'row' }, field('Video rundown', project), connect)),
-      status, problem, retry);
+        App.el('div', { class: 'row' }, field('Video rundown', project), connect)));
 
     function update() {
       connect.disabled = !project.value;
-      mix.disabled = !clip.value;
+      play.disabled = mix.disabled = !clip.value;
     }
 
     function options(select, items, empty) {
@@ -139,8 +216,11 @@
       try {
         const response = await fetch('/api/escaletas');
         if (!response.ok) throw new Error();
-        populate(await response.json());
-        say('');
+        const data = await response.json();
+        if (clip.options.length > 1 || importButton.disabled) return;
+        populate(data);
+        const active = App.state?.values?.clip;
+        if (data.clips.includes(active)) { clip.value = active; selectClip(); }
         retry.hidden = true;
       } catch {
         say('Could not load the video library', true);

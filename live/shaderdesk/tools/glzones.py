@@ -77,6 +77,24 @@ def main():
                 {"mode": "outline", "color": color, "points": square, "outline": outline}]}})
             renderer.render(frame, frame * .04)
 
+        # Half-pixel strokes on a pixel boundary should illuminate both adjacent samples.
+        show({"width": .5}, 4)
+        assert 120 <= pixel(.2, .45)[0] <= 135
+        assert 120 <= pixel(.2 - 1 / W, .45)[0] <= 135
+        # Feather fades inward in projector pixels. A mask always stays fully black.
+        for feather in (0, 10, 0):
+            store.output({"action": "set", "index": 0, "patch": {"zones": [
+                {"mode": "color", "points": square, "feather": feather},
+                {"mode": "mask", "points": [[.3,.3],[.4,.3],[.4,.5],[.3,.5]], "feather": 10}]}})
+            renderer.render(4, .16)
+            assert pixel(.2 - 1 / W, .45) == BLACK and pixel(.3, .4) == BLACK
+            assert pixel(.25, .45)[0] == 255
+            if not feather:
+                assert pixel(.2, .45)[0] == 255
+            else:
+                assert pixel(.2, .45)[0] <= 3
+                assert 130 < pixel(.2 + 5 / W, .45)[0] < 160
+
         show({"halo": 20, "glow": .5}, 4)
         assert pixel(.2, .45)[0] >= 250 and pixel(.6, .45)[0] >= 250
         assert 0 < pixel(.2 - 10 / W, .45)[0] < 250 and pixel(.2 - 60 / W, .45) == BLACK

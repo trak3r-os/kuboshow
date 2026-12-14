@@ -27,6 +27,15 @@ DEMOSCENE = ("kefrens_bars", "shadebobs", "voxel_landscape", "mode7_floor", "sin
 
 
 class ContentTest(unittest.TestCase):
+    def test_prism_hall_panels_share_a_scene(self):
+        store = Store()
+        loaded = store.demo("prism_hall")
+        self.assertEqual(loaded["show"]["cues"], ["Silk", "Embers", "Mercury"])
+        zones = loaded["show"]["outputs"][0]["zones"]
+        self.assertEqual([z["mode"] for z in zones], ["scene"] * 5 + ["outline"] + ["pulse"] * 4)
+        self.assertTrue(all(z["feather"] > 0 for z in zones[:5]))
+        self.assertEqual(len({z["phase"] for z in zones[-4:]}), 4)
+
     def test_generative_studies_loads_all_cues_and_the_print_effects(self):
         entries = {entry["id"]: entry for entry in catalog.scan(
             ROOT / "shaders", shader_ids=GENERATIVE_SHADERS

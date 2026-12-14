@@ -70,7 +70,15 @@ From `live/`, `python3 -m unittest -v` checks the chunked upload, running order 
 
 ## Clips and running orders in the unified Desk
 
-In **Library → Clips and video rundowns**, you can upload an MP4, mix it with a shader, or import an existing running order. To upload, choose the file under **Local file** and press **Upload MP4** (up to 512 MB; a progress bar shows the upload). Then choose it under **Clip MP4** and press **Mix clip with shader**: the shader goes on deck A, the clip on deck B at a 50% mix, and the desk opens on the Desk panel. The clip responds to the Desk's mix, title, and cues. To import a running order, choose it under **Video rundown** and press **Import rundown**. Importation preserves order, names, tone, and speed. Translate Tunnel to Neon, Waves to Mercury Tide, and Calibration to Grid. HDMI capture inputs are omitted and available in the classic profile. The Desk uses the opened project's calibration.
+In **Library → Clips and video rundowns**, add a video without changing the live output.
+
+1. Paste a public, direct HTTPS link into **MP4 URL** and press **Import URL**, or choose a **Local file** and press **Upload MP4**. Both accept up to 512 MiB per file. The desk needs internet access only during the download. Wait for the new clip to be selected.
+2. Keep **Loop clip** on for continuous playback. Turn it off to hold the last frame after one pass. Under **Trim clip**, set start and end as percentages of the file. For example, 25 to 75 plays the middle half. Regions shorter than 0.1 seconds are ignored.
+3. Choose **Play clip** for video on deck B at 100% or **Mix clip with shader** for a 50% blend with the shader on deck A. Both start playback at normal speed and leave blackout unchanged. Press **Play clip** again to restart. The Desk panel also has a **Loop clip** switch.
+
+The URL importer saves a local MP4 in the media library. It accepts public HTTPS destinations on port 443 and follows up to three redirects. Video web pages, login prompts, private network addresses and live playlists are unsupported. Use a direct file link or upload the MP4. Duplicate downloads receive numbered names. Only the local filename is stored in the show. The performance pads and zone timelines retain their own timing controls.
+
+To import a running order, choose it under **Video rundown** and press **Import rundown**. Importation preserves order, names, tone, and speed. Translate Tunnel to Neon, Waves to Mercury Tide, and Calibration to Grid. HDMI capture inputs are omitted and available in the classic profile. The Desk uses the opened project's calibration.
 
 The selector shares the `media/` directory between both interfaces. To open the Desk separately with the same library, add `--video-data DIRECTORY` to `desk.py`.
 
@@ -531,6 +539,24 @@ Global margins `left/right/top/bottom` are measured within each output's crop. I
 Zone vertices use coordinates within the physical projector image. The output crop, blend, and color controls still apply. Each contour supplies its own geometry in zone mode. A convex four-point contour uses perspective mapping and other contours clip the scene in their bounding box. Use **Which part of the picture** (Left, Top, Width, Height) to place different parts of the same scene (or of the same shader frame) on adjacent surfaces.
 
 A **Shader** zone renders the shader you picked with **Choose shader** (a searchable gallery) into its own frame and crops it with the zone's source region. The colour field does not apply. At most 4 different shaders can be in use at once, and each one costs an extra render pass, so mind the budget below: a note appears under the zone list when the set-up is likely too heavy for the Pi. Shader zones follow the same blackout as every other zone and ignore the layers.
+
+#### Map a venue from a photo
+
+1. Open **Projection → Zones** on the output you want to align. Press **Project frame** to temporarily replace that output with a numbered border. Photograph the whole frame and its surroundings. End the frame to restore the picture. The chart respects crop and blackout. An uncropped output makes all four corners visible.
+2. Drop a JPEG, PNG or WebP on the canvas or click **Reference photo** (up to 20 MB). Tap the outer corners of the border clockwise, starting at the top left. Use **Undo point** to correct a tap and **Align photo** to remove perspective. **Use full photo** fits the entire image to the projector aspect ratio. Four corners work best for a flat surface. Check depth changes against the real projector.
+3. Choose **Auto trace** or **Trace mask**, then tap a surface of fairly uniform colour. The tool follows the outside of the connected area, simplifying it to at most 16 vertices. **Accept contour** sends the shape to the show. Cancel and try a lower tolerance if the selection leaks across an edge, or a higher tolerance if it misses part of the surface. Trace holes separately as masks. For complex lighting, draw by hand with **Snap to edges** enabled.
+4. Use **Expand** for a larger canvas. Zoom up to 8× with the buttons or the wheel over the focused canvas. Pan with the middle button or turn on **Pan** for touch. Tap the percentage to fit. Select a dot and use the arrow keys to move it by one output pixel, Shift for ten or Alt for a quarter pixel. Without output dimensions the step assumes 640 × 360.
+
+The photo stays in memory in the current tab. Switching outputs, removing the photo or reloading clears it. Only accepted contours and show settings go into the project. Removing the photo keeps the zones. The canvas uses static shader thumbnails for placement. Check animation and perspective on the monitor or projector.
+
+#### Build a look across surfaces
+
+- **Media** below the canvas searches the shader, image and MP4 libraries. Drag a card onto a surface or drop it in empty space to create a rectangular zone. On touchscreens tap a card to target the selected zone. A shader changes the base look. Images and clips add an act from the next free slot at or after the playhead to the next act or show end. Adjust timing and fit in **Animate**. Add MP4 files through **Library**.
+- **Rounded panel** and **Hexagon** are editable polygons. **Edge fade** softens a fill inward to black over 0–64 projector pixels. Leave it at zero for hard edges and the fastest rectangle path. Masks stay black. Animated outlines use their own stroke and halo.
+- For two or more enabled **Show image** zones, **Span** calculates source regions across their combined bounds, preserving gaps. For two or more enabled **Pulse** zones, **Ripple** copies the first period and offsets the phases in list order. Repeat after changing the layout or order.
+- Try **Library → Demos → Prism Hall**. Switch between Silk, Embers and Mercury in **Scenes**. Five panels share one scene, a highlight follows the centre and a wave travels through four floor lights.
+
+![Prism Hall rendered on Mesa at 640 × 360](img/prism-hall.png)
 
 **Zone budget on the Pi.** Measured on DRM at 800 × 600, the whole frame has to fit in 40 ms to hold 25 fps. A deck alone takes 15 ms, and these are the totals with zones added:
 

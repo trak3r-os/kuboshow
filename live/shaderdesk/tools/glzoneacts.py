@@ -138,6 +138,16 @@ def clip(renderer, store, library):
     seek_color(1.2, 2)
     assert len(renderer._output._zone_media.videos) == 1
 
+    # Two independently fitted surfaces, one timeline and one GPU upload.
+    store.configure({"duration": 2, "outputs": [{"zones": [
+        {"points": [[x, 0], [x + .5, 0], [x + .5, 1], [x, 1]], "mode": "color",
+         "acts": [dict(both, start=0, end=2)]} for x in (0, .5)
+    ]}]})
+    seek_color(.25, 0)
+    assert read_pixel(.25, .5)[0] > 225 and read_pixel(.75, .5)[0] > 225
+    assert len(renderer._output._zone_media.videos) == 1
+    assert not renderer._decks._ent
+
 
 def main():
     with tempfile.TemporaryDirectory() as data, pbuffer(W, H):

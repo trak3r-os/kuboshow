@@ -155,7 +155,9 @@ class Shim:
         self.g.glTexImage2D(target, nivel, fmt_interno, w, h, borde, fmt, tipo, datos)
 
     def glTexSubImage2D(self, target, nivel, x, y, w, h, fmt, tipo, datos):
-        self.g.glTexSubImage2D(target, nivel, x, y, w, h, fmt, tipo, datos)
+        # Match PyOpenGL's contiguous NumPy buffer support without copying.
+        pixels = C.c_void_p(datos.ctypes.data) if hasattr(datos, "ctypes") else datos
+        self.g.glTexSubImage2D(target, nivel, x, y, w, h, fmt, tipo, pixels)
 
     def glTexParameteri(self, target, pname, v):
         self.g.glTexParameteri(target, pname, v)

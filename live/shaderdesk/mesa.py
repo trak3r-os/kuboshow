@@ -67,7 +67,7 @@ def run(store, args):
         renderer.init(width, height)
         frame = 0
         origin = time.monotonic()
-        while not limit or frame < limit:
+        while (not limit or frame < limit) and not getattr(args, "stop_requested", False):
             started = time.monotonic()
             renderer.render(frame, started - origin)
             renderer._gl.glFinish()

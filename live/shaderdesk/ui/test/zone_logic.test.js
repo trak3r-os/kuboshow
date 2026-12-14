@@ -108,3 +108,26 @@ test('dragging drops a crossfade when the acts stop touching and trims motion ke
   result = L.dragAct(acts, 0, 'end', 1, 20);
   assert.equal('crossfade' in result.acts[1], false);
 });
+
+test('Media placement preserves existing acts and protects masks', () => {
+  const zone = {mode:'scene', acts:[act(2,4)]};
+  const item = {content:'image',media:'wall',label:'Wall'};
+  const result = L.withMedia(zone,item,0,10);
+  assert.equal(result.acts[0].end, 2);
+  assert.equal(result.acts[0].media, 'wall');
+  assert.equal(result.acts[1], zone.acts[0]);
+  assert.equal(L.withMedia(zone,item,3,10).acts[1].start, 4);
+  assert.ok(L.withMedia(zone,item,4,4).error);
+  assert.ok(L.withMedia({mode:'mask'},item,0,10).error);
+  assert.equal(L.withMedia(zone,{...item,content:'shader'},0,10).shader,'wall');
+});
+test('Span keeps gaps, ripple follows order and both skip disabled surfaces', () => {
+  const zones = [0,.6,.75].map(x => ({enabled:x<.7,mode:'scene',points:[[x,0],[x+.2,0],[x+.2,1],[x,1]]}));
+  const next = L.distribute(zones,'scene');
+  assert.equal(next[0].source.w,.25);
+  assert.ok(Math.abs(next[1].source.x-.75)<1e-8);
+  assert.equal(next[2],zones[2]);
+  const pulses = L.distribute(zones.map((z,i) => ({...z,mode:'pulse',period:2+i})),'pulse');
+  assert.deepEqual(pulses.map(z=>z.phase),[0,.5,undefined]);
+  assert.equal(pulses[1].period,2);
+});

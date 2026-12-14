@@ -51,7 +51,7 @@ def outline_reach(style):
     reach = style["width"] + style["halo"]
     if style["style"] == "lightning":
         reach += (style["width"] * 2.5 + style["halo"] * 0.3) * style["pulse"]
-    return reach
+    return reach + .5  # include the outer half pixel of the antialiased core
 
 
 def upload_outline(gl, loc, style, time, prefix="outline"):
@@ -119,7 +119,7 @@ vec3 outlineHue(float h) {
 
 // Line profile: bright core plus a soft halo.
 float outlineProfile(float d, vec4 stroke) {
-    float core = 1.0 - smoothstep(max(0.0, stroke.x - 1.0), stroke.x, d);
+    float core = 1.0 - smoothstep(stroke.x - 0.5, stroke.x + 0.5, d);
     float halo = 0.0;
     if (stroke.y > 0.0) {
         halo = stroke.z * (1.0 - smoothstep(stroke.x * 0.5, stroke.x + stroke.y, d));
@@ -188,7 +188,7 @@ vec3 outlineColor(vec2 edge, bool inside, vec3 color, vec4 stroke, vec4 motion, 
         float ring = fract(d / spacing - phase);
         float rings = smoothstep(0.0, 0.12, ring) * (1.0 - smoothstep(0.12, 0.45, ring));
         float reach = 1.0 - smoothstep(0.0, spacing * count, d);
-        float line = 1.0 - smoothstep(max(0.0, stroke.x - 1.0), stroke.x, d);
+        float line = 1.0 - smoothstep(stroke.x - 0.5, stroke.x + 0.5, d);
         return color * max(line, inside ? rings * reach * amount : 0.0);
     } else if (style == OUTLINE_SPARKLE) {
         float cell = s * count * 4.0;

@@ -149,26 +149,35 @@ class ZoneMedia:
         self.gl = gl
         self.images = CacheImagenes(presupuesto=12 * 1024 * 1024, maxlado=960)
         self.videos = {}
+        self._frames = {}
         self.pool = None
 
     @staticmethod
-    def _video_key(index, act):
-        return index, act["path"], act["start"], act["end"]
+    def _video_key(act):
+        # Geometry, fit and end time do not affect the source frame.
+        return act["path"], act["start"], act["offset"], act["speed"]
 
     def retain(self, zones):
+        self._frames.clear()
         active = set()
-        for index, zone in enumerate(zones):
+        for zone in zones:
             act = zone.get("_act")
             if act is not None:
                 for frame in (act, act.get("_previous")):
                     if frame is not None and frame["content"] == "video":
-                        active.add(self._video_key(index, frame))
+                        active.add(self._video_key(frame))
         for key in self.videos.keys() - active:
             self.videos.pop(key).close(self.gl)
 
     def _video_texture(self, index, act, offline):
+        key = self._video_key(act)
+        frame = key, act["seek"], act["local"], offline
+        if frame not in self._frames:
+            self._frames[frame] = self._load_frame(key, act, offline)
+        return self._frames[frame]
+
+    def _load_frame(self, key, act, offline):
         gl = self.gl
-        key = self._video_key(index, act)
         item = self.videos.get(key)
         if item is None:
             if len(self.videos) >= MAX_VIDEO_ZONES:

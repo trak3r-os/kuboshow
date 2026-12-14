@@ -505,6 +505,7 @@ class DecodificadorVideo:
         self._medida = False                  # exact duration measured at the end of the first lap
         self.cola_max = max(1, int(cola))
         self.bucle = bucle
+        self.repeat = True
         self.error = None
         self.vueltas = 0
         self.decodificados = 0
@@ -563,6 +564,12 @@ class DecodificadorVideo:
             self._cv.notify_all()
             return fr
 
+    def set_repeat(self, repeat):
+        if self.repeat != repeat:
+            with self._cv:
+                self.repeat = repeat
+                self._cv.notify_all()
+
     def reposicionar(self, origen=0.0, region=None):
         """Jumps to `origen` (seconds of the file) and loops over `region` = (a, b) or over
         the entire file if it is None. The pts start again at 0 in the new epoch. Does
@@ -616,7 +623,7 @@ class DecodificadorVideo:
     def _publicar(self, pts, datos, epoca=None):
         with self._cv:
             while len(self._cola) >= self.cola_max and not self._parar and (epoca is None or epoca == self.epoca):
-                self._cv.wait(0.05)
+                self._cv.wait()
             if self._parar:
                 return False
             if epoca is not None and epoca != self.epoca:
@@ -690,6 +697,11 @@ class DecodificadorVideo:
                     if not self.bucle:
                         seguir = False
                         break
+                    # A one-shot keeps the last texture visible. Sleep until a
+                    # seek, replay, loop toggle or close wakes the producer.
+                    with self._cv:
+                        while not self.repeat and not self._cancelado():
+                            self._cv.wait()
         except Exception as e:
             if not self._parar:
                 self.error = "%s: %s" % (type(e).__name__, e)
@@ -700,7 +712,7 @@ class DecodificadorVideo:
                 self._cv.notify_all()
 
     def _fotogramas_av(self, inicio=0.0, fin=None):
-        """(t, bytes) with t = seconds of the file, from `inicio` and until `fin` (exclusive)."""
+        """(t, RGBA buffer) with t = seconds of the file, from `inicio` and until `fin` (exclusive)."""
         import av
         import numpy as np
         with av.open(self.ruta) as c:
@@ -720,7 +732,9 @@ class DecodificadorVideo:
                 if fin is not None and t >= fin:
                     return
                 arr = fr.to_ndarray(width=self.ancho, height=self.alto, format="rgba")
-                yield t, np.ascontiguousarray(arr[::-1]).tobytes()
+                # Keep the flipped array as a contiguous flat buffer. PyOpenGL
+                # can upload it directly without a second full-frame copy.
+                yield t, np.ascontiguousarray(arr[::-1]).reshape(-1)
 
     def _fotogramas_ffmpeg(self, inicio=0.0, fin=None):
         n = self.ancho * self.alto * 4
@@ -1148,6 +1162,7 @@ class LiveDeck(_DeckPantalla):
     def _reiniciar_control(self):
         self._sync_video = None
         self._region = None          # (a, b) in seconds applied to the decoder
+        self._clip_revision = None
         self._vpos = None            # ultimo vpos visto (None: aun no)
         self._vrestart = False
         self._salto = -1e9           # instant of the last reposition (rhythm limit)
@@ -1195,6 +1210,8 @@ class LiveDeck(_DeckPantalla):
         if v is None:
             self._dibujar_marcador(ctx)
             return None
+        if params.get("_musical_clip") and hasattr(v.dec, "set_repeat"):
+            v.dec.set_repeat(True)
         if not self._play_musical(v, ctx):
             if self._sync_video is not None:
                 v.dec.reposicionar(v.tiempo, None)
@@ -1261,7 +1278,19 @@ class LiveDeck(_DeckPantalla):
         dec = v.dec
         v.pausa = bool(params.get("vhold", False))
         dur = dec.duracion
-        if getattr(dec, "vivo", False) or not dur or not hasattr(dec, "reposicionar"):
+        if getattr(dec, "vivo", False) or not hasattr(dec, "reposicionar"):
+            return
+        revision = params.get("_clip_revision", 0)
+        launch = self._clip_revision is not None and revision != self._clip_revision
+        if hasattr(dec, "set_repeat"):
+            repeat = bool(params.get("vloop", True))
+            # Flush any frames already queued from the next pass.
+            launch |= dec.repeat and not repeat
+            dec.set_repeat(repeat)
+        if not dur:
+            if launch:
+                dec.reposicionar()
+            self._clip_revision = revision
             return
         def frac(k, defecto):
             try:
@@ -1278,7 +1307,7 @@ class LiveDeck(_DeckPantalla):
         if self._vpos is None:                       # first read: only remembered
             self._vpos = vpos
         origen = None
-        if restart and not self._vrestart:
+        if launch or (restart and not self._vrestart):
             origen = region[0] if region else 0.0
         elif vpos != self._vpos:
             origen = vpos * dur
@@ -1289,11 +1318,13 @@ class LiveDeck(_DeckPantalla):
                 t = v.tiempo
                 origen = t if region[0] <= t < region[1] else region[0]
         if origen is None:
+            self._clip_revision = revision
             self._vrestart = restart
             return
-        if ahora - self._salto < self.SALTO_MIN:
+        if not launch and ahora - self._salto < self.SALTO_MIN:
             return                                   # is applied in a subsequent frame
         self._salto = ahora
+        self._clip_revision = revision
         self._vpos, self._vrestart, self._region = vpos, restart, region
         dec.reposicionar(origen, region)
 

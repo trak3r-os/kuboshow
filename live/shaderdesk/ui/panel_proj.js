@@ -537,7 +537,7 @@
       if (chartLabel.textContent !== label) chartLabel.textContent = label;
     }
     zonesEditor.render(o.zones || [], zonesOpen, projectorAspect, o.testPattern,
-      chart?.output === sel ? chart : null, o.enabled);
+      chart?.output === sel ? chart : null, o.enabled, sel);
   }
 
   App.addCSS(`

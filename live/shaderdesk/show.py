@@ -73,6 +73,7 @@ class Store(ShowPerformance):
         self._lock = RLock()
         self._data = data
         self.media = media
+        self._clip_revision = 0
         self._memory = {}
         if data is not None:
             os.makedirs(data, exist_ok=True)
@@ -251,9 +252,13 @@ class Store(ShowPerformance):
         vals["blackout"] = self._blackout
         return vals
 
-    def _effective_outputs(self):
+    def _effective_outputs(self, *, render=False):
         saved = self._doc["outputs"]
-        outputs = copy.deepcopy(saved)
+        # The render path removes the timeline before publishing each zone.
+        # Share it under the store lock and copy only the active act below.
+        memo = {id(zone["acts"]): zone["acts"] for out in saved
+                for zone in out.get("zones", ()) if "acts" in zone} if render else None
+        outputs = copy.deepcopy(saved, memo)
         touched = set()
         for param, value in chain(self._overrides.items(), self._tempo_overrides.items()):
             if not param.startswith("outputs."):
@@ -281,7 +286,8 @@ class Store(ShowPerformance):
 
     def _output_values(self):
         values = {}
-        for index, output in enumerate(self._effective_outputs()):
+        # Controller bindings never address zones. Skip copying them here too.
+        for index, output in enumerate(self._effective_outputs(render=True)):
             for suffix, (path, _) in OUTPUT_BINDING_FIELDS.items():
                 value = output
                 for key in path:
@@ -510,11 +516,13 @@ class Store(ShowPerformance):
             self._add_band_uniforms(snap)
             if self._doc["quality"] != DEFAULT_QUALITY:
                 snap["quality"] = dict(self._doc["quality"])
-            snap["outputs"] = self._effective_outputs()
+            snap["outputs"] = self._effective_outputs(render=True)
             calibration = self._zone_calibration_state()
             if calibration is not None:
                 output = snap["outputs"][calibration["output"]]
-                snap["_zone_calibration"] = {**calibration, "points": output["zones"][calibration["zone"]]["points"]}
+                zone = calibration["zone"]
+                points = ([[0, 0], [1, 0], [1, 1], [0, 1]] if zone == "frame" else output["zones"][zone]["points"])
+                snap["_zone_calibration"] = {**calibration, "points": points}
             for output in snap["outputs"]:
                 for zone in output.get("zones", ()):
                     snap["_projection_time"] = position
@@ -529,6 +537,7 @@ class Store(ShowPerformance):
                     act = active_act(acts, position)
                     if act is None or (act["content"] == "base" and "_previous" not in act):
                         continue
+                    act = copy.deepcopy(act)
                     previous = act.get("_previous")
                     if previous is not None and not self._resolve_zone_media(previous):
                         previous["content"] = "base"
@@ -545,6 +554,8 @@ class Store(ShowPerformance):
                 snap["sceneTransition"] = transition
             self._snapshot_musical(snap)
             self._resolve_clip(snap)
+            if self._clip_revision and snap.get("clip"):
+                snap["_clip_revision"] = self._clip_revision
             return snap
 
     def _resolve_zone_media(self, act):
@@ -759,6 +770,9 @@ class Store(ShowPerformance):
                 raise ValueError("patch must be a dict")
             for k, v in patch.items():
                 checked(k, v)
+            if "clip" in patch:
+                # A second launch of the same clip must also restart a one-shot.
+                self._clip_revision += 1
             for k, v in patch.items():
                 if k == "blackout":
                     self._blackout = v
@@ -1429,7 +1443,8 @@ class Store(ShowPerformance):
         if output_index < len(outputs):
             output = outputs[output_index]
             zones = output.get("zones", ())
-            if output["enabled"] and output["name"] == output_name and zone_index < len(zones) and zones[zone_index]["name"] == name:
+            matches = zone_index == "frame" or (zone_index < len(zones) and zones[zone_index]["name"] == name)
+            if output["enabled"] and output["name"] == output_name and matches:
                 return {"output": output_index, "zone": zone_index, "name": name}
         self._zone_calibration = None
         return None
@@ -1444,6 +1459,9 @@ class Store(ShowPerformance):
             raise ValueError("Select a valid output for the zone chart")
         output = outputs[index]
         zones = output.get("zones", ())
+        if output["enabled"] and zone == "frame":
+            self._zone_calibration = (index, zone, output["name"], "Photo frame")
+            return
         if not output["enabled"] or type(zone) is not int or not 0 <= zone < len(zones):
             raise ValueError("Select a zone on an enabled output")
         self._zone_calibration = (index, zone, output["name"], zones[zone]["name"])

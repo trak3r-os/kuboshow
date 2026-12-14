@@ -64,6 +64,13 @@ def main():
         renderer.render(5, .2)
         assert pixel(left, .25, .42) == RED
         assert renderer._zone_calibration_pass is None
+        store.output({"action": "calibrate", "index": 0, "zone": "frame"})
+        renderer.render(6, .24)
+        assert pixel(left, .5, 0) == _CONTOUR and pixel(left, .8, 0) == BLACK
+        assert pixel(right, .25, .42) == RED
+        store.update({"blackout": True})
+        renderer.render(7, .28)
+        assert pixel(left, .5, 0) == BLACK
         assert GL.glGetError() == GL.GL_NO_ERROR
     print("OK numbered zone chart, output isolation, crop, blackout and program restore")
 

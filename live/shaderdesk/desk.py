@@ -161,6 +161,9 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         if self.path == "/mcp" or self.path.startswith("/api/agent/"):
             self._serve_agent()
             return
+        if self.path == "/api/clips/import":
+            self._import_clip()
+            return
         ruta = rutas.RUTAS_POST.get(self.path)
         if ruta is None:
             self.send_error(404, "Not Found")
@@ -169,6 +172,31 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         if payload is None:
             return
         self._send_json(*rutas.ejecutar(ruta, self.server, payload))
+
+    def _import_clip(self) -> None:
+        media = self.server.store.media
+        if media is None:
+            self._send_json(404, {"error": "Video library unavailable"})
+            return
+        if self.headers.get_content_type() != "application/json":
+            self._send_json(415, {"error": "Expected JSON"})
+            return
+        payload = self._read_json()
+        if payload is None:
+            return
+        try:
+            if set(payload) != {"url"}:
+                raise ValueError("Provide a direct MP4 URL")
+            target = media.import_url(payload["url"])
+            catalog = media.catalog()
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+        except RuntimeError as error:
+            self._send_json(429, {"error": str(error)})
+        except OSError:
+            self._send_json(500, {"error": "Could not save the clip"})
+        else:
+            self._send_json(201, {**catalog, "name": target.name})
 
     def do_PUT(self) -> None:
         path = self.path.partition("?")[0]
@@ -642,6 +670,11 @@ def main() -> None:
     _seed_hub(mgr, args)
 
     def _term(signum, frame):  # SIGTERM (rig/systemd) → clean exit to also shut down the hub
+        if args.mesa and not args.headless:
+            # ctypes can wrap an interrupt inside glUniform as ArgumentError.
+            # Finish the current Mesa frame before leaving the render loop.
+            args.stop_requested = True
+            return
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, _term)
 

@@ -51,6 +51,16 @@ class ProjectionZonesTest(unittest.TestCase):
             with self.subTest(patch=patch), self.assertRaises(ValueError):
                 validate_zones([{"points": TRIANGLE, **patch}])
 
+    def test_inward_feather(self):
+        for value in (0, 0.5, 64):
+            zone, = validate_zones([{"points": TRIANGLE, "feather": value}])
+            self.assertEqual(zone.get("feather", 0), value)
+            self.assertEqual(validate_zones([zone]), [zone])
+        for value in (True, -1, 65, "1", float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                validate_zones([{"points": TRIANGLE, "feather": value}])
+        self.assertNotIn("feather", validate_zones([{"points": TRIANGLE}])[0])
+
     def test_shader_zones(self):
         zone, = validate_zones([{"points": TRIANGLE, "mode": "shader", "shader": "plasma-1"}])
         self.assertEqual((zone["mode"], zone["shader"]), ("shader", "plasma-1"))

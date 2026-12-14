@@ -53,6 +53,41 @@
   App.addCSS(`
     @media(min-width:1000px){.pz-contour{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:16px;align-items:start}
       .pz-main{position:sticky;top:8px}.pz-side>:first-child{margin-top:0}}
+    .pz-main,.pz-side{min-width:0}
+    .pz-tabs{margin-bottom:10px}
+    .pm-media{margin-top:8px;min-width:0}
+    .pm-media input{max-width:52%;margin:4px 8px 8px 0;padding:8px 10px;color:var(--text);background:var(--panel2);
+      border:1px solid var(--line);border-radius:8px;font:inherit}
+    .pm-media summary{font-weight:600}
+    .pm-media[open]{background:#0b111a}
+    .pz-frame{overflow:hidden;box-shadow:inset 0 0 24px #0006}
+    .pm-shelf{scrollbar-width:thin}
+    .pm-shelf{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 8px}
+    .pm-tile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;flex:0 0 120px;width:120px;
+      text-align:left;color:var(--text);padding:4px;cursor:grab;font:inherit;font-size:12px}
+    .pm-tile:hover{border-color:var(--accent)}
+    .pm-tile>*{pointer-events:none}
+    .pm-tile div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .pm-tile img,.pm-tile span{display:grid;place-items:center;width:100%;height:62px;object-fit:cover;border-radius:4px;
+      font-size:26px;color:var(--accent);background:#122637;margin-bottom:4px}
+    .pm-type{color:var(--dim);font-size:10px;text-transform:uppercase;letter-spacing:1px}
+    .pz-root.pm-focus{position:fixed;inset:var(--top-h) 0 0;z-index:60;overflow:auto;background:var(--panel);padding:14px}
+    .pm-focus .pz-tabs,.pm-focus .pz-side{display:none}
+    .pm-focus .pz-contour{display:block;max-width:1450px;margin:auto}
+    .pm-focus .pz-main{position:static}
+    .pm-focus .pz-frame{max-width:calc((100dvh - 260px) * var(--pm-aspect));min-width:min(100%,520px);margin:8px auto}
+    .pm-bar{display:grid;gap:7px;margin-top:8px}
+    .pm-bar small{color:var(--dim);line-height:1.45}
+    .pm-view{margin-left:auto;gap:4px}
+    .pm-view .btn{min-width:34px}
+    .pm-view .btn:nth-child(2){min-width:58px;font-variant-numeric:tabular-nums}
+    .pm-options{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+    .pm-options label{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px}
+    .pm-options input[type=range]{width:88px}
+    .pm-options input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+    dialog.pm-align{max-width:min(94vw,920px)}
+    .pm-align canvas{display:block;max-width:100%;max-height:58vh;margin:auto;cursor:crosshair;touch-action:manipulation}
+    .pm-status{margin:10px 0;color:var(--accent);font-weight:600}
     .pz-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
     .pz-top .sp{flex:1}
     .pz-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
@@ -97,6 +132,8 @@
 
   const SHAPE_ICONS = {
     rectangle: '<rect x="8" y="6" width="32" height="20" rx="1"/>',
+    rounded: '<rect x="7" y="5" width="34" height="22" rx="6"/>',
+    hexagon: '<path d="M24 2L36 9V23L24 30L12 23V9Z"/>',
     triangle: '<path d="M24 5l16 21H8z"/>',
     circle: '<ellipse cx="24" cy="16" rx="14" ry="11"/>',
     full: '<rect x="3" y="3" width="42" height="26" rx="1" stroke-dasharray="4 3"/>',
@@ -126,11 +163,31 @@
 
       const canvas = el('canvas', {class: 'pz-canvas', tabIndex: 0, 'aria-label': 'Projector contour editor'});
       const ctx = canvas.getContext('2d');
+      let outputIndex = null, paintKey = '', tracing = null;
+      const viewport = ZoneCanvas.createViewport(canvas, paint, () => !!drag);
+      const photo = ZoneCanvas.createPhoto(canvas, viewport, paint, mode => {
+        if (mode && (App.live.active || zones.length >= limit)) return error('No free zone available.');
+        if (mode) {
+          close();
+          viewport.edit();
+          pickerOpen = false;
+          canvas.focus({preventScroll: true});
+        }
+        tracing = mode;
+        sync();
+      }, () => aspect);
+      function tracePoint(point) {
+        const points = photo.region(point);
+        if (!points || !valid(points)) return error('No clear contour here. Adjust tolerance or draw the zone by hand.');
+        draft = {mode: tracing, points, hover: null, traced: true};
+        tracing = null;
+        sync(); paint();
+      }
 
       // ---- add a zone ----
       const add = el('button', {type: 'button', class: 'btn pri', 'aria-expanded': 'false', onclick: () => {
         pickerOpen = !pickerOpen;
-        if (draft) close();
+        if (draft || tracing) close();
         sync();
       }}, '＋ Add zone');
       const finish = button('Close contour', endDraft, 'pri');
@@ -147,6 +204,9 @@
         'Pick a shape to start, then drag its dots onto the surface.');
       const status = el('p', {class: 'pj-note', 'aria-live': 'polite'});
       const grid = button('Project grid', test);
+      const frame = button('Project frame', () => calibrate(chart?.zone === 'frame' ? null : 'frame'));
+      frame.title = 'Project a numbered border for a reference photo. Output crop still applies.';
+      photo.bar.firstChild.insertBefore(frame, viewport.bar);
       const chartButton = button('Project zone chart', () => calibrate(selection));
       const previousChart = button('Previous zone', () => cycleChart(-1));
       const nextChart = button('Next zone', () => cycleChart(1));
@@ -174,7 +234,7 @@
         el('div', {}, shaderTitle, shaderWarn,
           button('Choose shader', () => ZonePickers.shaderGallery({current: selected()?.shader,
             onPick: id => { if (selected()?.mode === 'shader') setZone({shader: id}); }}))));
-      ZonePickers.shaders().then(items => { shaders.push(...items); sync(); });
+      ZonePickers.shaders().then(items => { shaders.push(...items); sync(); paint(); });
 
       function chooseMode(value) {
         const zone = selected();
@@ -240,6 +300,12 @@
         el('p', {class: 'pj-note'}, 'Keyframes follow the show playhead. Use brightness 0 to turn a zone off.'),
         keysHome, addKey, keyRows);
 
+      const feather = el('input', {type: 'range', min: 0, max: 64, step: .5, 'aria-label': 'Edge fade (px)',
+        oninput: () => { fadeRead.textContent = feather.value; },
+        onchange: () => setZone({feather: +feather.value})});
+      const fadeRead = el('output', {class: 'mono'});
+      const edgeFade = el('div', {class: 'pz-range', title: 'Fade to black inside the contour, in projector pixels'},
+        el('label', {}, 'Edge fade (px)'), feather, fadeRead);
       const insert = button('Insert vertex', () => {
         const points = selected().points.slice();
         const index = Math.max(0, handle);
@@ -256,7 +322,7 @@
       });
       const shape = el('details', {class: 'pz-details'}, el('summary', {}, 'Outline points'),
         el('p', {class: 'pj-note'}, 'Drag a dot to move it. Tap the line to add a point. Arrow keys nudge the selected dot ' +
-          '(Shift: 10 px); [ and ] select the previous or next dot.'),
+          '(Shift 10 px, Alt ¼ px). [ and ] select the previous or next dot.'),
         el('div', {class: 'pz-actions'}, insert, removeVertex));
 
       const up = button('↑ Earlier', () => reorder(-1));
@@ -276,7 +342,7 @@
         el('div', {class: 'pz-actions'}, duplicate, up, down, el('span', {class: 'sp'}), remove),
         el('div', {}, el('h3', {class: 'pz-sub'}, 'What it shows'), cardRow, quota),
         el('div', {class: 'pz-fields'}, primary, secondary), maskNote, shaderField, outline.el,
-        timing, brightness, source, keys, shape);
+        timing, brightness, edgeFade, source, keys, shape);
 
       // ---- layout ----
       const contourTab = button('Shape & content', () => view(false));
@@ -285,11 +351,23 @@
       const seek = el('input', {type: 'range', min: 0, max: 60, step: '0.01',
         'aria-label': 'Zone animation playhead', onchange: () => App.transport('seek', {position: +seek.value})});
       const clock = el('output', {class: 'mono'});
+      const shelf = ZoneCanvas.createMediaShelf(canvas, applyMedia);
+      const focus = button('Expand', () => setFocus(!root.classList.contains('pm-focus')));
+      function setFocus(expanded) {
+        root.classList.toggle('pm-focus', expanded);
+        focus.textContent = expanded ? 'Exit focus' : 'Expand';
+        focus.setAttribute('aria-pressed', String(expanded));
+      }
+      const distribute = button('', () => {
+        const next = ZoneLogic.distribute(zones, selected().mode);
+        if (next) commit(next);
+      });
+      inspector.insertBefore(distribute, keys);
       const contour = el('div', {class: 'pz-contour'},
         el('div', {class: 'pz-main'},
-          el('div', {class: 'pz-top'}, add, finish, cancel, el('span', {class: 'sp'}), grid),
-          picker, emptyNote, status,
-          el('div', {class: 'pz-frame'}, canvas),
+          el('div', {class: 'pz-top'}, add, finish, cancel, el('span', {class: 'sp'}), focus, grid),
+          picker, emptyNote, photo.bar, status,
+          el('div', {class: 'pz-frame'}, canvas), shelf,
           el('div', {class: 'pz-actions pj-views'}, chartButton, previousChart, nextChart)),
         el('div', {class: 'pz-side'}, list, budgetNote, inspector));
       const timeline = ZoneActs.create({
@@ -303,7 +381,30 @@
       const root = el('div', {class: 'pz-root', hidden: true},
         el('div', {class: 'pz-tabs'}, contourTab, timelineTab), transportHome, contour, timeline.el);
 
+      root.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !e.defaultPrevented) setFocus(false);
+      });
+      function applyMedia(item, event) {
+        if (App.live.active || draft || drag || tracing) return error('Finish editing the contour first.');
+        const point = event ? position(event) : [.5,.5];
+        let index = event ? topZoneAt(point) : selection;
+        const next = zones.slice();
+        if (!next[index]) {
+          if (next.length >= limit) return error('Zone limit reached.');
+          const x = clamp(point[0], .16, .84), y = clamp(point[1], .16, .84);
+          index = next.length;
+          next.push(newZone([[x-.16,y-.16],[x+.16,y-.16],[x+.16,y+.16],[x-.16,y+.16]], 'color'));
+        }
+        const zone = ZoneLogic.withMedia(next[index], item, playhead(), App.state.show.duration);
+        if (zone.error) return error(zone.error);
+        next[index] = zone;
+        if (next.filter(z => z.mode === 'shader').length > shaderLimit) return error('All shader slots are in use.');
+        selection = index; handle = -1; pickerOpen = false;
+        commit(next);
+        if (item.content !== 'shader') App.toast('Added ' + item.label + ' to ' + zone.name + '. Edit timing in Animate.');
+      }
       function view(open) {
+        setFocus(false);
         close();
         timelineOpen = open;
         sync();
@@ -337,7 +438,7 @@
         const changed = selection !== index;
         selection = index;
         handle = vertex;
-        if (chart && changed) calibrate(index);
+        if (chart && chart.zone !== 'frame' && changed) calibrate(index);
       }
       function cycleChart(step) {
         selectContour((selection + step + zones.length) % zones.length);
@@ -359,6 +460,7 @@
         return base;
       }
       function addShape(kind) {
+        tracing = null;
         if (zones.length >= limit || App.live.active) return;
         pickerOpen = false;
         draft = null;
@@ -369,14 +471,17 @@
         canvas.focus({preventScroll: true});
       }
       function start(mode) {
+        tracing = null;
         if (zones.length >= limit || App.live.active) return;
         pickerOpen = false;
+        viewport.edit();
         draft = {mode, points: [], hover: null};
         canvas.focus({preventScroll: true});
         sync();
         paint();
       }
       function close() {
+        tracing = null;
         draft = null;
         if (drag && drag.points !== selected()?.points) update(zones);
         drag = null;
@@ -384,6 +489,7 @@
         paint();
       }
       function endDraft() {
+        if (zones.length >= limit) return error('Zone limit reached.');
         if (!draft || !valid(draft.points)) return error('Use at least three points and a contour without crossings.');
         const mode = draft.mode;
         const next = [...zones, newZone(draft.points, mode)];
@@ -412,11 +518,34 @@
         const box = ZoneLogic.boundsOf(points);
         return [(box.left + box.right) / 2 * viewWidth, (box.top + box.bottom) / 2 * viewHeight];
       }
+      // Static local thumbnails keep the canvas legible even with the GPU monitor off.
+      const previews = new Map();
+      function paintShader(zone, points) {
+        const id = zone.shader, src = shaders.find(s => s.id === id)?.thumbnail;
+        if (!src) return false;
+        let img = previews.get(id);
+        if (!img) {
+          if (previews.size >= 12) previews.delete(previews.keys().next().value);
+          img = new Image();
+          previews.set(id, img);
+          img.onload = paint;
+          img.src = src;
+        }
+        if (!img.complete || !img.naturalWidth) return false;
+        const b = ZoneLogic.boundsOf(points), r = zone.source;
+        ctx.save();
+        ctx.clip();
+        ctx.globalAlpha *= photo.loaded ? .62 : .9;
+        ctx.drawImage(img, r.x * img.width, r.y * img.height, r.w * img.width, r.h * img.height,
+          b.left * viewWidth, b.top * viewHeight, (b.right-b.left) * viewWidth, (b.bottom-b.top) * viewHeight);
+        ctx.restore();
+        return true;
+      }
       function paintZone(zone, index, points) {
         const picked = index === selection;
         const cutout = zone.mode === 'mask';
         ctx.save();
-        ctx.globalAlpha = (chart && index !== chart.zone ? .23 : 1) * (zone.enabled ? 1 : .45);
+        ctx.globalAlpha = (chart && chart.zone !== 'frame' && index !== chart.zone ? .23 : 1) * (zone.enabled ? 1 : .45);
         pointsOnScreen(points); ctx.closePath();
         if (zone.mode === 'gradient') {
           const box = ZoneLogic.boundsOf(points);
@@ -425,7 +554,9 @@
           ctx.fillStyle = g; ctx.fill();
         } else if (cutout) { ctx.fillStyle = '#05080d'; ctx.fill(); }
         else if (zone.mode !== 'outline') { ctx.fillStyle = zone.color + (picked ? '5c' : '3d'); ctx.fill(); }
-        if (zone.mode === 'shader') hatch(points, '#9b7bff77');
+        if (zone.mode === 'shader') {
+          if (!paintShader(zone, points)) hatch(points, '#9b7bff77');
+        }
         else if (zone.mode === 'scene') hatch(points, '#ffffff33');
         else if (cutout) hatch(points, '#657083aa');
         pointsOnScreen(points); ctx.closePath();
@@ -438,7 +569,7 @@
         // label
         const [cx, cy] = centroid(points);
         ctx.save();
-        ctx.globalAlpha = chart && index !== chart.zone ? .3 : (zone.enabled ? 1 : .55);
+        ctx.globalAlpha = chart && chart.zone !== 'frame' && index !== chart.zone ? .3 : (zone.enabled ? 1 : .55);
         ctx.font = (picked ? '700 ' : '600 ') + '12px system-ui,sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,8,13,.85)'; ctx.strokeText(zone.name, cx, cy);
@@ -446,8 +577,20 @@
         ctx.restore();
       }
       function paint() {
-        if (!active || !viewWidth || !viewHeight) return;
-        ctx.clearRect(0, 0, viewWidth, viewHeight);
+        if (!active || timelineOpen || !canvas.clientWidth || !canvas.clientHeight) return;
+        viewWidth = canvas.clientWidth * viewport.scale;
+        viewHeight = canvas.clientHeight * viewport.scale;
+        ctx.setTransform(canvas.width / canvas.clientWidth, 0, 0, canvas.height / canvas.clientHeight, 0, 0);
+        ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+        ctx.setLineDash([]);
+        ctx.translate(viewport.left, viewport.top);
+        photo.paint(ctx, viewWidth, viewHeight);
+        paintGrid();
+        paintContent();
+      }
+      function paintGrid() {
+        if (photo.loaded && !pattern) return;
+
         ctx.beginPath();
         for (let i = 1; i < 8; i++) {
           ctx.moveTo(viewWidth * i / 8, 0); ctx.lineTo(viewWidth * i / 8, viewHeight);
@@ -456,14 +599,15 @@
         ctx.strokeStyle = pattern ? '#3f4d64' : '#242d40';
         ctx.lineWidth = 1;
         ctx.stroke();
-
+      }
+      function paintContent() {
         const ordered = zones.map((zone, index) => ({zone, index}));
         ordered.sort((a, b) => Number(a.zone.mode === 'mask') - Number(b.zone.mode === 'mask') ||
           Number(a.index === selection) - Number(b.index === selection));
         for (const {zone, index} of ordered) paintZone(zone, index, drag?.index === index ? drag.points : zone.points);
         ctx.globalAlpha = 1;
         ctx.setLineDash([]);
-        if (!zones.length && !draft) {
+        if (!zones.length && !draft && !photo.loaded) {
           ctx.fillStyle = '#6d7b8c'; ctx.font = '13px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('Add a zone to start', viewWidth / 2, viewHeight / 2);
         }
@@ -487,6 +631,7 @@
         });
         if (draft?.points.length) {
           pointsOnScreen(draft.hover ? [...draft.points, draft.hover] : draft.points);
+          if (draft.traced) { ctx.closePath(); ctx.fillStyle = '#42ffd044'; ctx.fill(); }
           ctx.setLineDash([4, 3]);
           ctx.strokeStyle = '#8fc5ff'; ctx.lineWidth = 2;
           ctx.stroke(); ctx.setLineDash([]);
@@ -503,15 +648,11 @@
         const ratio = window.devicePixelRatio || 1;
         canvas.width = Math.round(viewWidth * ratio);
         canvas.height = Math.round(viewHeight * ratio);
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        paint();
+        viewport.resize();
       }).observe(canvas);
 
       // ---- pointer ----
-      function position(e) {
-        const rect = canvas.getBoundingClientRect();
-        return [clamp((e.clientX - rect.left) / rect.width), clamp((e.clientY - rect.top) / rect.height)];
-      }
+      const position = viewport.point;
       const distance = (a, b) => Math.hypot((a[0] - b[0]) * viewWidth, (a[1] - b[1]) * viewHeight);
       function snap(point, alt, own) {
         if (alt) return point;
@@ -523,7 +664,7 @@
             if (gap < radius) { radius = gap; closest = candidate; }
           }
         }
-        return closest.slice();
+        return closest === point ? photo.snap(point, viewWidth) : closest.slice();
       }
       function hitPoint(point, radius) {
         const order = [selection, ...zones.map((_, i) => i).filter(i => i !== selection).reverse()];
@@ -559,7 +700,9 @@
         e.preventDefault();
         canvas.focus({preventScroll: true});
         const point = position(e), touch = e.pointerType === 'touch';
+        if (tracing) return tracePoint(point);
         if (draft) {
+          if (draft.traced) return;
           if (draft.points.length >= 3 && distance(draft.points[0], point) < (touch ? 14 : 10)) return endDraft();
           if (draft.points.length < limit) draft.points.push(snap(point, e.altKey, -1));
           sync(); paint(); return;
@@ -591,7 +734,7 @@
         sync(); paint();
       });
       canvas.addEventListener('pointermove', e => {
-        if (draft) {
+        if (draft && !draft.traced) {
           draft.hover = snap(position(e), e.altKey, -1);
           paint();
         } else if (drag?.id === e.pointerId) {
@@ -623,7 +766,7 @@
       });
       canvas.addEventListener('lostpointercapture', () => { if (drag) close(); });
       canvas.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { pickerOpen = false; return close(); }
+        if (e.key === 'Escape') { if (draft || drag || tracing) e.preventDefault(); pickerOpen = false; return close(); }
         if (draft && e.key === 'Enter') { e.preventDefault(); endDraft(); return; }
         const zone = selected();
         if (!zone || draft) return;
@@ -638,9 +781,11 @@
         if (!direction || !viewWidth || !viewHeight) return;
         e.preventDefault();
         if (handle < 0) handle = 0;
-        const step = e.shiftKey ? 10 : 1;
+        const step = e.altKey ? .25 : e.shiftKey ? 10 : 1;
+        const {projectionWidth, projectionHeight} = App.state.performance || {};
+        const width = projectionWidth || 640, height = projectionHeight || 360;
         const points = zone.points.map(([x, y], index) => index === handle ?
-          [clamp(x + direction[0] * step / viewWidth), clamp(y + direction[1] * step / viewHeight)] : [x, y]);
+          [clamp(x + direction[0] * step / width), clamp(y + direction[1] * step / height)] : [x, y]);
         if (valid(points)) setZone({points});
       });
 
@@ -700,23 +845,34 @@
         timelineTab.classList.toggle('on', timelineOpen);
         timelineTab.setAttribute('aria-pressed', String(timelineOpen));
         timeline.render(zones, selection, timelineOpen);
-        const showPicker = (pickerOpen || !zones.length) && !draft;
+        const showPicker = (pickerOpen || (!zones.length && !photo.loaded)) && !draft && !tracing;
         picker.hidden = !showPicker;
-        emptyNote.hidden = !!zones.length || !!draft;
+        emptyNote.hidden = !!zones.length || !!draft || photo.loaded;
         add.setAttribute('aria-expanded', String(showPicker));
         add.disabled = zones.length >= limit;
         add.textContent = zones.length >= limit ? 'Zone limit reached' : '＋ Add zone';
         for (const pick of picker.children) pick.disabled = zones.length >= limit;
-        finish.hidden = cancel.hidden = !draft;
+        finish.hidden = !draft;
+        cancel.hidden = !draft && !tracing;
+        finish.textContent = draft?.traced ? 'Accept contour' : 'Close contour';
         finish.disabled = !draft || !valid(draft.points);
         grid.classList.toggle('on', pattern);
         grid.setAttribute('aria-pressed', String(pattern));
+        const framing = chart?.zone === 'frame';
+        frame.disabled = !outputEnabled;
+        frame.classList.toggle('on', framing);
+        frame.setAttribute('aria-pressed', String(framing));
+        frame.textContent = framing ? 'End frame' : 'Project frame';
         chartButton.disabled = !zone || !!draft || !outputEnabled;
         chartButton.classList.toggle('on', chart?.zone === selection);
         chartButton.setAttribute('aria-pressed', String(chart?.zone === selection));
-        previousChart.hidden = nextChart.hidden = !chart || zones.length < 2;
+        previousChart.hidden = nextChart.hidden = !chart || framing || zones.length < 2;
         previousChart.disabled = nextChart.disabled = !!draft;
-        const help = draft ? 'Tap along the surface to place points. Tap the first (white) point or press Close contour to finish.' :
+        const help = tracing ? 'Tap inside a distinct area of the photo. Adjust tolerance if needed.' :
+          draft?.traced ? 'Check the traced contour. Accept to create the zone or cancel to try again.' :
+          photo.loaded && !zone && !draft ? 'Use Auto trace or add a zone to follow the photo.' :
+          draft ? 'Tap along the surface to place points. Tap the first (white) point or press Close contour to finish.' :
+          framing ? 'Photograph the entire outer border. End the frame to restore the output.' :
           chart ? 'Vertex 1 is the contour origin. The arrow on the projector marks the first edge.' :
           (zone ? 'Drag the white dots onto the surface corners. Drag inside the zone to move it. Tap an edge to add a dot.' :
             'Pick a shape above, or draw your own.');
@@ -769,10 +925,15 @@
         }
         outline.el.hidden = zone.mode !== 'outline';
         if (!outline.el.hidden) outline.render(zone.outline);
-        source.hidden = zone.mode !== 'scene';
+        source.hidden = zone.mode !== 'scene' && !isShader;
+        distribute.hidden = !['scene','pulse'].includes(zone.mode) || !zone.enabled ||
+          zones.filter(z => z.enabled && z.mode === zone.mode).length < 2;
+        distribute.textContent = zone.mode === 'scene' ? 'Span across all show image zones' : 'Ripple through all pulse zones';
         primary.hidden = isMask || zone.mode === 'scene' || isShader;
         secondary.hidden = !['gradient', 'pulse'].includes(zone.mode);
         timing.hidden = zone.mode !== 'pulse';
+        edgeFade.hidden = isMask || zone.mode === 'outline';
+        if (document.activeElement !== feather) { feather.value = zone.feather || 0; fadeRead.textContent = feather.value; }
         brightness.hidden = keys.hidden = isMask;
         addKey.disabled = zone.keys.length >= 64;
         insert.disabled = zone.points.length >= limit;
@@ -785,16 +946,23 @@
 
       return {
         el: root,
-        render(next, visible, nextAspect, testPattern, calibration, enabled) {
+        render(next, visible, nextAspect, testPattern, calibration, enabled, output) {
           active = visible;
           root.hidden = !active;
           if (!active) return;
+          if (outputIndex !== output) {
+            outputIndex = output;
+            draft = drag = null;
+            photo.reset();
+            paintKey = '';
+          }
           pattern = testPattern;
           chart = calibration;
           outputEnabled = enabled;
           if (aspect !== nextAspect || !canvas.style.aspectRatio) {
             aspect = nextAspect;
             canvas.style.aspectRatio = String(aspect);
+            root.style.setProperty('--pm-aspect', String(aspect));
           }
           const signature = JSON.stringify(next);
           if (!drag && signature !== savedSignature) {
@@ -803,9 +971,11 @@
             selection = Math.min(selection, Math.max(0, zones.length - 1));
           }
           sync();
-          paint();
+          // Polling also carries the playhead. Repaint only when the picture changes.
+          const key = [savedSignature, selection, handle, pattern, chart?.zone, aspect, timelineOpen].join('|');
+          if (key !== paintKey) { paintKey = key; paint(); }
         },
-        close() { handle = -1; pickerOpen = false; close(); },
+        close() { setFocus(false); handle = -1; pickerOpen = false; close(); },
         showAnimate(open = true) { timelineOpen = open; sync(); paint(); },
         addShape,
         startDraw: start,

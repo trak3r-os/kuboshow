@@ -14,6 +14,8 @@
   // ---- ready-made contours (normalised coordinates, canvas aspect = width / height) ----
   const SHAPES = [
     {id: 'rectangle', label: 'Rectangle', hint: 'Walls, doors, screens.'},
+    {id: 'rounded', label: 'Rounded panel', hint: 'Signs and soft corners.'},
+    {id: 'hexagon', label: 'Hexagon', hint: 'Tiles and light panels.'},
     {id: 'triangle', label: 'Triangle', hint: 'Gables and roofs.'},
     {id: 'circle', label: 'Circle', hint: 'Round windows, domes.'},
     {id: 'full', label: 'Full screen', hint: 'The whole projector image.'},
@@ -24,10 +26,20 @@
     let points;
     if (kind === 'full') points = [[0, 0], [1, 0], [1, 1], [0, 1]];
     else if (kind === 'triangle') points = [[.5, .2], [.78, .75], [.22, .75]];
-    else if (kind === 'circle') {
+    else if (kind === 'rounded') {
+      const rx = Math.min(.12, .08 / aspect);
+      points = [];
+      for (const [cx, cy, start] of [[.2+rx,.33,2],[.8-rx,.33,3],[.8-rx,.67,0],[.2+rx,.67,1]]) {
+        for (let i=0; i<=3; i++) {
+          const a = (start + i/3) * Math.PI/2;
+          points.push([cx + rx*Math.cos(a), cy + .08*Math.sin(a)]);
+        }
+      }
+    } else if (kind === 'circle' || kind === 'hexagon') {
       const ry = .3, rx = Math.min(.45, ry / aspect);
-      points = Array.from({length: 12}, (_, i) => {
-        const angle = -Math.PI / 2 + i * Math.PI / 6;
+      const length = kind === 'circle' ? 12 : 6;
+      points = Array.from({length}, (_, i) => {
+        const angle = -Math.PI / 2 + i * Math.PI * 2 / length;
         return [.5 + rx * Math.cos(angle), .5 + ry * Math.sin(angle)];
       });
     } else points = [[.2, .25], [.8, .25], [.8, .75], [.2, .75]];
@@ -218,7 +230,34 @@
     return {acts: next, select: start};
   }
 
+  function withMedia(zone, item, playhead, duration) {
+    if (zone.mode === 'mask') return {error: 'A mask stays dark. Choose a lit zone.'};
+    const acts = zone.acts || [];
+    if (item.content === 'shader') return {...zone, mode:'shader', shader:item.media, outline:undefined};
+    const slot = freeSlot(acts, playhead, duration, duration);
+    if (!slot || acts.length >= MAX_ACTS) return {error: 'No free time left. Edit the existing acts in Animate.'};
+    const act = baseAct(item.label.slice(0,48), slot[0], slot[1], item.content, {media:item.media, fit:'cover'});
+    return {...zone, acts:[...acts, act].sort((a,b) => a.start-b.start)};
+  }
+
+  // Use only enabled zones already in the requested mode. Keep unrelated surfaces untouched.
+  function distribute(zones, mode) {
+    const group = zones.filter(z => z.enabled && z.mode === mode);
+    if (group.length < 2) return null;
+    const box = boundsOf(group.flatMap(z => z.points));
+    const dx = box.right - box.left, dy = box.bottom - box.top;
+    return zones.map(zone => {
+      const index = group.indexOf(zone);
+      if (index < 0) return zone;
+      if (mode === 'pulse') return {...zone, period:group[0].period, phase:(1-index/group.length)%1};
+      const b = boundsOf(zone.points);
+      const x = (b.left-box.left)/dx, y = (b.top-box.top)/dy;
+      return {...zone, source:{x, y, w:Math.min(1-x, (b.right-b.left)/dx), h:Math.min(1-y, (b.bottom-b.top)/dy)}};
+    });
+  }
+
   const api = {
+    withMedia, distribute,
     SHAPES, PRESETS, SHADER_LIMIT, MAX_ZONES, ZONE_NEON, shapePoints, boundsOf, areaOf, uniqueName, duplicateZone,
     moveZone, budget, buildAct, dragAct, fitAct, freeSlot,
   };

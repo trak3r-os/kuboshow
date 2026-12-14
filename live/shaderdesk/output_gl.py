@@ -94,11 +94,14 @@ uniform vec3 zoneColor2;
 uniform vec4 zoneSource;
 uniform float zonePulse;
 uniform float zoneLevel;
+uniform float zoneFeather;
 uniform int zonePointCount;
 #define ZONE_POINTS_MAX %d
 uniform vec2 zonePoints[ZONE_POINTS_MAX];
 
 bool insideZone(vec2 p) {
+    // A hard, axis-aligned rectangle is already clipped by the scissor.
+    if (zonePointCount == 0) return true;
     bool inside = false;
     vec2 a = zonePoints[zonePointCount - 1];
     for (int i = 0; i < zonePointCount; i++) {
@@ -213,7 +216,7 @@ void main() {
     vec4 color = vec4(0.0, 0.0, 0.0, 1.0);
     if (!blackout && outCalibrationPattern == 0) {
 #ifdef ZONES
-        vec2 edge = hasOutline ? outlinePosition(su) : vec2(0.0);
+        vec2 edge = (hasOutline || zoneFeather > 0.0) ? outlinePosition(su) : vec2(0.0);
         if (zoneMode == ZONE_OUTLINE) {
             color.rgb = outlineColor(edge, inside, zoneColor, outlineStroke, outlineMotion, outlineStyle);
         } else if (!inside) {
@@ -246,6 +249,8 @@ void main() {
         color.rgb = calibrarColor(color.rgb, blendUv, mask);
 #ifdef ZONES
         color.rgb *= zoneLevel;
+        if (zoneFeather > 0.0 && !hasOutline && !outTestPattern)
+            color.rgb *= smoothstep(0.0, zoneFeather, edge.x);
 #endif
     }
 
@@ -374,6 +379,7 @@ class OutputPass:
         self._zone_key = None
         self._zone_geometry = ()
         self._zone_arcs = ()
+        self._rectangles = ()
         self._zone_media = None
         self._program, self._uniform_cache = None, {}
         self._usar_variante(False)
@@ -492,6 +498,9 @@ class OutputPass:
             self._zone_geometry = tuple(zone_geometry(zone) for zone in zones)
             self._zone_arcs = tuple(outline_arc(zone["points"], self._width, self._height)
                                     if zone["mode"] != "mask" else () for zone in zones)
+            # Geometry is validated as simple and non-degenerate before it reaches the renderer.
+            self._rectangles = tuple(len(points) == 4 and all(len(set(axis)) == 2 for axis in zip(*points))
+                                     for _, points in geometry_key)
             self._zone_key = geometry_key
         ordered = sorted(range(len(zones)), key=lambda index: zones[index]["mode"] == "mask")
         GL.glEnable(GL.GL_SCISSOR_TEST)
@@ -508,17 +517,25 @@ class OutputPass:
                 previous = act.get("_previous") if act else None
                 previous_style = previous["outline"] if previous and previous["content"] == "outline" else None
                 styles = tuple(item for item in (style, act_style, previous_style) if item is not None)
-                reach = math.ceil(max(map(outline_reach, styles), default=0))
-                x0 = max(0, math.floor(left * self._width) - reach)
-                x1 = min(self._width, math.ceil(right * self._width) + reach)
-                y0 = max(0, math.floor(top * self._height) - reach)
-                y1 = min(self._height, math.ceil(bottom * self._height) + reach)
+                feather = zone.get("feather", 0) if zone["mode"] not in ("mask", "outline") else 0
+                rect = self._rectangles[index] and not styles and not feather
+                if rect:
+                    # Half-open bounds, sampled at pixel centres like insideZone.
+                    x0, x1 = (math.ceil(x * self._width - .5) for x in (left, right))
+                    y0, y1 = (math.ceil(y * self._height - .5) for y in (top, bottom))
+                else:
+                    reach = math.ceil(max(map(outline_reach, styles), default=0))
+                    x0 = max(0, math.floor(left * self._width) - reach)
+                    x1 = min(self._width, math.ceil(right * self._width) + reach)
+                    y0 = max(0, math.floor(top * self._height) - reach)
+                    y1 = min(self._height, math.ceil(bottom * self._height) + reach)
                 GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
                 GL.glUniform1i(self._loc("zoneMode"), ZONE_MODES.index(zone["mode"]))
                 points = zone["points"]
-                GL.glUniform1i(self._loc("zonePointCount"), len(points))
-                GL.glUniform2fv(self._loc("zonePoints"), len(points),
-                                [coordinate for point in points for coordinate in point])
+                GL.glUniform1i(self._loc("zonePointCount"), 0 if rect else len(points))
+                if not rect:
+                    GL.glUniform2fv(self._loc("zonePoints"), len(points),
+                                    [coordinate for point in points for coordinate in point])
                 if inverse is not None:
                     for uniform, row in zip(("outHx", "outHy", "outHw"), inverse):
                         GL.glUniform3f(self._loc(uniform), *row)
@@ -528,6 +545,7 @@ class OutputPass:
                         rgb = tuple(channel / 255 for channel in bytes.fromhex(zone[key][1:]))
                         GL.glUniform3f(self._loc(uniform), *rgb)
                     GL.glUniform1f(self._loc("zoneLevel"), zone["level"])
+                    GL.glUniform1f(self._loc("zoneFeather"), feather)
                     if zone["mode"] == "shader":
                         GL.glActiveTexture(GL.GL_TEXTURE5)
                         GL.glBindTexture(GL.GL_TEXTURE_2D, (textures or {}).get(zone_shader_key(zone, self._width, self._height), 0))

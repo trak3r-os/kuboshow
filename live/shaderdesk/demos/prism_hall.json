@@ -1,0 +1,42 @@
+{
+  "name": "Prism Hall",
+  "duration": 12,
+  "loop": true,
+  "base": {"text": "", "deckA": "neon", "mix": 0},
+  "scenes": [
+    {"name": "Silk", "shader": "aurora_de_tinta", "fade": 0.6,
+     "base": {"text": "", "deckA": "neon", "mix": 0, "speed": 1.4, "level": 1, "hue": 0.62}},
+    {"name": "Embers", "shader": "escamas_de_cobre", "fade": 0.8,
+     "base": {"text": "", "deckA": "neon", "mix": 0, "speed": 0.85, "level": 0.9, "hue": 0.12}},
+    {"name": "Mercury", "shader": "marea_de_mercurio", "fade": 0.8,
+     "base": {"text": "", "deckA": "neon", "mix": 0, "speed": 1, "level": 0.95, "hue": 0.48}}
+  ],
+  "cues": ["Silk", "Embers", "Mercury"],
+  "outputs": [{
+    "name": "Hall",
+    "zones": [
+      {"name":"West", "mode":"scene", "feather":3, "points":[[0.07,0.28],[0.215,0.18],[0.215,0.82],[0.07,0.72]],
+       "source":{"x":0,"y":0.25,"w":0.1686,"h":0.5}},
+      {"name":"West fold", "mode":"scene", "feather":3, "points":[[0.23,0.18],[0.35,0.26],[0.35,0.74],[0.23,0.82]],
+       "source":{"x":0.186,"y":0.18,"w":0.1395,"h":0.64}},
+      {"name":"Keystone", "mode":"scene", "feather":4,
+       "points":[[0.365,0.25],[0.5,0.08],[0.635,0.25],[0.635,0.75],[0.5,0.92],[0.365,0.75]],
+       "source":{"x":0.343,"y":0,"w":0.314,"h":1}},
+      {"name":"East fold", "mode":"scene", "feather":3, "points":[[0.65,0.26],[0.77,0.18],[0.77,0.82],[0.65,0.74]],
+       "source":{"x":0.6745,"y":0.18,"w":0.1395,"h":0.64}},
+      {"name":"East", "mode":"scene", "feather":3, "points":[[0.785,0.18],[0.93,0.28],[0.93,0.72],[0.785,0.82]],
+       "source":{"x":0.8314,"y":0.25,"w":0.1686,"h":0.5}},
+      {"name":"Crown", "mode":"outline", "color":"#9dfff3",
+       "points":[[0.365,0.25],[0.5,0.08],[0.635,0.25],[0.635,0.75],[0.5,0.92],[0.365,0.75]],
+       "outline":{"style":"chase","halo":12,"width":1.5,"glow":0.55,"speed":0.25,"length":0.42,"pulse":0.7}},
+      {"name":"West light", "mode":"pulse", "period":3,"phase":0,"color":"#53ffe1","color2":"#11243a",
+       "points":[[0.07,0.77],[0.215,0.87],[0.215,0.88],[0.07,0.78]]},
+      {"name":"West return", "mode":"pulse", "period":3,"phase":0.75,"color":"#65cdff","color2":"#11243a",
+       "points":[[0.23,0.87],[0.35,0.79],[0.35,0.8],[0.23,0.88]]},
+      {"name":"East return", "mode":"pulse", "period":3,"phase":0.5,"color":"#bd98ff","color2":"#17133a",
+       "points":[[0.65,0.79],[0.77,0.87],[0.77,0.88],[0.65,0.8]]},
+      {"name":"East light", "mode":"pulse", "period":3,"phase":0.25,"color":"#ff8bdf","color2":"#17133a",
+       "points":[[0.785,0.87],[0.93,0.77],[0.93,0.78],[0.785,0.88]]}
+    ]
+  }]
+}

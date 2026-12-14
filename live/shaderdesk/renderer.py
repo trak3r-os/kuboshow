@@ -62,6 +62,7 @@ class Renderer(Input):
         self._decks = None
         self._zone_shaders = None
         self._estado_decks = None
+        self._scene_active = False
         self._governor = Governor()
         self._profile_key = None
         self._report_performance = getattr(store, "set_performance", None)
@@ -123,6 +124,9 @@ class Renderer(Input):
     def _publicar_estado(self):
         """Passes the real state of the decks (/api/state) to the Store only when it changes."""
         info = self._decks.estado()
+        if not self._scene_active:
+            for row in info.get("decks", {}).values():
+                row["renderiza"] = False
         if info == self._estado_decks:
             return
         self._estado_decks = info
@@ -229,6 +233,33 @@ class Renderer(Input):
             self._scene_fade_id = transition["id"]
         self._draw(snapshot, time, alpha=1.0 - transition["progress"])
 
+    def _draw_plan(self, snapshot, freeze):
+        """Limit work to this renderer's visible outputs and their sources."""
+        outputs = snapshot.get("outputs")
+        if not outputs:
+            return True, []
+        chart = None if freeze else snapshot.get("_zone_calibration")
+        visible = []
+        needs_scene = False
+        for projection in self._projections:
+            index = projection.index
+            if chart and chart["output"] == index:
+                continue
+            if not 0 <= index < len(outputs):
+                if projection.bind is not None:
+                    continue
+                index = 0
+            output = outputs[index]
+            zones = output.get("zones")
+            if not output.get("enabled", True):
+                # Single-output mode still draws an unzoned scene.
+                needs_scene |= projection.bind is None and not zones
+                continue
+            visible.append(output)
+            if not zones or any(z.get("enabled", True) and z.get("mode", "scene") == "scene" for z in zones):
+                needs_scene = True
+        return needs_scene, visible
+
     def _draw(self, snapshot, time, *, freeze=False, alpha=None):
         GL = self._gl
         self._projections[0].select()
@@ -237,17 +268,24 @@ class Renderer(Input):
 
         # Decks: each draws its source in its FBO (only those that are visible according to `mix`).
         # In blackout, no source is evaluated (as before with mainImage).
-        if blackout:
-            self._decks.reset_layer_history()
+        needs_scene, visible = (False, []) if blackout else self._draw_plan(snapshot, freeze)
+        if not needs_scene:
+            if blackout:
+                self._decks.reset_layer_history()
+            elif self._scene_active and not freeze and not snapshot.get("_zone_calibration"):
+                self._decks.liberar()
+                self._scene_active = False
+                self._publicar_estado()
             resultado = decks.Resultado("A", 0, 0, 0.0, 0)
             modo = 3
         else:
             resultado = self._decks.renderizar(snapshot, self._time, time, self._frame, self._vao)
+            self._scene_active = True
             if not freeze:
                 self._publicar_estado()
             modo = {"A": 0, "B": 1, "AB": 2}[resultado.modo]
 
-        names = () if blackout else zone_shader_names(snapshot.get("outputs"), self._width, self._height)
+        names = () if not visible else zone_shader_names(visible, self._width, self._height)
         if names:
             if self._zone_shaders is None:
                 self._zone_shaders = ZoneShaders(self._gl)

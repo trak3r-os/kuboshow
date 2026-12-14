@@ -48,6 +48,40 @@ def main():
                     result = mixed.getpixel((x, y))
                     assert all(abs(a - b) <= 1 for a, b in zip(result, ((255 + clip[0]) / 2, clip[1]/2, clip[2]/2)))
             print("OK shared MP4 decoded and mixed with shader at 50%")
+            # Trim a four-second clip to 200 ms. Run it twice without looping,
+            # then switch on repetition and verify the same decoder wakes up.
+            launch = {"clip": "Escena.v1.mp4", "vloop": False, "mix": 1, "vin": .25, "vout": .3}
+            video = live._video
+            dec = video.dec
+            now = 0.
+            for _ in range(2):
+                previous_epoch, previous_count = dec.epoca, video.mostrados
+                store.update(launch)
+                deadline = time.monotonic() + 5
+                while time.monotonic() < deadline:
+                    now += .04
+                    renderer.render(3, now)
+                    if (dec.epoca > previous_epoch and video.mostrados > previous_count
+                            and video.pts >= .14 and dec.cola_vacia()):
+                        break
+                    time.sleep(.01)
+                else:
+                    raise AssertionError((dec.epoca, video.pts, dec.error))
+                assert dec.region == (1., 1.2)
+                held = video.mostrados
+                for _ in range(10):
+                    now += .04
+                    renderer.render(4, now)
+                assert video.mostrados == held
+            laps = dec.vueltas
+            store.update({"vloop": True})
+            deadline = time.monotonic() + 5
+            while dec.vueltas < laps + 2 and time.monotonic() < deadline:
+                now += .04
+                renderer.render(5, now)
+                time.sleep(.01)
+            assert dec.vueltas >= laps + 2 and video.mostrados > held
+            print("OK trim, hold last frame, replay and loop")
         finally:
             renderer._decks.liberar()
 

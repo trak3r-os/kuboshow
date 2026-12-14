@@ -101,6 +101,7 @@ def main():
         probar_enlaces_de_salida(page)
         probar_calibracion_de_salida(page)
         test_projection_zones(page)
+        test_photo_mapping(page)
         test_zone_timelines(page)
         test_zone_crossfades(page)
         test_zone_presets(page)
@@ -281,6 +282,61 @@ def test_projection_zones(page):
     page.wait_for_function("App.state.show.outputs[0].zones.length === 2")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_photo_mapping(page):
+    """Align a local photo, preview a region, create a zone and add a library image."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": []}]}).ok
+    page.goto(url + "/#proj")
+    page.reload()
+    button = lambda name: page.get_by_role("button", name=name, exact=True)
+    button("Zones").click()
+    canvas = page.locator(".pz-canvas")
+    button("Project frame").click()
+    page.wait_for_function("App.state.zoneCalibration?.zone === 'frame'")
+    button("End frame").click()
+    page.wait_for_function("App.state.zoneCalibration === null")
+    photo = Image.new("RGB", (800, 450), "#161c26")
+    photo.paste("#ffcc44", (160, 90, 400, 270))
+    buf = io.BytesIO()
+    photo.save(buf, format="PNG")
+    page.locator(".pm-bar input[type=file]").set_input_files(
+        {"name": "wall.png", "mimeType": "image/png", "buffer": buf.getvalue()})
+    frame = page.get_by_label("Photo alignment")
+    for x, y in ((.1,.1), (.9,.1), (.9,.9), (.1,.9)):
+        size = frame.bounding_box()
+        frame.click(position={"x": x * size["width"], "y": y * size["height"]})
+    button("Align photo").click()
+    button("Auto trace").click()
+    size = canvas.bounding_box()
+    canvas.click(position={"x": .3 * size["width"], "y": .4 * size["height"]})
+    expect(button("Accept contour")).to_be_visible()
+    assert not page.evaluate("App.state.show.outputs[0].zones?.length")
+    button("Accept contour").click()
+    page.wait_for_function("App.state.show.outputs[0].zones?.length === 1")
+    points = page.evaluate("App.state.show.outputs[0].zones[0].points")
+    assert len(points) == 4 and abs(points[0][0] - .125) < .02 and abs(points[0][1] - .125) < .02, points
+    button("Expand").click()
+    button("Zoom in").click()
+    expect(button("Reset zoom")).to_have_text("200%")
+    button("Pan mode").click()
+    expect(button("Pan mode")).to_have_attribute("aria-pressed", "true")
+    button("Reset zoom").click()
+    button("Exit focus").click()
+    canvas.press("Alt+ArrowRight")
+    page.wait_for_function("x => App.state.show.outputs[0].zones[0].points[0][0] > x", arg=points[0][0])
+    page.get_by_label("Edge fade (px)").press("ArrowRight")
+    page.wait_for_function("App.state.show.outputs[0].zones[0].feather === .5")
+    page.locator(".pm-media summary").click()
+    page.get_by_label("Zone media type").select_option("image")
+    page.locator(".pm-tile").first.click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts?.[0].content === 'image'")
+    button("Remove photo").click()
+    expect(button("Auto trace")).to_be_hidden()
+    assert page.request.post(url + "/api/configure", data=previous).ok
+    page.reload()
 
 
 def test_zone_timelines(page):
@@ -1486,6 +1542,24 @@ def probar_video(page, url):
     page.get_by_label("Video rundown").select_option("escaleta")
     page.get_by_role("button", name="Import rundown").click()
     page.wait_for_function("App.state.scene.current === 'Reticle'")
+    endpoint = url + "/api/clips/import"
+    page.route(endpoint, lambda route: route.fulfill(status=201, json={
+        "name": "Toma.v1.mp4", "projects": [], "clips": ["Toma.v1.mp4"]}))
+    page.get_by_label("MP4 URL").fill("https://example.org/Toma.v1.mp4")
+    with page.expect_response(endpoint) as response:
+        page.get_by_role("button", name="Import URL").click()
+    assert response.value.request.post_data_json == {"url": "https://example.org/Toma.v1.mp4"}
+    page.unroute(endpoint)
+    expect(page.get_by_label("Clip MP4", exact=True)).to_have_value("Toma.v1.mp4")
+    page.get_by_role("checkbox", name="Loop clip").uncheck()
+    page.get_by_text("Trim clip", exact=True).click()
+    page.get_by_label("Start (%)", exact=True).fill("15")
+    page.get_by_label("End (%)", exact=True).fill("70")
+    with page.expect_response(lambda response: response.url.endswith("/api/update")):
+        page.get_by_role("button", name="Play clip", exact=True).click()
+    values = page.request.get(url + "/api/state").json()["values"]
+    assert (values["mix"], values["vloop"], values["vin"], values["vout"]) == (1, False, .15, .7)
+    page.get_by_role("button", name="Library", exact=True).click()
     page.get_by_label("Clip MP4", exact=True).select_option("Toma.v1.mp4")
     with page.expect_response(lambda response: response.url.endswith("/api/update")):
         page.get_by_role("button", name="Mix clip with shader").click()
@@ -1497,6 +1571,7 @@ def probar_acceso(page, url, token):
     page.goto(url, wait_until="domcontentloaded")
     expect(page.get_by_role("button", name="Access", exact=True)).to_be_visible()
     assert page.request.post(url + "/api/update", data={"hue": .8}).status == 401
+    assert page.request.post(url + "/api/clips/import", data={"url": "https://example.org/v.mp4"}).status == 401
     page.locator("#bo").click()
     field = page.get_by_label("Operator token")
     expect(field).to_be_visible()

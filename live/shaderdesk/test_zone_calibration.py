@@ -16,6 +16,19 @@ def configure_store():
 
 
 class ZoneCalibrationTest(unittest.TestCase):
+    def test_photo_frame_before_first_zone(self):
+        store = Store()
+        before = store.state()
+        store.output({"action": "calibrate", "index": 0, "zone": "frame"})
+        self.assertEqual(store.state()["show"], before["show"])
+        self.assertEqual(store.state()["history"], before["history"])
+        self.assertEqual(store.snapshot()["_zone_calibration"]["points"], [[0, 0], [1, 0], [1, 1], [0, 1]])
+        store.output({"action": "calibrate", "zone": None})
+        self.assertNotIn("_zone_calibration", store.snapshot())
+        store.output({"action": "set", "index": 0, "patch": {"enabled": False}})
+        with self.assertRaises(ValueError):
+            store.output({"action": "calibrate", "index": 0, "zone": "frame"})
+
     def test_chart_is_transient_and_tracks_vertex_edits(self):
         store = configure_store()
         before = store.state()

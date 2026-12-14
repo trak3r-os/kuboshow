@@ -125,6 +125,7 @@
     moire_gratings: 'Two moire-pattern looks with a sound link.',
     motion_installation: 'Three looks for a gallery installation, with sample footage.',
     neon_stage: 'Four projection zones on a neon stage grid.',
+    prism_hall: 'One scene across five panels, with a chasing outline and four travelling pulses.',
     print_lab: 'Three print-style looks.',
     terrain_loops: 'Two looping terrain looks with a sound link.',
     truchet_connections: 'Two Truchet-tile pattern looks with a sound link.',
@@ -284,7 +285,7 @@
         App.el('p', { class: `${P}-lead` }, 'Take a show to another machine as a file, or bring one in. Importing replaces the open show.'),
         App.el('div', { class: `${P}-io` }, dlBtn, fileInput));
 
-      wrap.append(startSec, projSec, shadersSec, demosSec, audioSec, App.videoLibrary(), ioSec);
+      wrap.append(startSec, App.videoLibrary(), projSec, shadersSec, demosSec, audioSec, ioSec);
       root.append(wrap);
 
       /* ---------- local panel state ---------- */

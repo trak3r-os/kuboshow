@@ -134,6 +134,7 @@ PARAMS["vin"] = _num("Loop in", "Image and video", 0.0, 0.0, 1.0, 0.001)
 PARAMS["vout"] = _num("Loop out", "Image and video", 1.0, 0.0, 1.0, 0.001)
 PARAMS["vpos"] = _num("Jump to", "Image and video", 0.0, 0.0, 1.0, 0.001)
 PARAMS["vrestart"] = _bool("Restart loop", "Image and video", False)
+PARAMS["vloop"] = _bool("Loop clip", "Image and video", True)
 PARAMS["vhold"] = _bool("Freeze", "Image and video", False)
 # Keying for the image / video / USB capture decks: the keyed deck gets alpha, so it works
 # with the Over / Mask blends (a chroma-keyed webcam over a shader, a luma-key as a matte...).
