@@ -18,6 +18,25 @@ class HistoryTest(unittest.TestCase):
         self.assertTrue(self.store.snapshot()["blackout"])
         self.assertEqual(self.store.history({"action": "redo"})["values"]["hue"], .7)
 
+    def test_a_drag_is_one_step_however_long_it_takes(self):
+        zone = {"name": "Door", "mode": "color", "points": [[.1, .1], [.5, .1], [.5, .5], [.1, .5]]}
+
+        def move(x, **extra):
+            points = [[a + x, b] for a, b in zone["points"]]
+            self.now += 2
+            return self.store.output({"action": "set", "index": 0, "patch": {"zones": [{**zone, "points": points}]}, **extra})
+
+        def left():
+            return self.store.state()["show"]["outputs"][0]["zones"][0]["points"][0][0]
+
+        move(0)
+        for x in (.1, .2, .3):
+            move(x, gesture="a")
+        move(.4, gesture="b")
+        for expected in (.4, .1):
+            self.store.history({"action": "undo"})
+            self.assertAlmostEqual(left(), expected)
+
     def test_escenas_triggers_y_shader_en_historial(self):
         self.store.scene({"action": "save", "name": "A"})
         self.store.set_shader("cristal_de_fase")

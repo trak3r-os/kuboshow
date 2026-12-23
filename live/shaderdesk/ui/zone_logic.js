@@ -111,20 +111,35 @@
     };
   }
 
-  // Cut a convex quad into cols x rows touching quads along its perspective, row by row. Every lattice point is
-  // computed once, so neighbouring tiles share exactly equal coordinates.
-  function splitQuad(points, cols, rows) {
+  const pixelsBetween = (a, b, [width, height]) => Math.hypot((a[0] - b[0]) * width, (a[1] - b[1]) * height);
+
+  // A gap in projector pixels as a share of the zone's average width (top and bottom edges) and height (sides).
+  function gapShares([a, b, c, d], gap, size) {
+    const across = (pixelsBetween(a, b, size) + pixelsBetween(d, c, size)) / 2;
+    const down = (pixelsBetween(a, d, size) + pixelsBetween(b, c, size)) / 2;
+    return [gap / across, gap / down];
+  }
+  // Where tile `i` of `n` starts and ends (0..1) when `gap` separates neighbours; the outer ends stay at 0 and 1.
+  const tileSpan = (i, n, gap) => [i * (1 + gap) / n, (i + 1) * (1 + gap) / n - gap];
+
+  // Cut a convex quad into cols x rows quads along its perspective, row by row, `gap` pixels apart on a projector of
+  // `size` pixels. Without a gap neighbouring tiles share exactly equal coordinates. Null if the contour is not a
+  // convex quad, [] if the gap leaves no room for the tiles.
+  function splitQuad(points, cols, rows, gap = 0, size = [640, 360]) {
     const quad = convexQuad(points);
     if (!quad) return null;
     const fixed = value => clamp(round(value, 6), 0, 1);
-    const map = homography(quad.map(point => point.map(fixed)));
-    const lattice = Array.from({length: rows + 1}, (_, r) =>
-      Array.from({length: cols + 1}, (_, c) => map(c / cols, r / rows).map(fixed)));
+    const corners = quad.map(point => point.map(fixed));
+    const map = homography(corners);
+    const [gu, gv] = gapShares(corners, gap, size);
+    if (gap && !(1 > (cols - 1) * gu && 1 > (rows - 1) * gv)) return [];
     const tiles = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      tiles.push([lattice[r][c], lattice[r][c + 1], lattice[r + 1][c + 1], lattice[r + 1][c]].map(p => p.slice()));
+      const [left, right] = tileSpan(c, cols, gu), [top, bottom] = tileSpan(r, rows, gv);
+      tiles.push([map(left, top), map(right, top), map(right, bottom), map(left, bottom)].map(p => p.map(fixed)));
     }
-    return tiles;
+    const thin = tile => tile.some((point, i) => pixelsBetween(point, tile[(i + 1) % 4], size) < MIN_TILE);
+    return gap && tiles.some(thin) ? [] : tiles;
   }
 
   // At most 4 MP4 acts at once per output (zone_timeline.check_video_capacity).
@@ -142,11 +157,13 @@
     return events.every(([, change]) => (playing += change) <= MAX_VIDEO);
   }
 
-  const GRIDS = [[2, 2], [3, 2], [3, 3], [4, 4]];    // columns, rows
+  const GRIDS = [[2, 2], [3, 2], [4, 2], [3, 3], [4, 4]];    // columns, rows
+  const MIN_TILE = 4;                                       // projector pixels, the thinnest tile a gap may leave
 
   // Replace a convex four-point zone by a grid of zones. 'repeat' keeps the source region in every tile; 'span'
-  // gives each tile its own share of it. Returns {zones, index} or {error}.
-  function splitZone(zones, index, cols, rows, content = 'repeat') {
+  // gives each tile the share of it that lies under the tile, so the picture continues behind a gap.
+  // Returns {zones, index} or {error}.
+  function splitZone(zones, index, cols, rows, content = 'repeat', gap = 0, size = [640, 360]) {
     const zone = zones[index];
     if (!zone) return {error: 'Select a zone first.'};
     if (![cols, rows].every(n => Number.isInteger(n) && n >= 1) || cols * rows < 2) {
@@ -157,13 +174,19 @@
       return {error: `A ${cols} × ${rows} grid needs ${count} zones, but only ${free} fit ` +
         `(${MAX_ZONES} zones per output). Use a smaller grid or remove some zones.`};
     }
-    const points = splitQuad(zone.points, cols, rows);
+    if (!(gap >= 0 && gap < Infinity)) return {error: 'The gap must be 0 or more pixels.'};
+    const points = splitQuad(zone.points, cols, rows, gap, size);
     if (!points) return {error: 'Only a convex zone with four points can be split.'};
+    if (!points.length) {
+      return {error: `A ${gap} px gap leaves tiles thinner than ${MIN_TILE} px. Use a smaller gap or fewer tiles.`};
+    }
     if (!points.every(tile => valid(tile) && convexQuad(tile))) return {error: 'This zone is too small to split like that.'};
     const source = zone.source || {x: 0, y: 0, w: 1, h: 1};
     const names = zones.filter((_, i) => i !== index).map(item => item.name);
-    const share = (start, size, i, n) => {
-      const a = clamp(round(start + size * i / n, 6), 0, 1), b = clamp(round(start + size * (i + 1) / n, 6), 0, 1);
+    const [gu, gv] = gapShares(convexQuad(zone.points), gap, size);
+    const share = (start, length, i, n, between) => {     // like tileSpan, within the source region
+      const a = clamp(round(start + length * i * (1 + between) / n, 6), 0, 1);
+      const b = clamp(round(start + length * (i + 1) * (1 + between) / n - length * between, 6), 0, 1);
       return [a, Math.min(b - a, 1 - a)];
     };
     const tiles = points.map((tile, i) => {
@@ -173,7 +196,7 @@
       names.push(copy.name);
       copy.points = tile;
       if (content === 'span') {
-        const [x, w] = share(source.x, source.w, c, cols), [y, h] = share(source.y, source.h, r, rows);
+        const [x, w] = share(source.x, source.w, c, cols, gu), [y, h] = share(source.y, source.h, r, rows, gv);
         copy.source = {x, y, w, h};
       }
       return copy;

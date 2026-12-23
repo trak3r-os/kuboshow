@@ -77,7 +77,7 @@ def panel_checks():
                   probar_enlaces_de_salida, probar_calibracion_de_salida),
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
                   test_zone_presets, test_zone_projection_cues, test_zone_chart, test_zone_frames,
-                  test_zone_frame_times, test_create_event),
+                  test_zone_frame_times, test_zone_canvas_editing, test_create_event),
     }
 
 
@@ -593,6 +593,150 @@ def test_zone_frame_times(page):
     page.wait_for_function("JSON.stringify(App.state.show.outputs[0].zones.map(z => z.frame?.times[0].start)) === '[2,0,1]'")
     undo()
     page.wait_for_function("App.state.show.outputs[0].zones.every(z => !z.frame && !z.acts)")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_canvas_editing(page):
+    """Finger and mouse on the zone canvas: a drag moves, a press on the line adds a dot, Undo is at hand, split with gaps."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    small = [[.1, .2], [.28, .2], [.28, .6], [.1, .6]]                       # about 60 x 75 px on a phone
+    wall = [[.45, .2], [.95, .2], [.95, .8], [.45, .8]]
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        {"name": "Window", "mode": "color", "points": small}, {"name": "Wall", "mode": "color", "points": wall}]}]}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    canvas = page.get_by_label("Projector contour editor")
+    root = page.locator(".pz-root")
+    zones = lambda: page.evaluate("App.state.show.outputs[0].zones")
+    until = lambda script, arg=None: page.wait_for_function("arg => { const z = App.state.show.outputs[0].zones; return " +
+                                                            script + "; }", arg=arg)
+    undo = root.get_by_role("button", name="Undo", exact=True)
+    expect(undo).to_be_visible()
+    cdp = page.context.new_cdp_session(page)
+
+    def touch(kind, point=None):
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": point[0], "y": point[1]}] if point else []})
+
+    def at(x, y, dx=0, dy=0):
+        canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+        box = canvas.bounding_box()
+        return box["x"] + x * box["width"] + dx, box["y"] + y * box["height"] + dy
+
+    def size(points):
+        return [round(max(p[axis] for p in points) - min(p[axis] for p in points), 4) for axis in (0, 1)]
+
+    def drag(start, dx, dy, pause=0):
+        touch("touchStart", start)
+        for step in range(1, 7):
+            touch("touchMove", (start[0] + dx * step / 6, start[1] + dy * step / 6))
+            page.wait_for_timeout(pause if step == 3 else 20)
+        touch("touchEnd")
+
+    # From just inside its edge, a finger drags the small zone without deforming it, and Undo takes it all back at once.
+    drag(at(.1, .4, 4), 40, 0, pause=600)
+    until("z[0].points[0][0] > .15")
+    moved = zones()[0]["points"]
+    assert len(moved) == 4 and size(moved) == size(small), moved
+    undo.click()
+    until("JSON.stringify(z[0].points) === JSON.stringify(arg)", small)
+    redo = root.get_by_role("button", name="Redo", exact=True)
+    expect(redo).to_be_enabled()
+    # A tap on the line changes nothing: not even the Redo that is waiting.
+    touch("touchStart", at(.1, .4))
+    touch("touchEnd")
+    page.wait_for_timeout(400)
+    assert zones()[0]["points"] == small and page.evaluate("App.state.history.redo")
+    # A long press on the line adds a dot.
+    touch("touchStart", at(.19, .2))
+    page.wait_for_timeout(750)
+    touch("touchEnd")
+    until("z[0].points.length === 5")
+    undo.click()
+    until("z[0].points.length === 4")
+    # A finger that moves cancels the long press.
+    drag(at(.19, .2), 0, 30, pause=700)
+    until("z[0].points[0][1] > .25")
+    assert len(zones()[0]["points"]) == 4
+    undo.click()
+    until("z[0].points[0][1] === .2")
+    # With a mouse a click on the line adds the dot; a drag from the line moves.
+    page.mouse.click(*at(.1, .4))
+    until("z[0].points.length === 5")
+    undo.click()
+    until("z[0].points.length === 4")
+    start = at(.1, .4)
+    page.mouse.move(*start)
+    page.mouse.down()
+    page.mouse.move(start[0] + 30, start[1], steps=5)
+    page.mouse.up()
+    until("z[0].points[0][0] > .15")
+    assert len(zones()[0]["points"]) == 4
+    undo.click()
+    until("z[0].points[0][0] === .1")
+
+    # Arrow keys move the whole zone and stop at the edge of the picture.
+    canvas.press("Shift+ArrowDown")
+    until("Math.abs(z[0].points[0][1] - .2 - 10 / 360) < 1e-6 && Math.abs(z[0].points[2][1] - .6 - 10 / 360) < 1e-6")
+    for _ in range(8):
+        canvas.press("Shift+ArrowLeft")
+    until("z[0].points[0][0] === 0 && Math.abs(z[0].points[1][0] - .18) < 1e-6")
+    canvas.press("]")                          # one dot
+    canvas.press("Shift+ArrowRight")
+    until("z[0].points[0][0] > 0 && Math.abs(z[0].points[1][0] - .18) < 1e-6")
+    canvas.press("Escape")                     # the whole zone again
+    canvas.press("Shift+ArrowRight")
+    until("Math.abs(z[0].points[1][0] - .18 - 10 / 640) < 1e-6")
+
+    # Split with a gap: previewed on the canvas, 12 projector pixels between tiles, and the notice undoes it.
+    page.get_by_role("button", name="Wall", exact=True).click()
+    root.get_by_text("Split into grid", exact=True).click()
+    root.get_by_label("Gap (px)").fill("500")
+    expect(root.get_by_text("thinner than 4 px", exact=False)).to_be_visible()
+    root.get_by_label("Gap (px)").fill("12")
+    root.get_by_role("button", name="4 × 2", exact=True).click()
+    until("z.length === 9")
+    tiles = [zone["points"] for zone in zones()[1:]]
+    width, height = page.evaluate("[App.state.performance.projectionWidth, App.state.performance.projectionHeight]")
+    assert abs((tiles[1][0][0] - tiles[0][1][0]) * width - 12) < .1, tiles[:2]
+    assert abs((tiles[4][0][1] - tiles[0][3][1]) * height - 12) < .1, tiles[4]
+    assert tiles[0][0] == wall[0] and tiles[7][2] == wall[2]
+    notice = page.locator("#toasts .toast").filter(has_text="Split into 4 × 2")
+    notice.get_by_role("button", name="Undo").click()
+    until("z.length === 2")
+    # Removing a zone offers the same.
+    page.get_by_role("button", name="Remove zone", exact=True).click()
+    page.get_by_role("dialog").get_by_role("button", name="Remove zone").click()
+    until("z.length === 1")
+    page.locator("#toasts").get_by_role("button", name="Undo").click()
+    until("z.length === 2")
+
+    # Undo stays in reach in the Animate tab and in the focus view; the projector layout has its own.
+    for name in ("Animate", "Shape & content"):
+        root.get_by_role("button", name=name, exact=True).click()
+        expect(undo).to_be_visible()
+    page.get_by_role("button", name="Expand", exact=True).click()
+    expect(undo).to_be_visible()
+    page.get_by_role("button", name="Exit focus", exact=True).click()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    page.get_by_role("button", name="Projector layout", exact=True).click()
+    expect(page.locator("#p-proj").get_by_role("button", name="Undo", exact=True)).to_have_count(1)
+    # There, dragging a corner is one undo step too, even with a pause halfway. The picture starts 18 px inside.
+    corner = lambda: page.evaluate("App.state.show.outputs[0].corners[0]")
+    layout = page.locator(".pj-cv canvas")
+    layout.evaluate("node => node.scrollIntoView({block: 'center'})")
+    box, before = layout.bounding_box(), corner()
+    page.mouse.move(box["x"] + 18, box["y"] + 18)
+    page.mouse.down()
+    for step in (10, 25, 40):
+        page.mouse.move(box["x"] + 18 + step, box["y"] + 18 + step / 2, steps=3)
+        page.wait_for_timeout(500)
+    page.mouse.up()
+    page.wait_for_function("before => App.state.show.outputs[0].corners[0][0] > before + .05", arg=before[0])
+    page.locator("#p-proj").get_by_role("button", name="Undo", exact=True).click()
+    page.wait_for_function("before => JSON.stringify(App.state.show.outputs[0].corners[0]) === JSON.stringify(before)", arg=before)
+    page.get_by_role("button", name="Zones", exact=True).click()
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 
