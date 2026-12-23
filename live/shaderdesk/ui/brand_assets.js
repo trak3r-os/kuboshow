@@ -50,7 +50,7 @@
       App.el('h2', {}, 'Logos and fonts'),
       App.el('p', {}, 'An SVG logo becomes a 3D model, a mask or zone outlines. A TTF or OTF font is used by the 3D text.'),
       App.el('p', {}, 'Upload only logos and fonts you have the right to use.'),
-      App.el('div', { class: 'row edit-only' }, App.el('label', {}, 'SVG, TTF or OTF file', file), App.el('label', {}, 'Name', name), send),
+      App.el('div', { class: 'row edit-only' }, App.el('label', {}, 'SVG, TTF or OTF file', file), App.el('label', {}, 'Logo or font name', name), send),
       status, problem, missing, outputField, grid, retry);
 
     const say = (text, error) => { status.textContent = error ? '' : text; problem.textContent = error ? text : ''; };
