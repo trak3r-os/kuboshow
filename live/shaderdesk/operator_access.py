@@ -229,7 +229,7 @@ class OperatorMixin:
             self._operator_json(401, {"error": "Operator access required"})
             return False
         if access.enabled:
-            kind = "input" if path in ("/api/input", "/api/link", "/api/timecode", "/api/morph", "/api/midi-clock", "/api/performance") else "other"
+            kind = "input" if path in ("/api/input", "/api/link", "/api/timecode", "/api/morph", "/api/midi-clock", "/api/performance", "/api/pads") else "other"
             if not access.allow(self.client_address[0], kind):
                 self._operator_json(429, {"error": "Too many requests"})
                 return False

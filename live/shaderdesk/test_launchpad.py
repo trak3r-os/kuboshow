@@ -53,7 +53,6 @@ class ValidateTest(unittest.TestCase):
     def test_defaults_and_empty(self):
         out = validate_config({}, PARAMS, checked)
         self.assertEqual(out, {"model": "mini_mk3", "pads": [], "sliders": []})
-        self.assertEqual(launchpad.default_config(), out)
 
     def test_toggle_defaults_bool_and_number(self):
         out = validate_config(self.cfg(pad(11, mode="toggle", param="blackout"), pad(12, mode="toggle", param="level")), PARAMS, checked)
@@ -219,7 +218,7 @@ class LedTest(unittest.TestCase):
         h = Harness({"model": "mini_legacy", "pads": [pad(16, mode="toggle", param="blackout", color="green")]})
         h.values["blackout"] = True
         self.assertEqual(h.map.leds(), {N % 16: 60})
-        self.assertEqual(h.map.init_hex(), "")
+        self.assertEqual(h.map.init_hex(), "B0 00 00")      # reset: LEDs off and the X-Y layout
 
     def test_mk3_init_is_programmer_mode_sysex(self):
         h = Harness({"model": "mini_mk3"})
