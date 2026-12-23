@@ -60,8 +60,8 @@ def main():
             if key in HISTORY_KEYS:
                 continue
             store.update({key: 1})
-            img = pixels()
-            changed = sum(a != b for a, b in zip(baseline, img))
+            # Glitch and Strobe only act on some frames.
+            changed = max(sum(a != b for a, b in zip(baseline, pixels())) for _ in range(40 if key in ("glitch", "strobe") else 1))
             assert changed > 1000, (key, changed)
             print(f"OK {key}: {changed} componentes cambiaron")
             store.update({key: 0})

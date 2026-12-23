@@ -37,6 +37,19 @@ class EffectsTest(unittest.TestCase):
         self.assertNotIn("fx_bloom", simple)
         self.assertNotIn("fx_history", simple)
 
+    def test_frame_clock_matches_the_fragments(self):
+        for key, _ in EFFECTS:
+            code = source(BASE, (key,))
+            declared = "uniform float fx_frame;" in code
+            used = "fx_frame" in code.replace("uniform float fx_frame;", "")
+            if key not in ("feedback",):
+                self.assertTrue(declared or not used, key)
+
+    def test_every_effect_reads_its_amount(self):
+        for key, _ in EFFECTS:
+            if key != "feedback":
+                self.assertGreater(source(BASE, (key,)).count("fx_" + key), 1, key)
+
     def test_enlazables_por_esquema(self):
         doc = validate({"bindings": [
             {"source": "lfo.1", "param": key, "low": 0, "high": 1}

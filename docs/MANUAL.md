@@ -312,7 +312,7 @@ LIBGL_ALWAYS_SOFTWARE=1 python live/shaderdesk/tools/make_thumbnails.py
 
 ![Devices: sound, MIDI, OSC and gamepad cards with signal status](img/devices.png)
 
-In **Devices**, switch on **Sound** and pick the **Sound device** (**Automatic (USB interface)** picks a USB interface by itself). Flipping the switch saves the setting and restarts the input hub by itself, and the card shows **Receiving data** when sound arrives or **No signal** when it does not. To test without a connected source, switch on **Rehearsal**. In **Library → Audio presets**, press **Load** on **Aurora** (light bands), **3D pulse** (shape expanding to the beat), **Oscilloscope** (Lissajous trace), **Warp Drive** (starfield speed from the bass band), **Twister Bands** (twist, spin and width from three octave bands), **Bob Pulse** (bobs swelling on the beat), or **Spectrum Bands** (eight bars, one per octave band, with onset flashes). The last four bind the octave bands `audio.b1`…`audio.b8` (40 Hz to 10 kHz, one octave each, auto-gained and smoothed), which you can also link to any control in **Inputs** (the **Sound bands** group is listed in the advanced view). Their onset envelopes are `audio.o1`…`audio.o8`. Shaders can also read the live values directly, with no binding, as the uniforms `iBand1`…`iBand8` and `iOnset1`…`iOnset8` (0 to 1, back to 0 after a second without audio); `spectrum_bands` is an example. The hub sends all sources in one batched `POST /api/input` with `{"events": [...]}` (up to 64 per request) and falls back to single events on an older desk. The reaction starts upon receiving a signal, with the timeline stopped or running.
+In **Devices**, switch on **Sound** and pick the **Sound device** (**Automatic (USB interface)** picks a USB interface by itself). Flipping the switch saves the setting and restarts the input hub by itself, and the card shows **Receiving data** when sound arrives or **No signal** when it does not. To test without a connected source, switch on **Rehearsal**. In **Library → Audio presets**, press **Load** on **Aurora** (light bands), **3D pulse** (shape expanding to the beat), **Oscilloscope** (Lissajous trace), **Warp Drive** (starfield speed from the bass band), **Twister Bands** (twist, spin and width from three octave bands), **Bob Pulse** (bobs swelling on the beat), or **Spectrum Bands** (eight bars, one per octave band, with onset flashes). **Pulsar Ridges** and **Pulsar Wormhole** draw the recent spectrum itself (see *Pulsar shaders*). Warp Drive, Twister Bands, Bob Pulse and Spectrum Bands bind the octave bands `audio.b1`…`audio.b8` (40 Hz to 10 kHz, one octave each, auto-gained and smoothed), which you can also link to any control in **Inputs** (the **Sound bands** group is listed in the advanced view). Their onset envelopes are `audio.o1`…`audio.o8`. Shaders can also read the live values directly, with no binding, as the uniforms `iBand1`…`iBand8` and `iOnset1`…`iOnset8` (0 to 1, back to 0 after a second without audio); `spectrum_bands` is an example. The hub sends all sources in one batched `POST /api/input` with `{"events": [...]}` (up to 64 per request) and falls back to single events on an older desk. The reaction starts upon receiving a signal, with the timeline stopped or running.
 
 Loading a preset replaces the open show and keeps the projection and performance settings. If the open show has changes that are not saved as a project, the Library says what would be replaced and asks first, so save it first (**Save** in the top bar). Adjust the preset's ranges in **Inputs** and save the result as a project. When restoring that project, launch its cue in **Scenes** to load its shader.
 
@@ -340,13 +340,25 @@ In an offscreen 720p rehearsal on a Pi 4 with the HDMI service running, median f
 
 ## Post-processing
 
-![The sixteen effects on the same scene](img/effects.png)
+![The first sixteen effects on the same scene](img/effects.png)
 
-**Post-processing** contains sixteen effects: bloom, aberration, kaleidoscope, pixelate, feedback, feedback warp, slit scan, vignette, grain, Ink Edges, Screen Print, stipple, crosshatch, duotone, thermal and pixel sort. The knobs can be linked and are saved in scenes. At zero, the original output pass is used. The trail keeps a texture of the previous frame, and the master blackout clears it.
+**Post-processing** contains thirty-two effects. The original sixteen, in the picture: bloom, aberration, kaleidoscope, pixelate, feedback, feedback warp, slit scan, vignette, grain, Ink Edges, Screen Print, stipple, crosshatch, duotone, thermal and pixel sort. The knobs can be linked and are saved in scenes. At zero, the original output pass is used. The trail keeps a texture of the previous frame, and the master blackout clears it.
 
 **Ink Edges** traces luminance edges in the deck mix and leaves flat areas untouched. **Screen Print** dithers each color channel to five levels at full strength. The dot grid is anchored to canvas texels. Both work with shader, image, and video decks.
 
-The table covers the seven original effects. Each entry is the median of 32 frames with a test shader at 640 × 360 in llvmpipe with two threads and GPU wait.
+The sixteen newer ones:
+
+| Effect | What it does |
+|---|---|
+| Mirror, Swirl, Ripple, Fluted Glass | Bend the picture before it is sampled |
+| Glitch, VHS Tape, CRT Screen, LED Wall | Broken signal, tape, tube and coarse LED looks |
+| Neon Edges, Blueprint, Hologram | Keep the outlines and redraw them |
+| Posterize, One Bit, Night Vision, Solarize | Reduce or remap the colors |
+| Strobe | Flashes at a fixed 2.5 per second. The rate is not adjustable, to stay under the three flashes per second usually advised for photosensitive people |
+
+On a Pi 4, GPU time in an offscreen 640 × 360 test was 6.4 ms with no effect and 6.5 to 9.4 ms with one of the new ones (Neon Edges costs the most). All thirty-two at once took 45.7 ms, over the 40 ms budget.
+
+The table below covers the seven original effects. Each entry is the median of 32 frames with a test shader at 640 × 360 in llvmpipe with two threads and GPU wait.
 
 | Setting | ms per frame |
 |---|---:|
@@ -359,6 +371,38 @@ The table covers the seven original effects. Each entry is the median of 32 fram
 | Vignette | 5.94 |
 | Grain | 5.86 |
 | All seven | 14.43 |
+
+## Pulsar shaders
+
+Eight shaders keep a short history of the live spectrum and draw it as a line landscape: `pulsr_ridges`, `pulsr_skyline`, `pulsr_retrosun`, `pulsr_wormhole`, `pulsr_hallway`, `pulsr_planet`, `pulsr_radar` and `pulsr_galaxy`. They read `iBand1`…`iBand8` directly, so they need the sound input but no binding. Knob 4 picks one of six palettes. The **Pulsar Night** demo runs through all of them. `make_pulsr.py` writes the files; edit it rather than the shaders. They are based on [pulsr](https://github.com/1337raspberry/pulsr) (MIT, see `shaders/LICENSE-PULSR.txt`).
+
+GPU time on a Pi 4 in an offscreen test, in milliseconds. It is not an HDMI measurement:
+
+| Shader | 640 × 360 | 800 × 600 |
+|---|---:|---:|
+| radar | 11.4 | 34.2 |
+| galaxy | 12.5 | 36.1 |
+| ridges | 29.4 | 43.2 |
+| skyline | 29.6 | 43.7 |
+| hallway | 30.8 | 46.1 |
+| retrosun | 31.1 | 46.7 |
+| wormhole | 31.3 | 47.0 |
+| planet | 31.9 | 48.1 |
+
+At 800 × 600 six of the eight pass the 40 ms budget, so use automatic quality or a lower scale.
+
+## Baking heavy shaders into clips
+
+Some shaders are far too heavy for a Pi but loop perfectly. Two tools turn them into MP4 clips on a PC with a GPU:
+
+```bash
+python3 -I live/shaderdesk/tools/import_glsl_studies.py GLSL_STUDIES_CHECKOUT OUT --full
+python live/shaderdesk/tools/render_loop_clips.py OUT CLIPS --size 640x360
+```
+
+The first converts [glsl-studies](https://github.com/gokayfem/glsl-studies) (MIT) to the Desk's shader format. The second renders one loop per shader with a poster and a report (`report.jsonl`) that lists motion and the jump at the seam. Upload the MP4s from the Library.
+
+The smallest studies took 36 to 229 ms per frame on a Pi 4 at 640 × 360 even with antialiasing removed, which is why they are clips.
 
 ## Output Monitor on PC
 

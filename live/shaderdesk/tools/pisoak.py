@@ -25,10 +25,12 @@ from urllib.request import Request, urlopen
 
 DEMOS = ("apertura audio_reactivo cenit_nocturno diffusion_regimes dos_proyectores espectro_de_apertura "
          "event_rundown flow_ribbons generative_studies glitch_chain history_remix kinetic_type "
-         "live_camera_remix marea_y_cristal midi_live moire_gratings motion_installation print_lab "
+         "live_camera_remix marea_y_cristal midi_live moire_gratings motion_installation print_lab pulsar_night "
          "song_visualizer terrain_loops trama_de_cobre truchet_connections").split()
 EFFECTS = ("bloom aberration kaleidoscope pixelate feedback feedback_warp slit_scan vignette grain "
-           "ink_edges screen_print stipple crosshatch duotone thermal pixel_sort").split()
+           "ink_edges screen_print stipple crosshatch duotone thermal pixel_sort "
+           "mirror swirl ripple fluted glitch vhs crt led_wall neon_edges blueprint posterize one_bit "
+           "night_vision solarize hologram strobe").split()
 
 
 class Desk:

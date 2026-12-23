@@ -80,6 +80,26 @@ PRESETS = {
             ("beat", "mando4", 0.0, 0.6),
         ),
     },
+    "pulsar_ridges": {
+        "name": "Pulsar Ridges",
+        "description": "The spectrum leaves a trail of stacked ridges. The beat raises the peaks and the treble thickens the lines.",
+        "shader": "pulsr_ridges",
+        "base": {"mando1": 0.5, "mando2": 0.5, "mando3": 0.4, "mando4": 0.6},
+        "bindings": (
+            ("beat", "mando1", 0.45, 0.8),
+            ("high", "mando3", 0.3, 0.9),
+        ),
+    },
+    "pulsar_wormhole": {
+        "name": "Pulsar Wormhole",
+        "description": "Rings of past spectrum fly past. The beat pushes the peaks inwards and the volume adds glow.",
+        "shader": "pulsr_wormhole",
+        "base": {"mando1": 0.5, "mando2": 0.6, "mando3": 0.4, "mando4": 0.4},
+        "bindings": (
+            ("beat", "mando1", 0.45, 0.95),
+            ("rms", "bloom", 0.0, 0.7),
+        ),
+    },
 }
 
 

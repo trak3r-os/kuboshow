@@ -17,11 +17,33 @@ EFFECTS = (
     ("duotone", "Duotone"),
     ("thermal", "Thermal"),
     ("pixel_sort", "Pixel Sort"),
+    ("mirror", "Mirror"),
+    ("swirl", "Swirl"),
+    ("ripple", "Ripple"),
+    ("fluted", "Fluted Glass"),
+    ("glitch", "Glitch"),
+    ("vhs", "VHS Tape"),
+    ("crt", "CRT Screen"),
+    ("led_wall", "LED Wall"),
+    ("neon_edges", "Neon Edges"),
+    ("blueprint", "Blueprint"),
+    ("posterize", "Posterize"),
+    ("one_bit", "One Bit"),
+    ("night_vision", "Night Vision"),
+    ("solarize", "Solarize"),
+    ("hologram", "Hologram"),
+    ("strobe", "Strobe"),
 )
 
 KEYS = tuple(key for key, _ in EFFECTS)
 
 HISTORY_KEYS = ("feedback", "feedback_warp", "slit_scan")
+
+FRAME_KEYS = ("grain", "ripple", "glitch", "vhs", "night_vision", "hologram", "strobe")
+
+def uses_frame(enabled):
+    """Whether the program reads fx_frame."""
+    return any(key in FRAME_KEYS or key in HISTORY_KEYS for key in enabled)
 
 def uses_history(enabled):
     return any(key in HISTORY_KEYS for key in enabled)
@@ -40,6 +62,51 @@ _UV = {
     float blockSize = 1.0 + floor(63.0 * fx_pixelate);
     vec2 cells = iResolution.xy / blockSize;
     uv = (floor(uv * cells) + 0.5) / cells;
+    """,
+    "mirror": """
+    uv.x = mix(uv.x, 0.5 - abs(uv.x - 0.5), fx_mirror);
+    """,
+    "swirl": """
+    {
+        vec2 aspect = vec2(iResolution.x / iResolution.y, 1.0);
+        vec2 p = (uv - 0.5) * aspect;
+        float turn = 5.0 * fx_swirl * pow(max(1.0 - length(p) / 0.75, 0.0), 2.0);
+        float c = cos(turn), s = sin(turn);
+        uv = vec2(c * p.x - s * p.y, s * p.x + c * p.y) / aspect + 0.5;
+    }
+    """,
+    "ripple": """
+    {
+        vec2 p = (uv - 0.5) * vec2(iResolution.x / iResolution.y, 1.0);
+        float r = length(p) + 1e-4;
+        float wave = sin(r * 46.0 - mod(fx_frame, 6283.0) * 0.2);
+        uv = clamp(uv + p / r * wave * 0.018 * fx_ripple, 0.0, 1.0);
+    }
+    """,
+    "fluted": """
+    {
+        float rib = fract(uv.x * 36.0) - 0.5;
+        uv.x = clamp(uv.x + rib * abs(rib) * 0.22 * fx_fluted, 0.0, 1.0);
+    }
+    """,
+    "glitch": """
+    {
+        // Rows of blocks jump sideways in short bursts.
+        float tick = floor(mod(fx_frame, 5000.0) / 3.0);
+        float band = floor(uv.y * 18.0);
+        float dice = fract(sin(band * 12.9898 + tick * 78.233) * 43758.5453);
+        float burst = step(0.55, fract(sin(floor(tick / 5.0) * 39.425) * 24634.6345));
+        float hit = step(1.0 - 0.45 * fx_glitch, dice) * burst;
+        uv.x = fract(uv.x + hit * (fract(dice * 57.31) - 0.5) * 0.35);
+    }
+    """,
+    "vhs": """
+    {
+        // Head switching noise at the bottom and a slow tracking wobble.
+        float t = mod(fx_frame, 5000.0);
+        float bend = 0.0025 * sin(uv.y * 31.0 + t * 0.21) + 0.05 * smoothstep(0.06, 0.0, uv.y) * sin(t * 1.7);
+        uv.x = clamp(uv.x + bend * fx_vhs, 0.0, 1.0);
+    }
     """,
 }
 
@@ -215,6 +282,102 @@ _COLOR = {
         result = mix(result, sorted, fx_pixel_sort * shadowMask);
     }
     """,
+    "neon_edges": """
+    {
+        vec2 reach = 1.5 / vec2(textureSize(deckA, 0));
+        vec3 gx = componer(uv + vec2(reach.x, 0.0)) - componer(uv - vec2(reach.x, 0.0));
+        vec3 gy = componer(uv + vec2(0.0, reach.y)) - componer(uv - vec2(0.0, reach.y));
+        float edge = smoothstep(0.05, 0.45, length(gx) + length(gy));
+        vec3 ink = 0.55 + 0.45 * cos(6.28318 * (original.x * 0.6 + original.y * 0.4 + vec3(0.0, 0.33, 0.67)));
+        result = mix(result, ink * edge * 1.4, fx_neon_edges);
+    }
+    """,
+    "blueprint": """
+    {
+        vec2 size = vec2(textureSize(deckA, 0));
+        vec2 reach = 1.5 / size;
+        const vec3 luma = vec3(0.299, 0.587, 0.114);
+        float here = dot(result, luma);
+        float edge = abs(dot(componer(uv + vec2(reach.x, 0.0)), luma) - here)
+                   + abs(dot(componer(uv + vec2(0.0, reach.y)), luma) - here);
+        vec2 cell = abs(fract(original * size / 32.0) - 0.5);
+        float grid = step(0.47, max(cell.x, cell.y));
+        vec3 paper = vec3(0.02, 0.12, 0.36) * (0.8 + 0.5 * here) + vec3(0.05, 0.10, 0.16) * grid;
+        result = mix(result, paper + vec3(0.75, 0.90, 1.0) * smoothstep(0.04, 0.22, edge), fx_blueprint);
+    }
+    """,
+    "posterize": """
+    {
+        float steps = mix(12.0, 3.0, fx_posterize);
+        vec3 flat_colour = floor(clamp(result, 0.0, 1.0) * steps + 0.5) / steps;
+        result = mix(result, flat_colour, min(fx_posterize * 4.0, 1.0));
+    }
+    """,
+    "one_bit": """
+    {
+        // Interleaved gradient noise as the threshold: one tone, on or off.
+        vec2 cell = floor(original * vec2(textureSize(deckA, 0)) * 0.5);
+        float threshold = fract(52.9829189 * fract(dot(cell, vec2(0.06711056, 0.00583715))));
+        float ink = step(0.08 + 0.84 * threshold, dot(result, vec3(0.299, 0.587, 0.114)));
+        result = mix(result, vec3(ink), fx_one_bit);
+    }
+    """,
+    "night_vision": """
+    {
+        float luma = pow(dot(result, vec3(0.299, 0.587, 0.114)), 0.65);
+        float noise = fract(sin(dot(floor(gl_FragCoord.xy * 0.5) + mod(fx_frame, 97.0), vec2(12.9898, 78.233))) * 43758.5453);
+        float tube = 1.0 - smoothstep(0.42, 0.62, length((original - 0.5) * vec2(1.15, 1.0)));
+        result = mix(result, vec3(0.12, 1.0, 0.28) * (luma + 0.16 * (noise - 0.5) * luma + 0.02) * tube, fx_night_vision);
+    }
+    """,
+    "solarize": """
+    result = mix(result, 1.0 - abs(1.0 - 2.0 * clamp(result, 0.0, 1.0)), fx_solarize);
+    """,
+    "hologram": """
+    {
+        float luma = dot(result, vec3(0.299, 0.587, 0.114));
+        float t = mod(fx_frame, 5000.0);
+        float lines = 0.72 + 0.28 * sin(original.y * 420.0 - t * 0.6);
+        float sweep = exp(-pow((fract(original.y - t * 0.006) - 0.5) * 14.0, 2.0));
+        vec3 beam = mix(vec3(0.10, 0.65, 1.0), vec3(0.65, 0.35, 1.0), original.y);
+        result = mix(result, beam * (luma * 1.35 * lines + 0.35 * luma * sweep), fx_hologram);
+    }
+    """,
+    "vhs": """
+    {
+        float t = mod(fx_frame, 5000.0);
+        float bleed = 0.006 * fx_vhs;
+        vec3 left = componer(clamp(uv - vec2(bleed, 0.0), 0.0, 1.0));
+        result = mix(result, vec3(left.r, result.g, 0.5 * (left.b + result.b)), fx_vhs);
+        float streak = fract(sin(dot(floor(vec2(original.x * 40.0, original.y * 240.0)) + t, vec2(12.9898, 78.233))) * 43758.5453);
+        float dropout = step(0.992, streak) * step(0.6, fract(original.y * 3.0 + t * 0.013));
+        result = mix(result, result * 0.92 + 0.03 + 0.5 * dropout, fx_vhs);
+    }
+    """,
+    "crt": """
+    {
+        vec2 size = vec2(textureSize(deckA, 0));
+        float beam = 0.62 + 0.38 * cos(6.28318 * original.y * size.y / 3.0);
+        float column = mod(floor(original.x * size.x), 3.0);
+        vec3 mask = 0.70 + 0.60 * vec3(column < 0.5, column > 0.5 && column < 1.5, column > 1.5);
+        vec2 q = original - 0.5;
+        float corner = 1.0 - 0.55 * smoothstep(0.35, 0.72, length(q));
+        result = mix(result, result * beam * mask * corner * 1.25, fx_crt);
+    }
+    """,
+    "led_wall": """
+    {
+        vec2 size = vec2(textureSize(deckA, 0));
+        vec2 grid = original * size / 7.0;
+        vec3 lamp = componer(clamp(uv + ((floor(grid) + 0.5) - grid) * 7.0 / size, 0.0, 1.0));
+        float body = 1.0 - smoothstep(0.30, 0.46, length(fract(grid) - 0.5));
+        result = mix(result, lamp * body * 1.45, fx_led_wall);
+    }
+    """,
+    "strobe": """
+    // 2.5 flashes per second, below the three per second that can trigger photosensitive seizures.
+    result *= 1.0 - fx_strobe * step(5.0, mod(fx_frame, 10.0));
+    """,
 }
 
 
@@ -227,7 +390,7 @@ def source(base, enabled):
     if not enabled:
         return base
     code = [f"uniform float fx_{key};" for key in enabled]
-    if "grain" in enabled or uses_history(enabled):
+    if uses_frame(enabled):
         code.append("uniform float fx_frame;")
     if uses_history(enabled):
         code.append("uniform sampler2D fx_history;")

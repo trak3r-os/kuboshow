@@ -18,7 +18,8 @@
   };
   const FX_KEYS = ['bloom', 'aberration', 'kaleidoscope', 'pixelate', 'feedback', 'feedback_warp',
     'slit_scan', 'vignette', 'grain', 'ink_edges', 'screen_print', 'stipple', 'crosshatch',
-    'duotone', 'thermal', 'pixel_sort'];
+    'duotone', 'thermal', 'pixel_sort', 'mirror', 'swirl', 'ripple', 'fluted', 'glitch', 'vhs', 'crt', 'led_wall',
+    'neon_edges', 'blueprint', 'posterize', 'one_bit', 'night_vision', 'solarize', 'hologram', 'strobe'];
   const SOURCE_LABELS = { live: 'Camera / video clip', texture: 'Image', neon: 'Shader',
     particles: 'Particles', text: '3D Text', object: '3D Object', grid: 'Grid', sprite: 'Animated sprite' };
   const PARTICLE_LABELS = { mando1: 'Density', mando2: 'Drift', mando3: 'Particle size', mando4: 'Audio response' };

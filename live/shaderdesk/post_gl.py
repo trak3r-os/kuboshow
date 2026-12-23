@@ -1,6 +1,6 @@
 from collections import OrderedDict
 from decks import VERTICE_PANTALLA, _borrar, _entero, compilar_programa, crear_textura
-from effects import source, uses_history, HISTORY_KEYS
+from effects import source, uses_frame, uses_history, HISTORY_KEYS
 
 
 class PostProcess:
@@ -40,7 +40,7 @@ class PostProcess:
         for name in enabled:
             value = snapshot[name] if name not in HISTORY_KEYS or self._feedback_ready else 0.
             gl.glUniform1f(loc("fx_" + name), float(value))
-        if "grain" in enabled or uses_history(enabled):
+        if uses_frame(enabled):
             gl.glUniform1f(loc("fx_frame"), float(frame))
         if uses_history(enabled):
             gl.glActiveTexture(gl.GL_TEXTURE3)

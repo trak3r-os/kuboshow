@@ -122,6 +122,7 @@
     history_remix: 'Four remixed looks you can launch from the Scenes panel.',
     kinetic_type: 'Three looks built on moving typography.',
     midi_live: 'A video deck mixed with a shader, with 8 links ready for MIDI knobs.',
+    pulsar_night: 'Ten looks that draw the recent sound as ridges, tunnels, a skyline and a galaxy.',
     moire_gratings: 'Two moire-pattern looks with a sound link.',
     motion_installation: 'Three looks for a gallery installation, with sample footage.',
     neon_stage: 'Four projection zones on a neon stage grid.',

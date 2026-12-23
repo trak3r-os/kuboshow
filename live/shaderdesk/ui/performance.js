@@ -8,7 +8,8 @@
   const excluded = new Set(['left', 'right', 'top', 'bottom', 'gamma', 'keystone', 'cropStart', 'cropEnd']);
   const effects = ['bloom', 'aberration', 'feedback', 'feedback_warp', 'kaleidoscope', 'pixelate',
     'slit_scan', 'grain', 'vignette', 'ink_edges', 'screen_print', 'stipple', 'crosshatch',
-    'duotone', 'thermal', 'pixel_sort'];
+    'duotone', 'thermal', 'pixel_sort', 'mirror', 'swirl', 'ripple', 'fluted', 'glitch', 'vhs', 'crt', 'led_wall',
+    'neon_edges', 'blueprint', 'posterize', 'one_bit', 'night_vision', 'solarize', 'hologram', 'strobe'];
   const config = state => state?.show?.performance || {};
   const field = (label, input) => {
     if (!input.hasAttribute('aria-label')) input.setAttribute('aria-label', label);
