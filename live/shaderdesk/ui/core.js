@@ -67,9 +67,19 @@ const App = (() => {
     clearTimeout(wheelChange.get(input));
     wheelChange.set(input, setTimeout(() => input.dispatchEvent(new Event('change', { bubbles: true })), 250));
   }, { passive: false });
+  /* A symbol of ui/icons.svg, hidden from screen readers: the control around it carries the name. */
+  A.icon = id => {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg'), use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', '/ui/icons.svg#' + id);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.append(use);
+    return svg;
+  };
   A.addCSS = css => document.head.append(A.el('style', {}, css));
   /* Toasts: success ones fade after 3.5 s, errors stay 9 s (role=alert), every toast can be dismissed with a click
-     or its ✕, an identical message that is still on screen only counts up (x2) instead of stacking. */
+     or its ✕, an identical message that is still on screen only counts up (x2) instead of stacking. In Perform mode
+     success ones are gone in 1.8 s and base.css lets taps through them. */
   const toastLive = new Map();
   const dropToast = key => {
     const t = toastLive.get(key); if (!t) return;
@@ -78,7 +88,7 @@ const App = (() => {
   A.toast = (msg, kind = 'ok', opts = {}) => {
     const box = document.getElementById('toasts'); if (!box) return;
     const text = String(msg), key = kind + '|' + text;
-    const ms = opts.ms || (kind === 'bad' ? 9000 : 3500);
+    const ms = opts.ms || (kind === 'bad' ? 9000 : A.live && A.live.active ? 1800 : 3500);
     let t = toastLive.get(key);
     if (t) {
       clearTimeout(t.timer); t.n++; t.count.textContent = '\u00d7' + t.n; t.count.hidden = false;
@@ -319,14 +329,8 @@ const App = (() => {
     for (const g of A.railGroups) for (const id of g.ids) {
       const p = byId.get(id);
       p.sec = A.el('section', { class: 'panel', id: 'p-' + p.id }); p.root = A.el('div', { class: 'p-' + p.id }); p.sec.append(p.root); main.append(p.sec);
-      const ns = 'http://www.w3.org/2000/svg';
-      const icon = document.createElementNS(ns, 'svg');
-      const use = document.createElementNS(ns, 'use');
-      use.setAttribute('href', '/ui/icons.svg#' + p.id);
-      icon.setAttribute('aria-hidden', 'true');
-      icon.append(use);
       p.btn = A.el('button', { 'aria-label': p.title, onclick: () => A.select(p.id) },
-        A.el('span', { class: 'ic' }, icon), p.title);
+        A.el('span', { class: 'ic' }, A.icon(p.id)), p.title);
       g.items.append(p.btn); g.btns.push(p.btn); p.group = g.id; safe(p, 'init');
     }
     A.view.btn = A.el('button', { class: 'rail-more', type: 'button', 'aria-expanded': 'false', onclick: () => A.view.toggle() });
@@ -335,7 +339,8 @@ const App = (() => {
     const clock = document.getElementById('clock'), bo = document.getElementById('bo');
     const boMain = A.el('span', { class: 'bo-main' }), boSub = A.el('span', { class: 'bo-sub' });
     bo.replaceChildren(boMain, boSub); bo.setAttribute('aria-label', 'Blackout');
-    const frz = document.getElementById('frz');
+    const frz = document.getElementById('frz'), frzText = A.el('span', {});
+    frz.replaceChildren(A.icon('freeze'), frzText);        // narrow top bars show only the snowflake (base.css)
     let clockText = '', boState = null, frzState = null;
     A.on('state', s => {
       const text = A.fmtTime(s.position) + ' / ' + A.fmtTime(s.show.duration);
@@ -354,7 +359,7 @@ const App = (() => {
       if (frozen !== frzState) {
         frzState = frozen;
         frz.setAttribute('aria-pressed', String(frozen));
-        frz.textContent = frozen ? 'Frozen' : 'Freeze';
+        frzText.textContent = frozen ? 'Frozen' : 'Freeze';
         frz.title = frozen ? 'The projectors are holding one picture while you edit. Click to show the live output again'
           : 'Freeze output: hold the current picture on the projectors while you keep editing';
       }

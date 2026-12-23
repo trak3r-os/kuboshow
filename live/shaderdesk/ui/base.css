@@ -76,6 +76,8 @@ body{
 /* Freeze sits next to blackout; amber while the projectors hold a picture. */
 #frz[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--amber-ink);font-weight:750}
 
+#frz svg{display:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
 /* project name + Save */
 #proj-bar{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto}
 .proj-name{
@@ -300,6 +302,7 @@ dialog.palette[open]{display:flex}
   .rail-items{flex-direction:row;gap:4px}
   #rail button{flex:0 0 auto;min-width:64px;padding-inline:7px}
   #rail .rail-more{position:static;margin:0 0 0 10px;min-width:92px;align-self:center;box-shadow:none}
+  #rail{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
 }
 
 /* The top bar also carries Freeze: on middle widths the brand makes room for it. */
@@ -322,10 +325,11 @@ dialog.palette[open]{display:flex}
   #direct{padding-inline:9px;font-size:12px}
 }
 
-/* Narrow top bar: Freeze shrinks to a pause sign so that the project name keeps some room. */
+/* Narrow top bar: Freeze shrinks to a snowflake so that the project name keeps some room. */
 @media(max-width:900px){
   #frz{font-size:0;min-width:36px;padding-inline:0}
-  #frz::before{content:"\275a\275a";font-size:12px}
+  #frz svg{display:block}
+  #frz[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px var(--amber)}
   #proj-save .lbl{display:none}
   #proj-save{padding-inline:0;min-width:var(--touch)}
   #clock-wrap small{display:none}
@@ -341,6 +345,50 @@ dialog.palette[open]{display:flex}
   #proj-save,#conn{display:none}
   .proj-name{padding-inline:7px}
 }
+
+/* Live bar (ui/live_bar.js): Previous, GO and Play above the rail while performing on a phone, upright or lying down.
+   It is a row of the grid, so it never covers the panel. Notices stack above it (--dock: its top from the bottom). */
+#live-bar{display:none}
+@media(max-width:760px),(max-height:500px) and (max-width:1000px){
+  body.is-direct #app{grid-template-rows:var(--top-h) minmax(0,1fr) auto}
+  body.is-direct #live-bar{
+    display:flex;grid-column:2;grid-row:3;align-items:stretch;gap:8px;min-width:0;
+    padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) 8px;
+    border-top:1px solid var(--line);background:var(--bg2);
+  }
+  body.is-direct #rail{grid-row:2/4}
+  body.is-direct #toasts{bottom:calc(var(--dock,150px) + 8px);max-height:calc(100dvh - var(--top-h) - var(--dock,150px) - 16px)}
+}
+#live-bar .btn{min-width:60px;min-height:64px;flex-direction:column;gap:0;line-height:1.2;touch-action:manipulation}
+#live-bar .lb-prev{font-size:30px}
+#live-bar .lb-go,.lb-none{flex:1;min-width:0}
+#live-bar .lb-go{overflow:hidden}
+#live-bar .lb-go:enabled{background:var(--accent);color:#04201b;border-color:var(--accent-d)}
+.lb-kicker{font-size:22px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
+.lb-name{font-size:15px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-name:empty{display:none}
+#live-bar .lb-play{min-width:68px;font-size:11px}
+.lb-play svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#live-bar .btn:disabled{opacity:.45;cursor:default}
+#live-bar .lb-go:disabled{opacity:1;background:var(--panel);color:var(--dim);border-color:var(--line)}
+#live-bar .lb-go:disabled .lb-kicker{font-size:16px}
+.lb-none{display:flex;align-items:center;justify-content:center;margin:0;text-align:center;color:var(--dim);font-size:15px}
+@media(max-height:500px){
+  #live-bar .btn{min-height:50px}
+  #live-bar .lb-go{flex-direction:row;gap:12px}
+  .lb-play span{display:none}
+}
+
+@media(max-width:760px){
+  body.is-direct #app{grid-template-rows:var(--top-h) minmax(0,1fr) auto auto}
+  body.is-direct #live-bar{grid-column:1;padding-bottom:6px}
+  body.is-direct #rail{grid-row:4}
+}
+
+/* While performing, a success notice never takes a tap meant for what is under it; an action inside it still does. */
+.is-direct .toast.ok{pointer-events:none;cursor:default}
+.is-direct .toast.ok .toast-x{display:none}
+.is-direct .toast.ok :is(button,a):not(.toast-x){pointer-events:auto}
 
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}

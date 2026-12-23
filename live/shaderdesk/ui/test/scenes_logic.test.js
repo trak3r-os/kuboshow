@@ -40,6 +40,13 @@ test('nextCue', () => {
   assert.equal(L.nextCue(null, 0), null);
 });
 
+test('cueSteps: where Previous and Go lead, null when there is nowhere to go', () => {
+  assert.deepEqual(L.cueSteps(null, 3), { next: 0, previous: null });
+  assert.deepEqual(L.cueSteps(0, 3), { next: 1, previous: null });
+  assert.deepEqual(L.cueSteps(2, 3), { next: null, previous: 1 });
+  assert.deepEqual(L.cueSteps(null, 0), { next: null, previous: null });
+});
+
 test('dropIndex counts rows above the pointer, ignoring the dragged one', () => {
   const centers = [10, 30, 50, 70];
   assert.equal(L.dropIndex(centers, 0, 0), 0);

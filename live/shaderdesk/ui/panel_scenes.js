@@ -11,6 +11,19 @@
     }
     return App.post('/api/scene', { action, ...values });
   };
+  /* Previous / Go for every cue button: the desk advances on each request, so a double tap would skip a cue. The
+     buttons (.cue-step) are locked until the desk answers, and for 300 ms at least. */
+  let stepping = false;
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const showLock = () => document.querySelectorAll('.cue-step')
+    .forEach(b => b.setAttribute('aria-disabled', String(stepping)));
+  App.cueStep = action => {
+    if (stepping) return;
+    stepping = true;
+    showLock();
+    Promise.all([Promise.race([command(action), wait(4000)]), wait(300)])
+      .finally(() => { stepping = false; showLock(); });
+  };
   const button = (text, action, attrs = {}) =>
     App.el('button', { type: 'button', class: 'btn', onclick: action, ...attrs }, text);
 
@@ -18,6 +31,7 @@
     .cue-bar, .sc-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
     .cue-bar { margin-bottom: 1rem; }
     .cue-bar button:disabled { opacity: .4; cursor: default; }
+    .cue-step[aria-disabled=true] { opacity: .55; }
     .cue-position { color: var(--dim); margin-inline-start: .25rem; }
     .cue-group { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; }
     .cue-group-label { color: var(--dim); font-size: .85rem; }
@@ -91,8 +105,8 @@
 
   // Shared cue controls used by Desk and Scenes.
   App.cueControls = () => {
-    const prev = button('‹ Previous', () => command('previous'), { 'aria-label': 'Previous cue' });
-    const next = button('Next ›', () => command('next'), { 'aria-label': 'Next cue' });
+    const prev = button('‹ Previous', () => App.cueStep('previous'), { class: 'btn cue-step', 'aria-label': 'Previous cue' });
+    const next = button('Next ›', () => App.cueStep('next'), { class: 'btn cue-step', 'aria-label': 'Next cue' });
 
     const liveStatus = App.el('span', { class: 'cue-position', role: 'status' });
     const stagedStatus = App.el('span', { class: 'cue-position cue-stage', role: 'status' });
@@ -158,8 +172,9 @@
       const { current, cue, staged } = state.scene;
       const size = state.show.cues.length;
 
-      prev.disabled = cue == null || cue === 0;
-      next.disabled = size === 0 || cue === size - 1;
+      const steps = SceneLogic.cueSteps(cue, size);
+      prev.disabled = steps.previous == null;
+      next.disabled = steps.next == null;
 
       const liveLabel = cue == null
         ? (current ? `Live: ${current}` : 'Live: no cue')
@@ -235,7 +250,7 @@
       SceneLogic.TRANSITIONS.map(([value, text]) => App.el('option', { value }, text)));
     addToCues = App.el('input', { type: 'checkbox', checked: true });
     saveButton = App.el('button', { class: 'btn pri sc-save', type: 'submit' }, 'Save this look');
-    const form = App.el('form', { class: 'sc-form edit-only', onsubmit: saveLook },
+    const form = App.el('form', { class: 'sc-form', onsubmit: saveLook },
       App.el('label', {}, 'Scene name', nameInput),
       App.el('div', { class: 'sc-field' }, App.el('span', {}, 'Fade into it'),
         App.el('div', { class: 'sc-chips', role: 'group', 'aria-label': 'Fade presets' }, ...fadeButtons)),
@@ -246,7 +261,7 @@
     cardsBox = App.el('div', { class: 'sc-cards' });
     cueBox = App.el('ol', { class: 'sc-cues', 'aria-label': 'Running order' });
     cueHint = App.el('p', {}, '');
-    goButton = App.el('button', { type: 'button', class: 'btn pri sc-go', onclick: () => command('next') });
+    goButton = App.el('button', { type: 'button', class: 'btn pri sc-go cue-step', onclick: () => App.cueStep('next') });
     autoButton = App.el('button', { type: 'button', class: 'btn', 'aria-pressed': 'false',
       title: 'Keep launching the next cue, wrapping around at the end. Blackout stops it.',
       onclick: () => sendAuto(!App.state.scene.auto.on) }, 'Auto-cycle');
@@ -262,9 +277,9 @@
     App.on('shaders', loadCatalog);
     loadCatalog();
     root.append(nav.root, App.el('div', { class: 'sc-layout' },
-      App.el('section', { class: 'card', 'aria-label': 'Save this look' },
+      App.el('section', { class: 'card edit-only', 'aria-label': 'Save this look' },
         App.el('h2', {}, 'Save this look'),
-        App.el('p', { class: 'sc-lead edit-only' }, 'Saves what is on the output right now (shader, decks, sliders, layers) as a scene you can bring back with one tap.'),
+        App.el('p', { class: 'sc-lead' }, 'Saves what is on the output right now (shader, decks, sliders, layers) as a scene you can bring back with one tap.'),
         form),
       App.el('section', { class: 'card', 'aria-label': 'Scenes' }, App.el('h2', {}, 'Scenes'), cardsBox),
       App.el('section', { class: 'card', 'aria-label': 'Cue list' },
@@ -406,7 +421,8 @@
       cards = new Map();
       cardsBox.replaceChildren(...(scenes.length
         ? scenes.map(scene => { const c = sceneCard(scene); cards.set(scene.name, c); return c.card; })
-        : [App.el('p', { class: 'sc-empty' }, 'No scenes yet. Set up a look on the Desk, then press “Save this look” above.')]));
+        : [App.el('p', { class: 'sc-empty' }, 'No scenes yet.',
+          App.el('span', { class: 'edit-only' }, ' Set up a look on the Desk, then press “Save this look” above.'))]));
     }
   }
 

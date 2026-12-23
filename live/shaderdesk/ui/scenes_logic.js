@@ -53,6 +53,9 @@ const SceneLogic = (() => {
     return index < size ? index : null;
   };
 
+  /* The cues one step away in each direction (null: there is none). Nothing to go back to before the first launch. */
+  const cueSteps = (cue, size) => ({ next: nextCue(cue, size), previous: cue > 0 ? cue - 1 : null });
+
   /* Where a dragged row lands: the number of other rows whose vertical centre is above the pointer. */
   const dropIndex = (centers, from, pointerY) => {
     let index = 0;
@@ -75,6 +78,6 @@ const SceneLogic = (() => {
     return { shaderDeck, decks: decks.map(d => labels[d] || d) };
   };
 
-  return { TRANSITIONS, autoLabel, suggestName, copyName, fadeLabel, move, nextCue, dropIndex, cuePositions, lookSummary };
+  return { TRANSITIONS, autoLabel, suggestName, copyName, fadeLabel, move, nextCue, cueSteps, dropIndex, cuePositions, lookSummary };
 })();
 if (typeof module !== 'undefined') module.exports = SceneLogic;

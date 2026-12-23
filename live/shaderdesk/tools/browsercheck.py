@@ -70,8 +70,8 @@ def servidor(token=None, seed=None, extra=()):
 def panel_checks():
     """Checks that drive one phone-sized page, by part. Each part starts on its own fresh desk."""
     return {
-        "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, probar_tempo, test_tempo_panel,
-                 test_inputs_panel, test_devices_panel, test_triggers_panel),
+        "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, probar_tempo,
+                 test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel),
         "looks": (probar_grabacion, test_animation_dialog, probar_calidad, probar_efectos, probar_selector_de_shaders,
                   probar_secciones_y_menu_de_control, probar_nombres_de_mandos, probar_historial_y_biblioteca,
                   probar_enlaces_de_salida, probar_calibracion_de_salida),
@@ -1108,7 +1108,7 @@ def probar_escenas(page):
     page.wait_for_function("App.state.scene.current === 'Final'")
     page.get_by_role("button", name="Perform mode").click()
     expect(label).to_be_hidden()
-    page.get_by_role("button", name="Previous cue").click()
+    panel.get_by_role("button", name="Previous cue").click()     # the phone's live bar has one too
     page.wait_for_function("App.state.scene.current === 'Input'")
     page.get_by_role("button", name="Perform mode").click()
 
@@ -1119,6 +1119,110 @@ def probar_escenas(page):
     base = page.url.split("#")[0].rstrip("/")
     page.request.post(base + "/api/input", data={"source": "audio.beat", "value": 1})
     page.wait_for_function("App.state.scene.current === 'Final'")
+
+
+def test_live_bar(page):
+    """Running the show from a phone: in Perform mode Previous, GO and Play stay above the rail on every panel."""
+    bar = page.locator("#live-bar")
+    perform = page.get_by_role("button", name="Perform mode", exact=True)
+    scene = "cmd => App.post('/api/scene', cmd)"
+    before = estado(page)["show"]["cues"]
+    names = ["Bar one", "Bar two, with a name far too long to fit on a phone screen", "Bar three"]
+    for name in names:
+        page.evaluate(scene, {"action": "save", "name": name, "fade": 1})
+    page.evaluate(scene, {"action": "set_cues", "cues": names})
+    page.evaluate("App.transport('stop')")
+    page.evaluate("document.querySelectorAll('#toasts > *').forEach(toast => toast.remove())")
+    expect(bar).to_be_hidden()
+    perform.click()
+    expect(page.get_by_role("group", name="Live show controls")).to_be_visible()
+
+    # the notice stays off the bar, lets taps through (not on a button inside it) and leaves on its own
+    under = """() => { const t = document.querySelector('.toast.ok'), r = t.getBoundingClientRect();
+      const hit = e => { const b = e.getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); };
+      const body = t.contains(hit(t)), action = App.el('button', {type: 'button'}, 'Act'); t.prepend(action);
+      const tappable = hit(action) === action; action.remove();
+      return {body, tappable, above: r.bottom <= document.getElementById('live-bar').getBoundingClientRect().top}; }"""
+    assert page.evaluate(under) == {"body": False, "tappable": True, "above": True}
+    expect(page.locator(".toast")).to_have_count(0, timeout=3000)
+    page.evaluate("App.toast('Stuck', 'bad')")
+    error = page.locator(".toast.bad")
+    assert error.bounding_box()["y"] + error.bounding_box()["height"] <= bar.bounding_box()["y"]
+    error.click()
+    expect(error).to_have_count(0)
+
+    go, previous = bar.locator(".lb-go"), bar.get_by_role("button", name="Previous cue")
+    fits = """() => { const box = s => document.querySelector(s).getBoundingClientRect();
+      const bar = box('#live-bar'), main = box('#main'), rail = box('#rail');
+      const buttons = [...document.querySelectorAll('#live-bar button')].filter(b => !b.hidden);
+      return main.bottom <= bar.top + 1 && bar.bottom <= innerHeight && bar.height < 100
+        && (rail.width > rail.height ? bar.bottom <= rail.top + 1 : rail.right <= bar.left + 1)
+        && buttons.every(b => b.offsetHeight >= 48 && b.offsetWidth >= 48 && b.offsetTop === buttons[0].offsetTop)
+        && document.documentElement.scrollWidth <= innerWidth; }"""
+    for panel in ("mesa", "scenes", "morph", "workspace", "clips", "macros", "event"):
+        page.evaluate("id => App.select(id)", panel)
+        page.locator("#main").evaluate("m => m.scrollTop = m.scrollHeight")
+        expect(bar).to_be_visible()
+        assert page.evaluate(fits), panel
+    page.evaluate("App.select('scenes')")
+    expect(page.locator('#p-scenes section[aria-label="Save this look"]')).to_be_hidden()
+    assert go.bounding_box()["width"] > 2 * previous.bounding_box()["width"]
+
+    def live(name):
+        page.wait_for_function("name => App.state.scene.current === name", arg=name)
+
+    expect(go).to_have_accessible_name("Go to Bar one")
+    expect(previous).to_be_disabled()
+    go.click()                                             # scrolled to the bottom of Scenes: no scrolling needed
+    live(names[0])
+    expect(go).to_have_accessible_name("Go to " + names[1])
+    assert go.locator(".lb-name").evaluate("e => e.scrollWidth > e.clientWidth && e.clientWidth < 390")
+    expect(go).to_have_attribute("aria-disabled", "false")
+    assert go.evaluate("b => { b.click(); b.click(); return b.getAttribute('aria-disabled'); }") == "true"
+    live(names[1])
+    expect(go).to_have_attribute("aria-disabled", "false")
+    page.wait_for_timeout(300)
+    assert estado(page)["scene"]["cue"] == 1, "a double press skipped a cue"
+    previous.click()
+    live(names[0])
+    page.evaluate("App.select('macros')")
+    go.click()
+    live(names[1])
+    go.click()
+    live(names[2])
+    expect(go).to_be_disabled()
+    expect(go).to_contain_text("End of the list")
+
+    bar.get_by_role("button", name="Play show").click()
+    page.wait_for_function("App.state.playing")
+    bar.get_by_role("button", name="Pause show").click()
+    page.wait_for_function("!App.state.playing")
+    expect(bar.get_by_role("button", name="Play show")).to_be_visible()
+
+    frz = page.locator("#frz")
+    expect(frz).to_have_accessible_name("Freeze")
+    expect(frz.locator("svg")).to_be_visible()             # a snowflake on a phone, not a pause sign
+    frz.click()
+    expect(frz).to_have_accessible_name("Frozen")
+    frz.click()
+    expect(frz).to_have_attribute("aria-pressed", "false")
+
+    page.set_viewport_size({"width": 844, "height": 390})  # lying down: one low row beside the rail
+    expect(bar).to_be_visible()
+    assert page.evaluate(fits) and bar.bounding_box()["height"] <= 66
+    page.set_viewport_size({"width": 1280, "height": 800})
+    expect(bar).to_be_hidden()
+    page.set_viewport_size({"width": 390, "height": 844})
+
+    page.evaluate(scene, {"action": "set_cues", "cues": []})    # no list: only Play is left
+    expect(bar).to_contain_text("No cue list yet")
+    expect(go).to_be_hidden()
+    expect(previous).to_be_hidden()
+    expect(bar.get_by_role("button", name="Play show")).to_be_visible()
+    perform.click()
+    expect(bar).to_be_hidden()
+    page.evaluate(scene, {"action": "set_cues", "cues": before})
+    page.evaluate("App.select('mesa')")
 
 
 def probar_tempo(page):
