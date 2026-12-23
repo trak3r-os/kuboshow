@@ -23,6 +23,7 @@ import user_shaders
 from av_output import AVOutput
 from netinfo import Banner, NetInfo
 from export_jobs import ExportJobs
+from health import FPS_TARGET, Health
 from operator_access import Access, OperatorMixin, load_access
 from show import Store
 from song_library import SongLibrary, MAX_LENGTH as MAX_SONG_BODY
@@ -712,6 +713,9 @@ def main() -> None:
             return
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, _term)
+    store.health = Health(store, hub=mgr, data=data_dir, recordings=store.av_output.directory,
+                          fps_target=min(FPS_TARGET, args.refresh or FPS_TARGET))
+    store.health.start()
 
     try:
         if args.headless:
@@ -725,6 +729,7 @@ def main() -> None:
                 httpd.shutdown()
                 server_thread.join()
     finally:
+        store.health.stop()             # before the hub goes down: that is not a fault
         store.av_output.close()
         mgr.stop()
         store.preview.close()

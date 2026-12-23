@@ -15,6 +15,7 @@
       ['Show time', 'The clock shows the position and the length of the show. The timeline, bindings and zone cues follow it.'],
       ['LIVE / BLACKOUT', 'Turns the whole projection black without stopping anything. Press again to go live. Shortcut: B.'],
       ['Freeze', 'Next to it: holds the current picture on every projector while you keep editing. Blackout still works. The output monitor and recordings show the held picture. It is never saved with a show.'],
+      ['Health light', 'In the top bar: a tick and OK, a triangle and Check, or a cross and Problem. Press it for the temperature, power supply, disk, memory, frame rate and inputs, with what to do. A message appears only when something becomes a problem. It is absent when there is nothing to read.'],
       ['Perform', 'Locks the editing panels in this browser tab so nothing changes by accident during the event. Desk, Scenes, XY Morph, Live Workspace, Clips, Macros and Event stay available.'],
       ['Lost connection', 'If the desk stops answering, a red banner appears and the page keeps retrying by itself. Changes made while offline are not applied.'],
       ['Undo', 'Ctrl+Z undoes and Ctrl+Shift+Z redoes, up to 30 steps.'],
