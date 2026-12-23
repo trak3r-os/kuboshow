@@ -277,7 +277,7 @@ def play(shots, url):
     post(url, "/api/play", {"action": "look", "id": "cosmos_3"})
     shots.page.evaluate("localStorage.setItem('desk.play.mood', 'cosmos')")
     shots.page.reload()
-    shots.page.wait_for_function("window.App && App.state")
+    shots.page.wait_for_function("typeof App !== 'undefined' && App.state")
     shots.select("play", 4000)
     shots.shot("play.png")
     post(url, "/api/play", {"action": "back"})
@@ -400,8 +400,9 @@ def panels(url, out, only):
         page = shots.page
         print("panels:", page.evaluate("App.panels.map(p => p.id)"))
         post(url, "/api/preview", {"enabled": True})
-        if wanted("create-event"):
+        if wanted("play"):
             play(shots, url)
+        if wanted("create-event"):
             create_event(shots, url)
         configure_event(url)
         page.wait_for_timeout(1500)
