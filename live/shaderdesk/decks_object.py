@@ -80,6 +80,7 @@ import os
 import re
 import sys
 
+import brand_assets
 import decks
 from decks import DeckSource, compilar_programa, _borrar, _entero, _log, register
 
@@ -429,7 +430,10 @@ def modelos_disponibles(carpeta=None):
 
 
 def ruta_modelo(nombre, carpeta=None):
-    """Path of a validated model against the folder (no separators or '..'); None if it does not exist."""
+    """Path of a validated model against the folder (no separators or '..'); None if it does not exist.
+    Uploaded logos (logo_*) come from the brand directory."""
+    if carpeta is None and brand_assets.is_id("logos", nombre):
+        return brand_assets.logo_obj(nombre)
     if not isinstance(nombre, str) or not _RE_NOMBRE.match(nombre):
         return None
     ruta = os.path.join(CARPETA_MODELOS if carpeta is None else carpeta, nombre + ".obj")
@@ -1328,6 +1332,7 @@ class Objeto3D(DeckSource):
         self._malla = None
         self._triangulos = 0
         self._fallidos = {}            # name -> message (does not retry on each frame)
+        self._brand_rev = None         # brand_assets.revision of the meshes and failures above
         self._error_modelo = None
         self._error_render = None
         self._angulo = 0.0             # accumulated auto-rotation (degrees)
@@ -1350,13 +1355,21 @@ class Objeto3D(DeckSource):
 
     # --- model ---
     def _elegir_malla(self, nombre):
-        """Mesh of `nombre`; if it cannot be loaded, it continues with the previous one (or the default one)."""
+        """Mesh of `nombre`; if it cannot be loaded, it continues with the previous one (or the default one).
+        A missing uploaded logo always shows the default: never somebody else's logo."""
+        logo = brand_assets.is_id("logos", nombre)
+        if self._brand_rev != brand_assets.revision():          # a logo was replaced or deleted
+            self._brand_rev = brand_assets.revision()
+            self._fallidos = {k: v for k, v in self._fallidos.items() if not brand_assets.is_id("logos", k)}
+            if brand_assets.is_id("logos", self._modelo):
+                self._modelo = self._malla = None
         if nombre != self._modelo and nombre not in self._fallidos:
             ruta = ruta_modelo(nombre)
             try:
                 if ruta is None:
                     raise ValueError("unknown model: %r" % (nombre,))
-                self._malla = self.escena.malla_obj(nombre, ruta)
+                clave = "%s@%d" % (nombre, self._brand_rev) if logo else nombre
+                self._malla = self.escena.malla_obj(clave, ruta)
                 self._triangulos = getattr(self._malla, "triangulos", 0)
                 self._modelo = nombre
                 self._error_modelo = None
@@ -1365,7 +1378,7 @@ class Objeto3D(DeckSource):
                 _log("object: " + self._fallidos[nombre])
         if nombre in self._fallidos:
             self._error_modelo = self._fallidos[nombre]
-            if self._malla is None:
+            if self._malla is None or (logo and self._modelo != _DEFECTOS["model"]):
                 defecto = _DEFECTOS["model"]
                 ruta = ruta_modelo(defecto)
                 if ruta is not None and defecto not in self._fallidos:
@@ -1396,6 +1409,8 @@ class Objeto3D(DeckSource):
         dt = 0.0 if self._ahora is None else max(0.0, min(DT_MAX, ahora - self._ahora))
         self._ahora = ahora
         self._angulo = (self._angulo + p["spin"] * GRADOS_POR_SPIN * dt) % 360.0
+        if not p["spin"] and brand_assets.is_id("logos", p.get("model")):
+            self._angulo = 0.0         # a logo that does not spin faces the front
         self._pulso = max(p["pulse"], self._pulso * math.exp(-PULSO_CAIDA * dt))
 
     def render(self, ctx):

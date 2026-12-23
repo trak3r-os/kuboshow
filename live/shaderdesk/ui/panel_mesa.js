@@ -455,7 +455,9 @@
     rs.classList.toggle('err', !!r?.error);
 
     // Build controls if the schema changed
-    const signature = JSON.stringify(Object.keys(state.schema).filter(k => k !== 'blackout'));
+    // uploading a logo or font changes the options of model and font
+    const signature = JSON.stringify([Object.keys(state.schema).filter(k => k !== 'blackout'),
+      state.schema.model?.options, state.schema.font?.options]);
     if (signature !== lastSignature) {
       lastSignature = signature;
       groupSig = '';
@@ -670,6 +672,9 @@
           b.setAttribute('aria-pressed', String(b.dataset.option === value));
         });
       } else if (inputEl.value !== value) {
+        if (!param.options.includes(value) && param.user_pattern) {     // a logo or font this desk does not have
+          inputEl.append(App.el('option', { value }, value + ' (not on this desk)'));
+        }
         inputEl.value = value;
       }
     }

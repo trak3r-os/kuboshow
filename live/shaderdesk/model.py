@@ -114,6 +114,10 @@ PARAMS["depth"] = _num("Text depth", "3D text", 0.25, 0.02, 1.0, 0.01)
 PARAMS["font"] = _enum("Typography", "3D text", "sans", ["sans", "serif", "pixel", "pixelify", "silk", "terminal",
                                                            "militar", "orbitron", "audio", "bungee", "techmono",
                                                            "michroma"])
+# The operator's uploads (brand_assets adds them to the options). A show may name one this desk does not have:
+# it still loads, and the deck shows its default with an error.
+PARAMS["model"]["user_pattern"] = r"logo_[a-z0-9_]{1,40}"
+PARAMS["font"]["user_pattern"] = r"user_[a-z0-9_]{1,40}"
 PARAMS["font"]["option_labels"] = {
     "sans": "DejaVu Sans Bold", "serif": "DejaVu Serif Bold",
     "pixel": "Press Start 2P (8 bits)", "pixelify": "Pixelify Sans", "silk": "Silkscreen Bold",
@@ -275,7 +279,8 @@ def _checked_value(key, value, spec):
     if ptype == "enum":
         if not isinstance(value, str):
             raise ValueError("parameter %r must be a string" % (key,))
-        if value not in spec["options"]:
+        if value not in spec["options"] and not (
+                "user_pattern" in spec and re.fullmatch(spec["user_pattern"], value)):
             raise ValueError(
                 "parameter %r must be one of %s" % (key, spec["options"])
             )

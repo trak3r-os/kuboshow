@@ -167,6 +167,7 @@
         ['Find a clip', 'Search by title, collection or file name, or choose a collection. The selected clip shows its author and licence.'],
         ['Loop mode', 'Loop, Ping-pong (forward then backward, short loops only) or Crossfade loop (the end dissolves into the start).'],
         ['Export / import show', 'A show as a file, to take it to another machine. Importing replaces the open show.'],
+        ['Logos and fonts', 'Upload an SVG logo (filled paths, text converted to paths) or a TTF or OTF font that you have the right to use. A logo can be a mask (flat, front view), a 3D object, or outline zones on an output; a font is used by the 3D text.'],
       ] },
     { id: 'devices', title: 'Devices',
       summary: 'Switch on what you plug in, and see whether it is really sending data.',

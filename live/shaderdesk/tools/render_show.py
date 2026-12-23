@@ -287,12 +287,15 @@ def main(argv=None):
     sys.path.insert(0, str(app_live_shaderdesk))
 
     from model import _default_output
+    import brand_assets
     from video_library import ClipLibrary
 
     media = ClipLibrary(args.data) if args.data else None
     import catalog
     if args.data and catalog.user_dir() is None:        # a desk export already passes its own
         catalog.set_user_dir(args.data / "user_shaders")
+    if args.data and brand_assets.directory() is None:
+        brand_assets.set_dir(args.data / "brand")
 
     if args.clean:
         doc = clean_output(doc)

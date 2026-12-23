@@ -16,6 +16,7 @@ TMPDIR="$captures" "$python" tools/glrender.py
 "$python" tools/glchannels.py --solo a,b,c,f,g --salida "$captures"
 "$python" tools/globject.py --salida "$captures"
 "$python" tools/gltext.py --salida "$captures"
+"$python" tools/glbrand.py --salida "$captures"
 "$python" tools/glreal.py
 "$python" tools/glreal.py --desktop
 "$python" tools/glpreview.py

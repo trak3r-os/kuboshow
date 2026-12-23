@@ -5,6 +5,8 @@ Builds a ZIP containing:
   - media/<name>        (managed local clips from ClipLibrary)
   - songs/<id>.<ext>    (optional song from SongLibrary, plus sidecar metadata)
   - songs/<id>.json     (song sidecar metadata, verbatim)
+  - brand/logos/<id>.*  (uploaded logos the show uses: model and outlines, see brand_assets)
+  - brand/fonts/<id>.json (uploaded fonts the show uses)
   - setup_notes.txt     (optional operator notes)
   - manifest.json       (SHA256 of every member + archive metadata)
 
@@ -36,6 +38,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+import brand_assets
 from model import validate as validate_show
 
 
@@ -126,6 +129,16 @@ def _collect_clip_names(doc: dict) -> list[str]:
     return sorted(names)
 
 
+def _brand_members(doc: dict) -> list[tuple[str, str, str, str]]:
+    """(member name, kind, id, suffix) of every uploaded logo and font file the show needs."""
+    out = []
+    for kind, ids in brand_assets.used_ids(doc).items():
+        for ident in ids:
+            for suffix in ((".json", ".obj") if kind == "logos" else (".json",)):
+                out.append(("brand/%s/%s%s" % (kind, ident, suffix), kind, ident, suffix))
+    return out
+
+
 def _atomic_write(target: Path, data: bytes) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(target.parent), suffix=".tmp")
@@ -200,6 +213,16 @@ def build_package(
                 if len(sidecar_data) > MAX_MEMBER_BYTES:
                     raise PackageError("song sidecar too large: %r" % sid)
                 members["songs/" + sid + ".json"] = sidecar_data
+
+    # Uploaded logos and fonts.
+    for member, kind, ident, suffix in _brand_members(doc):
+        folder = brand_assets.directory()
+        p = folder / kind / (ident + suffix) if folder is not None else None
+        if p is None or not p.is_file() or p.is_symlink():
+            raise PackageError("%s not found: %r" % (brand_assets.KINDS[kind]["what"], ident))
+        if p.stat().st_size > brand_assets.MAX_FILE:
+            raise PackageError("file too large: %r" % ident)
+        members[member] = p.read_bytes()
 
     # Setup notes.
     if setup_notes is not None:
@@ -327,6 +350,14 @@ def verify_package(path: str | os.PathLike) -> dict:
                 if member not in expected:
                     raise PackageError("referenced clip missing: %r" % name)
 
+            # Uploaded logos and fonts: every referenced one is present and every file is what it claims to be.
+            for member, _, ident, _ in _brand_members(doc):
+                if member not in expected:
+                    raise PackageError("referenced logo or font missing: %r" % ident)
+            for member in expected:
+                if member.startswith("brand/"):
+                    _check_brand_member(member, zf.read(member))
+
             # Confirm referenced song is present.
             song_doc = doc.get("song")
             if song_doc:
@@ -347,6 +378,16 @@ def verify_package(path: str | os.PathLike) -> dict:
         raise PackageError("invalid JSON in archive: %s" % exc)
 
 
+def _check_brand_member(member: str, data: bytes) -> None:
+    match = re.fullmatch(r"brand/(logos|fonts)/([a-z0-9_]+)(\.json|\.obj)", member)
+    if not match or not brand_assets.is_id(match[1], match[2]) or (match[1] == "fonts" and match[3] == ".obj"):
+        raise PackageError("unexpected member: %r" % member)
+    try:
+        brand_assets.check_member(match[1], match[3], data)
+    except (ValueError, TypeError, KeyError, RecursionError) as exc:
+        raise PackageError("invalid logo or font %r: %s" % (member, exc))
+
+
 # ---- restore -------------------------------------------------------------
 def _target_for(name: str, dest: Path) -> Path:
     if name == "show.json" or name == "setup_notes.txt":
@@ -355,6 +396,8 @@ def _target_for(name: str, dest: Path) -> Path:
         return dest / "media" / name[len("media/"):]
     if name.startswith("songs/"):
         return dest / "songs" / name[len("songs/"):]
+    if name.startswith("brand/"):                  # verify_package has matched the exact shape
+        return dest.joinpath(*name.split("/"))
     raise PackageError("unexpected member: %r" % name)
 
 

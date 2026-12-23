@@ -21,6 +21,7 @@ import math
 from functools import lru_cache
 from pathlib import Path
 
+import brand_assets
 import decks_object as do
 import texto3d
 from decks import _log, register
@@ -45,6 +46,12 @@ def cargar_fuente(font="sans"):
     return texto3d.Fuente.cargar(_FONT_DIR / _FONT_FILES[font])
 
 
+@lru_cache(maxsize=2)
+def cargar_fuente_propia(font, revision):
+    """An uploaded font; `revision` (brand_assets.revision) drops it when the file is replaced or deleted."""
+    return texto3d.Fuente(brand_assets.font_data(font))
+
+
 def leer_parametros(params):
     """Sanitized layer parameters: those of decks_object (without `model`) plus `text` and `depth`."""
     p = do.leer_parametros(params)
@@ -55,7 +62,7 @@ def leer_parametros(params):
     if isinstance(d, bool) or not isinstance(d, (int, float)) or not math.isfinite(d):
         d = PROFUNDIDAD_POR_DEFECTO
     font = params.get("font")
-    p["font"] = font if isinstance(font, str) and font in _FONT_FILES else "sans"
+    p["font"] = font if isinstance(font, str) and (font in _FONT_FILES or brand_assets.is_id("fonts", font)) else "sans"
     p["depth"] = min(PROFUNDIDAD_RANGO[1], max(PROFUNDIDAD_RANGO[0], float(d)))
     return p
 
@@ -94,7 +101,15 @@ class Texto3D(do.Objeto3D):
         self._error = None
         self._escala_ajuste = 1.0
         try:
-            fuente = cargar_fuente() if font == "sans" else cargar_fuente(font)
+            if font in _FONT_FILES:
+                fuente = cargar_fuente() if font == "sans" else cargar_fuente(font)
+            else:
+                try:
+                    fuente = cargar_fuente_propia(font, brand_assets.revision())
+                except (OSError, ValueError):
+                    fuente = cargar_fuente()
+                    self._error = "font %s is not on this desk: using DejaVu Sans Bold" % font
+                    _log("text: " + self._error)
             datos = texto3d.malla_texto(texto, fuente, profundidad=profundidad)
             if datos is None:
                 return
@@ -124,10 +139,12 @@ class Texto3D(do.Objeto3D):
         p = leer_parametros(ctx.params)
         self._avanzar(ctx, p)
         clave = (p["text"], round(p["depth"], 3), p["font"])
+        if p["font"] not in _FONT_FILES:
+            clave += (brand_assets.revision(),)
         if clave != self._clave:
             self._clave = clave
             self._texto = p["text"]
-            self._reconstruir(*clave)
+            self._reconstruir(*clave[:3])
         if self._malla is None:
             return None
         try:
