@@ -516,7 +516,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         mode = getattr(self.server, "output_mode", None)
         entries = [e for e in catalog.biblioteca_drm(SHADERS_DIR, dual=dual, mode=mode) if catalog.runnable(e)]
         # Imported shaders are listed even if they cannot run, so they can still be deleted.
-        result = {"shaders": [self._shader_row(e) for e in entries + catalog.user_library()]}
+        result = {"shaders": [self._shader_row(e) for e in entries + catalog.user_library()],
+                  "outputMode": mode, "dual": dual}          # what the Pi estimate is computed for
         if not dual:
             result["unmeasured"] = [self._shader_row(e) for e in catalog.unmeasured(SHADERS_DIR, mode=mode)
                                     if catalog.runnable(e)]
@@ -539,7 +540,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             "uses_channels": e["uses_channels"],
             "runnable": catalog.runnable(e),
         }
-        for key in ("user", "gpu_ms", "note"):
+        for key in ("user", "gpu_ms", "note", "test_ms"):
             if key in e:
                 row[key] = e[key]
         return row

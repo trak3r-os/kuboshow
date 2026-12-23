@@ -133,7 +133,7 @@
 
   let root, fields, controls = {}, groupEls = {}, shaders = [], lastSignature = '', groupSig = '', prefs = {};
   let preview, stagedPreview, cues, projectionCues, tapTempo, quality, history, avOutput, avExport, starterControls, picker;
-  let knobSig = '', learnBanner, learnKey = null, restoredMonitor = false, sideEl, bodyEl;
+  let costLine, knobSig = '', learnBanner, learnKey = null, restoredMonitor = false, sideEl, bodyEl;
 
   /* A small caption above a cluster of header controls. */
   const captioned = (label, cls, ...kids) => App.el('div', { class: 'mesa-grp ' + cls },
@@ -278,6 +278,7 @@
     const loadShaders = () => fetch('/api/shaders').then(res => res.json()).then(data => {
       shaders = data.shaders || [];
       picker.setShaders(shaders, data.unmeasured);
+      App.cost.setShaders(data);
     }).catch(() => {});
     App.on('shaders', loadShaders);
     loadShaders();
@@ -338,9 +339,10 @@
     fields = App.el('div', { class: 'mesa-controls' });
     const performance = App.el('span', { id: 'performance', title: 'Frames per second and milliseconds per frame of the output' });
     const status = App.el('div', { class: 'render-status row' }, App.el('span', { class: 'deck-status' }), performance);
+    costLine = App.cost.line();
     const bottom = App.el('section', { class: 'mesa-bottom advanced' },
       App.el('h2', {}, 'Output tools'), avOutput.root, avExport.root, quality.root);
-    const main = App.el('div', { class: 'mesa-main' }, picker.root, status, fields, bottom);
+    const main = App.el('div', { class: 'mesa-main' }, picker.root, status, costLine.root, fields, bottom);
     sideEl = App.el('div', { class: 'mesa-side' }, preview.wrap, stagedPreview.wrap);
     bodyEl = App.el('div', { class: 'mesa-body' }, main, sideEl);
     root.append(bodyEl);
@@ -411,6 +413,7 @@
     quality.render(state);
     history.render(state);
     picker.render(state);
+    costLine.render(state);
     const perf = state.performance;
     const performanceEl = root.querySelector('#performance');
     const rate = perf?.fps ? `${perf.fps.toFixed(1)} fps · ${perf.ms.toFixed(1)} ms` : '';

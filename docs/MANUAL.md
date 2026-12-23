@@ -315,6 +315,8 @@ python live/shaderdesk/desk.py --bench 60 --mode 640x360
 
 `--bench` creates an EGL pbuffer, warms up each case, and measures the requested frames, including GPU wait times. It prints average, P95, and fps without opening server or hub. It includes the sample video if a decoder is available. On llvmpipe with two threads and 20 frames per case, Neon averaged 72.6 fps, Neon + Object 35.6 fps, Object + Text 29.7 fps, and `truchet_trip` 11.3 fps.
 
+**Pi estimate.** The Desk shows one line, and each scene and the staged cue a badge, with how the look should run on a Raspberry Pi 4 at the desk's output size: **Smooth** (30 fps), **Borderline** (20–30 fps) or **Too heavy**, with the frame-rate range on a 60 Hz screen, the dearest parts and what to remove first. It adds up measured costs of the output pass, the decks or layers, the effects and the zones; it is an estimate (expect about ±30%, more for effects, sprites, layers and video that were never timed on their own), not a measurement of this computer, and it never blocks a launch. A shader without a measurement for this output size reads **Speed unknown**. Zone costs were measured at 800 × 600 and are scaled by pixels at other sizes.
+
 Measured memory, temperature and fps on the 1 GB Pi, and how to repeat the soak test with `tools/pisoak.py`, are in [PI_1GB.md](PI_1GB.md).
 
 ## Library Thumbnails
