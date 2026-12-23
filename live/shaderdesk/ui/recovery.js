@@ -41,12 +41,12 @@
 
   App.addCSS(`
     .rc-notice{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-4px 0 14px;padding:9px 12px;
-      border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-sm);background:var(--panel2);font-size:13px}
+      border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-sm);background:var(--panel2);font-size:var(--t13)}
     .rc-notice[data-kind=error]{border-left-color:var(--bad)}
     .rc-notice[data-kind=offer]{border-left-color:var(--amber)}
     .rc-text{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}
-    .rc-text span{display:block;color:var(--dim);font-size:12px;margin-top:2px}
-    .rc-notice button{min-height:40px}
+    .rc-text span{display:block;color:var(--dim);font-size:var(--t12);margin-top:2px}
+    .rc-notice button{min-height:var(--touch-m)}
   `);
 
   const title = App.el('b'), text = App.el('span');

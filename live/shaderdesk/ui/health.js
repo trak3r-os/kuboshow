@@ -35,18 +35,18 @@
     .hl-shape path+path{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
     .hl-ok{color:var(--ok)}.hl-warn{color:var(--warn)}.hl-bad{color:var(--bad)}
     #health-btn[data-level="warn"]{border-color:var(--amber-d)}
-    #health-btn[data-level="bad"]{border-color:var(--bad);background:#241218}
+    #health-btn[data-level="bad"]{border-color:var(--bad);background:var(--bad-bg)}
     #health-btn.stale{opacity:.45}
     #health-pop{position:fixed;top:calc(var(--top-h) + 6px);right:8px;width:min(360px,calc(100vw - 16px));
       max-height:calc(100dvh - var(--top-h) - 16px);overflow:auto;z-index:66;padding:8px 12px 10px;
-      border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:0 18px 50px #000b}
+      border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:0 18px 50px var(--shade)}
     .hl-head{display:flex;align-items:center;gap:8px}
-    .hl-head h2{margin:0;flex:1;font-size:15px;letter-spacing:0;text-transform:none;color:var(--text)}
+    .hl-head h2{margin:0;flex:1;font-size:var(--t15);letter-spacing:0;text-transform:none;color:var(--text)}
     #health-pop ul{list-style:none;margin:0;padding:0}
     #health-pop li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 8px;align-items:center;
       padding:8px 0;border-top:1px solid var(--line-soft)}
     .hl-value{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
-    .hl-hint{grid-column:2/-1;margin:0;font-size:12px;color:var(--dim)}
+    .hl-hint{grid-column:2/-1;margin:0;font-size:var(--t12);color:var(--dim)}
     /* The top bar is full: below these widths others shrink so the project name keeps some room. */
     @media(max-width:1300px){#health-btn .hl-text,#brand div{display:none}}
     @media(max-width:1040px){#search-btn .lbl{display:none}}
@@ -54,7 +54,7 @@
       #health-btn{min-width:40px;padding-inline:0;justify-content:center}
       #health-btn[data-level="ok"]{display:none}
       #top:has(#health-btn:not([hidden]):not([data-level="ok"])){gap:4px}
-      #top:has(#health-btn:not([hidden]):not([data-level="ok"])) #direct{padding-inline:3px;font-size:11px;letter-spacing:0}
+      #top:has(#health-btn:not([hidden]):not([data-level="ok"])) #direct{padding-inline:3px;font-size:var(--t11);letter-spacing:0}
     }
     @media(max-width:380px){#top:has(#health-btn:not([hidden]):not([data-level="ok"])) #search-btn{display:none}}
   `);

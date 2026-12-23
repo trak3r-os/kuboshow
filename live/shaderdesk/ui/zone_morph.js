@@ -10,7 +10,7 @@
     .pz-mo summary{line-height:var(--touch)}
     .pz-mo input[type=range]{min-height:var(--touch)}
     .pz-mo-row{display:flex;flex-wrap:wrap;gap:6px}
-    .pz-mo-stop,.pz-mo-add{display:flex;align-items:center;gap:6px;min-height:var(--touch);padding:0 10px;font:inherit;font-size:13px;
+    .pz-mo-stop,.pz-mo-add{display:flex;align-items:center;gap:6px;min-height:var(--touch);padding:0 10px;font:inherit;font-size:var(--t13);
       border:1px solid var(--line);border-radius:99px;background:var(--panel2);color:var(--text)}
     .pz-mo-stop{padding-right:2px}
     .pz-mo-stop.own{padding-right:12px;color:var(--dim)}

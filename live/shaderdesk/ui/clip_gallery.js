@@ -44,19 +44,19 @@ if (typeof App !== 'undefined') {
     .clip-gallery{display:grid;gap:8px;min-width:0}
     .clip-gallery .cg-bar{display:flex;gap:8px;flex-wrap:wrap}
     .clip-gallery .cg-bar>*{flex:1 1 140px;min-width:0;min-height:var(--touch);max-width:100%}
-    .clip-gallery input[type=search]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
+    .clip-gallery input[type=search]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:var(--r-sm);
       padding:0 10px;font:inherit}
     .clip-gallery .cg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;align-content:start;
       max-height:min(52vh,460px);overflow:auto;padding:2px;-webkit-overflow-scrolling:touch}
-    .clip-gallery .cg-card{display:grid;gap:4px;min-width:0;text-align:left;padding:4px;border:1px solid var(--line);border-radius:8px;
-      background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;font-size:11px}
+    .clip-gallery .cg-card{display:grid;gap:4px;min-width:0;text-align:left;padding:4px;border:1px solid var(--line);border-radius:var(--r-sm);
+      background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;font-size:var(--t11)}
     .clip-gallery .cg-card.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
     .clip-gallery .cg-card img,.clip-gallery .cg-nothumb{display:grid;place-items:center;width:100%;aspect-ratio:16/9;
-      object-fit:cover;border-radius:5px;background:#05080d;color:var(--dim)}
+      object-fit:cover;border-radius:var(--r-xs);background:#05080d;color:var(--dim)}
     .clip-gallery .cg-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .clip-gallery .cg-more{grid-column:1/-1;justify-self:center}
-    .clip-gallery .cg-count,.clip-gallery .cg-details{color:var(--dim);font-size:12px;min-width:0;overflow-wrap:anywhere}
-    .clip-gallery .cg-details b{display:block;color:var(--text);font-size:13px}
+    .clip-gallery .cg-count,.clip-gallery .cg-details{color:var(--dim);font-size:var(--t12);min-width:0;overflow-wrap:anywhere}
+    .clip-gallery .cg-details b{display:block;color:var(--text);font-size:var(--t13)}
     .clip-gallery .cg-details a{color:var(--accent)}
   `);
 

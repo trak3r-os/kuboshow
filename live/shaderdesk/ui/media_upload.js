@@ -11,7 +11,7 @@
   App.addCSS(`
     .mu{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
     .mu .btn{min-height:var(--touch,44px)}
-    .mu [role=status]{color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+    .mu [role=status]{color:var(--dim);font-size:var(--t12);overflow-wrap:anywhere}
     .mu [role=status].bad{color:var(--bad)}
   `);
 

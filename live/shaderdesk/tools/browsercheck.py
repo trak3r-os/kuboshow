@@ -134,9 +134,16 @@ def run_access():
         browser.close()
 
 
+def run_styles():
+    with servidor() as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        test_appearance(browser, url)
+        browser.close()
+
+
 def main():
     panels = panel_checks()
-    others = {"shell": run_shell, "library": run_library, "access": run_access}
+    others = {"shell": run_shell, "library": run_library, "access": run_access, "styles": run_styles}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capturas", type=Path, help="directory for desktop and mobile captures")
     parser.add_argument("--part", action="append", choices=[*panels, *others],
@@ -1427,6 +1434,113 @@ def probar_shell(browser, url):
     expect(page.locator("#conn-banner")).to_be_hidden()
     page.close()
     assert not errores, errores
+
+
+# Visible text of the page with less contrast than `least` against what is behind it (pictures and disabled controls apart).
+LOW_CONTRAST = r"""least => {
+  const brush = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+  const rgba = colour => { brush.clearRect(0, 0, 1, 1); brush.fillStyle = colour; brush.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = brush.getImageData(0, 0, 1, 1).data; return [r, g, b, a / 255]; };
+  const over = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3]));
+  const light = colour => colour.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+    .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+  const bad = [];
+  for (const el of (document.querySelector('dialog[open]') || document.body).querySelectorAll('*')) {
+    const text = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join('').trim();
+    if (!text || !el.offsetParent || el.closest(':disabled, svg, option, .pl-stage, .pl-tile, .ap-pic')) continue;
+    const layers = []; let opacity = 1;
+    for (let n = el; n; n = n.parentElement) {
+      const style = getComputedStyle(n), colour = rgba(style.backgroundColor);
+      opacity *= style.opacity;
+      if (colour[3]) layers.push(colour);
+      if (colour[3] === 1) break;
+    }
+    if (opacity < .5) continue;
+    const back = layers.reduceRight((under, top) => over(top, under), rgba(App.ink('bg')));
+    const [low, high] = [light(over(rgba(getComputedStyle(el).color), back)), light(back)].sort((a, b) => a - b);
+    const ratio = (high + .05) / (low + .05);
+    if (ratio < least) bad.push(`${el.className || el.tagName} "${text.slice(0, 30)}" ${ratio.toFixed(2)}`);
+  }
+  return bad; }"""
+
+
+def test_appearance(browser, url):
+    """Styles, density and fonts: chosen in the drawer, kept in the browser, readable in every style, usable on a phone."""
+    errors = []
+
+    def start(size, mobile=False):
+        context = browser.new_context(viewport=size, is_mobile=mobile, has_touch=mobile)
+        page = context.new_page()
+        page.set_default_timeout(5000)
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+        page.goto(url + "/#mesa", wait_until="domcontentloaded")
+        page.wait_for_function("typeof App !== 'undefined' && App.state && App.view.btn")
+        return page
+
+    look = "({...document.documentElement.dataset})"
+    original = {"style": "midnight", "density": "comfortable", "font": "auto", "size": "normal"}
+    page = start({"width": 1440, "height": 900})
+    save = page.locator("#proj-save")
+    assert page.evaluate(look) == original
+    assert save.bounding_box()["height"] == 44 and page.evaluate("App.ink('accent')") == "#2ee6c5"
+
+    page.get_by_role("button", name="Appearance").click()
+    drawer = page.get_by_role("dialog", name="Appearance")
+    expect(drawer.get_by_role("radio", name="Midnight")).to_be_focused()
+    page.keyboard.press("ArrowRight")                          # the options are radio buttons: arrows choose
+    assert page.evaluate(look)["style"] == "graphite"
+    drawer.get_by_role("radio", name="Neon").check()
+    drawer.get_by_role("radio", name="Compact").check()
+    drawer.get_by_role("radio", name="Condensed").check()
+    for family in ("Condensed", "Tech", "Mono"):               # served by the desk: a venue may have no internet
+        assert page.evaluate("async name => (await document.fonts.load(`14px 'Desk ${name}'`)).every(f => f.status === 'loaded')"
+                             " && document.fonts.check(`14px 'Desk ${name}'`)", family), family
+    assert save.bounding_box()["height"] == 34 and page.evaluate("App.ink('accent')") == "#35e7ff"
+    assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == "#110a20"
+    drawer.get_by_role("button", name="Done").click()
+    expect(drawer).to_be_hidden()
+
+    chosen = {"style": "neon", "density": "compact", "font": "condensed", "size": "normal"}
+    page.reload(wait_until="commit")
+    page.wait_for_function("document.body")
+    assert page.evaluate(look) == chosen                        # set before the page paints, not by a panel
+    page.wait_for_function("typeof App !== 'undefined' && App.state && App.view.btn")
+    page.keyboard.press("Control+k")
+    page.keyboard.type("terminal")
+    page.keyboard.press("Enter")
+    page.wait_for_function("document.documentElement.dataset.style === 'terminal'")
+
+    page.add_style_tag(content="*{transition:none !important;animation:none !important}")
+    for style in page.evaluate("AppearanceLogic.STYLES.map(s => s.id)"):
+        page.evaluate("style => App.appearance.set({style, font: 'auto'})", style)
+        for panel in ("play", "mesa", "scenes", "proj", "inputs", "devices", "launchpad", "guide"):
+            page.evaluate("id => App.select(id)", panel)
+            low = page.evaluate(LOW_CONTRAST, 4.3)
+            assert not low, (style, panel, low)
+        page.evaluate("App.appearance.open()")
+        assert not page.evaluate(LOW_CONTRAST, 4.3), style
+        page.keyboard.press("Escape")
+    page.evaluate("App.appearance.open()")
+    drawer.get_by_role("button", name="Original look").click()
+    assert page.evaluate(look) == original
+    expect(drawer.get_by_role("radio", name="Midnight")).to_be_checked()
+    page.context.close()
+
+    page = start({"width": 390, "height": 844}, mobile=True)
+    page.locator("#rail").get_by_role("button", name="Appearance").click()
+    sheet = page.get_by_role("dialog", name="Appearance")
+    box = sheet.bounding_box()
+    assert box["width"] == 390 and 200 < box["y"] and abs(box["y"] + box["height"] - 844) <= 1, box   # the desk stays in view above it
+    sheet.get_by_role("radio", name=re.compile("^Dense")).check()
+    page.mouse.click(60, 60)                                    # a tap on the desk closes it
+    expect(sheet).to_be_hidden()
+    assert page.locator("#proj-save").bounding_box()["height"] == 36       # a finger needs more than 28
+    for panel in page.evaluate("App.panels.map(p => p.id)"):
+        page.evaluate("id => App.select(id)", panel)
+        assert page.evaluate("(m => m.scrollWidth <= m.clientWidth + 1)(document.getElementById('main'))"), panel
+    page.context.close()
+    assert not errors, errors
 
 
 def probar_escenas(page):

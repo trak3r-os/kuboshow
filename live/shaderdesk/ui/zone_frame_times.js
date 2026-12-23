@@ -6,7 +6,7 @@
 
   App.addCSS(`
     .zft .za-toolbar{margin:8px 0}
-    .zft h4{margin:10px 0 0;font-size:12px;color:var(--text)}
+    .zft h4{margin:10px 0 0;font-size:var(--t12);color:var(--text)}
     .zft input[type=number]{width:75px}
     .zft p{margin:0}
   `);

@@ -31,12 +31,12 @@
     .p-${ID} .control.no-value .control-input { grid-column: 2 / 4; }
     .p-${ID} .control-input.row { gap: .3rem; flex-wrap: wrap; }
     .p-${ID} .control-input.row .btn, .p-${ID} .control button.control-input { min-width: 44px; }
-    .p-${ID} .control select.control-input, .p-${ID} .control input[type=text].control-input { min-height: 40px; }
+    .p-${ID} .control select.control-input, .p-${ID} .control input[type=text].control-input { min-height: var(--touch-m); }
     .p-${ID} .transport .btn { min-width: 44px; }
     .p-${ID} .control-value { text-align: right; min-width: 4ch; font: .75rem var(--mono); }
     .p-${ID} input[type=range] { height: var(--touch); cursor: ew-resize; }
     .p-${ID} .more-btn {
-      min-width: 36px; min-height: 36px; padding: 0; background: var(--panel2); color: var(--dim); font-size: 1.1rem; line-height: 1;
+      min-width: var(--touch-s); min-height: var(--touch-s); padding: 0; background: var(--panel2); color: var(--dim); font-size: 1.1rem; line-height: 1;
       border: 1px solid var(--line-soft); border-radius: var(--r-sm); cursor: pointer; grid-column: 4;
     }
     .p-${ID} .more-btn:hover, .p-${ID} .more-btn[aria-expanded="true"] { color: var(--text); border-color: var(--line); }
@@ -53,25 +53,25 @@
     .p-${ID} .control-state .chip.warn { color: var(--amber); }
     .desk-menu {
       position: fixed; z-index: 60; min-width: 240px; max-width: min(320px, calc(100vw - 16px)); padding: .3rem;
-      background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: 0 10px 34px #000b;
+      background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: 0 10px 34px var(--shade);
     }
     .desk-menu button {
       display: block; width: 100%; min-height: var(--touch); padding: .4rem .7rem; text-align: left; background: none; border: 0;
-      border-radius: 6px; color: var(--text); font: inherit; font-size: 13px; cursor: pointer;
+      border-radius: var(--r-xs); color: var(--text); font: inherit; font-size: var(--t13); cursor: pointer;
     }
-    .desk-menu button:hover:not(:disabled), .desk-menu button:focus-visible { background: #18222d; }
+    .desk-menu button:hover:not(:disabled), .desk-menu button:focus-visible { background: var(--hover); }
     .desk-menu button:disabled { color: var(--dim); cursor: default; opacity: .6; }
-    .desk-menu small { display: block; color: var(--dim); font-size: 11px; margin-top: 1px; }
+    .desk-menu small { display: block; color: var(--dim); font-size: var(--t11); margin-top: 1px; }
     .desk-learn {
       position: sticky; top: 0; z-index: 9; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .6rem;
-      padding: .5rem .8rem; background: #2a1d07; color: var(--amber); border: 1px solid var(--amber-d); border-radius: var(--r-sm);
+      padding: .5rem .8rem; background: var(--warn-bg); color: var(--amber); border: 1px solid var(--amber-d); border-radius: var(--r-sm);
     }
     .desk-learn[hidden] { display: none; }
     .desk-learn span { flex: 1 1 14rem; }
 
     .p-${ID} .mesa-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem 1.1rem; margin-bottom: .9rem; }
     .p-${ID} .mesa-grp { display: grid; gap: .2rem; min-width: 0; }
-    .p-${ID} .mesa-grp-label { color: var(--dim); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; }
+    .p-${ID} .mesa-grp-label { color: var(--dim); font-size: var(--t10); letter-spacing: 1.5px; text-transform: uppercase; }
     .p-${ID} .mesa-grp-body { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
     .p-${ID} .mesa-tools .cue-bar, .p-${ID} .mesa-tools .tempo-toolbar { margin: 0; }
     .p-${ID} .transport { display: flex; align-items: center; gap: .5rem; min-width: 0; }
@@ -100,13 +100,13 @@
     .p-${ID} .mesa-live[hidden], .p-${ID} .mesa-staged-preview[hidden] { display: none; }
     .p-${ID} .mesa-staged-preview { order: -1; }
     .p-${ID} .mesa-staged-header { display: flex; align-items: center; gap: .5rem; margin-bottom: .25rem; }
-    .p-${ID} .mesa-preview-head { color: var(--dim); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; }
+    .p-${ID} .mesa-preview-head { color: var(--dim); font-size: var(--t10); letter-spacing: 1.5px; text-transform: uppercase; }
     .p-${ID} .mesa-preview-stage {
       position: relative; width: calc(22dvh * 16 / 9); max-width: 100%; aspect-ratio: 16/9; margin: .2rem auto 0 0;
-      background: #000; border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+      background: #000; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden;
     }
     .p-${ID} .mesa-preview-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-    .p-${ID} .mesa-preview-status { position: absolute; top: 50%; width: 100%; text-align: center; color: var(--dim); font-size: 12px; }
+    .p-${ID} .mesa-preview-status { position: absolute; top: 50%; width: 100%; text-align: center; color: var(--dim); font-size: var(--t12); }
     @media (min-width: 1100px) {
       .p-${ID} .mesa-body.has-side { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 1rem; }
       .p-${ID} .mesa-side { display: block; position: sticky; top: 0; order: 2; }
@@ -122,7 +122,7 @@
     .p-${ID} .mesa-bottom > * { margin: 0 !important; }
     @media (max-width: 480px) {
       .p-${ID} .control { grid-template-columns: minmax(72px, .6fr) minmax(0, 1.3fr) auto auto; }
-      .p-${ID} .more-btn { min-height: 40px; min-width: 40px; }
+      .p-${ID} .more-btn { min-height: var(--touch-m); min-width: 40px; }
     }
   `;
 

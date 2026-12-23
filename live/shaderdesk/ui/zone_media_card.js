@@ -9,10 +9,10 @@ const ZoneMediaCard = (() => {
 
   App.addCSS(`
     .pz-media{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
-    .pz-media img{width:96px;aspect-ratio:16/9;object-fit:contain;border-radius:6px;background:#05080d}
+    .pz-media img{width:96px;aspect-ratio:16/9;object-fit:contain;border-radius:var(--r-xs);background:#05080d}
     .pz-media strong{flex:1 1 100px;min-width:0;overflow-wrap:anywhere}
     .pz-media .btn,.pz-media select{min-height:var(--touch,44px)}
-    .pz-media label{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px}
+    .pz-media label{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:var(--t12)}
   `);
 
   // pick(kind) opens the chooser; setFit('cover' | 'contain').

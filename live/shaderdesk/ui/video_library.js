@@ -5,8 +5,8 @@
   App.addCSS(`
     .video-library { display: grid; gap: .85rem; }
     .video-library .${P}-lead { margin: 0; color: var(--dim); }
-    .video-library .${P}-box { display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
-    .video-library .${P}-box h3 { margin: 0; font-size: 14px; }
+    .video-library .${P}-box { display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel2); }
+    .video-library .${P}-box h3 { margin: 0; font-size: var(--t14); }
     .video-library .row { flex-wrap: wrap; align-items: flex-end; }
     .video-library label { display: grid; gap: .25rem; color: var(--dim); flex: 1; min-width: 130px; }
     .video-library input, .video-library select { min-height: var(--touch); max-width: 100%; }

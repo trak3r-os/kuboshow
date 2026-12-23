@@ -10,7 +10,7 @@ Playwright (Chromium) and Pillow:
 
 That is the same as `--only panels --spawn`. It writes desk.png, desk-phone.png, create-event.png, animate.png,
 timeline.png, projection.png, projection-zones.png, projection-mesh.png, scenes.png, library.png, inputs.png,
-devices.png, search.png, perform.png, layers.png, morph.png, launchpad.png, song.png and event.png, and fails if
+devices.png, search.png, appearance.png, perform.png, layers.png, morph.png, launchpad.png, song.png and event.png, and fails if
 the page logs a console error. To use a desk you started yourself (it must be fresh: empty --data folder, with
 --mesa --mode 640x360 --simulate), pass its address:
 
@@ -317,6 +317,18 @@ def search(shots):
     page.wait_for_timeout(400)
 
 
+def appearance(shots):
+    page = shots.page
+    shots.select("mesa", 800)
+    page.evaluate("App.appearance.set({style: 'graphite', density: 'compact'})")
+    page.get_by_role("button", name="Appearance").click()
+    page.wait_for_timeout(1200)
+    shots.shot("appearance.png")
+    page.get_by_role("button", name="Original look").click()
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(400)
+
+
 def perform(shots):
     page = shots.page
     shots.select("mesa", 1500)
@@ -425,6 +437,8 @@ def panels(url, out, only):
             animate(shots)
         if wanted("search"):
             search(shots)
+        if wanted("appearance"):
+            appearance(shots)
         if wanted("perform"):
             perform(shots)
         if wanted("projection", "projection-zones", "projection-mesh"):

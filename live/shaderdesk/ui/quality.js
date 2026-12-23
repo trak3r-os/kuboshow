@@ -1,7 +1,7 @@
 (() => {
   App.addCSS(`
     .quality-panel { margin-block-end: 1rem; }
-    .quality-panel summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+    .quality-panel summary { cursor: pointer; min-height: var(--touch-m); display: flex; align-items: center; }
     .quality-form { display: grid; gap: .55rem; margin-block-start: .7rem; max-width: 450px; }
     .quality-form label { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; align-items: center; }
     .quality-form select, .quality-form input { min-height: var(--touch); }

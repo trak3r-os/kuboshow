@@ -1,0 +1,120 @@
+/* themes.css — the styles of the desk. Each one is a set of tokens under [data-style="id"], so it also works on a small
+   picture inside another style (the Appearance drawer). test/appearance_logic.test.js checks that every style has every token
+   and that its text stays readable. To add a style: copy a block, add it to STYLES in appearance_logic.js, run the test. */
+
+:root,[data-style="midnight"]{
+  --bg:#07090d;--bg2:#0b0f15;--panel:#0f141b;--panel2:#141b24;--hover:#18222d;--field:#0a0f15;
+  --line:#263446;--line-soft:#1d2938;--text:#f0f4f8;--dim:#a7b4c3;
+  --accent:#2ee6c5;--accent-d:#12806c;--accent-ink:#04201b;--on-bg:#102923;--magenta:#ff4fa3;
+  --amber:#ffb347;--amber-d:#8a5a12;--amber-hi:#ffc266;--amber-ink:#241603;
+  --ok:#4ade80;--ok-line:#1f5a38;--warn:#ffb347;--warn-line:#6b4a14;--warn-bg:#2a1d07;--bad:#ff5d6c;--bad-line:#6a2a33;--bad-bg:#241218;
+  --shade:#000a;--scrim:#000b;--r:12px;--r-sm:9px;--r-xs:6px;--style-font:var(--f-system);color-scheme:dark;
+}
+[data-style="graphite"]{
+  --bg:#141414;--bg2:#1c1c1c;--panel:#212121;--panel2:#2b2b2b;--hover:#333333;--field:#171717;
+  --line:#3d3d3d;--line-soft:#2f2f2f;--text:#f2f2f2;--dim:#b4b4b4;
+  --accent:#6cb8ff;--accent-d:#33618c;--accent-ink:#06192b;--on-bg:#1f3040;--magenta:#e58bd0;
+  --amber:#f0a35e;--amber-d:#8a5a30;--amber-hi:#f7b67b;--amber-ink:#261404;
+  --ok:#7fce8b;--ok-line:#3c6644;--warn:#f0b35e;--warn-line:#6e5530;--warn-bg:#2e2415;--bad:#ff8a80;--bad-line:#74403b;--bad-bg:#2e1a18;
+  --shade:#0009;--scrim:#0009;--r:4px;--r-sm:3px;--r-xs:2px;--style-font:var(--f-condensed);color-scheme:dark;
+}
+[data-style="console"]{
+  --bg:#12100e;--bg2:#1b1815;--panel:#211d19;--panel2:#2d2823;--hover:#372f28;--field:#0f0d0b;
+  --line:#463d34;--line-soft:#332c26;--text:#f7f1e8;--dim:#c0b3a3;
+  --accent:#8fe35a;--accent-d:#4b7a2c;--accent-ink:#0f1f04;--on-bg:#24301a;--magenta:#ff8fb0;
+  --amber:#ff9d2e;--amber-d:#8f5310;--amber-hi:#ffb45c;--amber-ink:#241200;
+  --ok:#8fe35a;--ok-line:#456b2b;--warn:#ffc046;--warn-line:#735419;--warn-bg:#2e200a;--bad:#ff7b6b;--bad-line:#7a392f;--bad-bg:#2d1512;
+  --shade:#000b;--scrim:#000a;--r:6px;--r-sm:5px;--r-xs:3px;--style-font:var(--f-condensed);color-scheme:dark;
+}
+[data-style="neon"]{
+  --bg:#0a0614;--bg2:#110a20;--panel:#160e2a;--panel2:#1f1439;--hover:#2a1b4c;--field:#0d0819;
+  --line:#43307a;--line-soft:#2c1f52;--text:#f6f0ff;--dim:#bbaadb;
+  --accent:#35e7ff;--accent-d:#176f88;--accent-ink:#021d24;--on-bg:#12284a;--magenta:#c58bff;
+  --amber:#ff6bcb;--amber-d:#97307a;--amber-hi:#ff8fd8;--amber-ink:#2a0420;
+  --ok:#5df2a4;--ok-line:#22694a;--warn:#ffc861;--warn-line:#735620;--warn-bg:#2b1d14;--bad:#ff7086;--bad-line:#7a2f4a;--bad-bg:#2c0f22;
+  --shade:#05010fcc;--scrim:#05010fb3;--r:14px;--r-sm:10px;--r-xs:6px;--style-font:var(--f-tech);color-scheme:dark;
+}
+[data-style="glass"]{
+  --bg:#0a1526;--bg2:#0e1c31;--panel:#13233b;--panel2:#1a2e4b;--hover:#223a5c;--field:#0c1829;
+  --line:#34507a;--line-soft:#233b5d;--text:#f3f8ff;--dim:#b3c5de;
+  --accent:#8fd3ff;--accent-d:#35709c;--accent-ink:#05192a;--on-bg:#1a3d5e;--magenta:#f0a6e0;
+  --amber:#ffc49b;--amber-d:#9a6a49;--amber-hi:#ffd4b5;--amber-ink:#2b1505;
+  --ok:#8be8b4;--ok-line:#33705a;--warn:#ffd08a;--warn-line:#7a6440;--warn-bg:#2d2a2a;--bad:#ff98a2;--bad-line:#7d4660;--bad-bg:#2f1b33;
+  --shade:#020812b3;--scrim:#02081299;--r:18px;--r-sm:13px;--r-xs:8px;--style-font:var(--f-system);color-scheme:dark;
+}
+[data-style="terminal"]{
+  --bg:#020604;--bg2:#040a07;--panel:#050d09;--panel2:#09160f;--hover:#0e2418;--field:#010402;
+  --line:#1f5233;--line-soft:#123320;--text:#c9ffd8;--dim:#7fc796;
+  --accent:#5dff8f;--accent-d:#1e773b;--accent-ink:#011a08;--on-bg:#0a2b16;--magenta:#ff9ed2;
+  --amber:#ffc24a;--amber-d:#8a641a;--amber-hi:#ffd27a;--amber-ink:#221600;
+  --ok:#5dff8f;--ok-line:#2a7a45;--warn:#ffc24a;--warn-line:#6b4f16;--warn-bg:#1f1703;--bad:#ff7a6b;--bad-line:#6e2c24;--bad-bg:#200a07;
+  --shade:#000c;--scrim:#000b;--r:0px;--r-sm:0px;--r-xs:0px;--style-font:var(--f-mono);color-scheme:dark;
+}
+[data-style="night"]{
+  --bg:#070202;--bg2:#0c0404;--panel:#110606;--panel2:#1a0909;--hover:#260d0d;--field:#050101;
+  --line:#4a1a17;--line-soft:#30100e;--text:#ffb3a3;--dim:#c97a6c;
+  --accent:#ff6a4d;--accent-d:#8f3021;--accent-ink:#240600;--on-bg:#2b0c08;--magenta:#ff7a8a;
+  --amber:#f2603f;--amber-d:#86301d;--amber-hi:#ff7d5e;--amber-ink:#1f0500;
+  --ok:#d99a4a;--ok-line:#66431b;--warn:#ffa04d;--warn-line:#6e3d17;--warn-bg:#220f04;--bad:#ff5a5a;--bad-line:#7a2222;--bad-bg:#200505;
+  --shade:#000c;--scrim:#000b;--r:10px;--r-sm:8px;--r-xs:5px;--style-font:var(--f-system);color-scheme:dark;
+}
+[data-style="contrast"]{
+  --bg:#000000;--bg2:#000000;--panel:#000000;--panel2:#141414;--hover:#2b2b2b;--field:#000000;
+  --line:#767676;--line-soft:#5c5c5c;--text:#ffffff;--dim:#dcdcdc;
+  --accent:#ffe100;--accent-d:#7a6c00;--accent-ink:#000000;--on-bg:#2b2600;--magenta:#ff9be0;
+  --amber:#ffffff;--amber-d:#ffffff;--amber-hi:#d9d9d9;--amber-ink:#000000;
+  --ok:#5cff8a;--ok-line:#5cff8a;--warn:#ffc107;--warn-line:#ffc107;--warn-bg:#241a00;--bad:#ff8080;--bad-line:#ff8080;--bad-bg:#260000;
+  --shade:#000c;--scrim:#000c;--r:6px;--r-sm:5px;--r-xs:3px;--style-font:var(--f-system);color-scheme:dark;
+}
+[data-style="daylight"]{
+  --bg:#eceff3;--bg2:#f7f9fb;--panel:#ffffff;--panel2:#f2f5f8;--hover:#e4eaf0;--field:#ffffff;
+  --line:#bcc7d3;--line-soft:#d9e0e8;--text:#15202b;--dim:#4c5b6b;
+  --accent:#00695c;--accent-d:#3f9187;--accent-ink:#ffffff;--on-bg:#dcf1ed;--magenta:#b0186a;
+  --amber:#8f4a00;--amber-d:#6e3900;--amber-hi:#763d00;--amber-ink:#ffffff;
+  --ok:#17693a;--ok-line:#7db896;--warn:#8a4b00;--warn-line:#d3a56b;--warn-bg:#fff1dc;--bad:#b3202e;--bad-line:#dd9299;--bad-bg:#ffe9eb;
+  --shade:#1c274040;--scrim:#1c274080;--r:12px;--r-sm:9px;--r-xs:6px;--style-font:var(--f-system);--tint:35%;color-scheme:light;
+}
+
+/* fonts: "auto" is the one of the style */
+[data-style],[data-font="auto"]{--ui-font:var(--style-font)}
+[data-font="system"]{--ui-font:var(--f-system)}
+[data-font="condensed"]{--ui-font:var(--f-condensed)}
+[data-font="tech"]{--ui-font:var(--f-tech)}
+[data-font="mono"]{--ui-font:var(--f-mono)}
+
+/* density: height of the controls, spacing and text. A finger needs more height than a mouse. */
+:root,[data-density="comfortable"]{--touch:44px;--sp:1;--fs-d:1}
+[data-density="compact"]{--touch:34px;--sp:.66;--fs-d:.93}
+[data-density="dense"]{--touch:28px;--sp:.42;--fs-d:.86}
+@media(pointer:coarse){
+  [data-density="compact"]{--touch:40px}
+  [data-density="dense"]{--touch:36px}
+}
+
+/* text size */
+[data-size="small"]{--fs-t:.92}
+:root,[data-size="normal"]{--fs-t:1}
+[data-size="large"]{--fs-t:1.14}
+
+/* ---- details of some styles that a colour cannot give ---- */
+html[data-style="console"] :is(.btn,.proj-name){background-image:linear-gradient(#ffffff14,#0000 45%,#00000038);box-shadow:inset 0 1px 0 #ffffff1f,0 1px 2px #000a}
+html[data-style="console"] .btn:active{background-image:linear-gradient(#0004,#0000);box-shadow:inset 0 2px 5px #000a}
+html[data-style="console"] .btn.on{box-shadow:inset 0 0 12px color-mix(in srgb,var(--accent) 28%,transparent),0 1px 2px #000a}
+html[data-style="console"] .card{background-image:linear-gradient(#ffffff0a,#0000 90px);box-shadow:inset 0 1px 0 #ffffff12}
+
+html[data-style="neon"] body{background:radial-gradient(90vw 60vh at 100% 0,#3a126055,#0000),radial-gradient(80vw 60vh at 0 100%,#06405a55,#0000),var(--bg)}
+html[data-style="neon"] .btn.on{box-shadow:0 0 14px -3px var(--accent),inset 0 0 10px -4px var(--accent)}
+html[data-style="neon"] .btn.pri:not(:disabled){box-shadow:0 0 18px -5px var(--amber)}
+html[data-style="neon"] #clock{text-shadow:0 0 12px var(--accent)}
+html[data-style="neon"] #rail button.on{text-shadow:0 0 10px var(--accent)}
+
+html[data-style="glass"] body{background:radial-gradient(70vw 70vh at 85% 0,#2f6ea866,#0000),radial-gradient(70vw 70vh at 10% 100%,#5b4a9e55,#0000),var(--bg)}
+html[data-style="glass"] .card{background:linear-gradient(160deg,#ffffff12,#ffffff05),color-mix(in srgb,var(--panel) 72%,transparent);border-color:#a9cbff2e;box-shadow:inset 0 1px 0 #ffffff1c,0 10px 30px -18px #000}
+
+html[data-style="terminal"] :is(.btn,h2,#clock){letter-spacing:0}
+html[data-style="terminal"] #clock{text-shadow:0 0 8px color-mix(in srgb,var(--accent) 60%,transparent)}
+
+/* only dimmer: the pictures keep their colours, because they show what is projected */
+html[data-style="night"] :is(img,video){filter:brightness(.7)}
+html[data-style="contrast"] :is(.btn,.card){border-width:2px}
+html[data-style="contrast"] .btn.on{background:var(--accent);color:var(--accent-ink)}

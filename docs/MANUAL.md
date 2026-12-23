@@ -194,7 +194,23 @@ The desk opens on **Play**. **Create event** is the checklist described in the q
 - **Left bar.** Panels are grouped by job: **Start** (Play, Create event), **Build** (Desk, Scenes, Projection, Timeline, Library) and **Connect** (Launchpad, Inputs, Devices). **+ Advanced (N)** at the end of the bar adds two groups, **Live** (Live Workspace, Clips, XY Morph, Macros, Event) and **Advanced** (Layers, Song, Tempo, Arrangement, Triggers), and the extra controls inside the basic panels. **− Hide advanced** goes back. The browser remembers the choice. On a phone the bar sits at the bottom and slides sideways.
 - **What the advanced view adds inside the basic panels.** Desk: the Live/Staged cue bar, tap tempo, zone cues, **Output tools** (record or stream, export video, performance), and the Channels, Color, Margin, Crop and Projection sections. Scenes and Library: the **Stage** buttons (Library shader cards also get **Deck A** and **Deck B**). Inputs: **Fine tune** on each link and the Sound bands. Devices: the GPIO, Art-Net, sACN and analog-knob cards and each card's **More options**. Projection: Mapping templates, Color calibration, Deformation mesh and Venue profiles, plus **Cues and output monitor** in the zone Animate tab.
 - **Health light.** Next to the connection dot: a tick and **OK**, a triangle and **Check**, or a cross and **Problem** (on narrower screens only the shape, and on a phone only when something needs a look). Press it for every reading with its value and what to do; **Esc** closes it. The desk samples every 5 seconds: processor temperature (check from 70 °C, problem from 80 °C), under-voltage and throttling (now: problem, or check for the soft temperature limit; earlier since boot: check), free disk space, including a recording folder on another filesystem (check under 1 GB, problem under 200 MB), free memory (check under 120 MB, problem under 60 MB), frame rate against 25 fps (check when it stays under 22.5, problem under 15), and the inputs: problem if they are switched on but the hub is not running, check if Sound is on and no sound data has arrived for 10 seconds. A quiet MIDI controller is normal and is not reported. A message pops up only when a reading becomes a problem, at most once every 3 minutes per reading. Readings the machine does not have (a PC without a temperature sensor) are left out.
+- **Appearance.** The palette button next to **?** changes the style, density and font of the desk, see [Appearance](#appearance-styles-density-and-fonts).
 - **Connection.** If the desk stops answering, a red banner, "Lost connection to the desk — retrying…", appears with a **Retry now** button. It clears by itself when the desk is back.
+
+### Appearance: styles, density and fonts
+
+The palette button in the top bar opens **Appearance**. On a phone it is **Style**, at the end of the bottom bar. Every change shows at once behind the drawer. The choice is kept in that browser, so the phone and the computer can look different. It is not part of the show and never changes the projection.
+
+![Appearance drawer open over the Desk](img/appearance.png)
+
+- **Style.** *Midnight* is the original look. *Graphite* is neutral and flat, *Console* has the raised buttons of a mixing desk, *Neon* is violet and pink with glow, *Glass* has translucent panels, *Terminal* is green phosphor with square corners, *Night* is dim red so your eyes stay used to the dark (it also dims pictures and the output monitor on screen, without changing their colours), *Contrast* is black and white with yellow, and *Daylight* is a light style for setting up by day.
+- **Density.** *Comfortable* is the original size. *Compact* and *Dense* reduce the text, the height of the controls and the space between them, so the Desk fits more columns. On a touch screen the controls stay taller than with a mouse.
+- **Font.** *Automatic* uses the font of the style. *Condensed* and *Technical* have narrow letters. The fonts are served by the desk, so they work without internet.
+- **Text size.** *Small*, *Normal* and *Large* combine with the density.
+
+**Original look** goes back to the defaults. **Search** also finds them: type `neon`, `compact` or `condensed`.
+
+To add a style, copy a block of tokens in `ui/themes.css`, add its id to `STYLES` in `ui/appearance_logic.js`, and run `node --test live/shaderdesk/ui/test/appearance_logic.test.js`, which checks that no token is missing and that the text has enough contrast. In panel code, use the tokens (`var(--accent)`, `var(--t12)`, `var(--touch)`, `var(--sp)`) instead of fixed colours and sizes, and `App.ink('accent')` in a canvas.
 
 Values that range from 0 to 1 appear from 0 to 100 in the browser; the API and saved shows keep 0 to 1. With the pointer over a number field or slider, the mouse wheel moves it one step, and Shift with the wheel moves it a tenth of a step.
 
@@ -930,7 +946,7 @@ cd live/shaderdesk && python3 -m unittest -q test_recovery # autosave, recovery 
 cd live/shaderdesk && python3 -m unittest -q test_display  # display state: display and displayReason in /api/state
 cd live && python3 -m unittest -q test_live
 cd live && python3 -m unittest -q test_rig                    # rig: supervision, projector detection, restarts, /status
-node --test live/shaderdesk/ui/test/*.test.js                # pure UI logic: wizard, animation presets, desk, shader ranking, zones, scenes, library, inputs, shell, display status, Launchpad
+node --test live/shaderdesk/ui/test/*.test.js                # pure UI logic: wizard, animation presets, desk, shader ranking, zones, scenes, library, inputs, shell, display status, Launchpad, styles
 python3 live/shaderdesk/tools/glcheck.py live/shaderdesk/shaders/creation_by_silexars.glsl   # compiles renderer and shader in OpenGL ES (Mesa)
 python3 live/shaderdesk/tools/glrender.py                                     # measures the blend sum with a uniform shader
 cd live/shaderdesk && python3 tools/gldecks.py --solo b,c,d,e                 # decks A/B and mix

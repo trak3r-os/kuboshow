@@ -549,54 +549,54 @@
     .pj>.card.pj-zones-open{position:static}
     @media(max-width:1000px){.pj{grid-template-columns:1fr}}
     .pj.pj-wide{grid-template-columns:minmax(0,1fr)}
-    .pj-cv{position:relative;width:100%}.pj-cv canvas{display:block;width:100%;touch-action:none;border-radius:10px}
+    .pj-cv{position:relative;width:100%}.pj-cv canvas{display:block;width:100%;touch-action:none;border-radius:var(--r-sm)}
     .pj-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 0}
-    .pj-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;font:inherit;font-size:12px}
+    .pj-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;font:inherit;font-size:var(--t12)}
     .pj-chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
     .pj-chip.on{border-color:var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 35%,transparent)}.pj-chip.off{opacity:.5}
-    .pj-hint{color:var(--dim);font-size:11px;margin-top:8px}
+    .pj-hint{color:var(--dim);font-size:var(--t11);margin-top:8px}
     .pj-g{padding:10px 0;border-top:1px solid var(--line)}.pj-g:first-child{border-top:0;padding-top:0}
     .pj-sec{padding:4px 0}
     .pj-sh{display:flex;align-items:center;gap:6px}
     .pj-st{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;min-height:var(--touch,44px);padding:0 4px;border:0;background:none;
       color:var(--text);font:inherit;text-align:left;cursor:pointer}
-    .pj-stt{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);font-weight:700;white-space:nowrap}
-    .pj-ss{color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+    .pj-stt{font-size:var(--t11);letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);font-weight:700;white-space:nowrap}
+    .pj-ss{color:var(--dim);font-size:var(--t12);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
     .pj-chev{color:var(--dim);width:12px}
     .pj-sb{padding:2px 4px 8px}
-    .pj-st:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
-    .pj-gt{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);margin-bottom:6px;font-weight:700}
+    .pj-st:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-xs)}
+    .pj-gt{font-size:var(--t10);letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);margin-bottom:6px;font-weight:700}
     .pj-sl{display:grid;grid-template-columns:62px 1fr 44px;gap:8px;align-items:center;height:26px}
-    .pj-lb{color:var(--dim);font-size:12px;cursor:default}.pj-ro{font-size:11px;text-align:right;color:var(--text)}
+    .pj-lb{color:var(--dim);font-size:var(--t12);cursor:default}.pj-ro{font-size:var(--t11);text-align:right;color:var(--text)}
     .pj-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.pj-top input[type=text]{flex:1;min-width:90px}
-    .pj-cn{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:center;margin-top:4px}.pj-cn input{width:100%;padding:3px 6px;font:12px var(--mono)}
-    .pj-cn span{color:var(--dim);font-size:11px}
+    .pj-cn{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:center;margin-top:4px}.pj-cn input{width:100%;padding:3px 6px;font:var(--t12) var(--mono)}
+    .pj-cn span{color:var(--dim);font-size:var(--t11)}
     .pj button:disabled{opacity:.4;cursor:default}
     .pj-cv canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-    .pj-seg{display:inline-flex;gap:0}.pj-seg .btn{border-radius:0}.pj-seg .btn:first-child{border-radius:6px 0 0 6px}.pj-seg .btn:last-child{border-radius:0 6px 6px 0}
+    .pj-seg{display:inline-flex;gap:0}.pj-seg .btn{border-radius:0}.pj-seg .btn:first-child{border-radius:var(--r-xs) 0 0 6px}.pj-seg .btn:last-child{border-radius:0 6px 6px 0}
     .pj-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
     .pj-row input[type=number]{width:52px;padding:3px 6px}
-    .pj-note{color:var(--dim);font-size:11px;margin-top:6px}
+    .pj-note{color:var(--dim);font-size:var(--t11);margin-top:6px}
     .pj-views{margin:12px 0}
     .pj-viewbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
     .pj-chart{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
-      padding:8px 10px;margin-bottom:10px;border:1px solid var(--accent);border-radius:8px}
+      padding:8px 10px;margin-bottom:10px;border:1px solid var(--accent);border-radius:var(--r-sm)}
     .pj-chart[hidden]{display:none}
     .pz-root[hidden],.pz-root [hidden]{display:none}
     .pz-toolbar,.pz-list{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-    .pz-frame{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#090d16}
-    .pz-canvas{display:block;width:100%;height:auto;border-radius:10px;touch-action:none}
+    .pz-frame{margin-top:10px;border:1px solid var(--line);border-radius:var(--r-sm);background:#090d16}
+    .pz-canvas{display:block;width:100%;height:auto;border-radius:var(--r-sm);touch-action:none}
     .pz-canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     .pz-transport{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:12px 0}
     .pz-swatch{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
     .pz-inspector{display:grid;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
     .pz-fields{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
-    .pz-field{display:grid;gap:4px;color:var(--dim);font-size:12px;min-width:0}
+    .pz-field{display:grid;gap:4px;color:var(--dim);font-size:var(--t12);min-width:0}
     .pz-field input[type=number]{width:76px;padding:4px 6px}
     .pz-field input[type=text]{width:160px;max-width:100%;padding:4px 6px}
     .pz-field input[type=color]{width:48px;height:28px;padding:1px}
     .pz-field input[type=checkbox]{width:22px;height:24px;margin:0}
-    .pz-details{border:1px solid var(--line);border-radius:8px;padding:8px}
+    .pz-details{border:1px solid var(--line);border-radius:var(--r-sm);padding:8px}
     .pz-details summary{color:var(--text);cursor:pointer}
     .pz-details[open] summary{margin-bottom:8px}
     .pz-details>.btn{margin:8px 0}
@@ -630,7 +630,7 @@
         }) }, '↺ Reset'));
       const bar2 = App.el('div', { class: 'pj-bar' },
         App.el('button', { class: 'btn sm', onclick: spread, title: 'Distributes the outputs in a row with the indicated overlap and calculates the overlaps' }, '⇔ Distribute in row'),
-        ovInput, App.el('span', { class: 'dim', style: { fontSize: '12px' } }, '% overlap'),
+        ovInput, App.el('span', { class: 'dim', style: { fontSize: 'var(--t12)' } }, '% overlap'),
         App.el('button', { class: 'btn sm', onclick: autoBlend, title: 'Calculates blend l/r/t/b from the real overlap of the regions' }, '◐ Auto-overlap'));
       const hint = App.el('div', { class: 'pj-hint' }, 'Drag the circles to fit the picture to the wall. Drag inside to move this projector, the small square to resize it. Arrow keys nudge a selected circle (Shift: 10 px).');
       canvasBtn = App.el('button', { class: 'btn sm', type: 'button', onclick: () => selectView(false) }, 'Projector layout');
@@ -663,7 +663,7 @@
       enChk = App.el('input', { type: 'checkbox', onchange: () => { edit({ enabled: enChk.checked }); flush(); buildChips(); } });
       tpBtn = App.el('button', { class: 'btn sm', title: 'Project a test grid on this output to align it', 'aria-label': 'Test pattern',
         onclick: () => { edit({ testPattern: !cur().testPattern }); flush(); syncAll(); } }, '▦ Test');
-      const top = App.el('div', { class: 'pj-top' }, nameIn, App.el('label', { class: 'row dim', style: { gap: '5px', fontSize: '12px' } }, enChk, 'Activate'), tpBtn);
+      const top = App.el('div', { class: 'pj-top' }, nameIn, App.el('label', { class: 'row dim', style: { gap: '5px', fontSize: 'var(--t12)' } }, enChk, 'Activate'), tpBtn);
 
       const rg = (k, l) => slider(l, o => o.region[k], v => regionSet(k, v), 0, 1, 0.005, k === 'w' || k === 'h' ? 1 : 0, pct);
       const bl = (k, l) => slider(l, o => o.blend[k], v => sub('blend', k, v), 0, 0.5, 0.005, 0, pct);
@@ -753,7 +753,7 @@
           App.el('div', { class: 'pj-row' },
             App.el('button', { class: 'btn sm', onclick: meshSmooth, title: 'Average each node with its neighbors' }, '≈ Smooth'),
             App.el('button', { class: 'btn sm', onclick: meshZero, title: 'Leaves all nodes in place (neutral mesh)' }, '↺ Neutral'),
-            App.el('span', { class: 'sp' }), copyLbl = App.el('span', { class: 'dim', style: { fontSize: '12px' } }, 'Copy to'), copyBox = App.el('span', { class: 'pj-row', style: { margin: 0 } })),
+            App.el('span', { class: 'sp' }), copyLbl = App.el('span', { class: 'dim', style: { fontSize: 'var(--t12)' } }, 'Copy to'), copyBox = App.el('span', { class: 'pj-row', style: { margin: 0 } })),
           meshInfo = App.el('div', { class: 'pj-note' })),
         section('venue', 'Venue profiles', { advanced: true, summary: () => (App.state.venues || []).length + ' saved' }, ...venueGroup));
 

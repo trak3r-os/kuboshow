@@ -323,22 +323,22 @@
 
   App.addCSS(`
     .morph-panel { display: flex; flex-direction: column; gap: 12px; }
-    .morph-pad-label { margin: 0; font-size: 0.85rem; color: var(--muted, #888); }
+    .morph-pad-label { margin: 0; font-size: 0.85rem; color: var(--dim); }
     .morph-pad {
       position: relative;
       width: 100%;
       aspect-ratio: 1 / 1;
       max-width: 420px;
-      border-radius: 12px;
+      border-radius: var(--r);
       background:
         linear-gradient(135deg, rgba(255,255,255,0.06), rgba(0,0,0,0.15)),
-        radial-gradient(circle at 30% 30%, var(--accent-soft, #2a3a4a), var(--bg-deep, #101820));
-      border: 1px solid var(--border, #2a2f38);
+        radial-gradient(circle at 30% 30%, var(--accent-d), var(--field));
+      border: 1px solid var(--line);
       box-shadow: inset 0 0 40px rgba(0,0,0,0.35);
       cursor: crosshair;
       outline: none;
     }
-    .morph-pad:focus-visible { box-shadow: 0 0 0 2px var(--accent, #4aa3ff); }
+    .morph-pad:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
     .morph-dot {
       position: absolute;
       width: 14px; height: 14px;
@@ -347,23 +347,23 @@
       pointer-events: none;
     }
     .morph-dot-applied {
-      background: var(--accent, #4aa3ff);
-      box-shadow: 0 0 12px var(--accent, #4aa3ff);
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
     }
     .morph-ring {
       position: absolute;
       width: 22px; height: 22px;
       border-radius: 50%;
-      border: 2px dashed var(--accent-soft, #7fb8ff);
+      border: 2px dashed var(--accent-d);
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
     .morph-badge {
       position: absolute;
       width: 22px; height: 22px;
-      border-radius: 6px;
-      background: rgba(0,0,0,0.35);
-      color: var(--muted, #888);
+      border-radius: var(--r-xs);
+      background: color-mix(in srgb,var(--panel) 82%,transparent);
+      color: var(--text);
       font-size: 0.75rem;
       font-weight: 600;
       display: flex; align-items: center; justify-content: center;
@@ -374,11 +374,11 @@
     .morph-badge-2 { bottom: 8px; left: 8px; }
     .morph-badge-3 { bottom: 8px; right: 8px; }
     .morph-badge-active {
-      background: var(--accent, #4aa3ff);
-      color: #04211b;
-      box-shadow: 0 0 10px var(--accent, #4aa3ff);
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 0 10px var(--accent);
     }
-    .morph-readout { margin: 0; font-size: 0.85rem; color: var(--muted, #888); font-variant-numeric: tabular-nums; }
+    .morph-readout { margin: 0; font-size: 0.85rem; color: var(--dim); font-variant-numeric: tabular-nums; }
     .morph-pad-actions { display: flex; gap: 8px; }
     .morph-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .morph-values { overflow-wrap: anywhere; }
@@ -388,20 +388,20 @@
     }
     .morph-corner {
       padding: 10px;
-      border-radius: 10px;
-      background: var(--card-bg, #1a2028);
-      border: 1px solid var(--border, #2a2f38);
+      border-radius: var(--r-sm);
+      background: var(--panel2);
+      border: 1px solid var(--line);
     }
     .morph-corner h3 { margin: 0 0 8px; font-size: 0.9rem; }
     .morph-corner-row { display: flex; gap: 6px; margin-bottom: 8px; }
     .morph-corner-row input, .morph-corner-row select { flex: 1; min-width: 0; }
     .morph-corner-actions { display: flex; gap: 6px; margin-bottom: 8px; }
-    .morph-status, .morph-values { margin: 0; font-size: 0.8rem; color: var(--muted, #888); }
+    .morph-status, .morph-values { margin: 0; font-size: 0.8rem; color: var(--dim); }
     .morph-config {
       padding: 10px;
-      border-radius: 10px;
-      background: var(--card-bg, #1a2028);
-      border: 1px solid var(--border, #2a2f38);
+      border-radius: var(--r-sm);
+      background: var(--panel2);
+      border: 1px solid var(--line);
     }
     .morph-config h3 { margin: 0 0 8px; font-size: 0.9rem; }
     .morph-params { display: flex; flex-wrap: wrap; gap: 8px; border: none; padding: 0; margin: 0 0 8px; }
@@ -410,13 +410,13 @@
     .morph-check { cursor: pointer; }
     .morph-field input[type="number"], .morph-field input[type="text"], .morph-field select {
       padding: 4px 6px;
-      border-radius: 6px;
-      border: 1px solid var(--border, #2a2f38);
-      background: var(--bg-deep, #101820);
+      border-radius: var(--r-xs);
+      border: 1px solid var(--line);
+      background: var(--field);
       color: inherit;
     }
-    .morph-panel .btn { padding: 6px 10px; border-radius: 6px; }
-    .morph-panel .btn:not(.pri) { border-color: var(--border, #2a2f38); background: var(--card-bg, #1a2028); color: inherit; }
+    .morph-panel .btn { padding: 6px 10px; border-radius: var(--r-xs); }
+    .morph-panel .btn:not(.pri) { border-color: var(--line); background: var(--panel2); color: inherit; }
     .morph-panel .btn:hover { filter: brightness(1.1); }
   `);
 

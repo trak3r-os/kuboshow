@@ -120,6 +120,7 @@ The first sixteen of the thirty-two post-processing effects applied to the same 
 - **Play.** The first page: 40 ready looks in five moods, eight more that follow your mapped outlines, effects you hold with a finger, reaction to music and an autopilot that can start by itself when the Pi is switched on. It never edits the show.
 - **Create event checklist.** A guided checklist (name, check the projector, choose where to project, pick looks, animate, save) from an empty show to a saved project; the other panels stay in the rail, and **+ Advanced** adds the rest.
 - **Animate any control.** The Animate dialog turns a control into a timeline track with a style (fade, pulse, wave, steps, random...), a preview and a continuous option. **Ctrl K** searches controls, panels and actions.
+- **Nine interface styles.** The Appearance drawer changes the style, density, font and text size of the desk in each browser, from a compact condensed layout to a light one for daytime set-up.
 - **Audio presets.** Aurora, 3D pulse, Oscilloscope, Warp Drive, Twister Bands, Bob Pulse, Spectrum Bands, Pulsar Ridges and Pulsar Wormhole react to live audio from the Library. [Set up the input](docs/MANUAL.md#audio-presets)
 - **Timeline.** Tracks with linear or step keyframes; controller moves can be recorded to tracks with optional BPM quantization.
 - **Scenes and cues.** Save the visible configuration as a scene, with a fade, and organize a cue list triggered by pads, buttons, MIDI or audio. Demos start with their first cue.

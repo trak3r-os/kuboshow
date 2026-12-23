@@ -23,3 +23,12 @@ como nombre de producto.
   techmono   Share Tech Mono (Carrois Apostrophe)              OFL-sharetechmono.txt
   michroma   Michroma (Vernon Adams)                           OFL-michroma.txt
 Fuente de descarga: repositorio google/fonts (carpeta ofl/). Regeneracion: python3 make_font.py --ttf RUTA.ttf --salida assets/fonts/glyphs_<nombre>.json
+
+Fonts of the web interface (ui/font_*.woff2), chosen in Appearance. SIL Open Font License 1.1, subset to Latin with
+pyftsubset and without the original font names; the CSS calls them "Desk Condensed", "Desk Tech" and "Desk Mono".
+  font_condensed                Roboto Condensed, variable weight (The Roboto Project Authors)   OFL-robotocondensed.txt
+  font_tech_500, font_tech_700  Rajdhani Medium and Bold (Indian Type Foundry)                    OFL-rajdhani.txt
+  font_mono                     Share Tech Mono (Carrois Apostrophe)                              OFL-sharetechmono.txt
+Source: google/fonts repository (ofl/ folder). To rebuild one:
+    pyftsubset FONT.ttf --flavor=woff2 --name-IDs=0,13,14 --layout-features=kern,liga,tnum,mark,mkmk,ccmp,locl \
+      --unicodes=U+0020-007E,U+00A0-017F,U+2010-2015,U+2018-201E,U+2022,U+2026,U+2030,U+2032,U+2033,U+2039,U+203A,U+20AC,U+2122,U+2190-2193,U+2212,U+00D7

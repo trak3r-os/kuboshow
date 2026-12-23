@@ -14,14 +14,14 @@
     .pz-fr .pz-details{padding-block:0}
     .pz-fr .pz-details[open]{padding-bottom:8px}
     .pz-fr .pz-details[open]>summary{margin:0 0 4px}
-    .pz-fr .zo-more>summary{font-size:12px}
+    .pz-fr .zo-more>summary{font-size:var(--t12)}
     .pz-fr .zo-gal{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
     .pz-fr-chips{display:flex;flex-wrap:wrap;gap:6px}
     .pz-fr-chip{display:flex;align-items:center;gap:8px;min-height:var(--touch);max-width:100%;padding:0 12px;cursor:pointer;
-      border:1px solid var(--line);border-radius:99px;background:var(--panel2);font-size:13px}
+      border:1px solid var(--line);border-radius:99px;background:var(--panel2);font-size:var(--t13)}
     .pz-fr-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .pz-fr-chip input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--accent)}
-    .pz-fr-chip:has(input:checked){border-color:var(--accent);background:#102923}
+    .pz-fr-chip:has(input:checked){border-color:var(--accent);background:var(--on-bg)}
     .pz-fr p{margin:0}
   `);
 

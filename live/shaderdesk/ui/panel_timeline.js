@@ -1,7 +1,10 @@
 /* panel_timeline.js — track editor with keyframes (canvas, adaptive ruler, zoom/pan). New animations come from
    the "Animate" dialog (animate_dialog.js); keys can still be edited by hand, with mouse or touch. */
 (() => {
-  const C = { bg: '#0f141c', grid: '#1e2733', acc: '#2ee6c5', mag: '#ff3d9a', warn: '#ffb454', txt: '#a7b4c3' };
+  const C = {                                             // canvas colours, from the current style
+    get bg() { return App.ink('panel'); }, get grid() { return App.ink('line-soft'); }, get acc() { return App.ink('accent'); },
+    get mag() { return App.ink('magenta'); }, get txt() { return App.ink('dim'); }, get strong() { return App.ink('text'); },
+  };
   const RH = 28, STEPS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
   const DURATIONS = [[30, '30 s'], [60, '1 min'], [180, '3 min']];
   const narrow = window.matchMedia('(max-width: 720px)');
@@ -14,33 +17,33 @@
     .tl-wrap{display:flex;flex-direction:column;gap:12px}
     .tl-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
     .tl-bar2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    .tl-clock{font:600 20px var(--mono);margin:0 8px;min-width:150px;text-align:center}
+    .tl-clock{font:600 var(--t20) var(--mono);margin:0 8px;min-width:150px;text-align:center}
     .tl-bar input[type=number],.tl-bar2 input[type=number]{width:84px;min-height:var(--touch)}
     .tl-zoom{display:flex;gap:6px;align-items:center;margin-left:auto}
     .tl-bar select{min-height:var(--touch)}
     .tl-durs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
     .tl-board{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel);user-select:none;-webkit-user-select:none}
     .tl-row{display:flex;border-bottom:1px solid var(--line)}.tl-row:last-child{border-bottom:0}
-    .tl-head{width:176px;flex:none;padding:6px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;border-right:1px solid var(--line);font-size:12px;min-width:0}
+    .tl-head{width:176px;flex:none;padding:6px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;border-right:1px solid var(--line);font-size:var(--t12);min-width:0}
     .tl-name{display:flex;flex-direction:column;min-width:0}
-    .tl-name b{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .tl-name small{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .tl-val{font:11px var(--mono);color:var(--dim);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tl-name b{font-weight:700;font-size:var(--t13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tl-name small{color:var(--dim);font-size:var(--t11);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tl-val{font:var(--t11) var(--mono);color:var(--dim);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .tl-acts{display:flex;gap:6px}
     .tl-acts .btn{padding:3px 10px}
     .tl-cv{flex:1;min-width:0;display:block;cursor:crosshair;touch-action:pan-y}
     .tl-edit .tl-lane{touch-action:none}
     .tl-empty{padding:30px 18px;text-align:center;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:10px}
-    .tl-empty h3{margin:0;color:var(--text);font-size:17px}
+    .tl-empty h3{margin:0;color:var(--text);font-size:var(--t17)}
     .tl-empty p{margin:0;max-width:46ch}
-    .tl-hint{font-size:13px;color:var(--dim);line-height:1.5}
+    .tl-hint{font-size:var(--t13);color:var(--dim);line-height:1.5}
     .tl-hint-touch,.tl-touchonly{display:none}
-    .tl-keybar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--accent);border-radius:var(--r-sm);background:#102923}
-    .tl-keybar span{font:13px var(--mono);margin-right:auto}
+    .tl-keybar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--accent);border-radius:var(--r-sm);background:var(--on-bg)}
+    .tl-keybar span{font:var(--t13) var(--mono);margin-right:auto}
     .tl-pan{width:100%;min-height:var(--touch);accent-color:var(--accent)}
     @media (pointer:coarse){.tl-hint-touch{display:block}.tl-hint-mouse{display:none}.tl-touchonly{display:inline-flex}}
     @media (max-width:720px){
-      .tl-clock{margin:0;min-width:0;flex:1 1 100%;order:-1;font-size:18px}
+      .tl-clock{margin:0;min-width:0;flex:1 1 100%;order:-1;font-size:var(--t18)}
       .tl-row{flex-direction:column}
       .tl-rhead{display:none}
       .tl-head{width:auto;flex-direction:row;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid var(--line-soft);padding:4px 8px;gap:8px}
@@ -81,7 +84,7 @@
 
   function drawRuler(pos) {
     const W = rulerCv.clientWidth, g = fit(rulerCv, RH), s = step(W);
-    g.fillStyle = '#0b1017'; g.fillRect(0, 0, W, RH);
+    g.fillStyle = App.ink('field'); g.fillRect(0, 0, W, RH);
     g.font = '11px ui-monospace,monospace'; g.textBaseline = 'top'; g.fillStyle = C.txt; g.strokeStyle = C.grid;
     for (let t = Math.floor(view.t0 / (s / 5)) * (s / 5); t <= view.t0 + view.span; t += s / 5) {
       const x = Math.round(t2x(rulerCv, t)) + .5, major = Math.abs(t / s - Math.round(t / s)) < 1e-6;
@@ -109,21 +112,21 @@
       g.lineTo(Math.max(W, pts[pts.length - 1][0]), pts[pts.length - 1][1]);
       g.strokeStyle = C.acc; g.lineWidth = 2; g.stroke(); g.lineWidth = 1;
       g.lineTo(Math.max(W, pts[pts.length - 1][0]), H); g.lineTo(pts[0][0], H); g.closePath();
-      const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(46,230,197,.28)'); gr.addColorStop(1, 'rgba(46,230,197,0)'); g.fillStyle = gr; g.fill();
+      const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, App.ink('accent', .28)); gr.addColorStop(1, App.ink('accent', 0)); g.fillStyle = gr; g.fill();
     } else {
       g.font = '11px ui-monospace,monospace'; g.textBaseline = 'middle';
       ks.forEach((k, i) => {
         const x0 = pts[i][0], x1 = i + 1 < ks.length ? pts[i + 1][0] : W + 1;
-        g.fillStyle = i % 2 ? 'rgba(255,61,154,.22)' : 'rgba(46,230,197,.22)'; g.fillRect(x0, 14, Math.max(1, x1 - x0 - 1), H - 28);
-        g.save(); g.beginPath(); g.rect(x0, 14, Math.max(1, x1 - x0 - 1), H - 28); g.clip(); g.fillStyle = '#e8eef5'; g.fillText(fmtV(sp, k.value), x0 + 14, H / 2); g.restore();
+        g.fillStyle = App.ink(i % 2 ? 'magenta' : 'accent', .22); g.fillRect(x0, 14, Math.max(1, x1 - x0 - 1), H - 28);
+        g.save(); g.beginPath(); g.rect(x0, 14, Math.max(1, x1 - x0 - 1), H - 28); g.clip(); g.fillStyle = C.strong; g.fillText(fmtV(sp, k.value), x0 + 14, H / 2); g.restore();
       });
     }
     ks.forEach((k, i) => {
       const on = sel && sel.p === tr.param && sel.i === i, [x, y] = pts[i], y2 = sp.type === 'number' || sp.type === 'bool' || sp.type === 'enum' ? y : H / 2;
       if (x < -8 || x > W + 8) return;
-      g.fillStyle = on ? C.mag : '#fff'; g.strokeStyle = on ? '#fff' : C.acc; g.lineWidth = 2;
+      g.fillStyle = on ? C.mag : C.strong; g.strokeStyle = on ? C.strong : C.acc; g.lineWidth = 2;
       g.beginPath(); if (k.curve === 'hold') g.rect(x - 5, y2 - 5, 10, 10); else g.arc(x, y2, 5, 0, 7); g.fill(); g.stroke(); g.lineWidth = 1;
-      if (on) { g.fillStyle = '#e8eef5'; g.font = '11px ui-monospace,monospace'; g.textBaseline = 'alphabetic'; g.fillText(fmtV(sp, k.value) + '  @' + k.t.toFixed(2) + 's', Math.min(x + 9, W - 110), y2 < 22 ? y2 + 18 : y2 - 9); }
+      if (on) { g.fillStyle = C.strong; g.font = '11px ui-monospace,monospace'; g.textBaseline = 'alphabetic'; g.fillText(fmtV(sp, k.value) + '  @' + k.t.toFixed(2) + 's', Math.min(x + 9, W - 110), y2 < 22 ? y2 + 18 : y2 - 9); }
     });
     playhead(g, cv, pos, H, false);
     const cur = fmtV(sp, App.state.values[tr.param]); if (r.val.textContent !== cur) r.val.textContent = cur;

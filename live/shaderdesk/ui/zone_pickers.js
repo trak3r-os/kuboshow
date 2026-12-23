@@ -4,21 +4,21 @@
 
   App.addCSS(`
     dialog.pz-dlg{max-width:min(94vw,560px);width:100%;color:var(--text);background:var(--panel);border:1px solid var(--line);
-      border-radius:12px;padding:16px}
+      border-radius:var(--r);padding:16px}
     dialog.pz-dlg::backdrop{background:rgba(0,0,0,.6)}
-    .pz-dlg h3{margin:0 0 8px;font-size:15px}
-    .pz-dlg p{margin:0 0 12px;color:var(--dim);font-size:13px}
+    .pz-dlg h3{margin:0 0 8px;font-size:var(--t15)}
+    .pz-dlg p{margin:0 0 12px;color:var(--dim);font-size:var(--t13)}
     .pz-dlg-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
     .pz-dlg input[type=search]{width:100%;padding:8px 10px;margin-bottom:10px;color:var(--text);background:var(--panel2);
-      border:1px solid var(--line);border-radius:8px;font:inherit}
+      border:1px solid var(--line);border-radius:var(--r-sm);font:inherit}
     .pz-dlg .clip-gallery input[type=search]{width:auto;margin:0}
     .pz-dlg .btn:disabled{opacity:.4}
     .pz-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:min(56vh,420px);overflow:auto;
       padding:2px;-webkit-overflow-scrolling:touch}
-    .pz-gal button{display:grid;gap:4px;text-align:left;padding:4px;border:1px solid var(--line);border-radius:8px;
-      background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;font-size:11px}
+    .pz-gal button{display:grid;gap:4px;text-align:left;padding:4px;border:1px solid var(--line);border-radius:var(--r-sm);
+      background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;font-size:var(--t11)}
     .pz-gal button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-    .pz-gal img,.pz-gal .pz-nothumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:#05080d}
+    .pz-gal img,.pz-gal .pz-nothumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-xs);background:#05080d}
     .pz-gal .pz-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .pz-gal .pz-heavy{color:var(--amber)}
     .pz-gal .pz-item{display:grid;gap:4px;align-content:start;min-width:0}

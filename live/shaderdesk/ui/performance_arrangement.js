@@ -158,7 +158,7 @@
   App.addCSS(`
     .arrangement-scroll{overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
     .arrangement-ruler{height:74px;position:relative;overflow:hidden;background:repeating-linear-gradient(90deg,var(--line) 0 1px,var(--bg2) 1px var(--bar-width))}
-    .arrangement-marker{position:absolute;top:21px;padding:7px;border:1px solid var(--accent-d);border-radius:6px;color:var(--text);background:var(--panel2);cursor:pointer;max-width:140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .arrangement-marker{position:absolute;top:21px;padding:7px;border:1px solid var(--accent-d);border-radius:var(--r-xs);color:var(--text);background:var(--panel2);cursor:pointer;max-width:140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
     .arrangement-playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--magenta);pointer-events:none}
     .arrangement-events{padding:0;list-style:none}
   `);

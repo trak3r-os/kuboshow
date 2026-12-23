@@ -2,15 +2,15 @@
   'use strict';
 
   App.addCSS(`
-    .av-output { margin: 0 0 1rem; border: 1px solid var(--line); border-radius: 8px; padding: .7rem; }
-    .av-output summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
-    .av-output label { min-height: 40px; }
+    .av-output { margin: 0 0 1rem; border: 1px solid var(--line); border-radius: var(--r-sm); padding: .7rem; }
+    .av-output summary { cursor: pointer; font-weight: 600; min-height: var(--touch-m); display: flex; align-items: center; }
+    .av-output label { min-height: var(--touch-m); }
     .av-output input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
     .av-output form { display: grid; gap: .65rem; margin-top: .65rem; }
     .av-output fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .65rem 1rem; }
     .av-output label { display: inline-flex; align-items: center; gap: .4rem; }
     .av-output input[type=text], .av-output input[type=number], .av-output select {
-      background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: .3rem; min-height: 40px;
+      background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-xs); padding: .3rem; min-height: var(--touch-m);
     }
     .av-output input[type=number] { width: 5.5rem; }
     .av-output input[type=text] { width: min(11rem, 42vw); }

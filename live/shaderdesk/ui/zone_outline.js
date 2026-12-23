@@ -69,16 +69,16 @@
   App.addCSS(`
     .zo{display:grid;gap:10px}
     .zo-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
-    .zo-card{display:grid;justify-items:center;gap:2px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;
-      background:var(--panel2);color:var(--dim);font:inherit;font-size:12px;cursor:pointer;min-height:var(--touch,44px);text-align:center}
+    .zo-card{display:grid;justify-items:center;gap:2px;padding:6px 4px;border:1px solid var(--line);border-radius:var(--r-sm);
+      background:var(--panel2);color:var(--dim);font:inherit;font-size:var(--t12);cursor:pointer;min-height:var(--touch,44px);text-align:center}
     .zo-card:hover{border-color:var(--line-soft)}
-    .zo-card.on{border-color:var(--accent);color:var(--accent);background:#102923}
+    .zo-card.on{border-color:var(--accent);color:var(--accent);background:var(--on-bg)}
     .zo-icon{display:block;line-height:0}
-    .zo-hint{color:var(--dim);font-size:12px;margin:0}
+    .zo-hint{color:var(--dim);font-size:var(--t12);margin:0}
     .zo-sl{display:grid;grid-template-columns:130px minmax(0,1fr) 46px;gap:8px;align-items:center;min-height:32px}
-    .zo-sl label{color:var(--dim);font-size:12px}
-    .zo-sl output{font-size:11px;text-align:right}
-    .zo-more>summary{cursor:pointer;color:var(--dim);font-size:12px}
+    .zo-sl label{color:var(--dim);font-size:var(--t12)}
+    .zo-sl output{font-size:var(--t11);text-align:right}
+    .zo-more>summary{cursor:pointer;color:var(--dim);font-size:var(--t12)}
     .zo-more .pz-fields{margin-top:8px}
     .zo [hidden]{display:none}
     @media(max-width:520px){.zo-sl{grid-template-columns:96px minmax(0,1fr) 40px}}

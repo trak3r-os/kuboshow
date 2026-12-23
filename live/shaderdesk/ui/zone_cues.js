@@ -2,15 +2,15 @@
   'use strict';
 
   App.addCSS(`
-    .zc{padding:12px;margin:10px 0;border:1px solid var(--line);border-radius:10px}
+    .zc{padding:12px;margin:10px 0;border:1px solid var(--line);border-radius:var(--r-sm)}
     .zc[hidden],.zc [hidden]{display:none}
     .zc-heading{display:block;margin-bottom:8px}
     .zc-actions,.zc-fields{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px}
     .zc-actions select,.zc-fields select,.zc-fields input[type=text]{max-width:100%;width:215px}
     .zc-go{font-weight:800;min-width:70px;min-height:44px}
-    .zc-field{display:grid;gap:4px;color:var(--dim);font-size:12px}
+    .zc-field{display:grid;gap:4px;color:var(--dim);font-size:var(--t12)}
     .zc-fields input[type=number]{width:92px}
-    .zc-status{margin:8px 0 0;color:var(--dim);font-size:12px}
+    .zc-status{margin:8px 0 0;color:var(--dim);font-size:var(--t12)}
     .zc-editor{margin-top:10px}
     .zc-editor summary{cursor:pointer}
     .zc-fields{margin-top:8px}

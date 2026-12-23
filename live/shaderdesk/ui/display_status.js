@@ -35,12 +35,12 @@
   App.addCSS(`
     .ds-banner{position:sticky;top:-18px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;
       margin:-4px 0 14px;padding:9px 12px;border:1px solid var(--amber-d);border-left:4px solid var(--amber);
-      border-radius:var(--r-sm);background:var(--panel2);color:var(--text);font-size:13px}
+      border-radius:var(--r-sm);background:var(--panel2);color:var(--text);font-size:var(--t13)}
     .ds-text{flex:1 1 260px;min-width:0}
     .ds-text b{color:var(--amber)}
-    .ds-detail,.ds-hint{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+    .ds-detail,.ds-hint{display:block;color:var(--dim);font-size:var(--t12);margin-top:2px}
     .ds-hint{color:var(--amber)}
-    .ds-banner button{min-height:40px}
+    .ds-banner button{min-height:var(--touch-m)}
     @media(max-width:760px){.ds-banner{top:-12px;margin-top:-2px}}
   `);
 

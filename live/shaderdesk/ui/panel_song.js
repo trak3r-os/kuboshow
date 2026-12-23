@@ -203,6 +203,7 @@ App.panel({
       }
       if (maxAbs === 0) maxAbs = 1;
 
+      ctx.fillStyle = App.ink('accent');
       const mid = canvas.height / 2;
       const barW = Math.max(1, canvas.width / peaks.length);
       for (let i = 0; i < peaks.length; i++) {

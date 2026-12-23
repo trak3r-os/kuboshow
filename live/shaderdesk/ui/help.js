@@ -14,6 +14,7 @@
       ['Autosave', 'The desk keeps a copy of the session, with unsaved changes, and opens it again after a crash or a power cut. A notice says what came back; Save is still what writes your project.'],
       ['Search (Ctrl+K or /)', 'Jump to any panel, find a control by its name, or run an action such as Play, Blackout or Save.'],
       ['Left bar', 'Panels are grouped by job: Start, Build, Connect. “+ Advanced” adds more panels and extra controls inside the others. On a phone the bar sits at the bottom and slides sideways. The choice is remembered in this browser.'],
+      ['Appearance', 'The palette button in the top bar (Style, at the end of the bottom bar on a phone) changes how the desk looks: nine styles, three densities, five fonts and three text sizes. Compact and Dense use smaller text and tighter rows, so more fits on the screen. Changes apply at once and are kept in this browser only; they never touch the show or the projection.'],
       ['Show time', 'The clock shows the position and the length of the show. The timeline, bindings and zone cues follow it.'],
       ['LIVE / BLACKOUT', 'Turns the whole projection black without stopping anything. Press again to go live. Shortcut: B.'],
       ['Freeze', 'Next to it: holds the current picture on every projector while you keep editing. Blackout still works. The output monitor and recordings show the held picture. It is never saved with a show.'],
@@ -243,22 +244,22 @@
   A.addCSS(`
 #help-btn{min-width:var(--touch);font-weight:700}
 #help{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);z-index:60;display:flex;flex-direction:column;
-  background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.45)}
+  background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 24px var(--shade)}
 #help header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}
-#help header h2{margin:0;font-size:15px;flex:1}
+#help header h2{margin:0;font-size:var(--t15);flex:1}
 #help .help-search{margin:10px 12px 0;padding:8px 10px;min-height:var(--touch);border-radius:var(--r-sm);
   border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
 #help .help-body{flex:1;overflow-y:auto;padding:10px 12px 24px}
-#help .help-here{margin:0 0 6px;color:var(--amber);font-size:11px;letter-spacing:1.2px;text-transform:uppercase}
+#help .help-here{margin:0 0 6px;color:var(--amber);font-size:var(--t11);letter-spacing:1.2px;text-transform:uppercase}
 #help details{border:1px solid var(--line-soft);border-radius:var(--r-sm);margin:0 0 8px;background:var(--panel2)}
 #help summary{cursor:pointer;padding:9px 10px;font-weight:600;min-height:var(--touch);box-sizing:border-box}
 #help details[open]{border-color:var(--line)}
 #help .help-in{padding:0 10px 10px}
-#help .help-sum{margin:0 0 8px;color:var(--dim);font-size:13px;line-height:1.45}
+#help .help-sum{margin:0 0 8px;color:var(--dim);font-size:var(--t13);line-height:1.45}
 #help dl{margin:0}
-#help dt{margin:8px 0 2px;font-size:13px;font-weight:600;color:var(--accent)}
-#help dd{margin:0;font-size:13px;line-height:1.45}
-#help .help-none{color:var(--dim);font-size:13px}
+#help dt{margin:8px 0 2px;font-size:var(--t13);font-weight:600;color:var(--accent)}
+#help dd{margin:0;font-size:var(--t13);line-height:1.45}
+#help .help-none{color:var(--dim);font-size:var(--t13)}
 #help .help-here-box{border-color:var(--amber)}
 @media(max-width:430px){#help{width:100vw;border-left:none}}
 `);

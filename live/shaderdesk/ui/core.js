@@ -77,6 +77,15 @@ const App = (() => {
     return svg;
   };
   A.addCSS = css => document.head.append(A.el('style', {}, css));
+  /* A colour token of the current style for a canvas: App.ink('accent') or App.ink('accent', .28). Kept until the style
+     changes ('appearance'), because reading computed styles on every frame is slow. */
+  const inks = new Map();
+  A.ink = (name, alpha = 1) => {
+    let hex = inks.get(name);
+    if (!hex) inks.set(name, hex = getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim());
+    return alpha < 1 ? hex + Math.round(alpha * 255).toString(16).padStart(2, '0') : hex;
+  };
+  A.on('appearance', () => inks.clear());
   /* Toasts: success ones fade after 3.5 s, errors stay 9 s (role=alert), every toast can be dismissed with a click
      or its ✕, an identical message that is still on screen only counts up (x2) instead of stacking. In Perform mode
      success ones are gone in 1.8 s and base.css lets taps through them.

@@ -8,17 +8,17 @@
   App.addCSS(`
     .${P} { display: grid; gap: .75rem; }
     .${P} h2 { margin: 0; }
-    .${P} p { margin: 0; color: var(--dim); font-size: 13px; line-height: 1.4; }
+    .${P} p { margin: 0; color: var(--dim); font-size: var(--t13); line-height: 1.4; }
     .${P} .row { flex-wrap: wrap; align-items: flex-end; }
-    .${P} label { display: grid; gap: .25rem; color: var(--dim); font-size: 12px; min-width: 0; flex: 1 1 180px; }
+    .${P} label { display: grid; gap: .25rem; color: var(--dim); font-size: var(--t12); min-width: 0; flex: 1 1 180px; }
     .${P} input, .${P} select { min-height: var(--touch); max-width: 100%; min-width: 0; width: 100%; }
-    .${P} [role=status], .${P} [role=alert] { font-size: 13px; overflow-wrap: anywhere; }
+    .${P} [role=status], .${P} [role=alert] { font-size: var(--t13); overflow-wrap: anywhere; }
     .${P} [role=status]:empty, .${P} [role=alert]:empty { display: none; }
     .${P}-err { color: var(--bad); }
     .${P}-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-    .${P}-item { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    .${P}-item svg { width: 100%; height: 84px; background: var(--bg); border-radius: 8px; padding: 8px; fill: var(--text); }
-    .${P}-item h3 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+    .${P}-item { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .${P}-item svg { width: 100%; height: 84px; background: var(--bg); border-radius: var(--r-sm); padding: 8px; fill: var(--text); }
+    .${P}-item h3 { margin: 0; font-size: var(--t14); overflow-wrap: anywhere; }
     .${P}-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
     .${P}-acts .btn { flex: 1 1 auto; }
   `);

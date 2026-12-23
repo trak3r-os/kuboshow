@@ -39,32 +39,32 @@
     .tempo-lfo label:last-child { grid-template-columns: minmax(46px, 1fr) minmax(50px, 1fr); }
     .tempo-form .tempo-actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
     .tempo-toolbar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
-    .tempo-toolbar .btn { min-height: 52px; font-size: 16px; padding: 0 24px; }
+    .tempo-toolbar .btn { min-height: calc(52px*(.4 + .6*var(--sp))); font-size: var(--t16); padding: 0 24px; }
     .tempo-reading { color: var(--accent); font: .83rem var(--mono); }
     .tempo-hero { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 18px 14px 16px; }
-    .tempo-bpm { display: flex; align-items: baseline; justify-content: center; gap: 10px; min-height: 64px; }
-    .tempo-bpm strong { font: 700 56px/1 var(--mono); color: var(--text); letter-spacing: -.02em; }
+    .tempo-bpm { display: flex; align-items: baseline; justify-content: center; gap: 10px; min-height: calc(64px*(.4 + .6*var(--sp))); }
+    .tempo-bpm strong { font: 700 calc(56px*var(--fs))/1 var(--mono); color: var(--text); letter-spacing: -.02em; }
     .tempo-bpm strong.off { color: var(--dim); }
-    .tempo-bpm span { font-size: 15px; color: var(--dim); letter-spacing: .08em; }
+    .tempo-bpm span { font-size: var(--t15); color: var(--dim); letter-spacing: .08em; }
     .tempo-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--line); align-self: center; transition: background .1s; }
     .tempo-dot.tick { background: var(--accent); box-shadow: 0 0 16px var(--accent); }
-    .tempo-tap { width: 100%; max-width: 460px; min-height: 104px; font-size: 26px; font-weight: 700; letter-spacing: .02em; border-radius: 16px; touch-action: manipulation; user-select: none; color: var(--amber-ink); }
+    .tempo-tap { width: 100%; max-width: 460px; min-height: 104px; font-size: calc(26px*var(--fs)); font-weight: 700; letter-spacing: .02em; border-radius: var(--r); touch-action: manipulation; user-select: none; color: var(--amber-ink); }
     .tempo-tap:active { transform: scale(.985); filter: brightness(1.12); }
-    .tempo-line { font-size: 13px; color: var(--dim); max-width: 460px; line-height: 1.45; }
-    .tempo-line small { display: block; margin-top: 4px; font: 12px var(--mono); }
+    .tempo-line { font-size: var(--t13); color: var(--dim); max-width: 460px; line-height: 1.45; }
+    .tempo-line small { display: block; margin-top: 4px; font: var(--t12) var(--mono); }
     .tempo-sec { font-weight: 700; margin: 0 0 4px; }
-    .tempo-note { font-size: 12.5px; color: var(--dim); margin: 0 0 10px; line-height: 1.45; }
+    .tempo-note { font-size: calc(12.5px*var(--fs)); color: var(--dim); margin: 0 0 10px; line-height: 1.45; }
     .tempo-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
     .tempo-mode { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 10px 12px; min-height: var(--touch); border-radius: var(--r-sm); background: var(--panel); border: 1px solid var(--line); color: var(--text); cursor: pointer; font: inherit; }
-    .tempo-mode b { font-size: 14px; }
-    .tempo-mode span { font-size: 11.5px; color: var(--dim); line-height: 1.35; }
+    .tempo-mode b { font-size: var(--t14); }
+    .tempo-mode span { font-size: calc(11.5px*var(--fs)); color: var(--dim); line-height: 1.35; }
     .tempo-mode.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
-    .tempo-dirty { font-size: 12.5px; color: var(--warn); }
+    .tempo-dirty { font-size: calc(12.5px*var(--fs)); color: var(--warn); }
     .tempo-lfos { display: grid; gap: .75rem; }
     .tempo-lfos .tempo-lfo { padding-top: .5rem; border-top: 1px solid var(--line-soft); }
     .tempo-details > summary { cursor: pointer; font-weight: 600; min-height: var(--touch); display: flex; align-items: center; }
     @media (max-width: 520px) {
-      .tempo-bpm strong { font-size: 46px; }
+      .tempo-bpm strong { font-size: calc(46px*var(--fs)); }
       .tempo-form label { grid-template-columns: 1fr; }
       .tempo-lfo { grid-template-columns: 1fr; }
       .tempo-lfo label:last-child { grid-template-columns: 1fr; }

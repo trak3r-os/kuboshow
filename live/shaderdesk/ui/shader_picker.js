@@ -14,53 +14,53 @@
 
   App.addCSS(`
     .desk-shader { display: flex; align-items: center; gap: .8rem; padding: .6rem .8rem; margin-bottom: .75rem; }
-    .desk-shader-label { color: var(--amber); font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+    .desk-shader-label { color: var(--amber); font-size: var(--t12); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
     .desk-shader-btn {
-      display: flex; align-items: center; gap: .75rem; flex: 1 1 auto; min-width: 0; min-height: 56px; padding: 4px 10px 4px 4px;
+      display: flex; align-items: center; gap: .75rem; flex: 1 1 auto; min-width: 0; min-height: calc(56px*(.4 + .6*var(--sp))); padding: 4px 10px 4px 4px;
       background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--text);
       font: inherit; text-align: left; cursor: pointer;
     }
     .desk-shader-btn:hover { border-color: var(--accent-d); }
     .desk-shader-thumb, .desk-pick-thumb { background: linear-gradient(135deg, #12806c, #3a1d5a 60%, #ff4fa3); object-fit: cover; display: block; }
-    .desk-shader-thumb { width: 80px; height: 45px; border-radius: 6px; flex: none; }
+    .desk-shader-thumb { width: 80px; height: 45px; border-radius: var(--r-xs); flex: none; }
     .desk-shader-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-    .desk-shader-sub { display: block; color: var(--dim); font-size: 11px; font-weight: 400; }
+    .desk-shader-sub { display: block; color: var(--dim); font-size: var(--t11); font-weight: 400; }
     .desk-shader-btn .chip { flex: none; }
-    .desk-shader-change { margin-left: auto; color: var(--accent); font-size: 12px; white-space: nowrap; flex: none; }
+    .desk-shader-change { margin-left: auto; color: var(--accent); font-size: var(--t12); white-space: nowrap; flex: none; }
     dialog.desk-pick {
       width: min(960px, calc(100vw - 20px)); max-width: none; height: min(760px, calc(100dvh - 20px)); max-height: none;
       padding: 0; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--r);
     }
-    dialog.desk-pick::backdrop { background: #000b; }
+    dialog.desk-pick::backdrop { background: var(--scrim,#000b); }
     dialog.desk-pick[open] { display: flex; flex-direction: column; }
     .desk-pick-head { display: grid; gap: .6rem; padding: .8rem .9rem; border-bottom: 1px solid var(--line); }
     .desk-pick-top { display: flex; gap: .6rem; align-items: center; }
     .desk-pick-top h2 { margin: 0; flex: none; }
     .desk-pick-search {
-      flex: 1 1 auto; min-width: 0; min-height: var(--touch); font-size: 15px; background: #0a0f15; color: var(--text);
-      border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+      flex: 1 1 auto; min-width: 0; min-height: var(--touch); font-size: var(--t15); background: var(--field); color: var(--text);
+      border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 10px;
     }
     .desk-pick-filters { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
-    .desk-pick-filters .btn { min-height: 36px; padding: 2px 11px; }
-    .desk-pick-count { margin-left: auto; color: var(--dim); font-size: 12px; }
+    .desk-pick-filters .btn { min-height: var(--touch-s); padding: 2px 11px; }
+    .desk-pick-count { margin-left: auto; color: var(--dim); font-size: var(--t12); }
     .desk-pick-body { flex: 1 1 auto; overflow: auto; padding: .8rem .9rem; }
     .desk-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: .7rem; align-items: start; }
     .desk-pick-card {
       position: relative; display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left;
-      background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; color: var(--text); font: inherit; cursor: pointer;
+      background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--text); font: inherit; cursor: pointer;
     }
     .desk-pick-card:hover { border-color: var(--accent-d); }
     .desk-pick-card[aria-current="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
     .desk-pick-card:disabled { opacity: .45; cursor: not-allowed; }
     .desk-pick-thumb { width: 100%; aspect-ratio: 16 / 9; }
     .desk-pick-card .chip { position: absolute; top: 6px; right: 6px; background: #000c; }
-    .desk-pick-knobs { margin-left: .5em; padding: 0 6px; border-radius: 99px; font-size: 10px; color: var(--accent); border: 1px solid var(--accent-d); white-space: nowrap; }
+    .desk-pick-knobs { margin-left: .5em; padding: 0 6px; border-radius: 99px; font-size: var(--t10); color: var(--accent); border: 1px solid var(--accent-d); white-space: nowrap; }
     .desk-pick-star { position: absolute; top: 6px; left: 8px; color: var(--amber); text-shadow: 0 0 4px #000; }
-    .desk-pick-title { padding: 6px 9px 8px; font-size: 13px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .desk-pick-title small { display: block; color: var(--dim); font-weight: 400; font-size: 11px; }
+    .desk-pick-title { padding: 6px 9px 8px; font-size: var(--t13); font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .desk-pick-title small { display: block; color: var(--dim); font-weight: 400; font-size: var(--t11); }
     .desk-pick-empty { padding: 2rem 0; text-align: center; color: var(--dim); }
     .desk-pick-more { margin: .9rem auto 0; display: flex; }
-    .desk-pick-help { padding: .45rem .9rem; border-top: 1px solid var(--line); color: var(--dim); font-size: 12px; }
+    .desk-pick-help { padding: .45rem .9rem; border-top: 1px solid var(--line); color: var(--dim); font-size: var(--t12); }
     @media (max-width: 600px) {
       .desk-pick-top { flex-wrap: wrap; }
       .desk-pick-top h2 { flex: 1 1 auto; }
