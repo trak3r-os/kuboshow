@@ -670,7 +670,7 @@ On the Pi 4 they take 3 to 20 ms per frame (offscreen, 640 × 360; the output pa
 
 To write your own, declare `//! iChannel0 = contours` and use `contourDistance(uv)` (picture heights, negative inside a zone), `contourEdge(uv)` (position along the contour 0 to 1, a number per zone, contour length), `contourNormal(uv)` and `hueShift(color)`.
 
-Try **Library → Demos → Living Facade**: twelve scenes with **GO** cues over four windows, a door and a rose window that turns into a star, a flower and a heart. Everything together takes 40 to 55 ms per frame on the Pi (offscreen, 800 × 600), about what **Prism Hall** takes (43 ms): remove the frames or the morph if you need more frames per second.
+Try **Library → Demos → Living Facade**: twelve scenes with **GO** cues over four windows, a door and a rose window that turns into a star, a flower and a heart. The Pi 4 draws its scenes at 28 to 38 frames per second (offscreen, 800 × 600). If your own facade is slower, bring frames back to the edge (offset 0) with a small halo first, then stop the morph.
 
 ![The twelve scenes of Living Facade rendered on Mesa](img/living-facade.jpg)
 
@@ -733,7 +733,7 @@ Lines before and now, on the same Pi 4 with `tools/bench_strokes.py` (December 2
 | 1 large outline, lightning with halo 40 | 56 | 38 |
 | Full-size colour zone with a neon frame | 64 | 32 |
 
-An output whose zones have no acts and no edge fade uses a lighter program: a full-picture zone takes about 6 ms less per frame (offscreen test on the Pi). The table was measured before that.
+An output whose zones have no acts and no edge fade uses a lighter program: a full-picture zone takes about 6 ms less per frame, and a zone that is not an upright rectangle is drawn as triangles instead of testing its outline in every pixel (offscreen test on the Pi). The table was measured before that.
 
 An **Outline** zone draws only the contour line, in the zone colour, and the look animates it along the perimeter. Frames use the same looks. Pick a look from the gallery, then set the colour, **Line width (px)**, **Speed (loops/s)** and, for the two drawing looks, **Hold lit**. Everything else is under **More options**, together with an **Outline style** list that offers the same styles by name. All distances are in projector pixels, so the line keeps its thickness at any resolution.
 

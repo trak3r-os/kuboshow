@@ -244,6 +244,7 @@ def check_plain(store, renderer):
     output = {"testPattern": False, "calibrationPattern": "off", "gamma": 1.4, "brightness": .9,
               "blend": {"l": .2, "r": .1, "t": 0, "b": .1}, "blackLevel": {"r": .05, "g": 0, "b": .1}}
     store.transport({"action": "seek", "position": 1.3})
+    worst = 0
     for name, points in SHAPES.items():
         for look in looks:
             wall = {"mode": "scene", "points": [[0, 0], [1, 0], [1, 1], [0, 1]], "level": .5}
@@ -253,7 +254,12 @@ def check_plain(store, renderer):
             with patch.object(output_gl, "_is_plain", return_value=False):
                 complete, whole = grab()
             assert light != whole, "the light variant was not used"
-            assert max(map(abs, map(sub, plain, complete))) <= 1, (name, look)
+            # Triangles may decide otherwise about a pixel whose centre is on a slanted edge.
+            off = sum(plain[i:i + 3] != complete[i:i + 3] and max(map(abs, map(sub, plain[i:i + 3], complete[i:i + 3]))) > 1
+                      for i in range(0, len(plain), 4)) if plain != complete else 0
+            assert off <= 4, (name, look, off)
+            worst = max(worst, off)
+    print(f"Light variant: at most {worst} pixels of {W * H} differ from the complete one")
     # An act anywhere in the show needs the complete one from the start, not when it begins.
     act = {"start": 5, "end": 6, "content": "outline"}
     store.output({"action": "set", "index": 0, "patch": {"zones": [{"mode": "color", "points": SQUARE, "acts": [act]}]}})

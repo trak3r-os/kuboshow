@@ -723,11 +723,11 @@
      "frame": {
       "color": "#ffd1f0",
       "level": 1,
-      "offset": 3,
+      "offset": 0,
       "outline": {
        "style": "chase",
        "width": 2,
-       "halo": 12,
+       "halo": 6,
        "glow": 0.6,
        "speed": 0.3
       }
@@ -780,11 +780,11 @@
      "frame": {
       "color": "#9fe8ff",
       "level": 1,
-      "offset": 2,
+      "offset": 0,
       "outline": {
        "style": "trace",
        "width": 3,
-       "halo": 12,
+       "halo": 6,
        "glow": 0.5,
        "speed": 0.2,
        "hold": 0.4

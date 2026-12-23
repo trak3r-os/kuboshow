@@ -1,12 +1,25 @@
 import unittest
 
-from output_gl import _line_only
+from output_gl import _line_only, fan_centre
 from projection_zones import validate_zones
 from zone_outline import (DEFAULT_OUTLINE, NEON_OUTLINE, STYLES, outline_arc, outline_band, outline_bands,
                           outline_perimeter, outline_reach, upload_outline, validate_outline)
 from zone_timeline import active_act, validate_acts
 
 SQUARE = [[.2, .2], [.8, .2], [.8, .8], [.2, .8]]
+
+
+class FanTest(unittest.TestCase):
+    def test_a_centre_sees_every_corner_or_there_is_none(self):
+        star = [(.5, .1), (.6, .4), (.9, .4), (.65, .6), (.75, .9), (.5, .7), (.25, .9), (.35, .6), (.1, .4), (.4, .4)]
+        slanted = [(.1, .2), (.8, .1), (.9, .7), (.2, .9)]
+        for shape in (star, slanted, star[::-1], slanted[::-1]):
+            x, y = fan_centre(shape)
+            turns = {(ax - x) * (by - y) - (ay - y) * (bx - x) > 0
+                     for (ax, ay), (bx, by) in zip(shape, [*shape[1:], shape[0]])}
+            self.assertEqual(len(turns), 1)
+        u_shape = [(.1, .1), (.3, .1), (.3, .7), (.7, .7), (.7, .1), (.9, .1), (.9, .9), (.1, .9)]
+        self.assertIsNone(fan_centre(u_shape))
 
 
 class ZoneOutlineTest(unittest.TestCase):

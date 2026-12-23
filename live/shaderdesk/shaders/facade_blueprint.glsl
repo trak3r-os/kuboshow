@@ -19,7 +19,6 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         return;
     }
     vec3 edge = contourEdge(uv);
-    vec2 n0 = contourNormal(uv);
     float outside = step(0.0, d);
 
     // The laser plane: four phases, each crossing the wall in another direction.
@@ -55,23 +54,29 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float outline = smoothstep(0.0045, 0.0015, abs(d - 0.006));
     float inner = smoothstep(0.0035, 0.0012, abs(d + 0.005)) * 0.35;
 
-    // Corner crosses: the Laplacian of the distance field peaks around convex corners.
-    float e = 3.0 / iResolution.y;
-    vec2 ex = vec2(e / aspect, 0.0);
-    vec2 ey = vec2(0.0, e);
-    float lap = (contourDistance(uv + ex) + contourDistance(uv - ex)
-               + contourDistance(uv + ey) + contourDistance(uv - ey) - 4.0 * d) / (e * e);
-    float corner = smoothstep(20.0, 60.0, lap);
-    vec2 rel = n0 * d;   // offset from the nearest contour point, which is the corner near corners
-    float xmark = max(smoothstep(0.005, 0.002, abs(rel.x)) * smoothstep(0.024, 0.014, abs(rel.y)),
-                      smoothstep(0.005, 0.002, abs(rel.y)) * smoothstep(0.024, 0.014, abs(rel.x)));
-    color += ink * (outline + inner + xmark * corner * 1.3) * reveal * step(-0.015, d) * (1.0 + 0.3 * iBand1);
+    // Corner crosses: the Laplacian of the distance field peaks around convex corners. They stay near the contour.
+    float cross_ = 0.0;
+    if (d < 0.035) {
+        float e = 3.0 / iResolution.y;
+        vec2 ex = vec2(e / aspect, 0.0);
+        vec2 ey = vec2(0.0, e);
+        float lap = (contourDistance(uv + ex) + contourDistance(uv - ex)
+                   + contourDistance(uv + ey) + contourDistance(uv - ey) - 4.0 * d) / (e * e);
+        float corner = smoothstep(20.0, 60.0, lap);
+        if (corner > 0.0) {
+            vec2 rel = contourNormal(uv) * d;   // offset from the nearest contour point, the corner near corners
+            cross_ = corner * max(smoothstep(0.005, 0.002, abs(rel.x)) * smoothstep(0.024, 0.014, abs(rel.y)),
+                                  smoothstep(0.005, 0.002, abs(rel.y)) * smoothstep(0.024, 0.014, abs(rel.x)));
+        }
+    }
+    color += ink * (outline + inner + cross_ * 1.3) * reveal * step(-0.015, d) * (1.0 + 0.3 * iBand1);
 
     // Construction guides: scan along x and y for edges that share our own row or column.
     vec2 bestH = uv, bestV = uv;
     float bdH = 1.0, bdV = 1.0, bsH = 1.0, bsV = 1.0;
     for (int i = 1; i <= 3; i++) {
         float s = 0.05 * float(i * (i + 1) / 2);
+        if (d > s + 0.004) continue;                        // no contour can be that close
         vec2 ox = vec2(s / aspect, 0.0);
         vec2 oy = vec2(0.0, s);
         vec2 qR = clamp(uv + ox, vec2(0.0), vec2(1.0));
@@ -87,10 +92,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         if (dU < bdV) { bdV = dU; bestV = qU; bsV = s; }
         if (dD < bdV) { bdV = dD; bestV = qD; bsV = s; }
     }
-    vec2 nH = contourNormal(bestH);
-    vec2 nV = contourNormal(bestV);
-    float guideH = step(bdH, 0.0035) * step(0.6, abs(nH.y)) * (1.0 - 0.6 * smoothstep(0.12, 0.35, bsH));
-    float guideV = step(bdV, 0.0035) * step(0.6, abs(nV.x)) * (1.0 - 0.6 * smoothstep(0.12, 0.35, bsV));
+    float guideH = 0.0, guideV = 0.0;
+    if (bdH <= 0.0035) guideH = step(0.6, abs(contourNormal(bestH).y)) * (1.0 - 0.6 * smoothstep(0.12, 0.35, bsH));
+    if (bdV <= 0.0035) guideV = step(0.6, abs(contourNormal(bestV).x)) * (1.0 - 0.6 * smoothstep(0.12, 0.35, bsV));
     float dashH = smoothstep(0.30, 0.45, fract(p.x * 8.0 - iTime * 0.05));
     float dashV = smoothstep(0.30, 0.45, fract(p.y * 8.0 - iTime * 0.05));
     color += cyan * (guideH * dashH + guideV * dashV) * step(0.008, d) * reveal * 0.55;
@@ -98,11 +102,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // Offset outlines fading outwards, with ruler ticks along them.
     float nOff = 2.0 + floor(mando2 * 4.0);
     float spacing = 0.030;
+    float k = floor(d / spacing + 0.5);
     float offs = 0.0;
-    for (int k = 1; k <= 6; k++) {
-        if (float(k) > nOff) break;
-        offs += smoothstep(0.0035, 0.0012, abs(d - float(k) * spacing)) * (1.0 - float(k) / (nOff + 1.0));
-    }
+    if (k >= 1.0 && k <= nOff) offs = smoothstep(0.0035, 0.0012, abs(d - k * spacing)) * (1.0 - k / (nOff + 1.0));
     float ta = fract(edge.x * edge.z / 0.022);
     float onTick = smoothstep(0.16, 0.06, min(ta, 1.0 - ta));
     float dm = mod(d, spacing);

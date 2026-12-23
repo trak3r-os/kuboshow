@@ -239,6 +239,22 @@ def _frame(points):
 _cached_frame = lru_cache(maxsize=64)(_frame)
 
 
+def lighter(contour, tolerance=.0025):
+    """The contour without the points that hardly bend it; never drops two in a row, so the error cannot add up."""
+    if len(contour) < 12:
+        return contour
+    kept, dropped = [contour[0]], False
+    for (x, y), (nx, ny) in zip(contour[1:], [*contour[2:], contour[0]]):
+        px, py = kept[-1]
+        dx, dy = nx - px, ny - py
+        if not dropped and abs((x - px) * dy - (y - py) * dx) <= tolerance * hypot(dx, dy):
+            dropped = True
+        else:
+            kept.append((x, y))
+            dropped = False
+    return kept
+
+
 def contour_at(points, morph, position, aspect, energy=0.0):
     """Contour of a zone on screen at a show position, or None while it is just its own outline.
 
@@ -266,4 +282,5 @@ def contour_at(points, morph, position, aspect, energy=0.0):
             result.append(point)
     while len(result) > 1 and hypot(result[0][0] - result[-1][0], result[0][1] - result[-1][1]) <= 1e-5:
         result.pop()
-    return result if len(result) >= 3 and abs(_area(result)) > 1e-7 else None
+    # Clipping and lines cost by the point, so the ones that do not show (under a pixel) are left out.
+    return lighter(result, .001) if len(result) >= 3 and abs(_area(result)) > 1e-7 else None

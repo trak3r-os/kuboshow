@@ -19,6 +19,13 @@ float hash(vec2 p) {
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = fragCoord / iResolution.xy;
     float d = contourDistance(uv);
+    // Slow cycle: the ivy grows for 12 s and withdraws for 12 s.
+    float grow = pow(sin(3.14159 * fract(iTime / 24.0)), 1.3);
+    float maxR = mix(0.10, 0.42, mando1) * grow;
+    if (d > max(maxR, 0.015) + 0.03 || d < -0.004) {        // no ivy gets here
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
     vec3 edge = contourEdge(uv);
     // Position along the nearest contour, in picture heights. Beyond a corner every pixel has the same nearest
     // point, so the direction it is seen from stands in for the length; the seam points down and to the left.
@@ -26,14 +33,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float s = edge.x * edge.z + 0.08 * atan(dot(n, vec2(0.55, -0.835)), dot(n, vec2(0.835, 0.55)));
     float zone = edge.y;
 
-    // Slow cycle: the ivy grows for 12 s and withdraws for 12 s.
-    float grow = pow(sin(3.14159 * fract(iTime / 24.0)), 1.3);
-    float maxR = mix(0.10, 0.42, mando1) * grow;
     float spacing = mix(0.30, 0.10, mando2);
-    if (d > max(maxR, 0.015) + 0.03 || d < -0.004) {        // no ivy gets here
-        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
-        return;
-    }
 
     vec3 col = vec3(0.0);
     for (int l = 0; l < 4; l++) {
@@ -44,12 +44,14 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float along = (fract(so) - 0.5) * sp;   // sideways offset from the stem root
         float rnd = hash(vec2(k + zone * 17.0, fl * 7.0 + 3.0));
         float reach = maxR * (0.3 + 0.7 * rnd) * (1.0 - 0.15 * fl);
+        if (d > reach + 0.02) continue;                     // past the tip, its flower and its last leaf
         float t = clamp(d / max(reach, 0.001), 0.0, 1.0);
 
         // The stem winds sideways the further it gets from the contour.
         float c = 0.4 * sp * t * sin(d * 22.0 + rnd * 6.28 + fl * 2.0 + iTime * 0.25);
         float exists = (1.0 - smoothstep(reach - 0.03, reach, d)) * step(0.001, reach);
         float sd = abs(along - c);
+        if (sd > 0.05) continue;                            // beside the stem and its leaves
         float w = mix(0.008, 0.004, t);
         col += vec3(0.10, 0.95, 0.35) * smoothstep(w, 0.0, sd) * exists;
         col += vec3(0.02, 0.30, 0.10) * smoothstep(0.035, 0.0, sd) * exists * 0.16;
@@ -71,6 +73,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float fd = length(vec2(sd, d - reach));
         float flower = (1.0 - smoothstep(0.006, 0.016, fd)) * step(0.7, fr)
                      * smoothstep(0.04, 0.15, reach);
+        if (flower <= 0.0) continue;
         float lit = 0.2 + 1.6 * iOnset1 + pow(0.5 + 0.5 * sin(iTime * (0.6 + fr) + fr * 40.0), 8.0);
         vec3 flowerCol = mix(vec3(1.0, 0.30, 0.90), vec3(0.40, 1.0, 1.0), step(0.85, fr));
         col += flowerCol * flower * lit * smoothstep(0.0, 0.5, mando4) * 1.2;

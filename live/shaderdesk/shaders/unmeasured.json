@@ -76,8 +76,8 @@
    "note": "Pi 4 GPU, offscreen 640x360"
   },
   "facade_blueprint": {
-   "sha256": "075842cbb75a62a03fc3bf6b3a915f671f8862150752831d05ef4cb95f65cdc2",
-   "gpu_ms": 12.8,
+   "sha256": "a5ffbfb1225a0fba6400a914bfe05023feb7844f3d245a1062dbe8ee166ebb3f",
+   "gpu_ms": 9.8,
    "note": "Pi 4 GPU, offscreen 640x360"
   },
   "facade_bricks": {
@@ -106,8 +106,8 @@
    "note": "Pi 4 GPU, offscreen 640x360"
   },
   "facade_growth": {
-   "sha256": "b4a5642f0ef5ff9adb633a0c1b4f053a65faaa5a563aa21e1071cc5f624ce3ac",
-   "gpu_ms": 19.5,
+   "sha256": "6f7502184499b7e39f7d56aa56d464b0017b8b7c5b3d767b9f98c6dff676d4ca",
+   "gpu_ms": 8.2,
    "note": "Pi 4 GPU, offscreen 640x360"
   },
   "facade_ripples": {

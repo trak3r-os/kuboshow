@@ -21,7 +21,7 @@ import re
 import catalog
 from decks_gl import _borrar, _entero, compilar_programa
 from decks_glsl import VERTICE_PANTALLA
-from zone_morph import contour_at
+from zone_morph import contour_at, lighter
 
 MAX_SEGMENTS = 512
 MAX_CONTOURS = 128
@@ -139,22 +139,6 @@ def moving_height(contours):
     """Rows of the field while the contours move: every edge costs time in every pixel, 25 times a second."""
     edges = sum(map(len, contours))
     return next((rows for limit, rows in _MOVING_HEIGHTS if edges <= limit), 64)
-
-
-def lighter(contour, tolerance=.0025):
-    """The contour without the points that hardly bend it; never drops two in a row, so the error cannot add up."""
-    if len(contour) < 12:
-        return contour
-    kept, dropped = [contour[0]], False
-    for (x, y), (nx, ny) in zip(contour[1:], [*contour[2:], contour[0]]):
-        px, py = kept[-1]
-        dx, dy = nx - px, ny - py
-        if not dropped and abs((x - px) * dy - (y - py) * dx) <= tolerance * hypot(dx, dy):
-            dropped = True
-        else:
-            kept.append((x, y))
-            dropped = False
-    return kept
 
 
 def segments(contours, aspect):

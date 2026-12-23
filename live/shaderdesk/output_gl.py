@@ -181,10 +181,11 @@ void main() {
     // Geometry, from screen to content: first the mesh (fine adjustment on the wall), then the
     // exact homography of the 4 corners + keystone (outH* is already the inverse; identity = no effect).
 #ifdef ZONES
-    bool inside = insideZone(su);
 #ifdef ZONES_PLAIN
+    bool inside = zoneFilled || insideZone(su);
     const bool hasOutline = false;
 #else
+    bool inside = insideZone(su);
     bool hasOutline = zoneMode == ZONE_OUTLINE || act.mode == ACT_OUTLINE;
 #ifdef ACT_CROSSFADE
     hasOutline = hasOutline || (previousActWeight > 0.0 && previousAct.mode == ACT_OUTLINE);
@@ -362,7 +363,45 @@ def _plain_zones():
     for uniform, constant in (("uniform int outCalibrationPattern;", "const int outCalibrationPattern = 0;"),
                               ("uniform bool outTestPattern;", "const bool outTestPattern = false;")):
         head = head.replace(uniform, constant)
-    return head + "#define ZONES_PLAIN\n" + _ZONE_UNIFORMS + _GLSL_POINTS + _GLSL_INSIDE + _SALIDA_CUERPO
+    return head + "#define ZONES_PLAIN\nuniform bool zoneFilled;   // its triangles are exactly the zone\n" + _ZONE_UNIFORMS + _GLSL_POINTS + _GLSL_INSIDE + _SALIDA_CUERPO
+
+
+# Triangles from a point that sees the whole contour, so that no pixel has to test whether it is inside. Without
+# such a point (zoneFilled off) the whole output, as VERTICE_PANTALLA.
+_PLAIN_VERTEX = "#version 300 es\nprecision highp float;\n" + _GLSL_POINTS + """
+uniform bool zoneFilled;
+uniform highp vec2 zoneCentre;
+
+void main() {
+    if (!zoneFilled) {
+        gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
+        return;
+    }
+    int corner = gl_VertexID % 3;
+    vec2 p = corner == 0 ? zoneCentre : zonePoints[(gl_VertexID / 3 + corner - 1) % zonePointCount];
+    gl_Position = vec4(2.0 * p.x - 1.0, 1.0 - 2.0 * p.y, 0.0, 1.0);
+}
+"""
+
+
+def fan_centre(points):
+    """A point inside the contour from which every corner is in sight, or None if the two tried are not."""
+    xs, ys = zip(*points)
+    for x, y in ((sum(xs) / len(xs), sum(ys) / len(ys)), ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)):
+        sides, laps = set(), 0
+        ax, ay = points[-1][0] - x, points[-1][1] - y
+        for px, py in points:
+            bx, by = px - x, py - y
+            cross = ax * by - ay * bx
+            if abs(cross) < 1e-7:
+                break
+            sides.add(cross > 0)
+            laps += ay < 0 <= by
+            ax, ay = bx, by
+        else:
+            if len(sides) == 1 and laps == 1:       # always turning the same way, and once
+                return x, y
+    return None
 
 
 def _is_plain(out, trails):
@@ -510,6 +549,7 @@ class _Contour(NamedTuple):
     arc: list
     perimeter: float
     rectangle: bool
+    centre: tuple | None            # where its triangles start, see fan_centre
 
     @classmethod
     def of(cls, zone, points, width, height):
@@ -518,7 +558,7 @@ class _Contour(NamedTuple):
         # Geometry is validated as simple and non-degenerate before it reaches the renderer.
         return cls(points, [value for point in points for value in point], (min(xs), min(ys), max(xs), max(ys)),
                    box, inverse, outline_arc(points, width, height), outline_perimeter(points, width, height),
-                   len(points) == 4 and all(len(set(axis)) == 2 for axis in (xs, ys)))
+                   len(points) == 4 and all(len(set(axis)) == 2 for axis in (xs, ys)), fan_centre(points))
 
 
 class OutputPass:
@@ -532,6 +572,7 @@ class OutputPass:
         self._contours = {}             # {zone index: (key, _Contour)}
         self._stroke = None             # [program, uniforms cache], compiled on first use
         self._stroke_frame = None       # (snapshot, output) being drawn
+        self._fans = False              # whether the program in use can draw a zone as triangles
         self._stroke_ready = False      # its calibration is already in the stroke program
         self._zone_media = None
         self._program, self._uniform_cache = None, {}
@@ -543,7 +584,7 @@ class OutputPass:
 
     def _build_program(self, variant=False):
         """Compile an output shader on first use."""
-        return decks.compilar_programa(self._gl, decks.VERTICE_PANTALLA,
+        return decks.compilar_programa(self._gl, _PLAIN_VERTEX if variant == "zonesPlain" else decks.VERTICE_PANTALLA,
                                        _FUENTES[variant])
 
     def _usar_variante(self, warp):
@@ -809,6 +850,11 @@ class OutputPass:
                 GL.glUniform1i(self._loc("zoneMode"), ZONE_MODES.index(zone["mode"]))
                 GL.glUniform1i(self._loc("zonePointCount"), 0 if rect else len(contour.points))
                 GL.glUniform1i(self._loc("zoneMorphs"), int(contour.box != contour.bounds))
+                fan = self._fans and not rect and contour.centre is not None
+                if self._fans:
+                    GL.glUniform1i(self._loc("zoneFilled"), int(fan))
+                    if fan:
+                        GL.glUniform2f(self._loc("zoneCentre"), *contour.centre)
                 if not rect:
                     GL.glUniform2fv(self._loc("zonePoints"), len(contour.points), contour.flat)
                 if contour.inverse is not None:
@@ -839,7 +885,7 @@ class OutputPass:
                         self._zone_media.bind(self._loc, index, act, aspect, textures,
                                               self._width / self._height, offline)
                 if lines is None:
-                    GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+                    GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3 * len(contour.points) if fan else 3)
                 else:
                     with _adding_light(GL):
                         GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
@@ -903,6 +949,7 @@ class OutputPass:
             elif not chart and _is_plain(out, uses_history(enabled)):
                 self._usar_variante("zones")          # now: transitions and charts use it
                 variant = "zonesPlain"
+        self._fans = variant == "zonesPlain" and not enabled        # the programs with effects have another vertex shader
         estado = self._output_pass(enabled, variant)
         self._program, self._uniform_cache = estado[0], estado[1]
         GL.glUseProgram(self._program)
