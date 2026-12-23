@@ -158,7 +158,8 @@ const PhotoMap = (() => {
     return output;
   }
 
-  function traceRegion({data, width, height}, x, y, tolerance, limit = 16) {
+  // `seen` (optional, one byte per pixel) gets a mark on every pixel of the region.
+  function traceRegion({data, width, height}, x, y, tolerance, limit = 16, seen = null) {
     if (!(x >= 0 && x < width && y >= 0 && y < height)) return null;
     const size = width * height;
     const seed = Math.floor(y) * width + Math.floor(x);
@@ -187,6 +188,7 @@ const PhotoMap = (() => {
       if (i >= width) visit(i-width);
       if (i < size-width) visit(i+width);
     }
+    if (seen) for (let i = 0; i < tail; i++) seen[queue[i]] = 1;
     if (tail < 16 || tail > .95 * size) return null;
 
     // Follow pixel boundaries clockwise from the topmost row. Keep the region on
@@ -233,6 +235,65 @@ const PhotoMap = (() => {
     kept.pop();
     return kept.length < 3 ? null : kept.map(i => [vertices[i][0] / width, vertices[i][1] / height]);
   }
-  return {PhotoEdges, rectifyPhoto, traceRegion};
+
+  // Average blocks of pixels: fewer to search, and less camera noise.
+  function reduce({data, width, height}, side) {
+    const step = Math.max(1, Math.ceil(Math.max(width, height) / side));
+    const w = Math.floor(width / step), h = Math.floor(height / step), small = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) {
+      let sum = 0;
+      for (let j = 0; j < step; j++) for (let i = 0; i < step; i++) sum += data[((y * step + j) * width + x * step + i) * 4 + c];
+      small[(y * w + x) * 4 + c] = sum / (step * step);
+    }
+    return {data: small, width: w, height: h};
+  }
+
+  const areaOf = points => Math.abs(points.reduce((sum, [x, y], i) => {
+    const [nx, ny] = points[(i + 1) % points.length];
+    return sum + x * ny - nx * y;
+  }, 0)) / 2;
+  function hullArea(points) {
+    const sorted = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = list => list.reduce((hull, p) => {
+      while (hull.length > 1) {
+        const [a, b] = hull.slice(-2);
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        hull.pop();
+      }
+      return [...hull, p];
+    }, []);
+    return areaOf([...half(sorted).slice(0, -1), ...half(sorted.reverse()).slice(0, -1)]);
+  }
+
+  /* Contours of the surfaces that stand out in the photo (windows, doors, signs), the largest first: patches of even
+     colour that are neither specks nor the wall itself, and compact enough to be a thing. */
+  function findRegions(image, tolerance, max = 16) {
+    const small = reduce(image, 320), {width, height} = small;
+    const seen = new Uint8Array(width * height), found = [];
+    for (let y = 2; y < height; y += 4) for (let x = 2; x < width; x += 4) {
+      if (seen[y * width + x]) continue;
+      const rough = traceRegion(small, x, y, tolerance, 16, seen);
+      const area = rough ? areaOf(rough) : 0;
+      if (area < .003 || area > .4 || area < .72 * hullArea(rough)) continue;
+      const sides = [0, 1].flatMap(axis => [Math.min(...rough.map(p => p[axis])) < .01, Math.max(...rough.map(p => p[axis])) > .985]);
+      if (sides.filter(Boolean).length > 1) continue;                  // sky, ground or a neighbour's wall
+      found.push({area, rough, seed: [(x + .5) / width, (y + .5) / height]});
+    }
+    found.sort((a, b) => b.area - a.area);
+    const inside = ([x, y], points) => points.reduce((hit, [ax, ay], i) => {
+      const [bx, by] = points[(i + 1) % points.length];
+      return (ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax ? !hit : hit;
+    }, false);
+    const kept = [];
+    for (const item of found) {
+      if (kept.length >= max) break;
+      if (kept.some(other => inside(item.seed, other))) continue;      // a pane or a knob of something already found
+      // The full photo gives sharper corners, unless its noise breaks the patch up.
+      const fine = traceRegion(image, item.seed[0] * image.width, item.seed[1] * image.height, tolerance, 8);
+      kept.push(fine && Math.abs(areaOf(fine) - item.area) < .12 * item.area ? fine : item.rough);
+    }
+    return kept;
+  }
+  return {PhotoEdges, rectifyPhoto, traceRegion, findRegions};
 })();
 if (typeof module !== 'undefined') module.exports = PhotoMap;

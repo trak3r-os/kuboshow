@@ -127,6 +127,9 @@
     hexagon: '<path d="M24 2L36 9V23L24 30L12 23V9Z"/>',
     triangle: '<path d="M24 5l16 21H8z"/>',
     circle: '<ellipse cx="24" cy="16" rx="14" ry="11"/>',
+    arch: '<path d="M14 28V14a10 10 0 0 1 20 0v14z"/>',
+    star: '<path d="M24 3l4 9h10l-8 6 3 10-9-6-9 6 3-10-8-6h10z"/>',
+    wall: '<path d="M4 6h40M4 13h40M4 20h40M4 27h40M14 6v7M30 6v7M8 13v7M38 13v7M14 20v7M30 20v7" stroke-opacity=".6"/><rect x="18" y="10" width="12" height="13" fill="currentColor" stroke="none"/>',
     full: '<rect x="3" y="3" width="42" height="26" rx="1" stroke-dasharray="4 3"/>',
     draw: '<path d="M8 24l6-16 14 4 10 12z" stroke-dasharray="3 3"/><circle cx="8" cy="24" r="2" fill="currentColor"/><circle cx="14" cy="8" r="2" fill="currentColor"/>',
     mask: '<rect x="6" y="5" width="36" height="22" rx="1"/><rect x="18" y="11" width="12" height="10" fill="currentColor" stroke="none"/>',
@@ -169,7 +172,23 @@
         }
         tracing = mode;
         sync();
-      }, () => aspect);
+      }, () => aspect, addSurfaces);
+      // Every surface found in the photo becomes a zone, in one undo step.
+      function addSurfaces(contours) {
+        if (App.live.active || draft || drag) return;
+        const fresh = contours.filter(valid).filter(points => {
+          const middle = centreOf(points);
+          return !zones.some(zone => inside(middle, zone.points) && ZoneLogic.areaOf(zone.points) < .9);
+        }).slice(0, limit - zones.length);
+        if (!fresh.length) return error('No new surfaces found. Change the tolerance, or use Auto trace on each one.');
+        tracing = null;
+        const next = zones.slice();
+        for (const points of fresh) next.push({...newZone(points, 'color'), name: ZoneLogic.uniqueName(next.map(z => z.name), 'Surface ' + (next.length + 1)),
+          color: palette[next.length % palette.length]});
+        selection = zones.length; handle = -1;
+        commit(next);
+        offerUndo(`Added ${fresh.length} surface${fresh.length > 1 ? 's' : ''} from the photo.`);
+      }
       function tracePoint(point) {
         const points = photo.region(point);
         if (!points || !valid(points)) return error('No clear contour here. Adjust tolerance or draw the zone by hand.');
@@ -192,7 +211,25 @@
         el('button', {type: 'button', class: 'pz-pick', onclick: () => start('color')},
           shapeIcon('draw'), 'Draw zone', el('small', {}, 'Tap points around any shape.')),
         el('button', {type: 'button', class: 'pz-pick', onclick: () => start('mask')},
-          shapeIcon('mask'), 'Draw mask', el('small', {}, 'A hole that stays dark.')));
+          shapeIcon('mask'), 'Draw mask', el('small', {}, 'A hole that stays dark.')),
+        el('button', {type: 'button', class: 'pz-pick', onclick: livingWall},
+          shapeIcon('wall'), 'Living wall', el('small', {}, 'Fire, rain or bricks that react to your windows.')));
+      // A full-screen shader under every other zone, which it reads as the windows and doors of the wall.
+      function livingWall() {
+        const follows = id => shaders.find(item => item.id === id)?.follows_contours;
+        const wall = () => zones.findIndex(zone => zone.mode === 'shader' && follows(zone.shader) && ZoneLogic.areaOf(zone.points) > .9);
+        ZonePickers.shaderGallery({title: 'Choose a living wall', current: zones[wall()]?.shader, only: item => item.follows_contours,
+          onPick: shader => {
+            if (App.live.active || draft || drag) return;
+            const at = wall();
+            if (at < 0 && zones.length >= limit) return error('Zone limit reached.');
+            if (at < 0 && zones.filter(zone => zone.mode === 'shader').length >= shaderLimit) return error('All shader slots are in use.');
+            pickerOpen = false; handle = -1;
+            selection = Math.max(at, 0);
+            commit(at >= 0 ? zones.map((zone, index) => index === at ? {...zone, shader} : zone) :
+              [{...newZone(ZoneLogic.shapePoints('full'), 'shader'), name: ZoneLogic.uniqueName(zones.map(z => z.name), 'Living wall'), shader}, ...zones]);
+          }});
+      }
       const emptyNote = el('p', {class: 'pz-empty'},
         'No zones yet. A zone is an outline over a real surface (a wall, a door, a window) that gets its own content. ' +
         'Pick a shape to start, then drag its dots onto the surface.');
@@ -457,8 +494,18 @@
           return true;
         },
       });
+      const morphs = ZoneMorph.create({
+        context: () => ({zones, selection, aspect}),
+        offerUndo,
+        commit(next) {
+          if (App.live.active || draft || drag || tracing) return false;
+          commit(next);
+          return true;
+        },
+      });
       inspector.insertBefore(distribute, keys);
       inspector.insertBefore(frames.el, keys);
+      inspector.insertBefore(morphs.el, keys);
       inspector.insertBefore(rippleBox, keys);
       inspector.insertBefore(splitBox, keys);
 
@@ -810,6 +857,7 @@
         }
         paintPreview();
         const zone = selected();
+        if (zone?.morph && !drag) paintMorph(zone);
         const big = coarse();
         (drag?.points || zone?.points || []).forEach(([x, y], i) => {
           ctx.beginPath();
@@ -839,6 +887,12 @@
             ctx.fillStyle = i === 0 ? '#ffffff' : '#8fc5ff'; ctx.fill();
           });
         }
+      }
+      function paintMorph(zone) {                             // the shapes the outline will turn into
+        ctx.save();
+        ctx.setLineDash([3, 5]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffffb0';
+        for (const points of MorphLogic.shapesOnScreen(zone)) { pointsOnScreen(points); ctx.closePath(); ctx.stroke(); }
+        ctx.restore();
       }
       function paintPreview() {                               // thin dashed outlines of the tiles of a split
         if (draft || drag?.moved) return;
@@ -1220,6 +1274,7 @@
             shaderThumb.hidden = !(info && info.thumbnail);
             if (info && info.thumbnail) shaderThumb.src = info.thumbnail;
             shaderWarn.textContent = info && info.cost && info.cost !== 'low' ? 'Heavy shader: it can slow the Pi down.' : '';
+            if (info?.follows_contours) shaderWarn.textContent = 'Reacts to the outlines of the zones over it. Make real windows a Mask, or give them their own content.';
           }
         }
         outline.el.hidden = zone.mode !== 'outline' || !!media;
@@ -1248,6 +1303,7 @@
         down.disabled = selection >= zones.length - 1;
         duplicate.disabled = zones.length >= limit;
         frames.render();
+        morphs.render();
         syncKeys(zone);
       }
 

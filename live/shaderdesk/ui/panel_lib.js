@@ -126,6 +126,7 @@
     diffusion_regimes: 'Three looks of the Diffusion Garden shader.',
     dos_proyectores: 'An image and a grid laid out for two projectors. 90 seconds.',
     facade_mapping: 'Five projection zones for mapping a building facade.',
+    living_facade: 'Twelve walls that react to the windows: fire, rain, ivy, cracks… and a window that changes shape.',
     flow_ribbons: 'Two looks of flowing ribbons, with one sound link.',
     generative_studies: 'Three generative-art looks.',
     glitch_chain: 'Three glitch looks chained one after another.',

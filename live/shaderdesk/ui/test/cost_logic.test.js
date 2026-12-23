@@ -234,3 +234,15 @@ test('a line costs by its length and thickness, echo by its box, and frames coun
   assert.equal(ms(C.lookOf(whole)), ms(whole));
   assert.match(C.estimate(whole, env()).parts.map(item => item.label).join(), /Zone “mask” frame/);
 });
+
+test('a moving outline under a shader that follows the outlines adds the map of them', () => {
+  const extra = [{id: 'facade', title: 'Facade', drm_fps: 30, test_ms: 28.9, follows_contours: true}];
+  const wall = shader => zone('shader', full, {shader}), hole = zone('color', small);
+  const moving = {...hole, morph: {shapes: [], motion: 'breathe'}};
+  const cost = (zones, change = {}) => C.estimate(look({}, {outputs: [output(zones)], ...change}), env('800x600', extra)).ms;
+  assert.ok(cost([wall('facade'), moving]) > cost([wall('facade'), hole]) + 5);
+  assert.equal(cost([wall('mid'), moving]), cost([wall('mid'), hole]));
+  const scene = zone('scene', full);
+  assert.ok(cost([scene, moving], {shader: 'facade'}) > cost([scene, hole], {shader: 'facade'}) + 5);
+  assert.equal(cost([scene, {...moving, enabled: false}], {shader: 'facade'}), cost([scene], {shader: 'facade'}));
+});

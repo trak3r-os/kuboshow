@@ -179,7 +179,7 @@ def _turn(points, centre, angle):
 
 def move(points, morph, position, energy, size):
     """Deform a contour given in units where both axes measure the same; `size` is the box of the zone."""
-    motion, turns = morph["motion"], position * morph["speed"]
+    motion, turns = morph["motion"], position * morph["speed"] + morph["phase"]
     amount = morph["amount"] * (1 - morph["react"] + morph["react"] * min(1.0, max(0.0, energy)))
     if motion == "none" or (amount <= 0 and motion != "spin"):
         return points

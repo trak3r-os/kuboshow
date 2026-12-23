@@ -226,6 +226,40 @@ def check_paths(store, renderer):
     assert worst["band"][0] <= 1 and worst["full"][0] <= 1, worst
 
 
+def check_plain(store, renderer):
+    """The light variant for zones without acts, soft edges or charts draws the same picture as the complete one."""
+    def grab():
+        renderer.render(2900, 116)
+        data = ctypes.create_string_buffer(W * H * 4)
+        glReadPixels(0, 0, W, H, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, data)
+        assert GL.glGetError() == GL.GL_NO_ERROR
+        return data.raw, renderer._projections[0].output._program
+
+    looks = [{"mode": "scene"}, {"mode": "scene", "source": {"x": .2, "y": .1, "w": .5, "h": .6}},
+             {"mode": "gradient", "color": "#ff2080", "color2": "#103050", "level": .7}, {"mode": "color"},
+             {"mode": "pulse", "period": 3}, {"mode": "shader", "shader": "solid_green"}, {"mode": "mask"},
+             {"mode": "outline", "outline": {"style": "chase", "halo": 12}},
+             {"mode": "gradient", "morph": {"motion": "spin", "speed": .2}}]
+    frame = {"color": "#40ff90", "outline": {"width": 3, "halo": 8}}
+    output = {"testPattern": False, "calibrationPattern": "off", "gamma": 1.4, "brightness": .9,
+              "blend": {"l": .2, "r": .1, "t": 0, "b": .1}, "blackLevel": {"r": .05, "g": 0, "b": .1}}
+    store.transport({"action": "seek", "position": 1.3})
+    for name, points in SHAPES.items():
+        for look in looks:
+            wall = {"mode": "scene", "points": [[0, 0], [1, 0], [1, 1], [0, 1]], "level": .5}
+            store.output({"action": "set", "index": 0,
+                          "patch": {**output, "zones": [wall, {**look, "points": points, "frame": frame}]}})
+            plain, light = grab()
+            with patch.object(output_gl, "_is_plain", return_value=False):
+                complete, whole = grab()
+            assert light != whole, "the light variant was not used"
+            assert max(map(abs, map(sub, plain, complete))) <= 1, (name, look)
+    # An act anywhere in the show needs the complete one from the start, not when it begins.
+    act = {"start": 5, "end": 6, "content": "outline"}
+    store.output({"action": "set", "index": 0, "patch": {"zones": [{"mode": "color", "points": SQUARE, "acts": [act]}]}})
+    assert grab()[1] == whole
+
+
 def check_morph(store, renderer, pixel):
     """Morphing contours clip, mask and light their new shape, and shaders see it through the contour field."""
     frames = [3000]
@@ -436,10 +470,11 @@ def main():
         check_frames(store, renderer, pixel)
         check_morph(store, renderer, pixel)
         check_paths(store, renderer)
+        check_plain(store, renderer)
         check_trails(store, renderer, pixel)
         renderer._output.release()
         assert GL.glGetError() == GL.GL_NO_ERROR
-    print("OK polygon clipping, masks, scene region, per-zone shader, brightness, pulse, outline styles, grid, "
+    print("OK polygon clipping, light variant, masks, scene region, per-zone shader, brightness, pulse, outline styles, grid, "
           "morphs, contour field, blackout and frames.")
 
 

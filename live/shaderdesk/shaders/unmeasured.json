@@ -64,6 +64,66 @@
    "sha256": "3a6173bd3f60f15f42a9dd6c3dd1595bf0e79a7d52ff924a1e1116536e49c720",
    "gpu_ms": 31.3,
    "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_relief": {
+   "sha256": "550909c9b42382ffe3c7ce5d354fe8d01cbeb457feb5e5b06785c4d8425a616b",
+   "gpu_ms": 20.2,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_rain": {
+   "sha256": "c7948b31cf26d701e69024fd3b2610c4be96dd91d949e3d50a5b0d3902980caa",
+   "gpu_ms": 6.0,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_blueprint": {
+   "sha256": "075842cbb75a62a03fc3bf6b3a915f671f8862150752831d05ef4cb95f65cdc2",
+   "gpu_ms": 12.8,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_bricks": {
+   "sha256": "8d8ff741bbfa0ef0cea213490e91c1e4a94321690b744f7716750aae9949248d",
+   "gpu_ms": 3.8,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_circuit": {
+   "sha256": "2fb5f89defaca142250be0b3727d60a73fefcf40f0dbae316795a69cb0de6e12",
+   "gpu_ms": 10.7,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_cracks": {
+   "sha256": "2feec56a6bf7d333acf4242f99a84118ae97566e840a2690867906faea6e18ca",
+   "gpu_ms": 19.7,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_echo": {
+   "sha256": "9a3e4253722ecabbb3c0da089037ecdc94025ad5e663c4ef7bdb8209a8bc8a26",
+   "gpu_ms": 5.9,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_fire": {
+   "sha256": "24aa9f09dadb81a4a6ce679edb7a01407ebd827215a2e66567c9005a4d9b06d6",
+   "gpu_ms": 10.3,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_growth": {
+   "sha256": "b4a5642f0ef5ff9adb633a0c1b4f053a65faaa5a563aa21e1071cc5f624ce3ac",
+   "gpu_ms": 19.5,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_ripples": {
+   "sha256": "e82c9be81cd19a9be80d3bef5118b7ab54048194e0794ae85d0a15b1ce95cafa",
+   "gpu_ms": 3.3,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_swarm": {
+   "sha256": "1b1a142043b853a66279fd0317a510eeac416210194bb72b28a813082024e4e4",
+   "gpu_ms": 9.8,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "facade_topography": {
+   "sha256": "4d5ce643eb1dee6b77c36dba16486ba18f4fbc71d306529f69dd1953ebef73c7",
+   "gpu_ms": 6.0,
+   "note": "Pi 4 GPU, offscreen 640x360"
   }
  }
 }

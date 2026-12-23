@@ -138,7 +138,7 @@ float blendMask(vec2 uv) {
 }
 """
 
-_SALIDA_ZONAS = "#define ZONES\n" + "".join(
+_ZONE_UNIFORMS = "#define ZONES\n" + "".join(
     f"#define ZONE_{mode.upper()} {index}\n" for index, mode in enumerate(ZONE_MODES)
 ) + """
 uniform int zoneMode;
@@ -150,7 +150,8 @@ uniform float zonePulse;
 uniform float zoneLevel;
 uniform float zoneFeather;
 uniform bool zoneMorphs;                          // its contour may leave the box of its content
-""" + _GLSL_POINTS + _GLSL_INSIDE + OUTLINE_GLSL + ACT_GLSL
+"""
+_SALIDA_ZONAS = _ZONE_UNIFORMS + _GLSL_POINTS + _GLSL_INSIDE + OUTLINE_GLSL + ACT_GLSL
 
 _SALIDA_CUERPO = decks.GLSL_COMPOSICION + """
 out vec4 fragColor;
@@ -181,9 +182,13 @@ void main() {
     // exact homography of the 4 corners + keystone (outH* is already the inverse; identity = no effect).
 #ifdef ZONES
     bool inside = insideZone(su);
+#ifdef ZONES_PLAIN
+    const bool hasOutline = false;
+#else
     bool hasOutline = zoneMode == ZONE_OUTLINE || act.mode == ACT_OUTLINE;
 #ifdef ACT_CROSSFADE
     hasOutline = hasOutline || (previousActWeight > 0.0 && previousAct.mode == ACT_OUTLINE);
+#endif
 #endif
     if (!inside && (!hasOutline || zoneMode == ZONE_MASK || outTestPattern || outCalibrationPattern != 0)) discard;
     if (zoneMode == ZONE_MASK) {
@@ -234,12 +239,15 @@ void main() {
     vec4 color = vec4(0.0, 0.0, 0.0, 1.0);
     if (!blackout && outCalibrationPattern == 0) {
 #ifdef ZONES
+#ifndef ZONES_PLAIN
         vec2 edge = (hasOutline || zoneFeather > 0.0) ? outlinePosition(su) : vec2(0.0);
         if (zoneMode == ZONE_OUTLINE) {
             color.rgb = strokeColor(edge, inside, zoneColor, outlineStroke, outlineMotion, outlineStyle);
         } else if (!inside) {
             color.rgb = vec3(0.0);
-        } else if (zoneMode == ZONE_SCENE) {
+        } else
+#endif
+        if (zoneMode == ZONE_SCENE) {
 #endif
         color.rgb = componer(guv);                    // mix of decks A and B
 
@@ -260,13 +268,17 @@ void main() {
         } else if (zoneMode == ZONE_PULSE) {
             color.rgb = mix(zoneColor2, zoneColor, zonePulse);
         }
+#ifndef ZONES_PLAIN
         color.rgb = applyAct(color.rgb, wuv, edge, inside);
         bool transparentOutline = (zoneMode == ZONE_OUTLINE || !inside) && !outTestPattern;
         if (transparentOutline && (max(color.r, max(color.g, color.b)) <= 0.0 || zoneLevel <= 0.0)) discard;
 #endif
+#endif
         color.rgb = calibrarColor(color.rgb, blendUv, mask);
 #ifdef ZONES
         color.rgb *= zoneLevel;
+#endif
+#if defined(ZONES) && !defined(ZONES_PLAIN)
         if (zoneFeather > 0.0 && !hasOutline && !outTestPattern)
             color.rgb *= smoothstep(0.0, zoneFeather, edge.x);
 #endif
@@ -343,10 +355,27 @@ def fragmento_salida(warp=False) -> str:
     return cab + _SALIDA_WARP + _SALIDA_CUERPO
 
 
+def _plain_zones():
+    """The zones variant for an output where no zone has acts, a soft edge or a chart. A pixel of the complete one pays
+    for all that even when it is off: on the Pi a full-picture zone takes about twice as long with it."""
+    head = _SALIDA_CABECERA
+    for uniform, constant in (("uniform int outCalibrationPattern;", "const int outCalibrationPattern = 0;"),
+                              ("uniform bool outTestPattern;", "const bool outTestPattern = false;")):
+        head = head.replace(uniform, constant)
+    return head + "#define ZONES_PLAIN\n" + _ZONE_UNIFORMS + _GLSL_POINTS + _GLSL_INSIDE + _SALIDA_CUERPO
+
+
+def _is_plain(out, trails):
+    """Whether the zones of this output never need more than the plain variant, at any moment of the show."""
+    return not (trails or STROKE_PATH == "full" or out.get("_hasActs")
+                or any("_act" in zone or zone.get("feather") for zone in out["zones"]))
+
+
 FRAGMENTO_SALIDA = fragmento_salida(False)
 FRAGMENTO_SALIDA_WARP = fragmento_salida(True)
 FRAGMENTO_SALIDA_WARP_LUT = fragmento_salida("lut")
 _FUENTES = {False: FRAGMENTO_SALIDA, True: FRAGMENTO_SALIDA_WARP, "lut": FRAGMENTO_SALIDA_WARP_LUT,
+            "zonesPlain": _plain_zones(),
             "zones": _SALIDA_CABECERA + _SALIDA_ZONAS + _SALIDA_CUERPO,
             "zoneCrossfade": _SALIDA_CABECERA + "#define ACT_CROSSFADE\n" + _SALIDA_ZONAS + _SALIDA_CUERPO}
 
@@ -864,12 +893,16 @@ class OutputPass:
         # If there is an active calibration card, do not apply post-processing effects
         enabled = () if (blackout or calibrating) else active_effects(snapshot)
         variant = "zones" if zones else con_warp
+        chart = zones and (_calibration_pattern_value(pattern) or int(bool(out["testPattern"])))
         if zones:
             if any("_previous" in zone.get("_act", {}) for zone in zones):
                 variant = "zoneCrossfade"
             elif out.get("_hasCrossfades"):
                 # Compile before the first dissolve. Ordinary frames keep the single-source shader.
                 self._output_pass(enabled, "zoneCrossfade")
+            elif not chart and _is_plain(out, uses_history(enabled)):
+                self._usar_variante("zones")          # now: transitions and charts use it
+                variant = "zonesPlain"
         estado = self._output_pass(enabled, variant)
         self._program, self._uniform_cache = estado[0], estado[1]
         GL.glUseProgram(self._program)
@@ -922,7 +955,6 @@ class OutputPass:
 
         if zones:
             self._stroke_frame = snapshot, out
-            chart = _calibration_pattern_value(out.get("calibrationPattern", "off")) or int(bool(out["testPattern"]))
             # Trails are the only effects that reach a line; the other ones only change the scene.
             self._draw_zones(zones, snapshot.get("_projection_time", 0.0), blackout or not out["enabled"],
                              snapshot.get("_zone_textures"), snapshot.get("_offline", False), chart,

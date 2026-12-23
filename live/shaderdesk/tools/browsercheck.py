@@ -76,7 +76,7 @@ def panel_checks():
                   probar_secciones_y_menu_de_control, probar_nombres_de_mandos, probar_historial_y_biblioteca,
                   probar_enlaces_de_salida, probar_calibracion_de_salida),
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
-                  test_zone_presets, test_zone_projection_cues, test_zone_chart, test_zone_frames,
+                  test_zone_presets, test_zone_projection_cues, test_zone_chart, test_zone_frames, test_zone_morph,
                   test_zone_frame_times, test_zone_canvas_editing, test_zone_media_cards, test_create_event),
     }
 
@@ -92,6 +92,8 @@ def run_panel_checks(checks, capturas=None):
         page.on("console", lambda message: errores.append(f"{message.text} {message.location['url']}")
                 if message.type == "error" else None)
         page.goto(url + "/#mesa", wait_until="domcontentloaded")
+        # A check that moves to another panel before the desk has started lands back on this one.
+        page.wait_for_function("typeof App !== 'undefined' && App.state")
         for check in checks:
             check(page)
             page.set_default_timeout(5000)
@@ -307,6 +309,71 @@ def test_projection_zones(page):
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 
+def test_zone_morph(page):
+    """An outline turns into other shapes and moves; the same morph on every zone; a living wall under them."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    square = lambda x: [[x, .3], [x + .2, .3], [x + .2, .7], [x, .7]]
+    assert page.request.post(url + "/api/configure", data={"duration": 20, "outputs": [{"zones": [
+        {"name": name, "mode": "color", "color": "#ffad57", "points": square(x)}
+        for name, x in (("Left", .08), ("Middle", .4), ("Right", .72))]}]}).ok
+    page.goto(url + "/#proj")
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    section = page.locator(".pz-mo")
+    until = lambda check: page.wait_for_function(f"(z => {check})(App.state.show.outputs[0].zones)")
+    press = lambda name: section.get_by_role("button", name=name, exact=True).click()
+
+    press("＋ Morph the outline")
+    until("z[0].morph?.shapes.map(s => s.name).join() === 'Circle,Star'")
+    press("Add heart")
+    until("z[0].morph.shapes.length === 3")
+    press("Remove circle")
+    until("z[0].morph.shapes.map(s => s.name).join() === 'Star,Heart'")
+    section.get_by_label("Outline of another zone").select_option("Right")
+    until("z[0].morph.shapes[2]?.name === 'Right'")
+    expect(section.get_by_label("Strength")).to_be_hidden()
+    section.get_by_role("group", name="Motion").get_by_role("button", name="Ripples").click()
+    until("z[0].morph.motion === 'wave' && z[0].morph.count === 5")
+    for label, value, check in (("Full tour", "4", "period === 4"), ("Strength", "60", "amount === .6"),
+                                ("Waves", "7", "count === 7"), ("Follow the bass", "50", "react === .5")):
+        control = section.get_by_label(label)
+        control.fill(value)
+        control.dispatch_event("change")
+        until("z[0].morph." + check)
+    section.get_by_label("Change", exact=True).select_option("elastic")
+    until("z[0].morph.ease === 'elastic'")
+    section.get_by_text("Same morph on every zone").click()
+    section.get_by_label("Timing").select_option("left")
+    press("Copy to all zones")
+    until("z.map(zone => zone.morph?.phase).join() === '0,0.6667,0.3333'")
+    page.keyboard.press("Control+z")
+    until("!z[1].morph && z[0].morph")
+    press("Surprise me")
+    until("z[0].morph.shapes.every(s => s.name !== 'Right')")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    short = page.evaluate("""() => [...document.querySelectorAll('.pz-mo :is(button:not(.sm),select,input,summary)')]
+      .filter(node => node.offsetParent && node.getBoundingClientRect().height < 43.5).map(node => node.outerHTML.slice(0, 90))""")
+    assert not short, short
+
+    page.get_by_role("button", name="＋ Add zone").click()
+    page.get_by_role("button", name="Living wall").click()
+    page.get_by_role("option", name="Facade Rain").click()
+    until("z.length === 4 && z[0].shader === 'facade_rain' && z[0].points[2].join() === '1,1'")
+    page.get_by_role("button", name="＋ Add zone").click()
+    page.get_by_role("group", name="Zone shape").get_by_role("button", name="Living wall").click()
+    page.get_by_role("option", name="Facade Relief").click()
+    until("z.length === 4 && z[0].shader === 'facade_relief'")          # one wall: it changes, no second one
+    expect(page.locator(".pz-shader")).to_contain_text("Reacts to the outlines")
+    page.wait_for_function("App.state.render && !App.state.render.error")
+    press("＋ Morph the outline")
+    until("z[0].morph")
+    press("Remove morph")
+    until("!z[0].morph")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+    page.reload()
+
+
 def test_photo_mapping(page):
     """Align a local photo, preview a region, create a zone and add a library image."""
     url = page.url.split("#", 1)[0].rstrip("/")
@@ -339,6 +406,12 @@ def test_photo_mapping(page):
     assert not page.evaluate("App.state.show.outputs[0].zones?.length")
     button("Accept contour").click()
     page.wait_for_function("App.state.show.outputs[0].zones?.length === 1")
+    page.keyboard.press("Control+z")
+    page.wait_for_function("!App.state.show.outputs[0].zones?.length")
+    button("Find surfaces").click()                       # the same patch, without pointing at it
+    page.wait_for_function("App.state.show.outputs[0].zones?.length === 1")
+    button("Find surfaces").click()
+    expect(page.locator("#toasts")).to_contain_text("No new surfaces found")
     points = page.evaluate("App.state.show.outputs[0].zones[0].points")
     assert len(points) == 4 and abs(points[0][0] - .125) < .02 and abs(points[0][1] - .125) < .02, points
     button("Expand").click()

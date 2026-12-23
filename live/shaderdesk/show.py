@@ -555,6 +555,8 @@ class Store(SessionState, ShowPerformance):
                     if level is not None:
                         zone["level"] = level
                     acts = zone.pop("acts", ())
+                    if acts:
+                        output["_hasActs"] = True
                     if not acts or not zone["enabled"] or zone["mode"] == "mask" or snap["blackout"]:
                         continue
                     if "_hasCrossfades" not in output and any(act.get("crossfade") for act in acts):

@@ -24,7 +24,9 @@ from decks_glsl import VERTICE_PANTALLA
 from zone_morph import contour_at
 
 MAX_SEGMENTS = 512
-STILL_HEIGHT, MOVING_HEIGHT = 240, 120      # rows of the texture; a distance is smooth, so few are enough
+MAX_CONTOURS = 128
+STILL_HEIGHT = 240                          # rows of the texture; a distance is smooth, so few are enough
+_MOVING_HEIGHTS = (60, 120), (120, 96), (200, 80)       # (edges up to, rows) while something moves; then 64
 _FULL_COVER = .9                            # a zone over this share of the picture is the wall, not something on it
 _DECLARED = re.compile(r"^\s*//!\s*iChannel[0-3]\s*=\s*(?:contours|contornos)\b", re.M | re.I)
 
@@ -36,6 +38,11 @@ SAMPLE_FACADE = tuple(
 
 # Added to the shaders that declare the channel; %d is its number.
 FIELD_GLSL = """
+vec3 hueShift(vec3 color) {                                                // the Hue control: 0.5 leaves the colours alone
+    float angle = (hue - 0.5) * 6.2831853;
+    const vec3 grey = vec3(0.57735);
+    return max(color * cos(angle) + cross(grey, color) * sin(angle) + grey * dot(grey, color) * (1.0 - cos(angle)), 0.0);
+}
 float contourDistance(vec2 uv) { return texture(iChannel%d, uv).r; }       // picture heights, negative inside
 vec3 contourEdge(vec2 uv) {                                                // along (0..1), zone number, length
     ivec2 size = textureSize(iChannel%d, 0);
@@ -128,28 +135,54 @@ def _local(contour, box):
     return tuple(((x - left) / (right - left), (y - top) / (bottom - top)) for x, y in contour)
 
 
+def moving_height(contours):
+    """Rows of the field while the contours move: every edge costs time in every pixel, 25 times a second."""
+    edges = sum(map(len, contours))
+    return next((rows for limit, rows in _MOVING_HEIGHTS if edges <= limit), 64)
+
+
+def lighter(contour, tolerance=.0025):
+    """The contour without the points that hardly bend it; never drops two in a row, so the error cannot add up."""
+    if len(contour) < 12:
+        return contour
+    kept, dropped = [contour[0]], False
+    for (x, y), (nx, ny) in zip(contour[1:], [*contour[2:], contour[0]]):
+        px, py = kept[-1]
+        dx, dy = nx - px, ny - py
+        if not dropped and abs((x - px) * dy - (y - py) * dx) <= tolerance * hypot(dx, dy):
+            dropped = True
+        else:
+            kept.append((x, y))
+            dropped = False
+    return kept
+
+
 def segments(contours, aspect):
-    """Two rows of four numbers per edge: ends in picture heights; start and share along the contour, zone, length."""
-    ends, places = array("f"), array("f")
+    """The rows of the segment texture, four numbers each. Per edge: its ends in picture heights; start and share along
+    the contour, zone, length. Per contour: its bounds; its first edge and how many it has."""
+    ends, places, bounds, ranges = array("f"), array("f"), array("f"), array("f")
     for number, contour in enumerate(contours):
         points = [(x * aspect, y) for x, y in contour]
         edges = [(a, b, hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(points, [*points[1:], points[0]])]
         length = sum(edge[2] for edge in edges)
-        if length <= 0 or len(ends) // 4 + len(edges) > MAX_SEGMENTS:
+        first = len(ends) // 4
+        if length <= 0 or first + len(edges) > MAX_SEGMENTS or len(bounds) // 4 >= MAX_CONTOURS:
             continue
+        bounds.extend(_bounds(points))
+        ranges.extend((first, len(edges), 0, 0))
         at, name = 0.0, (number + 1) * .618034 % 1.0
         for a, b, size in edges:
             ends.extend((*a, *b))
             places.extend((at / length, size / length, name, length))
             at += size
-    return ends, places
+    return ends, places, bounds, ranges
 
 
 _FIELD_FS = """#version 300 es
 precision highp float;
 precision highp int;
 uniform highp sampler2D segments;
-uniform int segmentCount;
+uniform int contourCount;
 uniform vec3 view;          // texture width and height, picture aspect
 uniform float side;         // -1 = seen from the inside
 out vec4 fragColor;
@@ -157,29 +190,35 @@ out vec4 fragColor;
 void main() {
     vec2 p = vec2(gl_FragCoord.x / view.x * view.z, 1.0 - gl_FragCoord.y / view.y);
     float best = 1e6;
-    vec3 place = vec3(0.0);
-    float zone = -1.0;
-    bool odd = false, inside = false;
-    for (int i = 0; i < segmentCount; i++) {
-        vec4 e = texelFetch(segments, ivec2(i, 0), 0);
-        vec4 m = texelFetch(segments, ivec2(i, 1), 0);
-        if (m.z != zone) {
-            inside = inside || odd;
-            odd = false;
-            zone = m.z;
+    int nearest = 0;
+    float at = 0.0;
+    bool inside = false;
+    for (int c = 0; c < contourCount; c++) {
+        // A contour whose bounds are further away than an edge already found cannot matter: most are skipped.
+        vec4 bounds = texelFetch(segments, ivec2(c, 2), 0);
+        vec2 off = max(max(bounds.xy - p, p - bounds.zw), 0.0);
+        if (dot(off, off) >= best) continue;
+        ivec2 range = ivec2(texelFetch(segments, ivec2(c, 3), 0).xy);
+        bool odd = false;
+        for (int i = range.x; i < range.x + range.y; i++) {
+            vec4 e = texelFetch(segments, ivec2(i, 0), 0);
+            vec2 a = e.xy - p, along = e.zw - e.xy;
+            float t = clamp(-dot(a, along) / max(dot(along, along), 1e-12), 0.0, 1.0);
+            vec2 to = a + t * along;
+            float d = dot(to, to);
+            if (d < best) {
+                best = d;
+                nearest = i;
+                at = t;
+            }
+            if ((e.y > p.y) != (e.w > p.y) && p.x < e.x + along.x * (p.y - e.y) / along.y) odd = !odd;
         }
-        vec2 a = e.xy - p, along = e.zw - e.xy;
-        float t = clamp(-dot(a, along) / max(dot(along, along), 1e-12), 0.0, 1.0);
-        vec2 to = a + t * along;
-        float d = dot(to, to);
-        if (d < best) {
-            best = d;
-            place = vec3(m.x + m.y * t, m.zw);
-        }
-        if ((e.y > p.y) != (e.w > p.y) && p.x < e.x + along.x * (p.y - e.y) / along.y) odd = !odd;
+        inside = inside || odd;
     }
-    float distance_ = segmentCount > 0 ? sqrt(best) : 10.0;
-    fragColor = vec4(side * (inside || odd ? -distance_ : distance_), place);
+    vec4 m = texelFetch(segments, ivec2(nearest, 1), 0);
+    vec3 place = contourCount > 0 ? vec3(m.x + m.y * at, m.zw) : vec3(0.0);
+    float distance_ = contourCount > 0 ? sqrt(best) : 10.0;
+    fragColor = vec4(side * (inside ? -distance_ : distance_), place);
 }
 """
 
@@ -224,7 +263,7 @@ class ContourField:
         # While something moves a coarse field is enough; the fine one is drawn once it stops.
         moving = self._previous is not None and wanted != self._previous
         self._previous = wanted
-        rows = MOVING_HEIGHT if moving else STILL_HEIGHT
+        rows = moving_height(contours) if moving else STILL_HEIGHT
         if self._key == (wanted, rows):
             return False
         gl = self._gl
@@ -234,20 +273,19 @@ class ContourField:
             self._program = compilar_programa(gl, VERTICE_PANTALLA, _FIELD_FS)
             self._segments = _entero(gl.glGenTextures(1))
             gl.glBindTexture(gl.GL_TEXTURE_2D, self._segments)
-            gl.glTexImage2D(gl.GL_TEXTURE_2D, 0, gl.GL_RGBA32F, MAX_SEGMENTS, 2, 0, gl.GL_RGBA, gl.GL_FLOAT, None)
+            gl.glTexImage2D(gl.GL_TEXTURE_2D, 0, gl.GL_RGBA32F, MAX_SEGMENTS, 4, 0, gl.GL_RGBA, gl.GL_FLOAT, None)
             self._sampling(gl.GL_NEAREST)
-        ends, places = segments(contours, aspect)
-        count = len(ends) // 4
+        rows_of_data = segments([lighter(contour) for contour in contours] if moving else contours, aspect)
         gl.glActiveTexture(gl.GL_TEXTURE0)
         gl.glBindTexture(gl.GL_TEXTURE_2D, self._segments)
-        for row, values in enumerate((ends, places)):
-            if count:
-                gl.glTexSubImage2D(gl.GL_TEXTURE_2D, 0, 0, row, count, 1, gl.GL_RGBA, gl.GL_FLOAT, values.tobytes())
+        for row, values in enumerate(rows_of_data):
+            if values:
+                gl.glTexSubImage2D(gl.GL_TEXTURE_2D, 0, 0, row, len(values) // 4, 1, gl.GL_RGBA, gl.GL_FLOAT, values.tobytes())
         gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, fbo)
         gl.glViewport(0, 0, width, rows)
         gl.glUseProgram(self._program)
         gl.glUniform1i(gl.glGetUniformLocation(self._program, "segments"), 0)
-        gl.glUniform1i(gl.glGetUniformLocation(self._program, "segmentCount"), count)
+        gl.glUniform1i(gl.glGetUniformLocation(self._program, "contourCount"), len(rows_of_data[2]) // 4)
         gl.glUniform3f(gl.glGetUniformLocation(self._program, "view"), float(width), float(rows), float(aspect))
         gl.glUniform1f(gl.glGetUniformLocation(self._program, "side"), -1.0 if inverted else 1.0)
         draw()

@@ -60,6 +60,7 @@
   const OUTLINE_MS = 1;            // each line
   const OUTLINE_AREA_MS = 18;      // shading a full REF_PX picture once
   const HALO_FACTOR = 1.4;         // lightning and echo with a halo over 20 px
+  const FIELD_MS = 8;              // offscreen Pi test: a facade shader takes 5 to 9 ms more while a contour moves
   const VIDEO_MS = 2.5;            // notes: an MP4 zone costs about 2 fps
   const WARP_MS = .7;              // README: warp mesh LUT +0.5 to 0.9 ms, measured at 640x360
   const LAYER_BLEND_MS = 3;        // never measured: one full-picture pass, less work than the output pass
@@ -309,6 +310,15 @@
       }
     }
     if (!blackout && zoned.length) parts.push(...zonePartsFor(look.outputs, zoned, env, internalPx, outSize, outPx));
+    // A shader that follows the outlines needs their map drawn again in every frame in which one of them moves.
+    const alive = outputs.filter(output => output.enabled !== false)
+      .flatMap(output => (output.zones || []).filter(zone => zone.enabled !== false));
+    const morphed = alive.find(zone => zone.morph);
+    const follows = id => !!(env.shaders && env.shaders.get(id)?.follows_contours);
+    if (!blackout && morphed && (alive.some(zone => zone.mode === 'shader' && follows(zone.shader)) ||
+        (needsScene && drawnDecks(values).some(([, source]) => source === 'neon') && follows(look.shader)))) {
+      parts.push(part('Outline map for the shader', FIELD_MS, 'estimated', `remove the morph of “${morphed.name}”`));
+    }
     for (const output of outputs) {
       const points = output.enabled !== false && !(output.zones || []).length && output.warp && output.warp.points;
       if (points && points.some(([x, y]) => x || y)) parts.push(part('Warp mesh', WARP_MS * outPx / (640 * 360), 'measured', ''));

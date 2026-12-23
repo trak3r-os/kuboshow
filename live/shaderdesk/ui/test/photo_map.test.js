@@ -48,3 +48,24 @@ test('Snap works at fractional pointer positions and respects the radius', () =>
   assert.deepEqual(PhotoEdges.snap(edges, 23.2,55,3), [23.2,55]);
   assert.deepEqual(PhotoEdges.snap(edges, 0,0,9), [0,0]);
 });
+
+test('Surfaces of a facade are found at once, without the wall, the sky or specks', () => {
+  const {findRegions} = require('../photo_map.js');
+  const windows = [[60, 60, 120, 140], [200, 60, 260, 140], [330, 160, 420, 359]];
+  let n = 1;
+  const noise = () => (n = (n * 16807) % 2147483647) % 9 - 4;
+  const photo = picture(480, 360, (x, y) => {
+    const at = windows.findIndex(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1);
+    if (at >= 0) return (x - windows[at][0] === 30 ? 90 : 40) + noise();         // a glazing bar
+    if (y < 25) return 230 + noise();
+    return (x === 300 && y === 200 ? 20 : 150) + noise();
+  });
+  const found = findRegions(photo, 28);
+  assert.equal(found.length, 3);
+  const box = points => [Math.min(...points.map(p => p[0])) * 480, Math.min(...points.map(p => p[1])) * 360];
+  const corners = found.map(box).sort((a, b) => a[0] - b[0]);
+  [[60, 60], [200, 60], [330, 160]].forEach(([x, y], i) =>
+    assert.ok(Math.abs(corners[i][0] - x) < 6 && Math.abs(corners[i][1] - y) < 6, String(corners[i])));
+  assert.equal(findRegions(photo, 28, 1).length, 1);
+  assert.deepEqual(findRegions(picture(400, 300, () => 90), 28), []);
+});

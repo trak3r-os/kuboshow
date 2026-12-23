@@ -1,0 +1,797 @@
+{
+ "name": "Living Facade",
+ "author": "KuboShow Live",
+ "license": "MIT",
+ "duration": 48,
+ "loop": true,
+ "quality": {
+  "mode": "manual",
+  "scale": 0.5
+ },
+ "base": {
+  "text": "",
+  "deckA": "neon",
+  "mix": 0,
+  "speed": 1,
+  "level": 0.85,
+  "hue": 0.5,
+  "mando1": 0.5,
+  "mando2": 0.5,
+  "mando3": 0.5,
+  "mando4": 0.5
+ },
+ "scenes": [
+  {
+   "name": "Stone relief",
+   "shader": "facade_relief",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.5,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Cracks",
+   "shader": "facade_cracks",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.5,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Fire",
+   "shader": "facade_fire",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.65,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Rain",
+   "shader": "facade_rain",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.5,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Ivy",
+   "shader": "facade_growth",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.7,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Bricks",
+   "shader": "facade_bricks",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.5,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Blueprint",
+   "shader": "facade_blueprint",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.5,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Circuit",
+   "shader": "facade_circuit",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.5,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Topography",
+   "shader": "facade_topography",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.5,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Ripples",
+   "shader": "facade_ripples",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.5,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Wind",
+   "shader": "facade_swarm",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.5,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  },
+  {
+   "name": "Echo",
+   "shader": "facade_echo",
+   "fade": 1.2,
+   "base": {
+    "text": "",
+    "deckA": "neon",
+    "mix": 0,
+    "speed": 1,
+    "level": 0.85,
+    "hue": 0.5,
+    "mando1": 0.5,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.5
+   }
+  }
+ ],
+ "cues": [
+  "Stone relief",
+  "Cracks",
+  "Fire",
+  "Rain",
+  "Ivy",
+  "Bricks",
+  "Blueprint",
+  "Circuit",
+  "Topography",
+  "Ripples",
+  "Wind",
+  "Echo"
+ ],
+ "outputs": [
+  {
+   "name": "Facade projector",
+   "zones": [
+    {
+     "name": "Wall",
+     "mode": "scene",
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    {
+     "name": "Upper left window",
+     "mode": "gradient",
+     "color": "#ffb45e",
+     "color2": "#5a1f08",
+     "level": 0.75,
+     "points": [
+      [
+       0.1,
+       0.14
+      ],
+      [
+       0.22,
+       0.14
+      ],
+      [
+       0.22,
+       0.35
+      ],
+      [
+       0.1,
+       0.35
+      ]
+     ]
+    },
+    {
+     "name": "Upper right window",
+     "mode": "gradient",
+     "color": "#ffb45e",
+     "color2": "#5a1f08",
+     "level": 0.75,
+     "points": [
+      [
+       0.78,
+       0.14
+      ],
+      [
+       0.9,
+       0.14
+      ],
+      [
+       0.9,
+       0.35
+      ],
+      [
+       0.78,
+       0.35
+      ]
+     ]
+    },
+    {
+     "name": "Lower left window",
+     "mode": "gradient",
+     "color": "#ffb45e",
+     "color2": "#5a1f08",
+     "level": 0.75,
+     "points": [
+      [
+       0.1,
+       0.56
+      ],
+      [
+       0.22,
+       0.56
+      ],
+      [
+       0.22,
+       0.77
+      ],
+      [
+       0.1,
+       0.77
+      ]
+     ]
+    },
+    {
+     "name": "Lower right window",
+     "mode": "gradient",
+     "color": "#ffb45e",
+     "color2": "#5a1f08",
+     "level": 0.75,
+     "points": [
+      [
+       0.78,
+       0.56
+      ],
+      [
+       0.9,
+       0.56
+      ],
+      [
+       0.9,
+       0.77
+      ],
+      [
+       0.78,
+       0.77
+      ]
+     ]
+    },
+    {
+     "name": "Rose window",
+     "mode": "pulse",
+     "color": "#ff4fa8",
+     "color2": "#3a1470",
+     "period": 4,
+     "points": [
+      [
+       0.5,
+       0.08
+      ],
+      [
+       0.5366,
+       0.0929
+      ],
+      [
+       0.5676,
+       0.1298
+      ],
+      [
+       0.5883,
+       0.1849
+      ],
+      [
+       0.5956,
+       0.25
+      ],
+      [
+       0.5883,
+       0.3151
+      ],
+      [
+       0.5676,
+       0.3702
+      ],
+      [
+       0.5366,
+       0.4071
+      ],
+      [
+       0.5,
+       0.42
+      ],
+      [
+       0.4634,
+       0.4071
+      ],
+      [
+       0.4324,
+       0.3702
+      ],
+      [
+       0.4117,
+       0.3151
+      ],
+      [
+       0.4044,
+       0.25
+      ],
+      [
+       0.4117,
+       0.1849
+      ],
+      [
+       0.4324,
+       0.1298
+      ],
+      [
+       0.4634,
+       0.0929
+      ]
+     ],
+     "morph": {
+      "shapes": [
+       {
+        "name": "Star",
+        "points": [
+         [
+          0.5,
+          0
+         ],
+         [
+          0.6293,
+          0.322
+         ],
+         [
+          0.9755,
+          0.3455
+         ],
+         [
+          0.7092,
+          0.568
+         ],
+         [
+          0.7939,
+          0.9045
+         ],
+         [
+          0.5,
+          0.72
+         ],
+         [
+          0.2061,
+          0.9045
+         ],
+         [
+          0.2908,
+          0.568
+         ],
+         [
+          0.0245,
+          0.3455
+         ],
+         [
+          0.3707,
+          0.322
+         ]
+        ]
+       },
+       {
+        "name": "Flower",
+        "points": [
+         [
+          0.5,
+          0
+         ],
+         [
+          0.5915,
+          0.0696
+         ],
+         [
+          0.6302,
+          0.2077
+         ],
+         [
+          0.6528,
+          0.2897
+         ],
+         [
+          0.7378,
+          0.2859
+         ],
+         [
+          0.8811,
+          0.28
+         ],
+         [
+          0.9755,
+          0.3455
+         ],
+         [
+          0.9376,
+          0.454
+         ],
+         [
+          0.8182,
+          0.5334
+         ],
+         [
+          0.7473,
+          0.5803
+         ],
+         [
+          0.7771,
+          0.66
+         ],
+         [
+          0.827,
+          0.7944
+         ],
+         [
+          0.7939,
+          0.9045
+         ],
+         [
+          0.679,
+          0.902
+         ],
+         [
+          0.5665,
+          0.813
+         ],
+         [
+          0.5,
+          0.76
+         ],
+         [
+          0.4335,
+          0.813
+         ],
+         [
+          0.321,
+          0.902
+         ],
+         [
+          0.2061,
+          0.9045
+         ],
+         [
+          0.173,
+          0.7944
+         ],
+         [
+          0.2229,
+          0.66
+         ],
+         [
+          0.2527,
+          0.5803
+         ],
+         [
+          0.1818,
+          0.5334
+         ],
+         [
+          0.0624,
+          0.454
+         ],
+         [
+          0.0245,
+          0.3455
+         ],
+         [
+          0.1189,
+          0.28
+         ],
+         [
+          0.2622,
+          0.2859
+         ],
+         [
+          0.3472,
+          0.2897
+         ],
+         [
+          0.3698,
+          0.2077
+         ],
+         [
+          0.4085,
+          0.0696
+         ]
+        ]
+       },
+       {
+        "name": "Heart",
+        "points": [
+         [
+          0.5,
+          0.2929
+         ],
+         [
+          0.5087,
+          0.2543
+         ],
+         [
+          0.5625,
+          0.1677
+         ],
+         [
+          0.6768,
+          0.0986
+         ],
+         [
+          0.8248,
+          0.1018
+         ],
+         [
+          0.9506,
+          0.1868
+         ],
+         [
+          1,
+          0.3224
+         ],
+         [
+          0.9506,
+          0.4679
+         ],
+         [
+          0.8248,
+          0.6018
+         ],
+         [
+          0.6768,
+          0.7225
+         ],
+         [
+          0.5625,
+          0.83
+         ],
+         [
+          0.5087,
+          0.9098
+         ],
+         [
+          0.5,
+          0.94
+         ],
+         [
+          0.4913,
+          0.9098
+         ],
+         [
+          0.4375,
+          0.83
+         ],
+         [
+          0.3232,
+          0.7225
+         ],
+         [
+          0.1752,
+          0.6018
+         ],
+         [
+          0.0494,
+          0.4679
+         ],
+         [
+          0,
+          0.3224
+         ],
+         [
+          0.0494,
+          0.1868
+         ],
+         [
+          0.1752,
+          0.1018
+         ],
+         [
+          0.3232,
+          0.0986
+         ],
+         [
+          0.4375,
+          0.1677
+         ],
+         [
+          0.4913,
+          0.2543
+         ]
+        ]
+       }
+      ],
+      "period": 16,
+      "hold": 0.55,
+      "ease": "elastic",
+      "motion": "breathe",
+      "amount": 0.25,
+      "speed": 0.25,
+      "react": 0.6
+     },
+     "frame": {
+      "color": "#ffd1f0",
+      "level": 1,
+      "offset": 3,
+      "outline": {
+       "style": "chase",
+       "width": 2,
+       "halo": 12,
+       "glow": 0.6,
+       "speed": 0.3
+      }
+     }
+    },
+    {
+     "name": "Door",
+     "mode": "gradient",
+     "color": "#4fd0ff",
+     "color2": "#062038",
+     "level": 0.8,
+     "points": [
+      [
+       0.42,
+       0.97
+      ],
+      [
+       0.42,
+       0.69
+      ],
+      [
+       0.44,
+       0.615
+      ],
+      [
+       0.47,
+       0.565
+      ],
+      [
+       0.5,
+       0.55
+      ],
+      [
+       0.53,
+       0.565
+      ],
+      [
+       0.56,
+       0.615
+      ],
+      [
+       0.58,
+       0.69
+      ],
+      [
+       0.58,
+       0.97
+      ]
+     ],
+     "frame": {
+      "color": "#9fe8ff",
+      "level": 1,
+      "offset": 2,
+      "outline": {
+       "style": "trace",
+       "width": 3,
+       "halo": 12,
+       "glow": 0.5,
+       "speed": 0.2,
+       "hold": 0.4
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

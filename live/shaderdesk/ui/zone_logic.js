@@ -19,6 +19,8 @@
     {id: 'hexagon', label: 'Hexagon', hint: 'Tiles and light panels.'},
     {id: 'triangle', label: 'Triangle', hint: 'Gables and roofs.'},
     {id: 'circle', label: 'Circle', hint: 'Round windows, domes.'},
+    {id: 'arch', label: 'Arch', hint: 'Doorways, church windows.'},
+    {id: 'star', label: 'Star', hint: 'Signs and decoration.'},
     {id: 'full', label: 'Full screen', hint: 'The whole projector image.'},
   ];
 
@@ -36,6 +38,17 @@
           points.push([cx + rx*Math.cos(a), cy + .08*Math.sin(a)]);
         }
       }
+    } else if (kind === 'arch') {
+      const rx = Math.min(.3, .22 / aspect), ry = rx * aspect;
+      points = [[.5 - rx, .85], ...Array.from({length: 9}, (_, i) => {
+        const angle = Math.PI + i * Math.PI / 8;
+        return [.5 + rx * Math.cos(angle), .4 + ry * Math.sin(angle)];
+      }), [.5 + rx, .85]];
+    } else if (kind === 'star') {
+      points = Array.from({length: 10}, (_, i) => {
+        const angle = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .14 : .32;
+        return [.5 + r * Math.cos(angle) / Math.max(1, aspect), .5 + r * Math.sin(angle)];
+      });
     } else if (kind === 'circle' || kind === 'hexagon') {
       const ry = .3, rx = Math.min(.45, ry / aspect);
       const length = kind === 'circle' ? 12 : 6;

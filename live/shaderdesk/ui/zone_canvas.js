@@ -139,7 +139,7 @@ const ZoneCanvas = (() => {
     });
   }
 
-  function createPhoto(canvas, viewport, paint, trace, getAspect) {
+  function createPhoto(canvas, viewport, paint, trace, getAspect, addAll) {
     let image = null, layer = null, edges = null, pending = 0;
     const file = App.el('input', {type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true,
       onchange: () => { if (file.files.length) load(file.files[0]); file.value = ''; }});
@@ -151,9 +151,16 @@ const ZoneCanvas = (() => {
       oninput: () => { value.textContent = tolerance.value; }});
     const value = App.el('output', {}, tolerance.value);
     const wand = button('Auto trace', 'Auto trace', () => trace('color'));
+    const find = button('Find surfaces', 'Find surfaces', () => {
+      find.disabled = true;                                  // it takes a moment: let the button show it
+      setTimeout(() => {
+        try { addAll(PhotoMap.findRegions(image, +tolerance.value)); } finally { find.disabled = false; }
+      }, 30);
+    });
+    find.title = 'Find windows, doors and signs in the photo';
     const mask = button('Trace mask', 'Trace mask', () => trace('mask'));
     const options = App.el('div', {class: 'pm-options', hidden: true},
-      App.el('div', {class: 'pz-actions'}, wand, mask, App.el('label', {}, 'Tolerance ', tolerance, value)),
+      App.el('div', {class: 'pz-actions'}, find, wand, mask, App.el('label', {}, 'Tolerance ', tolerance, value)),
       App.el('div', {class: 'pz-actions'}, App.el('label', {}, snap, 'Snap to edges'),
         App.el('label', {}, 'Opacity ', alpha), clear));
     const bar = App.el('div', {class: 'pm-bar'}, App.el('div', {class: 'pz-actions'}, file, choose, viewport.bar),

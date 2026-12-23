@@ -582,6 +582,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             "measured": e.get("measured", True),
             "controls": e.get("controls", {}),
             "uses_channels": e["uses_channels"],
+            "follows_contours": "contornos" in e.get("channel_types", ()),
             "runnable": catalog.runnable(e),
         }
         for key in ("user", "gpu_ms", "note", "test_ms"):

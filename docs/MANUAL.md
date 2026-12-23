@@ -643,6 +643,45 @@ Uploaded pictures are turned upright, reduced to at most 1920 px and saved on th
 
 The photo stays in memory in the current tab. Switching outputs, removing the photo or reloading clears it. Only accepted contours and show settings go into the project. Removing the photo keeps the zones. The canvas uses static shader thumbnails for placement. Check animation and perspective on the monitor or projector.
 
+**Find surfaces** does step 3 for the whole photo: it looks for the areas that stand out from the wall (windows, doors, signs), traces each one and adds them as zones in one **Undo** step, skipping surfaces that already have a zone. It uses the same **Tolerance**. Even light works best; delete what you do not want and trace the rest by hand.
+
+#### Living wall
+
+In **Add zone**, **Living wall** fills the picture behind the other zones with a shader that knows where they are. Draw the windows, doors and signs first (or use **Find surfaces**), then choose one of the twelve:
+
+| Shader | What happens on the wall |
+| --- | --- |
+| Facade Relief | Stone with deep openings; a lamp travels over it and the edges throw long shadows. |
+| Facade Rain | Water parts over each opening, follows its sides and drips from it. |
+| Facade Fire | Flames climb out of the openings and lick up the wall. |
+| Facade Growth | Glowing ivy creeps out of every contour and withdraws again. |
+| Facade Cracks | The wall breaks around the openings and shines with molten light. |
+| Facade Bricks | A wave pushes the bricks out one after another, with light behind them. |
+| Facade Ripples | Rings of light leave the openings and cross. |
+| Facade Circuit | Traces and pulses that gather at the openings. |
+| Facade Topography | Contour lines flow out over the wall. |
+| Facade Swarm | Glowing ink rides a wind that streams around the openings. |
+| Facade Blueprint | A laser sweeps the wall and leaves an architect's drawing. |
+| Facade Echo | Every opening sends neon copies of its outline outwards. |
+
+The insides of the zones stay dark, so what you put in them shows on top. They follow **Hue** (50 keeps the designed colours), their four controls and the bass. They also work as the base shader of a scene: the main picture sees every zone, and with no zones it shows a sample facade. A facade shader on a single zone with nothing over it follows that zone's own outline from the inside.
+
+On the Pi 4 they take 3 to 20 ms per frame (offscreen, 640 × 360; the output pass comes on top). They have not been measured on a projector yet, so the Library lists them as **Not measured**. If an outline morphs at the same time, add 5 to 15 ms.
+
+To write your own, declare `//! iChannel0 = contours` and use `contourDistance(uv)` (picture heights, negative inside a zone), `contourEdge(uv)` (position along the contour 0 to 1, a number per zone, contour length), `contourNormal(uv)` and `hueShift(color)`.
+
+Try **Library → Demos → Living Facade**: twelve scenes with **GO** cues over four windows, a door and a rose window that turns into a star, a flower and a heart. Everything together takes 40 to 55 ms per frame on the Pi (offscreen, 800 × 600), about what **Prism Hall** takes (43 ms): remove the frames or the morph if you need more frames per second.
+
+![The twelve scenes of Living Facade rendered on Mesa](img/living-facade.jpg)
+
+#### Morph an outline
+
+Select a zone and press **Morph the outline**. The zone visits up to six other shapes and comes back to its own. Add them from the library (circle, star, diamond, triangle, hexagon, flower, heart, cross, bolt, arch) or take the **Outline of another zone**. **Full tour** is the time for the whole round, **Rest in each shape** how long it stays in each, **Change** how it moves (Smooth, Elastic, Snap, Even) and **Path** whether it goes round or there and back. On a four-point zone the shapes follow its perspective.
+
+**Motion** moves the outline as well, with or without other shapes: it can breathe, ripple, wobble, spin, swing or shiver. **Follow the bass** makes it stronger with the sound. **Surprise me** picks a combination.
+
+The content stays still behind the new outline, and frames, outline looks and living walls follow it. **Same morph on every zone** copies it to the others: together, from left to right or from the centre. The dots you drag are always the zone's own outline; the canvas shows the other shapes as faint lines. The morph follows the show playhead, so a paused show stands still.
+
 #### Build a look across surfaces
 
 - **Media** below the canvas searches the shader, image and MP4 libraries (**Browse clips** opens the clip gallery). Drag a card onto a surface or drop it in empty space to create a rectangular zone. On touchscreens tap a card to target the selected zone. A shader changes the base look. A picture or clip fills the whole show, like the **Image** and **Video** cards; on a zone that already has other acts it instead adds an act from the next free slot at or after the playhead to the next act or show end. Adjust timing and fit in **Animate**. When nothing matches, the shelf offers to upload a clip or a picture.
@@ -693,6 +732,8 @@ Lines before and now, on the same Pi 4 with `tools/bench_strokes.py` (December 2
 | 1 large outline, echo | 46 | 34 |
 | 1 large outline, lightning with halo 40 | 56 | 38 |
 | Full-size colour zone with a neon frame | 64 | 32 |
+
+An output whose zones have no acts and no edge fade uses a lighter program: a full-picture zone takes about 6 ms less per frame (offscreen test on the Pi). The table was measured before that.
 
 An **Outline** zone draws only the contour line, in the zone colour, and the look animates it along the perimeter. Frames use the same looks. Pick a look from the gallery, then set the colour, **Line width (px)**, **Speed (loops/s)** and, for the two drawing looks, **Hold lit**. Everything else is under **More options**, together with an **Outline style** list that offers the same styles by name. All distances are in projector pixels, so the line keeps its thickness at any resolution.
 

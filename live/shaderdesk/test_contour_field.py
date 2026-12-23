@@ -1,10 +1,11 @@
+import math
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import catalog
 import contour_field
-from contour_field import MAX_SEGMENTS, SAMPLE_FACADE, prepare, segments, uses_contours
+from contour_field import lighter, moving_height, MAX_SEGMENTS, SAMPLE_FACADE, prepare, segments, uses_contours
 from projection_zones import validate_zones
 from zone_shaders import shader_names, zone_shader_key
 
@@ -66,8 +67,22 @@ class ContourFieldTest(unittest.TestCase):
         prepare([plain], 0, 1.5)
         self.assertEqual(zone_shader_key(plain["zones"][0], 800, 600), ("metaballs_2d", 800, 600))
 
+    def test_moving_contours_get_a_lighter_field(self):
+        circle = tuple((.5 + .2 * math.cos(i * math.tau / 48), .5 + .2 * math.sin(i * math.tau / 48)) for i in range(48))
+        light = lighter(circle)
+        self.assertEqual(len(light), 24)
+        for x, y in circle:                                    # what is left still follows the circle
+            near = min(abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / math.hypot(bx - ax, by - ay)
+                       for (ax, ay), (bx, by) in zip(light, [*light[1:], light[0]])
+                       if math.hypot(x - ax, y - ay) < .06)
+            self.assertLess(near, .002)
+        corners = tuple((x, y) for x, y in WINDOW)
+        self.assertEqual(tuple(lighter(corners)), corners)
+        heights = [moving_height([circle] * n) for n in (1, 2, 4, 8)]
+        self.assertEqual(heights, [120, 96, 80, 64])
+
     def test_segments_carry_place_and_length(self):
-        ends, places = segments(((tuple(map(tuple, WINDOW))),), 2)
+        ends, places, bounds, ranges = segments(((tuple(map(tuple, WINDOW))),), 2)
         self.assertEqual(len(ends), 16)
         for actual, expected in zip(ends[:4], (.4, .2, .8, .2)):
             self.assertAlmostEqual(actual, expected, places=6)

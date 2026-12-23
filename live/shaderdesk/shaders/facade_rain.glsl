@@ -9,8 +9,7 @@
 //! comun
 vec3 tint(float v) {
     vec3 water = mix(vec3(0.02, 0.10, 0.30), vec3(0.55, 0.90, 1.0), clamp(v, 0.0, 1.0));
-    vec3 other = 0.55 + 0.45 * cos(6.28318 * (hue + vec3(0.0, 0.33, 0.67)));
-    return mix(water, other * (0.25 + v), step(0.001, hue) * 0.6);
+    return water;
 }
 float hash(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -62,5 +61,5 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     color += tint(1.0) * crown * ledge * mando4 * 1.6;
     color += tint(0.7) * smoothstep(0.006, 0.0, abs(d)) * 0.35;
     color *= step(-0.003, d);
-    fragColor = vec4(color * (0.35 + level), 1.0);
+    fragColor = vec4(hueShift(color) * (0.35 + level), 1.0);
 }

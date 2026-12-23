@@ -32,7 +32,7 @@
   function shaders() {
     if (!shaderList) {
       shaderList = fetch('/api/shaders').then(res => res.json()).then(data =>
-        (data.shaders || []).filter(item => /^[\w-]{1,64}$/.test(item.id))).catch(() => { shaderList = null; return []; });
+        [...(data.shaders || []), ...(data.unmeasured || []).filter(item => item.follows_contours)].filter(item => /^[\w-]{1,64}$/.test(item.id))).catch(() => { shaderList = null; return []; });
     }
     return shaderList;
   }
@@ -46,7 +46,8 @@
   }
 
   // Opens the gallery; onPick(id) runs when a shader is chosen.
-  function shaderGallery({current, onPick, title = 'Choose a shader'}) {
+  // `only(item)` limits what it offers.
+  function shaderGallery({current, onPick, title = 'Choose a shader', only = () => true}) {
     const PAGE = 36;
     let items = [], shown = PAGE, query = '';
     const search = App.el('input', {type: 'search', placeholder: 'Search shaders', 'aria-label': 'Search shaders',
@@ -72,7 +73,7 @@
       more.hidden = found.length <= shown;
     }
     box.showModal();
-    shaders().then(list => { items = list; paint(); });
+    shaders().then(list => { items = list.filter(only); paint(); });
     search.focus();
     return box;
   }

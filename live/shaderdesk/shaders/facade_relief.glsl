@@ -41,7 +41,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float d = contourDistance(uv);
 
     float t = iTime * 0.35;
-    vec3 lamp = vec3(aspect * (0.5 + 0.62 * sin(t)), 0.55 + 0.4 * sin(t * 1.7 + 1.0), 0.16 + 0.5 * mando2);
+    vec3 lamp = vec3(aspect * (0.5 + 0.42 * sin(t)), 0.55 + 0.4 * sin(t * 1.7 + 1.0), 0.16 + 0.5 * mando2);
     float e = 1.5 / iResolution.y;
     float h = wall(p, d);
     vec3 normal = normalize(vec3(h - wall(p + vec2(e, 0.0), contourDistance(uv + vec2(e / aspect, 0.0))),
@@ -67,7 +67,6 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float shine = pow(max(dot(reflect(-light, normal), vec3(0.0, 0.0, 1.0)), 0.0), 24.0) * falloff * shade;
 
     vec3 warm = mix(vec3(0.62, 0.78, 1.0), vec3(1.0, 0.72, 0.42), mando4);
-    warm = mix(warm, 0.5 + 0.5 * cos(6.28318 * (hue + vec3(0.0, 0.33, 0.67))), step(0.001, hue) * 0.5);
     vec3 color = warm * (lit * 1.9 + shine * 0.7) + vec3(0.012, 0.015, 0.03);
 
     // The openings: walls that go down into the dark, with a glow at the bottom that follows the bass.
@@ -79,5 +78,5 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         color = warm * side * side * facing * falloff * 1.6;
         color += warm.zyx * (0.05 + 0.5 * iBand1) * smoothstep(0.0, -depth * 1.5, d);
     }
-    fragColor = vec4(color * (0.35 + level), 1.0);
+    fragColor = vec4(hueShift(color) * (0.35 + level), 1.0);
 }
