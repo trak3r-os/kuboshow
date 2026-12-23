@@ -17,9 +17,11 @@ import sys
 import threading
 from typing import Any, Callable, Iterable, Optional
 
+import launchpad
+
 DEFAULT: dict[str, Any] = {
     "simulate": False,
-    "midi": {"enabled": False, "port": "", "out": ""},
+    "midi": {"enabled": False, "port": "", "out": ""},      # out: "" find a Launchpad, "off", or a port
     "audio": {"enabled": False, "device": "default"},
     "osc": {"enabled": False, "port": 9000},
     "gpio": {"enabled": False, "pins": []},
@@ -225,8 +227,9 @@ def build_cmd(
             cmd.append(port)
         any_flag = True
 
-    if midi.get("out"):
-        cmd += ["--midi-out", midi["out"]]
+    out = midi.get("out")
+    if out and (out != "off" or midi.get("enabled")):     # "" needs no flag: --midi alone finds a Launchpad
+        cmd += ["--midi-out", out]
         any_flag = True
 
     audio = cfg.get("audio", {})
@@ -378,7 +381,8 @@ def detect(run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
     except Exception:
         pass
 
-    return {"midi": midi_list, "midiOut": midi_out_list, "audio": audio_list, "joystick": joysticks, "missing": missing}
+    return {"midi": midi_list, "midiOut": midi_out_list, "audio": audio_list, "joystick": joysticks,
+            "launchpad": launchpad.find_device(midi_out_list), "missing": missing}
 
 
 class HubManager:

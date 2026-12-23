@@ -114,16 +114,6 @@ SCENES = (  # name, shader, hue, level, speed, knobs 1-4, fade (s)
     ("Finale", "plasma_clasico", .85, .85, .80, (.60, .50, .55, .70), 1),
 )
 LIVE_SCENE = "Main set"                      # launched last, so "Finale" is the next cue
-LAUNCHPAD = {
-    "model": "mini_mk3",
-    "pads": [{"source": "midi.note.1.%d" % note, "mode": mode, **extra}
-             for note, mode, extra in (
-                 (11, "toggle", {"param": "blackout", "color": "red", "label": "Blackout"}),
-                 (12, "step", {"param": "mix", "delta": 0.1, "color": "cyan", "label": "Mix +"}),
-                 (13, "step", {"param": "mix", "delta": -0.1, "color": "blue", "label": "Mix -"}),
-                 (14, "set", {"param": "mix", "value": 0.5, "color": "yellow", "label": "Half"}))],
-    "sliders": [{"param": "mix", "color": "green", "sources": ["midi.note.1.%d" % n for n in range(81, 89)]}],
-}
 
 
 def wave_keys(low, high, period, step):
@@ -195,7 +185,6 @@ def configure_event(url, extra=None):
                             "Finale": "Confetti cue with the closing song."},
                   "timers": {"Doors open": 1800, "Warm-up": 600, "Main set": 2700, "Finale": 300},
                   "score": {"home": 0, "away": 0}, "fallback": "Doors open"},
-        "launchpad": LAUNCHPAD,
     }
     show.update(extra or {})
     post(url, "/api/configure", show)
@@ -372,8 +361,10 @@ def advanced(shots, url, tmp):
     shots.select("morph", 1500)
     shots.shot("morph.png")
     post(url, "/api/morph", {"action": "release"})
-    shots.select("launchpad", 1500)
+    post(url, "/api/play", {"action": "look", "id": "cosmos_3"})
+    shots.select("launchpad", 2500)
     shots.shot("launchpad.png")
+    post(url, "/api/play", {"action": "back"})
     wav = Path(tmp) / "gala-intro.wav"
     song_wav(wav)
     shots.select("song", 1000)

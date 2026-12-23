@@ -6,6 +6,7 @@ import re
 
 import brand_assets
 import catalog
+import launchpad
 import shader_import
 import user_images
 import user_shaders
@@ -202,10 +203,13 @@ def triggers(server, payload):
 
 
 @ruta_post("/api/launchpad")
-def launchpad(server, payload):
+def launchpad_config(server, payload):
     if "config" not in payload:
         raise HttpError(400, "missing config")
     return server.store.set_launchpad(payload["config"])
+
+
+ruta_post("/api/pads")(launchpad.pads_route)
 
 
 @ruta_post("/api/banner")

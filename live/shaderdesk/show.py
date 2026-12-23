@@ -129,7 +129,8 @@ class Store(SessionState, ShowPerformance, ShowInstant):
         self._triggers = Triggers(apply=self._run_action, clock=clock)
         self._pads = PadMap(self._run_action, PARAMS, checked,
                             values=lambda: self._effective(self._current_position()),
-                            scene=lambda: self._scenes.state()["current"])
+                            scene=lambda: self._scenes.state()["current"],
+                            play=self._play_state)
         self._installer = None
         self._response_bank = ResponseBank()
         self._active_responses = {}
@@ -857,7 +858,7 @@ class Store(SessionState, ShowPerformance, ShowInstant):
                 self._overrides[param] = self._bound_value(b, shaped)
                 self._capture(param, self._overrides[param])
             self._triggers.feed(source, float(value))
-            self._pads.feed(source, float(value))
+            self._pads.feed(source, float(value), event.get("launchpad", True))
             return {"ok": True}
 
     def _input_bindings(self):
@@ -1463,7 +1464,10 @@ class Store(SessionState, ShowPerformance, ShowInstant):
     def set_launchpad(self, cfg):
         with self._lock:
             self._pads.configure(cfg)       # ValueError if invalid: nothing is touched
-            self._doc["launchpad"] = self._pads.config()
+            if cfg is None:
+                self._doc.pop("launchpad", None)    # back to the default map, which follows the device
+            else:
+                self._doc["launchpad"] = self._pads.config()
             return self._state()
 
     def _reindex_output_bindings(self, removed=None):

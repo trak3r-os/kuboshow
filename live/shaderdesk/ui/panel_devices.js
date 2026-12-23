@@ -51,6 +51,7 @@ App.addCSS(`
 .dv-note:empty{display:none}
 .dv-missing{display:flex;align-items:center;gap:8px;font-size:12px;color:#fbbf24;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);border-radius:8px;padding:8px 10px}
 .dv-missing b{font-weight:700}
+.dv-pads{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text)}
 .dv-badge{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
 .dv-badge i{width:8px;height:8px;border-radius:50%;background:#8a93a6}
 .dv-badge.receiving{color:var(--ok);border-color:#1f5a38}.dv-badge.receiving i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
@@ -127,6 +128,7 @@ App.panel({
       status: null, detect: null,
       cfg: { simulate: false, midi: { enabled: false, port: '', out: '' }, audio: { enabled: false, device: 'default' }, osc: { enabled: false, port: 9000 }, gpio: { enabled: false, pins: [] }, joystick: { enabled: false, path: '' }, artnet: { enabled: false, universe: 0 }, sacn: { enabled: false, universe: 1 }, adc: { enabled: false, bus: 1, addr: 72 } },
       refs: {}, famEls: {},
+      pads: null,     // POST /api/pads: the Launchpad the hub found
     };
     S.banner = { until: 0, timer: null };
 
@@ -200,7 +202,7 @@ App.panel({
       };
       const dev = (p, key) => (p.name ? `${p.name} · ${p[key]}` : p[key]);
       fillSelect(r.midiPort, normPort(c.midi.port), [['', 'Any MIDI device']], S.detect?.midi || [], (p) => dev(p, 'port'), (p) => p.port, '(not detected) ');
-      fillSelect(r.midiOut, String(c.midi.out || ''), [['', 'None']], S.detect?.midiOut || [], (p) => dev(p, 'port'), (p) => p.port, '(not detected) ');
+      fillSelect(r.midiOut, String(c.midi.out || ''), [['', 'Automatic (finds a Launchpad)'], ['off', 'Off']], S.detect?.midiOut || [], (p) => dev(p, 'port'), (p) => p.port, '(not detected) ');
       fillSelect(r.audioDevice, norm(c.audio.device), [['auto', 'Automatic (USB interface)'], ['default', 'System default']], S.detect?.audio || [], (p) => dev(p, 'device'), (p) => p.device, '(not detected) ');
       fillSelect(r.joystickPath, String((c.joystick || {}).path || ''), [['', 'Automatic (first one found)']], S.detect?.joystick || [], (p) => dev(p, 'path'), (p) => p.path, '(not detected) ');
 
@@ -265,13 +267,29 @@ App.panel({
     };
     const loadAll = async () => {
       S.loading = true; updateDirty();
-      await Promise.all([loadStatus(), loadDetect()]);
+      await Promise.all([loadStatus(), loadDetect(), loadPads()]);
       S.loaded = true;
       S.loading = false;
       // A switch flipped while this first load was still running is the user's choice: keep it.
       if (!S.dirty) { S.cfg = S.status?.config || S.cfg; syncForm(); }
       S.wrap.dataset.loaded = '1';
       updateDirty();
+    };
+
+    // Not App.post: a page that only looks must not be asked for the operator token.
+    const loadPads = async () => {
+      try {
+        const res = await fetch('/api/pads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        S.pads = res.ok ? await res.json() : null;
+      } catch (e) { S.pads = null; }
+    };
+
+    /* One click: the knobs of a known controller go to colour, speed, level, the shader's knobs and mix. */
+    const applyKnobs = async (profile) => {
+      if (!App.state) return;
+      const doc = App.show();
+      doc.bindings = LaunchpadLogic.applyProfile(doc.bindings, profile, App.schema || {});
+      if (await App.configure(doc)) App.toast(profile.name + ': ' + profile.hint + ' now work the picture', 'ok');
     };
 
     /* ---------- actions (with visible feedback) ---------- */
@@ -403,6 +421,13 @@ App.panel({
         } else if (key === 'midi') {
           const found = det.midi || [];
           extra = found.length ? 'Detected: ' + nameList(found, 'port') : 'No MIDI device detected. Plug it in and press “Look for devices again”.';
+          const pad = enabled && running && S.pads && S.pads.device ? S.pads.name : '';
+          const lp = pad ? pad + ' connected: its pads light up on their own.'
+            : 'Launchpad not connected. Plug a Launchpad Mini in: there is nothing to set up.';
+          if (pad && !found.length) extra = '';       // just plugged in: the list below is older than the hub's news
+          if (S.refs.lpText.textContent !== lp) S.refs.lpText.textContent = lp;
+          S.refs.lpDot.className = 'dv-dot' + (pad ? ' ok' : '');
+          for (const [profile, btn] of S.refs.knobs) btn.classList.toggle('pri', found.some((p) => profile.match.test(p.name || '')));
           if (stat.state === 'waiting') hint = found.length ? 'Move a knob or press a pad on the controller to see it appear.' : '';
         } else if (key === 'osc') {
           const ip = firstIp(), p = parseInt(S.refs.oscPort.value, 10) || (st.config.osc || {}).port;
@@ -473,9 +498,20 @@ App.panel({
     S.refs.midiPort = mkSelect('MIDI input device');
     S.refs.midiOut = mkSelect('MIDI output for pad lights');
     S.refs.midiMissing = missingNote('aseqdump is missing');
-    bodies.midi = [S.refs.midiMissing, more('midi',
+    S.refs.lpDot = App.el('span', { class: 'dv-dot' });
+    S.refs.lpText = App.el('span', {});
+    S.refs.knobs = LaunchpadLogic.KNOB_PROFILES.map((profile) => [profile,
+      App.el('button', { class: 'btn sm', type: 'button', onclick: () => applyKnobs(profile) }, profile.name)]);
+    bodies.midi = [S.refs.midiMissing,
+      App.el('div', { class: 'dv-pads', role: 'status' }, S.refs.lpDot, S.refs.lpText),
+      App.el('button', { class: 'btn sm', type: 'button', onclick: () => App.select('launchpad') }, 'See the pads'),
+      App.el('div', { class: 'dv-field' },
+        App.el('span', { class: 'dv-label' }, 'Knob controller? One click maps it'),
+        App.el('div', { class: 'dv-ban' }, ...S.refs.knobs.map(([, btn]) => btn)),
+        App.el('div', { class: 'dv-note' }, 'Factory settings of the controller. For any other one use MIDI learn on each control.')),
+      more('midi',
       labelled('Input device', S.refs.midiPort),
-      labelled('Pad lights (output)', S.refs.midiOut, App.el('div', { class: 'dv-note' }, 'The port that receives the pad colours. A Launchpad Mini MK3 shows two ports: try the second one if the lights do not respond.')))];
+      labelled('Pad lights (output)', S.refs.midiOut, App.el('div', { class: 'dv-note' }, 'Automatic lights a Launchpad. Choose a port only to send the values of linked parameters back to another controller.')))];
     // osc
     S.refs.oscPort = mkNumber('OSC UDP port', { min: 1024, max: 65535, oninput: markEdit });
     S.refs.oscInput = S.refs.oscPort; S.refs.oscErr = App.el('div', { class: 'dv-err' });
@@ -609,7 +645,7 @@ App.panel({
     let lastSig = '', lastPoll = 0, lastDetect = 0, started = false;
     const poll = async () => {
       lastPoll = Date.now();
-      await loadStatus();
+      await Promise.all([loadStatus(), loadPads()]);
       if (Date.now() - lastDetect > 10000 && !S.dirty) {
         lastDetect = Date.now();
         const before = JSON.stringify(S.detect);

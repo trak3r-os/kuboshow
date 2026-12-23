@@ -96,7 +96,7 @@ const LaunchpadLogic = (() => {
     return next;
   }
 
-  function addSlider(cfg, param, sources, color) {
+  function addSlider(cfg, param, sources, color, extra) {
     const next = cloneCfg(cfg);
     const srcSet = new Set(sources);
 
@@ -114,12 +114,11 @@ const LaunchpadLogic = (() => {
     }
     next.sliders = keptSliders;
 
-    next.sliders.push({
+    next.sliders.push(Object.assign({ label: '' }, extra, {
       param,
       sources: sources.slice(),
-      color,
-      label: ''
-    });
+      color
+    }));
     return next;
   }
 
@@ -174,7 +173,9 @@ const LaunchpadLogic = (() => {
 
   function defaultPad(source, schema, mode, sceneNames = []) {
     const pad = { source, mode };
-    if (mode === 'scene') {
+    if (mode === 'play') {
+      pad.command = { action: 'next' };
+    } else if (mode === 'scene') {
       pad.name = sceneNames.length ? sceneNames[0] : '';
     } else {
       const params = paramsFor(schema, mode);
@@ -219,6 +220,9 @@ const LaunchpadLogic = (() => {
       return 'Slider ' + label;
     }
     const mode = padOrSlider.mode;
+    if (mode === 'play') {
+      return commandName(padOrSlider.command);
+    }
     if (mode === 'scene') {
       return 'Scene ' + (padOrSlider.name || '');
     }
@@ -231,7 +235,100 @@ const LaunchpadLogic = (() => {
     return label;
   }
 
+  const DEVICE_MODELS = { mini_mk3: 'mini_mk3', x: 'mini_mk3', pro_mk3: 'mini_mk3', mini_legacy: 'mini_legacy' };
+
+  const ACTIONS = [
+    { id: 'look', name: 'Launch a look' },
+    { id: 'hit', name: 'Effect while held' },
+    { id: 'next', name: 'Next look' },
+    { id: 'surprise', name: 'Surprise' },
+    { id: 'autopilot', name: 'Autopilot' },
+    { id: 'music', name: 'Move with the music' },
+    { id: 'tap', name: 'Tap tempo' }
+  ];
+
+  /* The name of what a "play" pad does; `catalog` (looks, moods, hits) gives the real names when it is known. */
+  function commandName(command, catalog) {
+    if (!command) return '';
+    const named = (list, id) => {
+      const found = ((catalog || {})[list] || []).find(x => x.id === id);
+      return found ? found.name : id;
+    };
+    if (command.action === 'look') return named('looks', command.id);
+    if (command.action === 'hit') return named('hits', command.id);
+    if (command.action === 'autopilot' && command.mood) {
+      return 'Auto ' + (command.mood === 'all' ? 'all' : named('moods', command.mood));
+    }
+    const action = ACTIONS.find(a => a.id === command.action);
+    return action ? action.name : command.action;
+  }
+
+  function withCommand(command, catalog) {
+    const out = { action: command.action };
+    const first = list => (((catalog || {})[list] || [])[0] || {}).id;
+    if (command.action === 'look') out.id = command.id || first('looks');
+    if (command.action === 'hit') out.id = command.id || first('hits');
+    if (command.action === 'autopilot' && command.mood) out.mood = command.mood;
+    return out;
+  }
+
+  /* What a cell of a slider stands for: the value it sets. */
+  function sliderCell(slider, index, schema) {
+    const def = schema[slider.param] || { min: 0, max: 1, label: slider.param };
+    const low = slider.low != null ? slider.low : def.min;
+    const high = slider.high != null ? slider.high : def.max;
+    const value = low + (high - low) * index / (slider.sources.length - 1);
+    if (slider.param === 'speed') return Math.round(value * 100) / 100 + '\u00d7';
+    const name = slider.label || def.label;
+    return name + ' ' + (index + 1);
+  }
+
+  /* The same map on the other model: a pad keeps its place on the grid. */
+  function convert(cfg, model) {
+    if (cfg.model === model) return cloneCfg(cfg);
+    const from = grid(cfg.model).flat(), to = grid(model).flat();
+    const moved = new Map(from.map((cell, i) => cell && [cell.source, to[i].source]).filter(Boolean));
+    const move = source => moved.get(source) || source;
+    const next = cloneCfg(cfg);
+    next.model = model;
+    next.pads.forEach(p => { p.source = move(p.source); });
+    next.sliders.forEach(sl => { sl.sources = sl.sources.map(move); });
+    return next;
+  }
+
+  /* Ready-made knob layouts, only for controllers whose factory CC numbers are published (all channel 1):
+     - nanoKONTROL2 (CC mode): knobs CC 16-23, sliders CC 0-7.
+     - APC mini mk2 (Akai communication protocol v1.0): faders 1-9 are CC 48-56. */
+  const KNOB_PROFILES = [
+    { id: 'nanokontrol2', name: 'Korg nanoKONTROL2', match: /nanokontrol2/i, hint: 'the eight knobs',
+      knobs: { 16: 'hue', 17: 'speed', 18: 'level', 19: 'mando1', 20: 'mando2', 21: 'mando3', 22: 'mando4', 23: 'mix' } },
+    { id: 'apcmini2', name: 'Akai APC mini mk2', match: /apc ?mini mk2/i, hint: 'faders 1-7 and the master fader',
+      knobs: { 48: 'hue', 49: 'speed', 50: 'mando1', 51: 'mando2', 52: 'mando3', 53: 'mando4', 54: 'mix', 56: 'level' } }
+  ];
+  const KNOB_RANGES = { speed: [0, 2] };      // the whole -3..3 makes a knob hard to set
+
+  /* The show's bindings with a profile applied: it takes over its own sources and parameters only. */
+  function applyProfile(bindings, profile, schema) {
+    const added = [];
+    for (const [cc, param] of Object.entries(profile.knobs)) {
+      const def = schema[param];
+      if (!def) continue;
+      const [low, high] = KNOB_RANGES[param] || [def.min, def.max];
+      added.push({ source: 'midi.cc.1.' + cc, param, low, high });
+    }
+    const sources = new Set(added.map(b => b.source)), params = new Set(added.map(b => b.param));
+    return (bindings || []).filter(b => !sources.has(b.source) && !params.has(b.param)).concat(added);
+  }
+
   return {
+    ACTIONS,
+    DEVICE_MODELS,
+    KNOB_PROFILES,
+    applyProfile,
+    commandName,
+    withCommand,
+    sliderCell,
+    convert,
     grid,
     findPad,
     findSlider,
