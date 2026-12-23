@@ -69,7 +69,8 @@ const App = (() => {
   }, { passive: false });
   A.addCSS = css => document.head.append(A.el('style', {}, css));
   /* Toasts: success ones fade after 3.5 s, errors stay 9 s (role=alert), every toast can be dismissed with a click
-     or its ✕, an identical message that is still on screen only counts up (x2) instead of stacking. */
+     or its ✕, an identical message that is still on screen only counts up (x2) instead of stacking.
+     opts.action = {label, run} adds a button (the notice waits while it has the focus). Returns {dismiss}. */
   const toastLive = new Map();
   const dropToast = key => {
     const t = toastLive.get(key); if (!t) return;
@@ -79,6 +80,7 @@ const App = (() => {
     const box = document.getElementById('toasts'); if (!box) return;
     const text = String(msg), key = kind + '|' + text;
     const ms = opts.ms || (kind === 'bad' ? 9000 : 3500);
+    if (opts.action) dropToast(key);                            // the button must act on the latest change
     let t = toastLive.get(key);
     if (t) {
       clearTimeout(t.timer); t.n++; t.count.textContent = '\u00d7' + t.n; t.count.hidden = false;
@@ -86,13 +88,23 @@ const App = (() => {
       const count = A.el('span', { class: 'toast-n', hidden: true });
       const node = A.el('div', { class: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status', onclick: () => dropToast(key) },
         A.el('span', { class: 'toast-msg' }, text), count,
+        opts.action && A.el('button', { class: 'btn sm toast-act', type: 'button',
+          onclick: () => { dropToast(key); opts.action.run(); } }, opts.action.label),
         A.el('button', { class: 'toast-x', type: 'button', 'aria-label': 'Dismiss notification', onclick: () => dropToast(key) }, '\u2715'));
       t = { node, count, n: 1, timer: 0 };
+      if (opts.action) {
+        const entry = t;
+        node.classList.add('has-action');
+        node.addEventListener('focusin', () => clearTimeout(entry.timer));
+        node.addEventListener('focusout', () => { entry.timer = setTimeout(() => dropToast(key), ms); });
+      }
       toastLive.set(key, t); box.append(node);
       const most = window.matchMedia('(max-width:760px)').matches ? 2 : 4;     // fewer on a phone: they sit over the page
       while (toastLive.size > most) dropToast(toastLive.keys().next().value);
     }
     t.timer = setTimeout(() => dropToast(key), ms);
+    const shown = t;
+    return { dismiss: () => { if (toastLive.get(key) === shown) dropToast(key); } };
   };
 
   /* Dialogs: native <dialog class="dlg"> (styles in base.css). App.confirm and App.prompt replace the browser's

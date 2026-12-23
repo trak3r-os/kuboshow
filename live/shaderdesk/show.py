@@ -15,7 +15,7 @@ from uuid import uuid4
 
 import audio_presets
 from event_settings import rundown_status
-from history import EditHistory, document_edit
+from history import EditHistory, Gesture, document_edit
 from layers import validate_layers
 from morph import interpolate_morph, point, validate_morph
 from midi_clock import MIDI_EVENTS
@@ -40,6 +40,12 @@ from venue_profiles import VenueProfiles
 from zone_cues import validate_zone_cues
 from mapping_templates import apply_mapping, capture_mapping
 from zone_timeline import active_act
+
+
+def _gesture(cmd):
+    """The history group of an output command sent during a drag, or None."""
+    name = cmd.get("gesture") if isinstance(cmd, dict) else None
+    return Gesture(name) if isinstance(name, str) and 0 < len(name) <= 64 else None
 
 
 def _interpolate(keys, t):
@@ -1534,7 +1540,8 @@ class Store(SessionState, ShowPerformance):
             raise ValueError("Select a zone on an enabled output")
         self._zone_calibration = (index, zone, output["name"], zones[zone]["name"])
 
-    @document_edit(skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get("action") == "calibrate")
+    @document_edit(group=lambda _, cmd: _gesture(cmd),
+                   skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get("action") == "calibrate")
     def output(self, cmd):
         with self._lock:
             if not isinstance(cmd, dict):

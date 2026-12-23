@@ -23,20 +23,20 @@
   let colsIn, rowsIn, meshBtn, modeBtns = {}, copyBox, copyLbl, meshInfo;
   let calibSel, calibFinish;
   let right, zonesEditor, zonesOpen = false, zonesBtn, canvasBtn, projectorTools, leftCard;
-  let chartBar, chartLabel, chartSends = Promise.resolve();
+  let chartBar, chartLabel, chartSends = Promise.resolve(), layoutHistory;
 
   const cur = () => outs[Math.min(sel, outs.length - 1)];
 
   // ---- sending (throttle with final queue) and optimistic editing ----
-  let pend = {}, timer = null, lastSend = 0;
+  let pend = {}, gestures = {}, timer = null, lastSend = 0;       // gestures: the drag each pending edit is part of
   let zoneSends = Promise.resolve();
   let zoneRequests = 0;
   const outputRequests = new Set();
   const flush = () => {
     clearTimeout(timer);
-    timer = null; const todo = pend; pend = {}; lastSend = Date.now();
+    timer = null; const todo = pend, dragged = gestures; pend = {}; gestures = {}; lastSend = Date.now();
     Object.keys(todo).forEach(index => {
-      const command = { action: 'set', index: +index, patch: todo[index] };
+      const command = { action: 'set', index: +index, patch: todo[index], gesture: dragged[index] };
       if ('zones' in command.patch) {
         zoneRequests++;
         zoneSends = zoneSends.then(() => App.output(command)).finally(() => { zoneRequests--; });
@@ -47,7 +47,8 @@
       }
     });
   };
-  function edit(patch, index = sel) {
+  function edit(patch, index = sel, gesture) {
+    gestures[index] = gesture;
     if (!local) local = JSON.parse(JSON.stringify(outs));
     Object.assign(local[index], JSON.parse(JSON.stringify(patch)));
     outs = local; editUntil = Date.now() + 600;
@@ -526,6 +527,8 @@
     canvasBtn.setAttribute('aria-pressed', String(!zonesOpen));
     zonesBtn.setAttribute('aria-pressed', String(zonesOpen));
     projectorTools.hidden = zonesOpen;
+    layoutHistory.root.hidden = zonesOpen;
+    layoutHistory.render(App.state);
     leftCard.classList.toggle('pj-zones-open', zonesOpen);
     pane.classList.toggle('pj-wide', zonesOpen);
     right.hidden = zonesOpen;
@@ -575,6 +578,7 @@
     .pj-row input[type=number]{width:52px;padding:3px 6px}
     .pj-note{color:var(--dim);font-size:11px;margin-top:6px}
     .pj-views{margin:12px 0}
+    .pj-viewbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
     .pj-chart{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
       padding:8px 10px;margin-bottom:10px;border:1px solid var(--accent);border-radius:8px}
     .pj-chart[hidden]{display:none}
@@ -633,7 +637,7 @@
       zonesBtn = App.el('button', { class: 'btn sm', type: 'button', onclick: () => selectView(true),
         title: 'Draw zones over real surfaces, give them content and animate them' }, 'Zones');
       zonesEditor = ProjectionZones.create({
-        update: zones => { if (!App.live.active) edit({ zones }); },
+        update: (zones, gesture) => { if (!App.live.active) edit({ zones }, sel, gesture); },
         test: () => { if (!App.live.active) { edit({ testPattern: !cur().testPattern }); syncAll(); } },
         calibrate: projectZoneChart,
         playhead: () => App.state?.position || 0,
@@ -644,11 +648,13 @@
       });
       projectorTools = App.el('div', {}, App.el('div', { class: 'pj-cv' }, cv), bar2, hint);
       mappingControls = createMappingControls();
+      layoutHistory = App.historyControls();                  // the Zones view has its own, next to its tabs
       chartLabel = App.el('span', {role: 'status'});
       chartBar = App.el('div', {class: 'pj-chart', hidden: true}, chartLabel,
         App.el('button', {type: 'button', class: 'btn sm', onclick: () => projectZoneChart(null)}, 'Finish zone chart'));
       leftCard = App.el('div', { class: 'card' }, bar, mappingControls.box,
-        App.el('div', { class: 'pj-seg pj-views' }, canvasBtn, zonesBtn), chartBar, projectorTools, zonesEditor.el);
+        App.el('div', { class: 'pj-views pj-viewbar' }, App.el('div', { class: 'pj-seg' }, canvasBtn, zonesBtn), layoutHistory.root),
+        chartBar, projectorTools, zonesEditor.el);
 
       nameIn = App.el('input', { type: 'text', maxLength: 24, onchange: () => { const v = nameIn.value.trim(); if (v) { edit({ name: v }); flush(); buildChips(); } } });
       enChk = App.el('input', { type: 'checkbox', onchange: () => { edit({ enabled: enChk.checked }); flush(); buildChips(); } });
@@ -748,6 +754,7 @@
           meshInfo = App.el('div', { class: 'pj-note' })),
         section('venue', 'Venue profiles', { advanced: true, summary: () => (App.state.venues || []).length + ' saved' }, ...venueGroup));
 
+      App.on('history', () => { flush(); editUntil = 0; });    // undo shows at once, not after the edit's grace time
       pane = App.el('div', { class: 'pj' }, leftCard, right);
       root.append(pane);
       cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove);

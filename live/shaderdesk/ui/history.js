@@ -1,8 +1,13 @@
 (() => {
-  const apply = action => App.post('/api/history', { action });
+  // 'history' tells editors that hold edits of their own to send them now and to show what comes back.
+  const apply = action => {
+    App.emit('history');
+    return App.post('/api/history', { action });
+  };
+  App.stepHistory = apply;
   App.addCSS(`
     .hist-bar { gap: .4rem; }
-    .hist-bar .btn { gap: .35rem; }
+    .hist-bar .btn { gap: .35rem; min-width: var(--touch); }
     @media (max-width: 480px) { .hist-bar .hist-text { display: none; } }
   `);
   App.historyControls = () => {

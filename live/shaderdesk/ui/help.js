@@ -77,8 +77,8 @@
         ['Output', 'Choose the physical projector. Each output has a canvas region, crop, gamma, brightness, and edge blending. Sections show a one-line summary when closed and have their own Reset.'],
         ['Geometry', 'Drag the four corners (or the keystone slider, or the deformation mesh) until the picture fits the wall. “Test” projects a grid to help with alignment.'],
         ['Zones in three steps', '1. Zones tab, Add zone: pick Rectangle, Triangle, Circle or Full screen, or draw your own by tapping points. 2. Drag its dots onto the surface and choose what it shows. 3. Animate: tap a quick animation or build acts on the timeline.'],
-        ['Zone content', 'Solid colour, Gradient, Pulse, Outline, Shader, Show image (part of the main picture) or Mask (stays dark). Drag inside a zone to move it, tap an edge to add a dot. Remove, Duplicate and order are above the content cards.'],
-        ['Zones: grid, corners and ripple', 'Split into grid cuts a four-point zone into touching tiles that follow its perspective (Repeat the picture in each, or Span it across them). Weld corners moves joined corners together; hold Alt while dragging to move just one. Ripple across zones makes a pulse, an outline or the acts chase from one surface to the next.'],
+        ['Zone content', 'Solid colour, Gradient, Pulse, Outline, Shader, Show image (part of the main picture) or Mask (stays dark). Drag a zone to move it; click the line (on a touch screen, press and hold it) to add a dot. With no dot chosen, the arrow keys move the whole zone. Remove, Duplicate and order are above the content cards.'],
+        ['Zones: grid, corners and ripple', 'Split into grid cuts a four-point zone into tiles that follow its perspective (Repeat the picture in each, or Span it across them), touching or Gap (px) apart, and shows them dashed before you press. Weld corners moves joined corners together; hold Alt while dragging to move just one. Ripple across zones makes a pulse, an outline or the acts chase from one surface to the next.'],
         ['Zone: frame', 'Add frame puts an animated line around any surface, a mask included, whatever it shows. Choose its colour, look, distance from the edge and brightness. Frame several zones copies it to the ticked zones: Together, Alternate, Left to right or From the centre. Its times are set in Animate.'],
         ['Zone: outline', 'Pick a look from the gallery (Neon chase, Contour loop, Marching dashes, Lightning, Echo rings…), then set colour, width, speed and hold. More options has halo, glow and the rest.'],
         ['Zone: shader', 'A shader from the catalog inside the zone. Maximum 4 at a time, and each costs frame time: a warning appears when the set-up is likely too heavy for the Pi (see Zone budget in the manual).'],
@@ -210,8 +210,8 @@
       ['? or F1', 'Open or close this help.'],
       ['Esc', 'Close a dialog, the search or this help. In XY Morph it releases the pad.'],
       ['Delete / Backspace', 'Timeline: delete the selected key.'],
-      ['Arrow keys', 'Projection: move the selected corner, mesh point or zone vertex (Shift = 10 times more). XY Morph: move the pad.'],
-      ['[ and ]', 'Zone editor: select the previous or next vertex. Enter finishes a zone you are drawing.'],
+      ['Arrow keys', 'Projection: move the selected corner, mesh point or zone vertex, or the whole zone when no dot is chosen (Shift = 10 times more). XY Morph: move the pad.'],
+      ['[ and ]', 'Zone editor: select the previous or next vertex; Esc goes back to the whole zone. Enter finishes a zone you are drawing.'],
     ],
   };
 

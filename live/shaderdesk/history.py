@@ -2,6 +2,10 @@ from collections import deque
 from functools import wraps
 
 
+class Gesture(str):
+    """A group that lasts as long as its drag on a canvas, however long the pauses."""
+
+
 class EditHistory:
     """Undo/Redo history for a VJ Project."""
 
@@ -16,7 +20,7 @@ class EditHistory:
         """Logs a real edit. Groups consecutive edits of the same group."""
         now = self._clock()
         same = group is not None and group == self._last_group and self._last_time is not None
-        if not same or now - self._last_time > .35:
+        if not same or (now - self._last_time > .35 and not isinstance(group, Gesture)):
             self._undo.append(before)
         self._redo.clear()
         self._last_group, self._last_time = group, now

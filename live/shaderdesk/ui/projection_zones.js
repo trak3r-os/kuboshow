@@ -15,6 +15,7 @@
   const palette = ['#ffad57', '#58a9ff', '#64dfb0', '#ea83ba', '#be9fff'];
   const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
   const valid = ZoneLogic.valid;
+  const HOLD_MS = 500;                     // a long press on the line adds a dot on a touch screen
 
   function inside(point, polygon) {
     let hit = false;
@@ -25,17 +26,26 @@
     return hit;
   }
 
+  // Whether a point is in the middle third of a contour: the contour shrunk to a third around its average point.
+  const centreOf = points => [0, 1].map(axis => points.reduce((sum, p) => sum + p[axis], 0) / points.length);
+  function inMiddle(point, points) {
+    const centre = centreOf(points);
+    return inside(point, points.map(p => [0, 1].map(axis => centre[axis] + (p[axis] - centre[axis]) / 3)));
+  }
+
   App.addCSS(`
     @media(min-width:1000px){.pz-contour{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:16px;align-items:start}
       .pz-main{position:sticky;top:8px}.pz-side>:first-child{margin-top:0}}
     .pz-main,.pz-side{min-width:0}
-    .pz-tabs{margin-bottom:10px}
+    .pz-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+    .pz-head .hist-bar{margin-left:auto}
     .pm-media{margin-top:8px;min-width:0}
     .pm-media input{max-width:52%;margin:4px 8px 8px 0;padding:8px 10px;color:var(--text);background:var(--panel2);
       border:1px solid var(--line);border-radius:8px;font:inherit}
     .pm-media summary{font-weight:600}
     .pm-media[open]{background:#0b111a}
     .pz-frame{overflow:hidden;box-shadow:inset 0 0 24px #0006}
+    .pz-canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
     .pm-shelf{scrollbar-width:thin}
     .pm-shelf{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 8px}
     .pm-tile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;flex:0 0 120px;width:120px;
@@ -134,6 +144,7 @@
       const error = message => App.toast(message, 'bad');
       const coarse = () => window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
       let zones = [], selection = 0, handle = -1, draft = null, drag = null;
+      let holdFrame = 0, notice = null;
       let active = false, pattern = false, aspect = 16 / 9, pickerOpen = false;
       let timelineOpen = false;
       let chart = null, outputEnabled = true;
@@ -303,8 +314,9 @@
         setZone({points});
       });
       const shape = el('details', {class: 'pz-details'}, el('summary', {}, 'Outline points'),
-        el('p', {class: 'pj-note'}, 'Drag a dot to move it. Tap the line to add a point. Arrow keys nudge the selected dot ' +
-          '(Shift 10 px, Alt ¼ px). [ and ] select the previous or next dot.'),
+        el('p', {class: 'pj-note'}, 'Drag a dot to move it. To add one, click the line, or press and hold it on a touch ' +
+          'screen. Arrow keys nudge the selected dot, or the whole zone when none is selected (Shift 10 px, Alt ¼ px). ' +
+          '[ and ] select the previous or next dot; Escape goes back to the whole zone.'),
         el('div', {class: 'pz-actions'}, insert, removeVertex));
 
       const up = button('↑ Earlier', () => reorder(-1));
@@ -349,22 +361,52 @@
       const splitContent = el('select', {}, el('option', {value: 'repeat'}, 'Repeat'), el('option', {value: 'span'}, 'Span'));
       const gridSize = () => el('input', {type: 'number', min: 1, max: limit, step: 1, value: 2});
       const splitCols = gridSize(), splitRows = gridSize();
+      const splitGap = el('input', {type: 'number', min: 0, max: 200, step: 1, value: 0});
+      let hovered = null, preview = [], previewKey = '';          // the grid preset under the pointer or focus
       const splitButtons = [
-        ...ZoneLogic.GRIDS.map(([cols, rows]) => button(`${cols} × ${rows}`, () => split(cols, rows))),
+        ...ZoneLogic.GRIDS.map(([cols, rows]) => {
+          const preset = button(`${cols} × ${rows}`, () => split(cols, rows));
+          const show = value => () => { hovered = value; planSplit(); paint(); };
+          for (const [type, value] of [['pointerenter', [cols, rows]], ['focus', [cols, rows]],
+            ['pointerleave', null], ['blur', null]]) preset.addEventListener(type, show(value));
+          return preset;
+        }),
         button('Split', () => split(splitCols.valueAsNumber, splitRows.valueAsNumber)),
       ];
-      const splitNote = el('p', {class: 'pj-note'});
+      const splitNote = el('p', {class: 'pj-note'}), splitProblem = el('p', {class: 'pj-note', role: 'status'});
       const splitBox = el('details', {class: 'pz-details'}, el('summary', {}, 'Split into grid'), splitNote,
-        el('div', {class: 'pz-fields'}, field('Content of the tiles', splitContent)),
+        el('div', {class: 'pz-fields'}, field('Content of the tiles', splitContent), field('Gap (px)', splitGap)),
         el('div', {class: 'pz-actions pz-grids', role: 'group', 'aria-label': 'Grid presets'}, ...splitButtons.slice(0, -1)),
-        el('div', {class: 'pz-fields'}, field('Columns', splitCols), field('Rows', splitRows), splitButtons.at(-1)));
+        el('div', {class: 'pz-fields'}, field('Columns', splitCols), field('Rows', splitRows), splitButtons.at(-1)),
+        splitProblem);
+      for (const [control, type] of [[splitBox, 'toggle'], [splitCols, 'input'], [splitRows, 'input'],
+        [splitGap, 'input'], [splitContent, 'change']]) control.addEventListener(type, () => { planSplit(); paint(); });
+      function projectorSize() {
+        const {projectionWidth, projectionHeight} = App.state.performance || {};
+        return [projectionWidth || 640, projectionHeight || 360];
+      }
+      const splitResult = (cols, rows) => ZoneLogic.splitZone(zones, selection, cols, rows, splitContent.value,
+        splitGap.value === '' ? 0 : splitGap.valueAsNumber, projectorSize());
+      // The tiles a split would make, drawn on the canvas while the section is open.
+      function planSplit() {
+        const [cols, rows] = hovered || [splitCols.valueAsNumber, splitRows.valueAsNumber];
+        const open = splitBox.open && !!selected() && !!ZoneLogic.convexQuad(selected().points);
+        const key = open ? [savedSignature, selection, cols, rows, splitGap.value, splitContent.value,
+          ...projectorSize()].join('|') : '';
+        if (key === previewKey) return;
+        previewKey = key;
+        const result = open ? splitResult(cols, rows) : {};
+        preview = result.zones ? result.zones.slice(selection, selection + cols * rows).map(zone => zone.points) : [];
+        if (splitProblem.textContent !== (result.error || '')) splitProblem.textContent = result.error || '';
+      }
       function split(cols, rows) {
         if (App.live.active || draft || drag || tracing) return;
-        const result = ZoneLogic.splitZone(zones, selection, cols, rows, splitContent.value);
+        const result = splitResult(cols, rows);
         if (result.error) return error(result.error);
         selection = result.index; handle = -1;
+        hovered = null; splitBox.open = false;                   // the preview would show the tile split again
         commit(result.zones);
-        App.toast(`Split into ${cols} × ${rows} tiles. Undo brings the zone back.`);
+        offerUndo(`Split into ${cols} × ${rows} tiles.`);
       }
 
       // ---- ripple ----
@@ -383,6 +425,7 @@
           })));
       const frames = ZoneFrame.create({
         context: () => ({zones, selection, duration: App.state.show.duration, aspect}),
+        offerUndo,
         commit(next) {
           if (App.live.active || draft || drag || tracing) return false;
           commit(next);
@@ -420,8 +463,11 @@
       });
       const transport = el('div', {class: 'pz-transport'}, play, seek, clock);
       const transportHome = el('div', {class: 'pz-transport-home'});      // the playhead sits here in the Animate tab
+      const history = App.historyControls();                  // stays in the focus view, where the tabs are hidden
       const root = el('div', {class: 'pz-root', hidden: true},
-        el('div', {class: 'pz-tabs'}, contourTab, timelineTab), transportHome, contour, timeline.el);
+        el('div', {class: 'pz-head'}, el('div', {class: 'pz-tabs'}, contourTab, timelineTab), history.root),
+        transportHome, contour, timeline.el);
+      App.on('select', id => { if (id !== 'proj') dropNotice(); });
 
       root.addEventListener('keydown', e => {
         if (e.key === 'Escape' && !e.defaultPrevented) setFocus(false);
@@ -475,6 +521,20 @@
         selection = Math.max(0, Math.min(selection, next.length - 1));
         handle = -1;
         commit(next);
+        offerUndo(`Removed “${zone.name}”.`);
+      }
+      // A notice with an Undo button, good only while its change is still the last one here.
+      const fingerprint = () => JSON.stringify(zones.map(zone => [zone.name, zone.points, !!zone.frame]));
+      function dropNotice() {
+        notice?.toast?.dismiss();
+        notice = null;
+      }
+      function offerUndo(message) {
+        dropNotice();
+        const print = fingerprint();
+        notice = {print, toast: App.toast(message, 'ok', {ms: 8000, action: {label: 'Undo', run() {
+          if (!App.live.active && fingerprint() === print) App.stepHistory('undo');
+        }}})};
       }
       function selectContour(index, vertex = -1) {
         const changed = selection !== index;
@@ -486,11 +546,12 @@
         selectContour((selection + step + zones.length) % zones.length);
         sync(); paint();
       }
-      function commit(next) {
+      function commit(next, gesture) {
         if (App.live.active) return;
+        dropNotice();
         zones = next;
         savedSignature = JSON.stringify(zones);
-        update(zones);
+        update(zones, gesture);
         sync();
         paint();
       }
@@ -525,7 +586,8 @@
       function close() {
         tracing = null;
         draft = null;
-        if (drag && drag.points !== selected()?.points) update(zones);
+        cancelAnimationFrame(holdFrame);
+        if (drag?.moved) update(zones, drag.gesture);
         drag = null;
         sync();
         paint();
@@ -683,6 +745,7 @@
           ctx.fillStyle = '#6d7b8c'; ctx.font = '13px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('Add a zone to start', viewWidth / 2, viewHeight / 2);
         }
+        paintPreview();
         const zone = selected();
         const big = coarse();
         (drag?.points || zone?.points || []).forEach(([x, y], i) => {
@@ -701,6 +764,7 @@
             ctx.fillText(String(i + 1), x * viewWidth, y * viewHeight);
           }
         });
+        paintHold();
         if (draft?.points.length) {
           pointsOnScreen(draft.hover ? [...draft.points, draft.hover] : draft.points);
           if (draft.traced) { ctx.closePath(); ctx.fillStyle = '#42ffd044'; ctx.fill(); }
@@ -712,6 +776,26 @@
             ctx.fillStyle = i === 0 ? '#ffffff' : '#8fc5ff'; ctx.fill();
           });
         }
+      }
+      function paintPreview() {                               // thin dashed outlines of the tiles of a split
+        if (draft || drag?.moved) return;
+        ctx.save();
+        for (const points of preview) {
+          pointsOnScreen(points); ctx.closePath();
+          ctx.setLineDash([]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,8,13,.8)'; ctx.stroke();
+          ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        }
+        ctx.restore();
+      }
+      function paintHold() {                                  // a ring that fills around the finger during a long press
+        if (!drag?.edge || !(drag.held > .15)) return;
+        const [x, y] = drag.edge.point;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x * viewWidth, y * viewHeight, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * drag.held);
+        ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(5,8,13,.8)'; ctx.stroke();
+        ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.restore();
       }
       new ResizeObserver(() => {
         viewWidth = canvas.clientWidth;
@@ -739,10 +823,23 @@
         }
         return closest === point ? photo.snap(point, viewWidth) : closest.slice();
       }
+      // The nearest corner within `radius` pixels, the selected zone first. The middle third of a zone always moves it:
+      // no corner is taken there, and from inside a small zone its corners reach less far.
       function hitPoint(point, radius) {
         const order = [selection, ...zones.map((_, i) => i).filter(i => i !== selection).reverse()];
+        const top = topZoneAt(point), own = selected();
+        const held = own && inside(point, own.points), middle = top >= 0 && inMiddle(point, zones[top].points);
         for (const index of order) {
-          const vertex = zones[index]?.points.findIndex(p => distance(p, point) < radius);
+          // From inside the selected zone, only a zone lying over it there offers its corners.
+          if (!zones[index] || (index !== selection && (middle || (held && index !== top)))) continue;
+          const points = zones[index].points, within = inside(point, points);
+          if (within && inMiddle(point, points)) continue;
+          let vertex = -1, nearest = radius;
+          points.forEach((corner, i) => {
+            const gap = distance(corner, point);
+            const reach = within ? Math.min(radius, .6 * distance(corner, centreOf(points))) : radius;
+            if (gap < reach && gap < nearest) { vertex = i; nearest = gap; }
+          });
           if (vertex >= 0) return {index, vertex};
         }
         return null;
@@ -781,38 +878,69 @@
           sync(); paint(); return;
         }
         const hit = hitPoint(point, touch ? 22 : 12);
+        const slop = touch ? 8 : 4;                                // movement below this is a press, not a drag
         if (hit) {
-          selectContour(hit.index, hit.vertex);
+          const other = hit.index !== selection;
+          selectContour(hit.index, other && touch ? -1 : hit.vertex);
+          if (other && touch) { sync(); paint(); return; }          // a first tap on another zone only selects it
           drag = {kind: 'vertex', index: selection, vertex: handle, id: e.pointerId, points: selected().points,
             peers: ZoneLogic.weldPeers(zones, selection, handle)};
         } else {
-          const edge = hitEdge(point, touch ? 16 : 8);
-          if (edge && selected().points.length < limit) {
-            const points = selected().points.slice();
-            points.splice(edge.edge + 1, 0, edge.point);
-            if (valid(points)) {
-              handle = edge.edge + 1;
-              drag = {kind: 'vertex', index: selection, vertex: handle, id: e.pointerId, points, added: true};
-            }
-          }
-          if (!drag) {
-            const index = topZoneAt(point);
-            if (index < 0) { handle = -1; sync(); paint(); return; }
-            const changed = index !== selection;
-            selectContour(index, -1);
-            if (changed && touch) { sync(); paint(); return; }      // a first tap on another zone only selects it
-            drag = {kind: 'move', index: selection, id: e.pointerId, origin: point, base: selected().points, points: selected().points};
-          }
+          let index = topZoneAt(point);
+          const near = selected() && hitEdge(point, touch ? 16 : 8);
+          // Just off the line of the selected zone is still on it, unless that is clearly on another zone.
+          const edge = near && (index < 0 || near.gap < slop || inside(point, selected().points)) ? near : null;
+          if (edge) index = selection;
+          if (index < 0) { handle = -1; sync(); paint(); return; }
+          const changed = index !== selection;
+          selectContour(index, -1);
+          if (changed && touch) { sync(); paint(); return; }        // a first tap on another zone only selects it
+          drag = {kind: 'move', index: selection, id: e.pointerId, origin: point, base: selected().points,
+            points: selected().points, edge: selected().points.length < limit ? edge : null};
         }
-        if (drag) drag.zones = zones.map((zone, index) => index === drag.index ? {...zone, points: drag.points} : zone);
+        // The desk makes one undo step of everything sent under the same gesture.
+        Object.assign(drag, {start: [e.clientX, e.clientY], slop, touch, gesture: `zones ${Date.now()} ${Math.random()}`});
+        drag.zones = zones.map((zone, index) => index === drag.index ? {...zone, points: drag.points} : zone);
         canvas.setPointerCapture(e.pointerId);
+        if (touch && drag.edge) startHold();
         sync(); paint();
       });
+      // The selected contour with a dot added on `edge`, or null if that would cross itself.
+      function withDot(edge) {
+        const points = selected().points.slice();
+        points.splice(edge.edge + 1, 0, edge.point);
+        return valid(points) ? points : null;
+      }
+      function startHold() {
+        const began = performance.now(), press = drag;
+        cancelAnimationFrame(holdFrame);
+        const tick = () => {
+          if (drag !== press || !press.edge) return;
+          press.held = (performance.now() - began) / HOLD_MS;
+          if (press.held < 1) { holdFrame = requestAnimationFrame(tick); return paint(); }
+          const points = withDot(press.edge);
+          if (points) {                                              // the finger now holds the new dot
+            handle = press.edge.edge + 1;
+            Object.assign(press, {kind: 'vertex', vertex: handle, points, added: true, peers: [],
+              zones: zones.map((zone, index) => index === press.index ? {...zone, points} : zone)});
+          }
+          press.edge = null;
+          sync(); paint();
+        };
+        holdFrame = requestAnimationFrame(tick);
+      }
+      canvas.addEventListener('contextmenu', e => { if (drag) e.preventDefault(); });
       canvas.addEventListener('pointermove', e => {
         if (draft && !draft.traced) {
           draft.hover = snap(position(e), e.altKey, -1);
           paint();
         } else if (drag?.id === e.pointerId) {
+          if (!drag.active) {
+            if (Math.hypot(e.clientX - drag.start[0], e.clientY - drag.start[1]) < drag.slop) return;
+            drag.active = true;
+            drag.edge = null;                                        // a drag, not a press on the line
+            cancelAnimationFrame(holdFrame);
+          }
           let points, peers = [];
           if (drag.kind === 'move') {
             const point = position(e);
@@ -831,21 +959,33 @@
             drag.points = points;
             drag.zones = next;
             drag.moved = true;
-            update(next);
+            update(next, drag.gesture);
             paint();
           }
         }
       });
       canvas.addEventListener('pointerup', e => {
         if (drag?.id !== e.pointerId) return;
-        const {points, zones: next} = drag, moved = drag.moved || drag.added;
+        const {points, zones: next, edge, touch, added, gesture} = drag, moved = drag.moved || added;
         drag = null;
-        if (moved && points !== selected()?.points) commit(next);
+        cancelAnimationFrame(holdFrame);
+        const dotted = !moved && edge && !touch ? withDot(edge) : null;      // a mouse click on the line
+        if (dotted) { handle = edge.edge + 1; setZone({points: dotted}); }
+        else if (moved && points !== selected()?.points) commit(next, gesture);
         else { sync(); paint(); }
       });
       canvas.addEventListener('lostpointercapture', () => { if (drag) close(); });
       canvas.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { if (draft || drag || tracing) e.preventDefault(); pickerOpen = false; return close(); }
+        if (e.key === 'Escape') {
+          if (handle >= 0 && !draft && !drag && !tracing) {           // from a dot back to the whole zone
+            e.preventDefault();
+            handle = -1; pickerOpen = false;
+            sync(); return paint();
+          }
+          if (draft || drag || tracing) e.preventDefault();
+          pickerOpen = false;
+          return close();
+        }
         if (draft && e.key === 'Enter') { e.preventDefault(); endDraft(); return; }
         const zone = selected();
         if (!zone || draft) return;
@@ -857,12 +997,17 @@
         }
         const directions = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
         const direction = directions[e.key];
-        if (!direction || !viewWidth || !viewHeight) return;
+        if (!direction || !viewWidth || !viewHeight || drag) return;
         e.preventDefault();
-        if (handle < 0) handle = 0;
         const step = e.altKey ? .25 : e.shiftKey ? 10 : 1;
-        const {projectionWidth, projectionHeight} = App.state.performance || {};
-        const width = projectionWidth || 640, height = projectionHeight || 360;
+        const [width, height] = projectorSize();
+        if (handle < 0) {                          // the whole zone, stopping at the edges of the picture
+          const box = ZoneLogic.boundsOf(zone.points);
+          const dx = clamp(direction[0] * step / width, -box.left, 1 - box.right);
+          const dy = clamp(direction[1] * step / height, -box.top, 1 - box.bottom);
+          if (dx || dy) setZone({points: zone.points.map(([x, y]) => [clamp(x + dx), clamp(y + dy)])});
+          return;
+        }
         const points = zone.points.map(([x, y], index) => index === handle ?
           [clamp(x + direction[0] * step / width), clamp(y + direction[1] * step / height)] : [x, y]);
         // Alt is the quarter-pixel step here, so welded corners still follow a nudge.
@@ -929,6 +1074,8 @@
         contourTab.setAttribute('aria-pressed', String(!timelineOpen));
         timelineTab.classList.toggle('on', timelineOpen);
         timelineTab.setAttribute('aria-pressed', String(timelineOpen));
+        history.render(App.state);
+        planSplit();
         timeline.render(zones, selection, timelineOpen);
         const showPicker = (pickerOpen || (!zones.length && !photo.loaded)) && !draft && !tracing;
         picker.hidden = !showPicker;
@@ -959,7 +1106,8 @@
           draft ? 'Tap along the surface to place points. Tap the first (white) point or press Close contour to finish.' :
           framing ? 'Photograph the entire outer border. End the border to restore the output.' :
           chart ? 'Vertex 1 is the contour origin. The arrow on the projector marks the first edge.' :
-          (zone ? 'Drag the white dots onto the surface corners. Drag inside the zone to move it. Tap an edge to add a dot.' :
+          (zone ? 'Drag the white dots onto the surface corners. Drag the zone to move it (or use the arrow keys). ' +
+            (coarse() ? 'Press and hold the line to add a dot.' : 'Click the line to add a dot.') :
             'Pick a shape above, or draw your own.');
         if (status.textContent !== help) status.textContent = help;
         syncList();
@@ -1018,8 +1166,8 @@
         const splittable = !!ZoneLogic.convexQuad(zone.points);
         for (const control of splitButtons) control.disabled = !splittable;
         splitNote.textContent = splittable ?
-          'Replaces this zone with touching tiles that follow its perspective. Repeat shows the whole picture in ' +
-          'every tile; Span continues one picture across them (Show image and Shader).' :
+          'Replaces this zone with tiles that follow its perspective, touching or a gap apart. Repeat shows the whole ' +
+          'picture in every tile; Span continues one picture across them (Show image and Shader).' :
           'Needs a convex zone with four points.';
         primary.hidden = isMask || zone.mode === 'scene' || isShader;
         secondary.hidden = !['gradient', 'pulse'].includes(zone.mode);
@@ -1042,7 +1190,7 @@
         render(next, visible, nextAspect, testPattern, calibration, enabled, output) {
           active = visible;
           root.hidden = !active;
-          if (!active) return;
+          if (!active) return dropNotice();
           if (outputIndex !== output) {
             outputIndex = output;
             draft = drag = null;
@@ -1062,7 +1210,9 @@
             zones = next;
             savedSignature = signature;
             selection = Math.min(selection, Math.max(0, zones.length - 1));
+            if (handle >= (selected()?.points.length || 0)) handle = -1;
           }
+          if (notice && notice.print !== fingerprint()) dropNotice();
           sync();
           // Polling also carries the playhead. Repaint only when the picture changes.
           const key = [savedSignature, selection, handle, pattern, chart?.zone, aspect, timelineOpen].join('|');

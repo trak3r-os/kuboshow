@@ -288,3 +288,35 @@ test('ripple moves the frame times of a zone with its acts', () => {
   assert.deepEqual(zones.map(z => [z.acts[0].start, z.frame.times[0].start, z.frame.times[0].end]), [[1, 2, 4], [1.5, 2.5, 4.5]]);
   assert.match(L.ripple([zone(1), zone(1)], {order: 'list', delay: 6.5, duration: 10}).error, /frame.*outside the show/);
 });
+
+test('a gap opens only between tiles, the same in pixels across and down, and Span keeps what lies under each', () => {
+  const size = [800, 600], wall = [[.1, .2], [.9, .2], [.9, .8], [.1, .8]];    // 640 x 360 px
+  assert.deepEqual(L.splitQuad(wall, 3, 2, 0, size), L.splitQuad(wall, 3, 2));
+  const tiles = L.splitQuad(wall, 4, 2, 20, size);
+  assert.equal(tiles.length, 8);
+  const px = (a, b, axis) => Math.abs(a[axis] - b[axis]) * size[axis];
+  assert.ok(Math.abs(px(tiles[1][0], tiles[0][1], 0) - 20) < .01);
+  assert.ok(Math.abs(px(tiles[4][0], tiles[0][3], 1) - 20) < .01);
+  assert.ok(Math.abs(px(tiles[0][1], tiles[0][0], 0) - 145) < .01);      // (640 - 3 * 20) / 4
+  assert.deepEqual([tiles[0][0], tiles[3][1], tiles[7][2], tiles[4][3]], wall);
+  const zone = quadZone(wall, {source: {x: 0, y: .5, w: 1, h: .5}});
+  const span = L.splitZone([zone], 0, 4, 2, 'span', 20, size).zones;
+  assert.ok(Math.abs(span[1].source.x - 165 / 640) < 1e-5 && Math.abs(span[1].source.w - 145 / 640) < 1e-5);
+  assert.ok(Math.abs(span[4].source.y - (.5 + .5 * 190 / 360)) < 1e-5);
+  assert.ok(Math.abs(span[7].source.x + span[7].source.w - 1) < 1e-6);
+  assert.equal(L.weldPeers(span, 0, 1).length, 0);
+  assert.equal(L.splitZone([zone], 0, 1, 3, 'repeat', 10, size).zones.length, 3);
+});
+
+test('the gap follows the perspective of the quad', () => {
+  const tiles = L.splitQuad(TRAPEZOID, 2, 2, 10, [640, 360]);
+  const gap = row => tiles[row * 2 + 1][0][0] - tiles[row * 2][1][0];
+  assert.ok(gap(0) > 0 && gap(1) > gap(0), 'narrower at the far (short) edge');
+});
+
+test('a gap that leaves too little, or a negative one, is refused', () => {
+  const zones = [quadZone(SQUARE)];
+  for (const gap of [200, 500, 1e9]) assert.match(L.splitZone(zones, 0, 4, 1, 'repeat', gap).error, /thinner than 4 px/);
+  for (const gap of [-1, NaN, Infinity]) assert.match(L.splitZone(zones, 0, 2, 2, 'repeat', gap).error, /0 or more/);
+  assert.ok(L.GRIDS.some(([cols, rows]) => cols === 4 && rows === 2));
+});

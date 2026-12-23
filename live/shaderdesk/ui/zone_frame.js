@@ -27,7 +27,7 @@
 
   window.ZoneFrame = {
     // context(): {zones, selection, duration, aspect}. commit(zones) returns false when editing is refused.
-    create({commit, context}) {
+    create({commit, context, offerUndo}) {
       const el = App.el;
       const button = (text, fn, cls = '') => el('button', {type: 'button', class: 'btn sm ' + cls, onclick: fn}, text);
       const field = (text, control) => el('label', {class: 'pz-field'}, el('span', {}, text), control);
@@ -94,7 +94,7 @@
       }, 'pri');
       const clear = button('Remove frames', () => {
         const result = FrameLogic.removeFrames(context().zones, targets());
-        if (result.count && commit(result.zones)) App.toast(`Frames removed from ${plural(result.count)}. Undo brings them back.`);
+        if (result.count && commit(result.zones)) offerUndo(`Frames removed from ${plural(result.count)}.`);
       }, 'bad');
       const source = el('p', {class: 'pj-note'});
       const many = el('details', {class: 'pz-details pz-fr-many'}, el('summary', {}, 'Frame several zones'),
