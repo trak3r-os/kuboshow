@@ -15,12 +15,14 @@ Sources published (all normalized 0..1):
   dmx.1..512                                       (--artnet U / --sacn U: lighting desks, Resolume, QLC+)
   adc.0..3                                         (--adc: ADS1115 pots/faders over I2C, stdlib only)
 
+A Novation Launchpad is found and lit by itself (--midi implies --midi-out auto; "off" leaves it dark).
+
 Feedback (optional): with --midi-out MIDI_PORT the value of each linked parameter to
 midi.cc|note|pitch returns to the controller (LED or motorized fader); with --osc-out HOST:PORT
 emits /kuboshow/<parametro> (0..1) via UDP for lights or other software.
 """
 import urllib.error
-import argparse, json, math, os, re, socket, struct, subprocess, sys, threading, time, urllib.request
+import argparse, json, math, os, re, signal, socket, struct, subprocess, sys, threading, time, urllib.request
 from collections import deque
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +32,8 @@ from audio_pcm import BLOCK, PcmPublisher, RATE as SR, SAMPLE_BYTES
 import feedback
 import adc_ads1115
 import inputs_extra
+import launchpad
+import pad_link
 
 try:
     import numpy as np
@@ -48,8 +52,15 @@ def clamp01(x):
 KEEPALIVE = 2.0  # seconds between re-sends of an unchanged but still-reporting source
 
 
+def is_button(source, value):
+    """Events that must all arrive, in order: every note, and a 0 or 127 from anything that can be a button."""
+    return source.startswith("midi.note.") or (value in (0.0, 1.0)
+                                               and source.startswith(("midi.cc.", "pad.b.", "gpio.")))
+
+
 class Sender:
-    """Queue + HTTP thread: coalesce by source (only sends the last value) and discards changes <0.4%."""
+    """Queue + HTTP thread: a continuous source is coalesced (only the last value) and changes <0.4% are
+    dropped; button edges are all kept, so a tap shorter than one cycle is not lost."""
     def __init__(self, url, eps=0.004):
         self.url = url.rstrip("/") + "/api/input"
         self.clock_url = url.rstrip("/") + "/api/midi-clock"
@@ -61,14 +72,24 @@ class Sender:
         self.eps, self.sent, self.pending, self.batch = eps, {}, {}, True
         self.sent_at, self.keepalive = {}, KEEPALIVE
         self.lock, self.stop, self.errors = threading.Lock(), False, 0
+        self.edges, self.last = [], {}              # button events in order; last value pushed per source
+        self.foreign = set()                        # MIDI sources coming from a controller that is no Launchpad
+        self.wake, self.on_buttons = threading.Event(), None
         threading.Thread(target=self._run, daemon=True).start()
 
-    def push(self, source, value):
+    def push(self, source, value, launchpad=True):
         if not source_ok(source):
             return
         v = clamp01(value)
         with self.lock:
-            self.pending[source] = v
+            (self.foreign.discard if launchpad else self.foreign.add)(source)
+            if is_button(source, v) and self.last.get(source) != v:
+                self.pending.pop(source, None)      # a knob arriving at an end: the end supersedes the way there
+                self.edges.append((source, v))
+                self.wake.set()
+            else:
+                self.pending[source] = v
+            self.last[source] = v
 
     def push_clock(self, port, kind, value):
         with self.lock:
@@ -94,9 +115,16 @@ class Sender:
             with self.lock:
                 # A source that keeps reporting (audio bands) is re-sent now and then even when unchanged, so the
                 # desk's Inputs list shows a live-but-quiet source instead of letting it age out.
-                batch = [(k, v) for k, v in self.pending.items()
-                         if k not in self.sent or abs(self.sent[k] - v) > self.eps
-                         or now - self.sent_at.get(k, 0.0) >= self.keepalive]
+                batch, self.edges = self.edges, []
+                buttons = dict(batch)
+                for k, v in self.pending.items():
+                    if k in buttons:
+                        if abs(buttons[k] - v) <= self.eps:
+                            continue
+                    elif (k in self.sent and abs(self.sent[k] - v) <= self.eps
+                          and now - self.sent_at.get(k, 0.0) < self.keepalive):
+                        continue
+                    batch.append((k, v))
                 self.pending.clear()
                 clock = list(self.pending_clock)
                 self.pending_clock.clear()
@@ -112,12 +140,21 @@ class Sender:
                 chunk = batch[i:i + 64]
                 if not self._post(chunk):
                     self.errors += 1
-            time.sleep(0.02)
+            if buttons and self.on_buttons:
+                self.on_buttons()
+            self.wake.wait(0.02)        # a button cuts the wait short
+            self.wake.clear()
+
+    def _event(self, source, value):
+        event = {"source": source, "value": value}
+        if source in self.foreign:
+            event["launchpad"] = False      # so that it does not work the default pad map
+        return event
 
     def _post(self, chunk):
         """Send a chunk as one batch; fall back to single events if the desk predates /api/input batches."""
         if self.batch:
-            body = {"events": [{"source": k, "value": v} for k, v in chunk]}
+            body = {"events": [self._event(k, v) for k, v in chunk]}
             try:
                 urllib.request.urlopen(urllib.request.Request(self.url, json.dumps(body).encode(), self.headers),
                                        timeout=1.0).read()
@@ -133,7 +170,7 @@ class Sender:
         ok = True
         for k, v in chunk:
             try:
-                req = urllib.request.Request(self.url, json.dumps({"source": k, "value": v}).encode(), self.headers)
+                req = urllib.request.Request(self.url, json.dumps(self._event(k, v)).encode(), self.headers)
                 urllib.request.urlopen(req, timeout=0.5).read()
                 self.sent[k] = v
                 self.sent_at[k] = time.monotonic()
@@ -198,40 +235,99 @@ def puertos_midi(listado):
 
     Without `-p`, aseqdump creates its own port and does not subscribe to any
     device, so the hub would not hear anything: you have to tell it the ports."""
-    out = []
-    for linea in listado.splitlines():
-        m = _PUERTO_MIDI.match(linea)
+    return list(input_ports(listado))
+
+
+def input_ports(listing):
+    """{"client:port": is a Launchpad} for the real input ports in the output of `aseqdump -l`."""
+    out = {}
+    for line in listing.splitlines():
+        m = _PUERTO_MIDI.match(line)
         if m and int(m.group(1)) < 128 and m.group(3) not in _CLIENTES_IGNORADOS:
-            out.append("%s:%s" % (m.group(1), m.group(2)))
+            out["%s:%s" % (m.group(1), m.group(2))] = launchpad.device_kind(m.group(3) + " " + m.group(4)) is not None
     return out
 
 
-def _puertos_actuales():
-    try:
-        r = subprocess.run(["aseqdump", "-l"], capture_output=True, text=True, timeout=5)
-        return ",".join(puertos_midi(r.stdout))
-    except Exception:
-        return ""
+class MidiReader:
+    """One aseqdump on one port. What is still held when it ends (the cable was pulled) is released."""
+
+    def __init__(self, sender, port, is_launchpad, popen=subprocess.Popen):
+        self.sender, self.port, self.launchpad = sender, port, is_launchpad
+        self.process = popen(["aseqdump", "-p", port],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        self.held = set()
+        self.thread = threading.Thread(target=self.read, daemon=True)
+
+    def read(self):
+        try:
+            for line in self.process.stdout:
+                if "Port unsubscribed" in line:     # the device left, maybe to come back under the same number
+                    break
+                clock = parse_midi_clock_line(line)
+                if clock is not None:
+                    self.sender.push_clock(*clock)
+                    continue
+                ev = parse_midi_line(line)
+                if not ev:
+                    continue
+                source, value = ev
+                if source.startswith("midi.note.") or (self.launchpad and source.startswith("midi.cc.")):
+                    (self.held.add if value > 0 else self.held.discard)(source)
+                self.sender.push(source, value, self.launchpad)
+        except (OSError, ValueError):
+            pass
+        finally:
+            for source in sorted(self.held):
+                self.sender.push(source, 0.0, self.launchpad)
+            self.held.clear()
+            self.stop()
+
+    def stop(self):
+        try:
+            if self.process.poll() is None:
+                self.process.terminate()
+            self.process.wait(timeout=2)
+        except Exception:
+            pass
+
+    def alive(self):
+        return self.thread.is_alive()
+
+
+class MidiInputs:
+    """A reader per input port, so that a device can come or go at any time without disturbing the others."""
+
+    def __init__(self, sender, port=None, run=subprocess.run, popen=subprocess.Popen):
+        self.sender, self.port, self.run, self.popen = sender, port, run, popen
+        self.readers = {}
+
+    def wanted(self):
+        try:
+            listing = self.run(["aseqdump", "-l"], capture_output=True, text=True, timeout=5).stdout or ""
+        except (OSError, subprocess.SubprocessError):
+            listing = ""
+        ports = input_ports(listing)
+        if not self.port:
+            return ports
+        return {self.port: ports.get(self.port, launchpad.device_kind(self.port) is not None)}
+
+    def scan(self):
+        wanted = self.wanted()
+        for port, reader in list(self.readers.items()):
+            if port not in wanted or not reader.alive():
+                reader.stop()
+                del self.readers[port]
+        for port, is_launchpad in wanted.items():
+            if port not in self.readers:
+                reader = self.readers[port] = MidiReader(self.sender, port, is_launchpad, self.popen)
+                reader.thread.start()
 
 
 def midi_thread(sender, port=None):
+    inputs = MidiInputs(sender, port)
     while True:
         try:
-            puerto = port or _puertos_actuales()
-            if not puerto:
-                time.sleep(2.0)
-                continue
-            p = subprocess.Popen(["aseqdump", "-p", puerto],
-                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
-            for line in p.stdout:
-                clock = parse_midi_clock_line(line)
-                if clock is not None:
-                    sender.push_clock(*clock)
-                    continue
-                ev = parse_midi_line(line)
-                if ev:
-                    sender.push(*ev)
-            p.wait()
+            inputs.scan()
         except Exception:
             pass
         time.sleep(1.0)
@@ -439,14 +535,6 @@ def simulate_thread(sender):
 
 
 # ---------------- Feedback (state -> MIDI/OSC) ----------------
-def led_step(leds, state, midi_out):
-    """Pad LEDs (Launchpad): only what changed since the last step, as one raw MIDI burst."""
-    msgs = leds.messages(state)
-    if msgs and midi_out is not None:
-        midi_out.send(b"".join(msgs))
-    return msgs
-
-
 def feedback_step(tracker, state, sent, midi_out=None, osc_out=None):
     """A step: what changed in the state returns to the controller. `sent` is Sender.sent (the last received)."""
     changes = tracker.changes(state, recent=dict(sent))
@@ -460,17 +548,21 @@ def feedback_step(tracker, state, sent, midi_out=None, osc_out=None):
     return changes
 
 
-def feedback_thread(sender, midi_out, osc_out, period=0.1):
-    tracker, leds, base = feedback.Tracker(), feedback.LedTracker(), sender.url.rsplit("/api/input", 1)[0]
+def feedback_thread(sender, midi_out, osc_out, period=0.1, is_launchpad=lambda: False):
+    """Linked parameters back to motorized faders, knob rings and OSC. It reads the whole state (large), so it
+    only runs for an explicitly chosen port or for OSC; a Launchpad is lit by pad_link instead."""
+    tracker, base = feedback.Tracker(), sender.url.rsplit("/api/input", 1)[0]
     while True:
         try:
-            with urllib.request.urlopen(base + "/api/state", timeout=1) as r:
-                state = json.loads(r.read())
-            feedback_step(tracker, state, sender.sent, midi_out, osc_out)
-            led_step(leds, state, midi_out)
+            out = None if is_launchpad() else midi_out
+            if out is None and osc_out is None:
+                tracker.reset()
+            else:
+                with urllib.request.urlopen(base + "/api/state", timeout=1) as r:
+                    state = json.loads(r.read())
+                feedback_step(tracker, state, sender.sent, out, osc_out)
         except Exception:
-            tracker.reset()
-            leds.reset()  # server down or restarted: everything is resent when returning
+            tracker.reset()     # server down or restarted: everything is resent when returning
         time.sleep(period)
 
 
@@ -526,7 +618,9 @@ def main():
     ap.add_argument("--sacn", type=int, default=None, metavar="UNIVERSE", help="listen for sACN / E1.31 (UDP 5568) -> dmx.1..512")
     ap.add_argument("--adc", nargs="?", const="1:0x48", default=None, metavar="BUS:ADDR",
                     help="ADS1115 knobs/faders over I2C (default 1:0x48) -> adc.0..3")
-    ap.add_argument("--midi-out", default=None, metavar="PUERTO_AMIDI", help="returns parameters bound to the controller (amidi -l)")
+    ap.add_argument("--midi-out", default=None, metavar="PORT",
+                    help="lights: auto (a Launchpad, the default with --midi), off, or an amidi -l port, which also "
+                         "gets the linked parameters back")
     ap.add_argument("--osc-out", default=None, metavar="HOST:PUERTO", help="emits /kuboshow/<parametro> via UDP")
     ap.add_argument("--simulate", action="store_true")
     ap.add_argument("--pcm-socket", help="Local socket for sharing captured PCM with the A/V output")
@@ -550,7 +644,13 @@ def main():
             jobs.append((adc_ads1115.ads_thread, (s, int(bus), int(addr or "0x48", 0))))
         except ValueError:
             ap.error("--adc expects BUS:ADDR, e.g. 1:0x48")
-    midi_out = feedback.MidiOut(a.midi_out) if a.midi_out else None
+    out = a.midi_out or ("auto" if a.midi is not None else None)
+    midi_out = feedback.MidiOut(out) if out and out not in ("auto", "off") else None
+    link = None
+    if out:
+        link = pad_link.PadLink(a.url, s.headers, out)
+        s.on_buttons = link.wake.set
+        jobs.append((link.run, ()))
     osc_out = None
     if a.osc_out:
         host, _, port = a.osc_out.rpartition(":")
@@ -558,19 +658,26 @@ def main():
             ap.error("--osc-out espera HOST:PUERTO")
         osc_out = feedback.OscOut(host, int(port))
     if midi_out or osc_out:
-        jobs.append((feedback_thread, (s, midi_out, osc_out)))
+        jobs.append((feedback_thread, (s, midi_out, osc_out, 0.1, link.is_launchpad if link else lambda: False)))
     if not jobs:
         ap.error("pick a source: --midi --audio --osc --gpio --joystick --artnet --sacn --adc --simulate")
     for f, args in jobs:
         threading.Thread(target=f, args=args, daemon=True).start()
-    print("hub -> %s  (%s)" % (s.url, ", ".join(f.__name__.replace("_thread", "") for f, _ in jobs)), flush=True)
+    names = ["pads" if link and f == link.run else f.__name__.replace("_thread", "") for f, _ in jobs]
+    print("hub -> %s  (%s)" % (s.url, ", ".join(names)), flush=True)
+    if link:
+        def leave(*_):
+            link.close()
+            sys.exit(0)
+        signal.signal(signal.SIGTERM, leave)
     try:
         while True:
             time.sleep(5)
             if s.errors:
                 print("warning: %d failed sends (is desk.py running?)" % s.errors, file=sys.stderr, flush=True); s.errors = 0
     except KeyboardInterrupt:
-        pass
+        if link:
+            link.close()
 
 
 if __name__ == "__main__":

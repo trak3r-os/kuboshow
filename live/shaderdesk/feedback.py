@@ -1,6 +1,9 @@
 """KuboShow feedback: reverse bindings to MIDI/OSC controllers (stdlib only)."""
 
+import fcntl
 import math
+import os
+import re
 import socket
 import struct
 import subprocess
@@ -249,17 +252,91 @@ class OscOut:
             self.errors += 1
 
 
+# From <sound/asound.h>: _IOW('U', 0x42, int) on the card's control device and _IOR('W', 0x01, 268 bytes) on the
+# raw MIDI device (struct snd_rawmidi_info: device, subdevice, stream, ...).
+_PREFER_SUBDEVICE = 0x40045542
+_RAWMIDI_INFO = 0x810C5701
+_HW_PORT = re.compile(r"^hw:(\d+)(?:,(\d+)(?:,(\d+))?)?$")
+
+
+def rawmidi_path(port, dev="/dev/snd"):
+    """The device node behind hw:C[,D[,S]], or None for any other kind of port name."""
+    m = _HW_PORT.match(str(port or ""))
+    return "%s/midiC%sD%s" % (dev, m.group(1), m.group(2) or "0") if m else None
+
+
+def open_rawmidi(port, dev="/dev/snd", open_=os.open, ioctl=fcntl.ioctl, close=os.close, blocking=os.set_blocking):
+    """A write descriptor for hw:C,D,S, or None when it cannot be had (the caller then runs amidi).
+
+    All subdevices share one node. As alsa-lib does, the wanted one is named through the card's control device,
+    which the kernel matches by process, and then checked: the DAW and MIDI ports of a Launchpad differ only in it.
+    """
+    path = rawmidi_path(port, dev)
+    if path is None:
+        return None
+    card, _, subdevice = _HW_PORT.match(port).groups()
+    control = fd = None
+    try:
+        if subdevice is not None:
+            control = open_("%s/controlC%s" % (dev, card), os.O_RDONLY)
+            ioctl(control, _PREFER_SUBDEVICE, struct.pack("i", int(subdevice)))
+        fd = open_(path, os.O_WRONLY | os.O_NONBLOCK)     # non-blocking: a busy port must not hang the open
+        if subdevice is not None:
+            info = bytearray(268)                           # stream 0 = output
+            ioctl(fd, _RAWMIDI_INFO, info)
+            if struct.unpack_from("I", info, 4)[0] != int(subdevice):
+                raise OSError("opened another subdevice")
+        blocking(fd, True)
+        ready, fd = fd, None
+        return ready
+    except OSError:
+        return None
+    finally:
+        for leftover in (control, fd):
+            if leftover is not None:
+                close(leftover)
+
+
 class MidiOut:
-    def __init__(self, port, run=subprocess.run):
+    """Raw MIDI to a port: written straight to its device node, or through one `amidi` process per burst."""
+
+    def __init__(self, port, run=subprocess.run, opener=open_rawmidi, write=os.write, close=os.close):
         self.port = port
         self.run = run
         self.errors = 0
+        self.failed = False     # the device stopped taking data: whoever owns this should look for it again
+        self._opener, self._write, self._close = opener, write, close
+        self._fd = None
 
     def send(self, data):
         if not self.port:
             return
+        if self._fd is None and self._opener is not None:
+            self._fd = self._opener(self.port)
+        if self._fd is not None:
+            try:
+                view = memoryview(data)
+                while view:
+                    view = view[self._write(self._fd, view):]
+                self.failed = False
+            except OSError:
+                self.close()
+                self.errors += 1
+                self.failed = True
+            return
         try:
             cmd = ["amidi", "-p", self.port, "-S", " ".join("%02X" % b for b in data)]
-            self.run(cmd, stdout=DEVNULL, stderr=DEVNULL, timeout=1)
+            done = self.run(cmd, stdout=DEVNULL, stderr=DEVNULL, timeout=1)
+            self.failed = getattr(done, "returncode", 0) not in (0, None)
+            self.errors += self.failed
         except Exception:
             self.errors += 1
+            self.failed = True
+
+    def close(self):
+        if self._fd is not None:
+            try:
+                self._close(self._fd)
+            except OSError:
+                pass
+            self._fd = None

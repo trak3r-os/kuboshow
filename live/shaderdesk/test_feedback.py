@@ -247,7 +247,7 @@ class SalidaTest(unittest.TestCase):
 
     def test_midi_amidi_inyectable(self):
         llamadas = []
-        out = feedback.MidiOut("hw:1,0,0", run=lambda cmd, **kw: llamadas.append(cmd))
+        out = feedback.MidiOut("hw:1,0,0", run=lambda cmd, **kw: llamadas.append(cmd), opener=None)
         out.send(bytes([0xB0, 7, 127]))
         self.assertEqual(llamadas, [["amidi", "-p", "hw:1,0,0", "-S", "B0 07 7F"]])
 
@@ -260,7 +260,7 @@ class SalidaTest(unittest.TestCase):
     def test_midi_un_fallo_no_propaga(self):
         def run(cmd, **kw):
             raise OSError("no amidi")
-        out = feedback.MidiOut("hw:1,0,0", run=run)
+        out = feedback.MidiOut("hw:1,0,0", run=run, opener=None)
         out.send(bytes([0xB0, 7, 127]))  # no lanza
         self.assertEqual(out.errors, 1)
 

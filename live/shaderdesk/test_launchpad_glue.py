@@ -1,7 +1,6 @@
 import unittest
 
 import feedback
-import hub
 import hubctl
 from rutas import RUTAS_POST, HttpError
 from show import Store
@@ -46,17 +45,6 @@ class LedTrackerTest(unittest.TestCase):
         self.assertEqual(t.messages(pads({SRC % 11: 22})), [bytes([0x90, 11, 22])])
 
 
-class LedStepTest(unittest.TestCase):
-    def test_sends_one_burst(self):
-        sent = []
-        out = type("O", (), {"send": lambda self, b: sent.append(b)})()
-        hub.led_step(feedback.LedTracker(), pads({SRC % 11: 22, SRC % 12: 6}), out)
-        self.assertEqual(sent, [bytes([0x90, 11, 22, 0x90, 12, 6])])
-
-    def test_no_output_device_is_fine(self):
-        self.assertEqual(len(hub.led_step(feedback.LedTracker(), pads({SRC % 11: 22}), None)), 1)
-
-
 class HubctlMidiOutTest(unittest.TestCase):
     def test_default_and_validation(self):
         self.assertEqual(hubctl.validate({})["midi"]["out"], "")
@@ -82,7 +70,7 @@ class HubctlMidiOutTest(unittest.TestCase):
 class StoreLaunchpadTest(unittest.TestCase):
     def test_set_state_and_undo(self):
         s = Store()
-        self.assertEqual(s.state()["launchpad"]["leds"], {})
+        self.assertEqual(len(s.state()["launchpad"]["leds"]), 80)      # a new show has the default map
         cfg = {"model": "mini_mk3", "pads": [{"source": SRC % 11, "mode": "toggle", "param": "blackout"}], "sliders": []}
         state = s.set_launchpad(cfg)
         self.assertEqual(state["show"]["launchpad"]["pads"][0]["source"], SRC % 11)
