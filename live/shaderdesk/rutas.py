@@ -114,6 +114,13 @@ def history(server, payload):
     return server.store.history(payload)
 
 
+@ruta_post("/api/recovery")
+def recovery(server, payload):
+    if server.store.recovery is None:
+        raise HttpError(503, "This desk runs without autosave.")
+    return server.store.recovery.command(payload)
+
+
 @ruta_post("/api/quality")
 def quality(server, payload):
     return server.store.quality(payload)

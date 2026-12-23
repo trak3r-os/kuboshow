@@ -189,6 +189,21 @@ class SwitchTests(unittest.TestCase):
         self.assertEqual(st["switchBlocked"], "unsaved")
         self.assertIn("not saved", rig.describe(st)[0])
 
+    def test_edits_kept_by_the_autosave_do_not_block_the_switch(self):
+        state = {"history": {"undo": True}, "show": {"name": "Untitled"}, "recovery": {"error": None}}
+        h = self.running_without_screen(state=state)
+        h.screen = "connected"
+        h.tick(n=2)
+        self.assertEqual(h.cmds[1][1], "screen")
+
+    def test_a_failing_autosave_still_blocks_the_switch(self):
+        state = {"history": {"undo": True}, "show": {"name": "Untitled"}, "recovery": {"error": "No space left on device"}}
+        h = self.running_without_screen(state=state)
+        h.screen = "connected"
+        h.tick(n=5)
+        self.assertEqual(len(h.cmds), 1)
+        self.assertEqual(h.rig.status()["switchBlocked"], "unsaved")
+
     def test_unreadable_desk_state_does_not_switch(self):
         h = self.running_without_screen(state=None)
         h.screen = "connected"
@@ -394,6 +409,7 @@ class CommandTests(unittest.TestCase):
         self.assertIn("--mesa", c)
         self.assertEqual(c[c.index("--no-screen-reason") + 1], "No projector detected.")
         self.assertEqual(c[c.index("--project") + 1], "Friday")
+        self.assertIn("--resume", c)        # the autosaved session of that show is newer than its project file
 
     def test_headless_wins_over_mesa(self):
         c = self.cmd(False, "x", headless=True)

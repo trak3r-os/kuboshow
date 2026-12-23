@@ -42,7 +42,7 @@ class Pruebas(unittest.TestCase):
         esperadas = {"/api/update", "/api/transport", "/api/input", "/api/configure", "/api/project", "/api/shader",
                      "/api/output", "/api/demo", "/api/hub", "/api/triggers", "/api/launchpad", "/api/banner", "/api/escaletas", "/api/history",
                      "/api/zone-cue",
-                     "/api/quality", "/api/tempo", "/api/scene", "/api/morph", "/api/layers", "/api/preview", "/api/record", "/api/audio-preset",
+                     "/api/quality", "/api/recovery", "/api/tempo", "/api/scene", "/api/morph", "/api/layers", "/api/preview", "/api/record", "/api/audio-preset",
                      "/api/av-output", "/api/venue", "/api/link", "/api/midi-clock", "/api/performance", "/api/timecode", "/api/exports", "/api/demo-stage",
                      "/api/shader/import", "/api/shader/delete"}
         self.assertEqual(set(RUTAS_POST), esperadas)

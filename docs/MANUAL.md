@@ -166,6 +166,7 @@ The desk opens on **Create event**, the checklist described in the quick start a
 ### Top bar, search and the left bar
 
 - **Project name and Save.** The top bar shows the project name with a **Save** button. The line under the name says "New show", "Not saved yet", "Unsaved changes" or "All changes saved". Click the name to rename the project or save a copy as a new project. A show that is still untitled asks for a name the first time you save. **Library → Projects** and the last step of **Create event** save the same project. Blackout is not part of a project, so it never counts as an unsaved change.
+- **Autosave.** The desk also keeps a copy of the session on its own disk, see [Autosave and recovery](#autosave-and-recovery). It is a safety net and does not replace **Save**.
 - **Search.** Press **Ctrl + K**, **/**, or the **Search** button. Type to jump to any panel, to find a Desk control by name (the Desk opens its section, scrolls to the control and flashes it), to launch a scene, to open a project, or to run an action such as Play, Blackout, Save, Perform, Help and Keyboard shortcuts.
 
 ![Search palette open with a query](img/search.png)
@@ -506,14 +507,27 @@ Open `http://PI-IP:8079`. The page says in plain words what the desk is doing (s
 
 Development testing included switching between profiles, desk operation in Chromium, Shaderbang renderer compilation, OpenGL ES fragment rendering, text changes, blackout and HTTP control with simulated MIDI, PCM and GPIO. The Pi's total memory, dropped frames and latency with the three event USB devices remain to be measured.
 
+### Autosave and recovery
+
+About two seconds after something changes, the desk writes the whole session to `<data>/recovery/session.json`: the show with its unsaved edits, the shader, the scene and cue on air, auto-cycle, and whether it was playing. While it plays, the position is refreshed every 30 seconds. The project files are never touched: only **Save** writes them.
+
+After a crash, a power cut or a normal restart, the desk opens that session again, on the scene that was on air. Blackout and freeze are not restored, and neither is the undo history. A notice at the top of the page says what came back and from when:
+
+- **Keep it** closes the notice. Saving or opening a project closes it too.
+- **Open the saved version** (or **Start an empty show**, when the show was never saved) drops the changes that were not saved. **Undo** brings them back.
+
+If the desk was told to open another project (`--project` or `KUBOSHOW_SHOW`), that project wins and the session is offered in the notice instead. The same happens when the desk goes down three times in a row within 20 seconds of restoring, so a show that crashes it cannot keep it from starting. If the copy cannot be written, for example because the disk is full, the notice says **Autosave is not working**.
+
+`desk.py --no-recovery` turns all of this off. `POST /api/recovery` takes `{"action": ...}` with `keep`, `discard`, `restore-offer` or `drop-offer`, and `recovery` in `GET /api/state` has `savedAt`, `unsaved`, `error`, `restored` and `offer`.
+
 ### Starting without a projector
 
 The projector does not have to be on when the Pi boots. If the rig finds no projector (switched off, an HDMI converter that is not detected, a venue not yet set up), it still starts the desk, in *preparation mode*: the desk renders off-screen (`--mesa`), the web page works normally, and a notice at the top of the page says **No projector detected** and that nothing is being projected. A short reason may follow, such as "The projector output could not be opened." The **✕** on the notice hides it for the rest of the browser session. Use this time to build the show: nothing you do reaches a wall until the desk moves onto the projector.
 
-- **Connect or switch on the projector.** The rig watches the HDMI connectors. Once a projector has stayed connected for a few seconds and the show has not been edited since the desk started, the rig restarts the desk on it by itself and reloads the project that was open, and the page reconnects.
-- **If you have unsaved changes**, the rig does not move on its own, because a restart drops anything not saved. The notice then says that a projector was detected. Save the project (**Save** in the top bar), then press **Switch to the projector** in the notice. If something is still unsaved the button asks once more (**Switch anyway (unsaved changes are lost)**). The rig page at `http://PI-IP:8079` has the same action as **Start it on the projector now**.
+- **Connect or switch on the projector.** The rig watches the HDMI connectors. Once a projector has stayed connected for a few seconds, the rig restarts the desk on it by itself, the autosave puts the session back with its unsaved changes, and the page reconnects.
+- **If the autosave is off or failing and you have unsaved changes**, the rig does not move on its own, because a restart drops anything not saved. The notice then says that a projector was detected. Save the project (**Save** in the top bar), then press **Switch to the projector** in the notice. If something is still unsaved the button asks once more (**Switch anyway (unsaved changes are lost)**). The rig page at `http://PI-IP:8079` has the same action as **Start it on the projector now**.
 - **If the desk cannot use the projector** (the output cannot be opened, or the desk stops within seconds of starting on it), the rig falls back to preparation mode with the reason, and tries the projector again after a cooldown of one minute that doubles up to ten minutes.
-- **If the desk stops**, the rig restarts it by itself, waiting longer after repeated failures (up to 30 seconds), and reloads the last saved project it saw open (it checks every 30 seconds). The rig page says what happened and when it will try again.
+- **If the desk stops**, the rig restarts it by itself, waiting longer after repeated failures (up to 30 seconds), and the desk puts its last session back. Without an autosaved session it reloads the last saved project the rig saw open (it checks every 30 seconds). The rig page says what happened and when it will try again.
 
 Technical fields:
 
@@ -780,6 +794,7 @@ Installs and enables `kuboshow.service` (uses `sudo` internally), adds the user 
 ```bash
 cd live/shaderdesk && python3 -m unittest -q test_show     # model, transport, links, outputs
 cd live/shaderdesk && python3 -m unittest -q test_hubctl   # hub management and device detection
+cd live/shaderdesk && python3 -m unittest -q test_recovery # autosave, recovery after a crash, start rules
 cd live/shaderdesk && python3 -m unittest -q test_display  # display state: display and displayReason in /api/state
 cd live && python3 -m unittest -q test_live
 cd live && python3 -m unittest -q test_rig                    # rig: supervision, projector detection, restarts, /status

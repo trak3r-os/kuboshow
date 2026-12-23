@@ -20,7 +20,7 @@
   const bar = $('proj-bar'), nameBtn = $('proj-name'), saveBtn = $('proj-save');
   const nameEl = nameBtn.querySelector('.pn-name'), statusEl = nameBtn.querySelector('.pn-status');
   const STORE = 'desk.savedshow';
-  let baseline = null, shownStatus = '', shownName = null, lastCheck = 0, busy = false;
+  let baseline = null, shownStatus = '', shownKept = false, shownName = null, lastCheck = 0, busy = false;
 
   const digestOf = show => S.digest(S.fingerprint(show));
   const remember = (name, digest) => { try { localStorage.setItem(STORE, JSON.stringify({ name, digest })); } catch (_) {} };
@@ -40,17 +40,20 @@
     const status = S.saveStatus({ name: show.name, projects: state.projects, baseline, current });
     const name = show.name && show.name !== 'Untitled' ? show.name : 'Untitled';
     if (name !== shownName) { shownName = name; nameEl.textContent = name; nameBtn.title = name + ' — click to rename and save'; }
-    if (status === shownStatus) return;
-    shownStatus = status;
+    const kept = !!(state.recovery && state.recovery.savedAt && !state.recovery.error);
+    if (status === shownStatus && kept === shownKept) return;
+    shownStatus = status; shownKept = kept;
     statusEl.textContent = S.STATUS_TEXT[status];
     bar.dataset.state = status;
-    saveBtn.title = status === 'saved' ? 'All changes are saved. Click to save again.' : 'Save the project (' + S.STATUS_TEXT[status].toLowerCase() + ')';
+    saveBtn.title = status === 'saved' ? 'All changes are saved. Click to save again.' : 'Save the project (' + S.STATUS_TEXT[status].toLowerCase()
+      + (kept ? '; the desk keeps a copy that survives a power cut' : '') + ')';
   }
 
   A.on('state', state => {
     if (baseline === null) {                       // first state of this page
       const stored = recall(state.show.name);
-      baseline = stored !== null ? stored : digestOf(state.show);   // unknown history: assume it is what was loaded
+      // Not saved from this browser: the desk knows if the session it keeps has edits; otherwise it is what was loaded.
+      baseline = stored !== null ? stored : state.recovery && state.recovery.unsaved ? '' : digestOf(state.show);
     }
     const now = performance.now();
     if (now - lastCheck < 500 && shownStatus) return;   // a show document is stringified at most twice a second
@@ -90,5 +93,6 @@
   saveBtn.addEventListener('click', () => save(false));
   nameBtn.addEventListener('click', () => save(true));
   A.saveProject = save;
+  A.markSaved = state => { if (state) mark(state); };
   A.projectStatus = () => shownStatus;
 })();

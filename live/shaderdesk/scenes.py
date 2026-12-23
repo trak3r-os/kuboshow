@@ -204,6 +204,20 @@ class SceneBank:
         self._staged = None
         self._recipe_stage = None
 
+    def resume(self, name, cue, doc, auto=None):
+        """Point at the scene that was on air before a restart, without launching it again."""
+        self.reset()
+        if any(scene["name"] == name for scene in doc["scenes"]):
+            self._current = name
+            cues = doc["cues"]
+            self._cue_index = cue if type(cue) is int and 0 <= cue < len(cues) and cues[cue] == name else None
+        if isinstance(auto, dict) and auto.get("on") is True and doc["cues"]:
+            try:
+                self.auto.configure(auto)
+                self.auto.restart()
+            except ValueError:
+                self.auto.stop()
+
     def state(self):
         staged = self._staged
         return {

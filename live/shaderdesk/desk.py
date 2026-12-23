@@ -25,6 +25,7 @@ from netinfo import Banner, NetInfo
 from export_jobs import ExportJobs
 from operator_access import Access, OperatorMixin, load_access
 from show import Store
+from recovery import Recovery
 from song_library import SongLibrary, MAX_LENGTH as MAX_SONG_BODY
 from video_library import ClipLibrary
 from video_project import MAX_UPLOAD
@@ -644,6 +645,10 @@ def main() -> None:
     parser.add_argument("--shader", type=Path, default=None)
     parser.add_argument("--data", type=Path, default=None)
     parser.add_argument("--project", type=str, default=os.environ.get("KUBOSHOW_SHOW"), help="Name of the project to load")
+    parser.add_argument("--resume", action="store_true",
+                        help="prefer the session that was running over --project (the rig passes it when it restarts the desk)")
+    parser.add_argument("--no-recovery", action="store_true",
+                        help="no autosave, and do not restore the last session")
     parser.add_argument("--recording-dir", type=Path, default=os.environ.get("KUBOSHOW_RECORDING_DIR"),
                         help="Existing output directory, including a mounted SMB share")
     parser.add_argument("--video-data", type=Path, help="shared directory of rundowns and MP4")
@@ -684,7 +689,10 @@ def main() -> None:
     store.av_output = AVOutput(args.recording_dir or data_dir / "recordings",
                                create_directory=args.recording_dir is None)
     store.exports = ExportJobs(store.av_output, store.songs)
-    if args.project:
+    if not args.no_recovery:
+        store.recovery = Recovery(data_dir / "recovery", store, log=lambda text: print("recovery: " + text, flush=True))
+    restored = store.recovery is not None and store.recovery.boot(args.project, fallback=args.resume)
+    if args.project and not restored:
         try:
             store.project({'action':'load','name':args.project})
         except ValueError as e:
@@ -704,7 +712,10 @@ def main() -> None:
     httpd.hubctl = mgr
     _seed_hub(mgr, args)
 
+    asked_to_stop = []
+
     def _term(signum, frame):  # SIGTERM (rig/systemd) → clean exit to also shut down the hub
+        asked_to_stop.append(signum)
         if args.mesa and not args.headless:
             # ctypes can wrap an interrupt inside glUniform as ArgumentError.
             # Finish the current Mesa frame before leaving the render loop.
@@ -713,6 +724,8 @@ def main() -> None:
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, _term)
 
+    if store.recovery is not None:
+        store.recovery.start()
     try:
         if args.headless:
             _run_headless(httpd)
@@ -725,6 +738,8 @@ def main() -> None:
                 httpd.shutdown()
                 server_thread.join()
     finally:
+        if store.recovery is not None:
+            store.recovery.close(clean=bool(asked_to_stop) or not isinstance(sys.exc_info()[1], Exception))
         store.av_output.close()
         mgr.stop()
         store.preview.close()

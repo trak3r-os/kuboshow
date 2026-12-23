@@ -10,6 +10,7 @@
     items: [
       ['Start here', 'Open Create event (first button on the left) for a guided setup: event name, projector, zones and looks, then save.'],
       ['Project name and Save', 'The name of your show is in the top bar, next to Save. It says “Unsaved changes” when the show differs from the last save. Click the name to rename it or save a copy.'],
+      ['Autosave', 'The desk keeps a copy of the session, with unsaved changes, and opens it again after a crash or a power cut. A notice says what came back; Save is still what writes your project.'],
       ['Search (Ctrl+K or /)', 'Jump to any panel, find a control by its name, or run an action such as Play, Blackout or Save.'],
       ['Left bar', 'Panels are grouped by job: Start, Build, Connect. “+ Advanced” adds more panels and extra controls inside the others. On a phone the bar sits at the bottom and slides sideways. The choice is remembered in this browser.'],
       ['Show time', 'The clock shows the position and the length of the show. The timeline, bindings and zone cues follow it.'],

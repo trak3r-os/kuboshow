@@ -287,9 +287,11 @@ class Rig:
         if self.conn_ticks < DEBOUNCE or now < self.block_until or now < self.edit_check_at:
             return
         state = self.desk_state()
-        edited = bool(state and (state.get("history") or {}).get("undo"))
+        recovery = (state or {}).get("recovery")
+        kept = bool(recovery) and not recovery.get("error")     # the autosave puts the edits back after a restart
+        edited = bool(state and (state.get("history") or {}).get("undo")) and not kept
         if state is None or edited:
-            # Edits live only in the desk's memory: a restart would throw them away. Wait for the operator.
+            # Without the autosave, edits live only in the desk's memory: a restart would throw them away.
             self.switch_blocked = "unsaved" if edited else "unknown"
             self.edit_check_at = now + 10.0
             return
@@ -525,7 +527,7 @@ def make_build_cmd(args, host, access):
         elif args.dual_drm:
             cmd.append("--dual-drm")
         if project:
-            cmd += ["--project", project]
+            cmd += ["--project", project, "--resume"]   # its autosaved session, if there is one, is newer
         # the hub (MIDI/audio/OSC/GPIO) is managed by desk.py and is configured from the web (Devices panel)
         if args.midi is not None: cmd += ["--midi"] + ([args.midi] if args.midi else [])
         if args.audio is not None: cmd += ["--audio", args.audio]

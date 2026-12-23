@@ -28,6 +28,7 @@ from show_performance import ShowPerformance
 from stage_preview import StagedPreview
 from song_timeline import merge_takes
 from quality import DEFAULT_QUALITY, validate_quality
+from recovery import SessionState
 from scenes import SceneBank
 from tempo import Tempo, validate_tempo
 from timecode import TimecodeFollower
@@ -68,7 +69,7 @@ def _scene_looks(items):
     return [{k: v for k, v in item.items() if k != "bindings"} for item in items]
 
 
-class Store(ShowPerformance):
+class Store(SessionState, ShowPerformance):
     def __init__(self, data=None, clock=time.monotonic, media=None):
         self._lock = RLock()
         self._data = data
@@ -80,6 +81,7 @@ class Store(ShowPerformance):
         self._clock = clock
         self._history = EditHistory(clock)
         self._doc = validate({})
+        self._mark_saved()
         self._position = 0.0
         self._projection_seek = 0
         self._armed_zone_cue = None
@@ -428,6 +430,7 @@ class Store(ShowPerformance):
             "mappingTemplates": self._mappings.list(),
             "confidence": self.confidence(),
             "installation": self._installer.state() if self._installer is not None else None,
+            "recovery": self.recovery.status() if self.recovery is not None else None,
         }
 
     def _trigger_state(self):
@@ -1374,29 +1377,35 @@ class Store(ShowPerformance):
                 if self._data is None:
                     if safe not in self._memory:
                         raise ValueError("project not found")
-                    self._doc = validate(copy.deepcopy(self._memory[safe]))
+                    doc = validate(copy.deepcopy(self._memory[safe]))
                 else:
                     path = os.path.join(self._data, safe + ".json")
                     if os.path.islink(path) or not os.path.isfile(path):
                         raise ValueError("project path is not a regular file")
                     with open(path, "r", encoding="utf-8") as f:
                         raw = json.load(f)
-                    self._doc = validate(raw)
-                self._zone_calibration = None
-                self._reset_live_show_state()
-                self._scenes.reset()
-                self._reset_zone_cues()
-                self._reset_musical()
-                self._live_layers = None
-                self._release_morph()
-                self._position = 0.0
-                self._playing = False
-                self._overrides = {}
-                self._last_source = None
-                self._sync_triggers()
+                    doc = validate(raw)
+                self._open_document(doc)
             else:
                 raise ValueError("unknown project action: %r" % action)
+            self._mark_saved()
             return self._state()
+
+    def _open_document(self, doc):
+        """Replace the show on screen; whatever was live in the previous one is dropped."""
+        self._doc = doc
+        self._zone_calibration = None
+        self._reset_live_show_state()
+        self._scenes.reset()
+        self._reset_zone_cues()
+        self._reset_musical()
+        self._live_layers = None
+        self._release_morph()
+        self._position = 0.0
+        self._playing = False
+        self._overrides = {}
+        self._last_source = None
+        self._sync_triggers()
 
     @document_edit()
     def set_shader(self, shader_id):
@@ -1631,6 +1640,7 @@ class Store(ShowPerformance):
         self._sync_triggers()
         if self._doc["cues"]:
             self._scene_command({"action": "launch", "index": 0})
+        self._mark_saved()
         return self._state()
 
     def _reset_live_show_state(self):
