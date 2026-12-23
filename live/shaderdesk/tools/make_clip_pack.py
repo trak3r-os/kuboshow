@@ -13,7 +13,7 @@ import re
 import shutil
 from pathlib import Path
 
-DARK, STILL, JUMP = 0.02, 0.0005, 1.5
+DARK, STILL, JUMP = 0.02, 0.0002, 1.5
 
 
 def reject(row):
