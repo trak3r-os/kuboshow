@@ -15,7 +15,7 @@ import hubctl
 import launchpad
 
 SCAN = 1.0          # seconds between looks for the device
-BUSY = 0.05         # light refresh while a Launchpad is connected (a button press also wakes the loop)
+BUSY = 0.1          # light refresh while a Launchpad is connected; a button press wakes the loop at once
 IDLE = 0.5          # otherwise
 
 

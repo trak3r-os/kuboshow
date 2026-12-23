@@ -7,29 +7,47 @@
   // CSS
   // ---------------------------------------------------------------------------
   App.addCSS([
-    '.lp-wrap{display:flex;flex-direction:column;gap:14px;width:100%}',
-    '@media (min-width:820px){.lp-wrap{flex-direction:row;align-items:flex-start}.lp-main{flex:1 1 auto;min-width:0}.lp-side{flex:0 0 320px;width:320px}}',
+    '.lp-wrap{display:flex;flex-direction:column;gap:12px;width:100%}',
+    '@media (min-width:980px){.lp-body{display:flex;gap:14px;align-items:flex-start}.lp-main{flex:1 1 auto;min-width:0}.lp-side{flex:0 0 320px;width:320px}}',
+    '.lp-body,.lp-main{display:flex;flex-direction:column;gap:12px}',
+    '@media (min-width:980px){.lp-body{flex-direction:row}}',
+    '.lp-status{display:flex;align-items:center;gap:12px;flex-wrap:wrap}',
+    '.lp-dot{width:12px;height:12px;border-radius:50%;background:#8a93a6;flex:none}',
+    '.lp-dot.ok{background:var(--ok);box-shadow:0 0 12px var(--ok)}',
+    '.lp-dot.warn{background:var(--warn)}',
+    '.lp-stext{flex:1 1 220px;min-width:0}',
+    '.lp-stext b{display:block;font-size:15px}',
+    '.lp-stext span{font-size:12.5px;color:var(--dim)}',
     '.lp-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}',
     '.lp-toolbar select{max-width:230px}',
-    '.lp-note{width:100%;font-size:11px;color:var(--dim)}',
-    '.lp-gridwrap{width:min(100%,520px);margin:0 auto}',
-    '.lp-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:100%}',
-    '.lp-cell{position:relative;aspect-ratio:1/1;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:10px;line-height:1.1;padding:2px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;box-sizing:border-box}',
-    '.lp-cell.round{border-radius:50%;transform:scale(.82)}',
-    '.lp-cell .lp-clabel{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px}',
+    '.lp-toolbar .lp-modes{display:flex}',
+    '.lp-modes .btn{border-radius:0}.lp-modes .btn:first-child{border-radius:8px 0 0 8px}.lp-modes .btn:last-child{border-radius:0 8px 8px 0}',
+    '.lp-modes .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#04201a;font-weight:700}',
+    '.lp-gridwrap{width:min(100%,640px,100vh - 250px);min-width:min(100%,360px);margin:0 auto}',
+    '.lp-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:clamp(2px,.6vw,6px);padding:clamp(3px,1vw,12px);border-radius:14px;background:#05070a;border:1px solid var(--line)}',
+    '.lp-cell{position:relative;aspect-ratio:1/1;min-width:0;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:600 clamp(8.5px,1.05vw,11px)/1.12 system-ui,sans-serif;padding:1px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}',
+    '.lp-play .lp-cell{touch-action:none}',
+    '.lp-cell.round{border-radius:50%;transform:scale(.94);font-size:clamp(7.5px,.85vw,10px)}',
+    '.lp-clabel{max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}',
+    '.lp-cell.mapped{border-color:color-mix(in srgb,var(--c) 60%,#000);background:color-mix(in srgb,var(--c) 17%,#10151d)}',
+    '.lp-cell.lit{background:var(--c);border-color:var(--c);color:#05070a;box-shadow:0 0 10px color-mix(in srgb,var(--c) 70%,transparent)}',
+    '.lp-cell.pulse{animation:lp-pulse 1s ease-in-out infinite;z-index:1}',
+    '@keyframes lp-pulse{0%,100%{box-shadow:0 0 3px var(--c);filter:brightness(.75)}50%{box-shadow:0 0 18px 3px var(--c);filter:brightness(1.3)}}',
+    '@media (prefers-reduced-motion:reduce){.lp-cell.pulse{animation:none;outline:2px solid #fff}}',
+    '.lp-cell.down{transform:scale(.9);filter:brightness(1.5)}',
+    '.lp-cell.round.down{transform:scale(.84)}',
     '.lp-cell.sel{outline:2px solid var(--accent);outline-offset:1px}',
-    '.lp-cell.lit{filter:brightness(1.35)}',
-    '.lp-cell .lp-bar{position:absolute;left:20%;right:20%;bottom:14%;height:3px;border-radius:2px;background:currentColor;opacity:.85}',
     '.lp-insp{display:flex;flex-direction:column;gap:10px}',
     '.lp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
     '.lp-row label{font-size:11px;color:var(--dim);min-width:64px}',
     '.lp-row select,.lp-row input{flex:1 1 auto;min-width:0}',
     '.lp-swatches{display:flex;gap:6px;flex-wrap:wrap}',
-    '.lp-swatch{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}',
+    '.lp-swatch{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}',
     '.lp-swatch.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}',
-    '.lp-legend{font-size:11px;color:var(--dim);display:flex;flex-direction:column;gap:3px}',
+    '.lp-legend{font-size:12px;color:var(--dim);display:flex;flex-direction:column;gap:4px}',
     '.lp-legend b{color:var(--text);font-weight:600}',
-    '.lp-hint{font-size:12px;color:var(--dim)}'
+    '.lp-hint{font-size:12px;color:var(--dim)}',
+    '@media (max-width:520px){.lp-gridwrap{width:calc(100% + 16px);margin:0 -8px}.lp-grid{gap:2px;padding:3px}.lp-cell{font-size:8px;letter-spacing:-.2px;padding:0}.lp-cell.round{transform:none;font-size:7.5px}.lp-cell.down{transform:scale(.9)}}'
   ].join('\n'));
 
   // ---------------------------------------------------------------------------
@@ -37,6 +55,13 @@
   // ---------------------------------------------------------------------------
   var draft = null;
   var dirty = false;
+  var editing = false;      // false: the grid is a virtual Launchpad
+  var status = null;        // POST /api/pads: the plugged device, the map in use, names of looks
+  var statusError = '';
+  var midiOff = false;
+  var lastPoll = 0, lastHub = 0;
+  var held = {};            // source -> true while a finger or key is down on it
+  var sending = Promise.resolve();
   var selected = null;      // source number or null
   var sliderMode = false;   // waiting for second cell to build a slider
   var sliderParam = '';     // param key chosen for the pending slider
@@ -46,19 +71,22 @@
   var cellEls = {};         // source -> button element
   var lastInputs = {};      // source -> last seen value (device-assisted select)
 
-  var MODES = ['momentary', 'toggle', 'step', 'set', 'scene'];
+  var NO_MAP = { model: 'mini_mk3', pads: [], sliders: [] };
 
-  function cfg() {
-    if (draft) return draft;
-    var s = App.state && App.state.show && App.state.show.launchpad;
-    return s || { model: 'mini_mk3', pads: [], sliders: [] };
+  /* The show's own map, else the default one the desk is using for the plugged device. */
+  function serverCfg() {
+    var own = App.state && App.state.show && App.state.show.launchpad;
+    return own || (status && status.config) || NO_MAP;
   }
+
+  function cfg() { return draft || serverCfg(); }
+
+  function catalog() { return (status && status.catalog) || {}; }
 
   function commit(newCfg) {
     draft = newCfg;
     dirty = true;
-    refreshGrid();
-    refreshInspector();
+    render();
   }
 
   function sceneNames() {
@@ -74,8 +102,7 @@
   // Grid
   // ---------------------------------------------------------------------------
   function gridSignature() {
-    var c = cfg();
-    return JSON.stringify({ m: c.model });
+    return cfg().model + (editing ? ':edit' : ':play');
   }
 
   function cellContent(source) {
@@ -83,84 +110,93 @@
     var pad = LaunchpadLogic.findPad(c, source);
     var slider = LaunchpadLogic.findSlider(c, source);
     if (slider) {
-      return { text: LaunchpadLogic.describe(slider, schema()), color: slider.color, bar: true };
+      return { text: LaunchpadLogic.sliderCell(slider, slider.sources.indexOf(source), schema()), color: slider.color };
     }
     if (pad) {
-      return { text: LaunchpadLogic.describe(pad, schema()), color: pad.color };
+      var text = pad.label || (pad.mode === 'play' ? LaunchpadLogic.commandName(pad.command, catalog()) : LaunchpadLogic.describe(pad, schema()));
+      return { text: text, color: pad.color };
     }
     return null;
   }
 
-  function buildGrid() {
-    var c = cfg();
-    var grid = LaunchpadLogic.grid(c.model);
-    var wrap = el('div', { class: 'lp-gridwrap' });
-    var gridEl = el('div', { class: 'lp-grid' });
-    cellEls = {};
+  /* One request at a time, in order: a release must never overtake its press. */
+  function send(source, value) {
+    sending = sending.then(function () { return App.input(source, value); }).catch(function () {});
+  }
 
-    if (grid) {
-      for (var r = 0; r < grid.length; r++) {
-        for (var col = 0; col < grid[r].length; col++) {
-          var cell = grid[r][col];
-          if (!cell) { gridEl.appendChild(el('span', { class: 'lp-gap' })); continue; }
-          var btn = el('button', {
-            class: 'lp-cell' + (cell.kind === 'pad' ? '' : ' round'),
-            type: 'button',
-            onclick: (function (src) { return function () { onCellClick(src); }; })(cell.source)
-          });
-          var label = el('span', { class: 'lp-clabel' }, '');
-          btn.appendChild(label);
-          if (cell.kind !== 'pad') btn.appendChild(el('span', { class: 'lp-bar' }));
-          cellEls[cell.source] = btn;
-          gridEl.appendChild(btn);
-        }
-      }
-    }
-    wrap.appendChild(gridEl);
-    return wrap;
+  function press(source) {
+    if (held[source] || !cellContent(source)) return;
+    held[source] = true;
+    if (cellEls[source]) cellEls[source].classList.add('down');
+    send(source, 1);
+  }
+
+  function release(source) {
+    if (!held[source]) return;
+    delete held[source];
+    if (cellEls[source]) cellEls[source].classList.remove('down');
+    send(source, 0);
+  }
+
+  function releaseAll() { Object.keys(held).forEach(release); }
+
+  function cellHandlers(source) {
+    if (editing) return { onclick: function () { onCellClick(source); } };
+    var key = function (e) { return e.key === 'Enter' || e.key === ' '; };
+    return {
+      onpointerdown: function (e) {
+        if (e.button) return;
+        e.preventDefault();
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* the release still arrives by bubbling */ }
+        press(source);
+      },
+      onpointerup: function () { release(source); },
+      onpointercancel: function () { release(source); },
+      onlostpointercapture: function () { release(source); },
+      onkeydown: function (e) { if (key(e)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) press(source); } },
+      onkeyup: function (e) { if (key(e)) { e.preventDefault(); release(source); } },
+      onblur: function () { release(source); },
+      oncontextmenu: function (e) { e.preventDefault(); }      // a long press on a phone holds the pad
+    };
+  }
+
+  function buildGrid() {
+    var grid = LaunchpadLogic.grid(cfg().model);
+    var gridEl = el('div', { class: 'lp-grid' });
+    releaseAll();
+    cellEls = {};
+    grid.forEach(function (row) {
+      row.forEach(function (cell) {
+        if (!cell) { gridEl.appendChild(el('span', { class: 'lp-gap' })); return; }
+        var btn = el('button', Object.assign({
+          class: 'lp-cell' + (cell.kind === 'pad' ? '' : ' round'), type: 'button'
+        }, cellHandlers(cell.source)), el('span', { class: 'lp-clabel' }));
+        cellEls[cell.source] = btn;
+        gridEl.appendChild(btn);
+      });
+    });
+    return el('div', { class: 'lp-gridwrap' + (editing ? '' : ' lp-play') }, gridEl);
   }
 
   function paintCell(source) {
     var btn = cellEls[source];
     if (!btn) return;
     var info = cellContent(source);
-    var label = btn.querySelector('.lp-clabel');
-    var bar = btn.querySelector('.lp-bar');
+    var label = btn.firstChild;
+    var text = info ? info.text : '';
+    if (label.textContent !== text) label.textContent = text;
+    var name = text || 'Empty pad';
+    if (btn.title !== name) { btn.title = name; btn.setAttribute('aria-label', name); }
 
-    if (info) {
-      var hex = LaunchpadLogic.CSS_COLOR[info.color] || '#888';
-      btn.style.borderColor = hex;
-      btn.style.background = hex + '22';
-      btn.style.color = 'var(--text)';
-      if (bar) { bar.style.background = hex; bar.style.display = ''; }
-      label.textContent = info.text || '';
-    } else {
-      btn.style.borderColor = '';
-      btn.style.background = '';
-      btn.style.color = '';
-      if (bar) { bar.style.background = ''; bar.style.display = 'none'; }
-      label.textContent = '';
-    }
+    var color = info ? LaunchpadLogic.CSS_COLOR[info.color] || '#888' : '';
+    if (btn.lpColor !== color) { btn.lpColor = color; btn.style.setProperty('--c', color || 'transparent'); }
+    btn.classList.toggle('mapped', !!info);
+    btn.classList.toggle('sel', editing && source === selected);
 
-    // selection outline
-    if (source === selected) btn.classList.add('sel');
-    else btn.classList.remove('sel');
-
-    // LED mirror
     var lit = App.state && App.state.launchpad && App.state.launchpad.lit;
-    var entry = lit ? lit[source] : null;
-    if (entry && entry.on) {
-      btn.classList.add('lit');
-      if (info) {
-        var h2 = LaunchpadLogic.CSS_COLOR[info.color] || '#888';
-        btn.style.background = h2;
-        btn.style.color = '#000';
-      } else {
-        btn.style.background = 'var(--accent)';
-      }
-    } else {
-      btn.classList.remove('lit');
-    }
+    var entry = info && lit ? lit[source] : null;
+    btn.classList.toggle('lit', !!(entry && entry.on));
+    btn.classList.toggle('pulse', !!(entry && entry.pulse));
   }
 
   function refreshGrid() {
@@ -169,8 +205,8 @@
       gridKey = sig;
       var old = root.querySelector('.lp-gridwrap');
       var fresh = buildGrid();
-      if (old) root.replaceChild(fresh, old);
-      else root.appendChild(fresh);
+      if (old) old.replaceWith(fresh);
+      else mainHost.prepend(fresh);
     }
     for (var src in cellEls) paintCell(src);
   }
@@ -262,7 +298,7 @@
         swatchRow(slider.color, function (col) {
           var s2 = LaunchpadLogic.findSlider(c, src);
           if (!s2) return;
-          commit(LaunchpadLogic.addSlider(c, s2.param, s2.sources, col));
+          commit(LaunchpadLogic.addSlider(c, s2.param, s2.sources, col, s2));
         })
       ]));
 
@@ -289,9 +325,22 @@
         el('select', { onchange: function (e) {
           var s2 = LaunchpadLogic.findSlider(c, src);
           if (!s2) return;
-          commit(LaunchpadLogic.addSlider(c, e.target.value, s2.sources, s2.color));
+          commit(LaunchpadLogic.addSlider(c, e.target.value, s2.sources, s2.color, { label: '' }));
         } }, paramOptions(LaunchpadLogic.paramsFor(schema(), 'slider'), slider.param))
       ]));
+
+      var spec = findParam(slider.param);
+      if (spec) {
+        [['low', 'First pad', spec.min], ['high', 'Last pad', spec.max]].forEach(function (end) {
+          box.appendChild(el('div', { class: 'lp-row' }, [
+            el('label', {}, end[1]),
+            valueEditor(spec, slider[end[0]] != null ? slider[end[0]] : end[2], function (v) {
+              var patch = {}; patch[end[0]] = v;
+              commit(LaunchpadLogic.addSlider(c, slider.param, slider.sources, slider.color, Object.assign({}, slider, patch)));
+            })
+          ]));
+        });
+      }
 
       box.appendChild(el('div', { class: 'lp-row' }, [
         el('button', { class: 'btn', onclick: function () { commit(LaunchpadLogic.removeSlider(c, c.sliders.indexOf(slider))); } }, 'Remove slider')
@@ -305,6 +354,7 @@
     // Function select
     var fnOpts = [
       el('option', { value: 'none', selected: mode === 'none' }, 'None'),
+      el('option', { value: 'play', selected: mode === 'play' }, 'Look, effect or autopilot'),
       el('option', { value: 'momentary', selected: mode === 'momentary' }, 'Hold (momentary)'),
       el('option', { value: 'toggle', selected: mode === 'toggle' }, 'Toggle'),
       el('option', { value: 'step', selected: mode === 'step' }, 'Step +/−'),
@@ -322,7 +372,9 @@
     }
 
     // Mode-specific fields
-    if (mode === 'momentary' || mode === 'toggle') {
+    if (mode === 'play') {
+      appendCommandFields(box, pad.command);
+    } else if (mode === 'momentary' || mode === 'toggle') {
       var pkey = pad ? pad.param : '';
       box.appendChild(el('div', { class: 'lp-row' }, [
         el('label', {}, 'Parameter'),
@@ -406,6 +458,32 @@
     return box;
   }
 
+  function appendCommandFields(box, command) {
+    var names = catalog();
+    var row = function (title, value, options, key) {
+      box.appendChild(el('div', { class: 'lp-row' }, [
+        el('label', {}, title),
+        el('select', { onchange: function (e) {
+          var next = Object.assign({}, command);
+          if (e.target.value) next[key] = e.target.value; else delete next[key];
+          onCommandChange(next);
+        } }, options.map(function (o) { return el('option', { value: o.id, selected: o.id === value }, o.name); }))
+      ]));
+    };
+    row('Does', command.action, LaunchpadLogic.ACTIONS, 'action');
+    if (command.action === 'look') row('Look', command.id, names.looks || [{ id: command.id, name: command.id }], 'id');
+    if (command.action === 'hit') row('Effect', command.id, names.hits || [{ id: command.id, name: command.id }], 'id');
+    if (command.action === 'autopilot') {
+      row('Mood', command.mood || '', [{ id: '', name: 'As it is (on / off)' }, { id: 'all', name: 'All' }].concat(names.moods || []), 'mood');
+    }
+  }
+
+  function onCommandChange(command) {
+    var next = LaunchpadLogic.withCommand(command, catalog());
+    var patch = { command: next, label: LaunchpadLogic.commandName(next, catalog()).slice(0, 24) };
+    editPad(patch);
+  }
+
   function swatchRow(current, onPick) {
     var row = el('div', { class: 'lp-swatches' });
     LaunchpadLogic.COLORS.forEach(function (name) {
@@ -466,6 +544,7 @@
       sp: sliderParam,
       pad: currentPad(),
       slider: LaunchpadLogic.findSlider(cfg(), selected),
+      names: !!(status && status.catalog),
       schema: schema(),
       scenes: sceneNames()
     });
@@ -525,8 +604,7 @@
         for (var col = 0; col < grid[r].length; col++) if (grid[r][col]) sources.push(grid[r][col].source);
       }
       sources.forEach(function (src) {
-        var key = 'midi.note.1.' + src;
-        var v = inputs[key];
+        var v = inputs[src];
         var now = (typeof v === 'number' && v > 0) ? 1 : 0;
         var prev = lastInputs[src] || 0;
         if (now === 1 && prev === 0) {
@@ -540,95 +618,169 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Device status
+  // ---------------------------------------------------------------------------
+  function poll() {
+    var now = Date.now();
+    if (now - lastPoll < 1000) return;
+    lastPoll = now;
+    // Not App.post: a page that only looks must not be asked for the operator token every second.
+    fetch('/api/pads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"full":true}' })
+      .then(function (r) {
+        statusError = r.ok ? '' : r.status === 401 ? 'locked' : 'unavailable';
+        return r.ok ? r.json() : null;
+      })
+      .then(function (j) { if (j) status = j; render(); })
+      .catch(function () {});
+    if (status && !status.device && now - lastHub > 5000) {
+      lastHub = now;
+      fetch('/api/hub').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        midiOff = !!(j && j.config && !j.config.midi.enabled);
+      }).catch(function () {});
+    }
+  }
+
+  function statusWords() {
+    var none = 'The pads below work as a virtual Launchpad.';
+    if (!status) {
+      return statusError === 'locked'
+        ? { dot: 'warn', title: 'Operator access needed', sub: 'Unlock the desk (Access, top right) to see the device and play.' }
+        : { dot: '', title: statusError ? 'Device status is not available' : 'Looking for a Launchpad\u2026', sub: none };
+    }
+    if (status.device) {
+      var own = App.state.show.launchpad;
+      if (own && own.model !== LaunchpadLogic.DEVICE_MODELS[status.device]) {
+        return { dot: 'warn', title: status.name + ' connected', sub: 'This show\u2019s map was made for another model: \u201cReset to default map\u201d fixes it.' };
+      }
+      return { dot: 'ok', title: status.name + ' connected', sub: 'Press its pads: they light up on their own. The ones below do the same.' };
+    }
+    if (midiOff) return { dot: 'warn', title: 'MIDI is switched off', sub: 'Switch \u201cMIDI controller\u201d on in Devices.', devices: true };
+    return { dot: 'warn', title: 'No Launchpad connected', sub: 'Plug a Launchpad Mini into a USB port of the desk and it starts by itself. ' + none };
+  }
+
+  function refreshStatus() {
+    var w = statusWords(), r = refs;
+    if (r.title.textContent !== w.title) r.title.textContent = w.title;
+    if (r.sub.textContent !== w.sub) r.sub.textContent = w.sub;
+    r.dot.className = 'lp-dot ' + w.dot;
+    r.devices.hidden = !w.devices;
+  }
+
+  // ---------------------------------------------------------------------------
   // Panel lifecycle
   // ---------------------------------------------------------------------------
-  var root = null;
-  var inspHost = null;
+  var root = null, mainHost = null, inspHost = null, sideHost = null;
+  var refs = {};
+
+  function setEditing(on) {
+    if (on === editing) return;
+    releaseAll();
+    editing = on;
+    selected = null; sliderMode = false;
+    render();
+  }
+
+  function resetDefault() {
+    App.confirm('This show\u2019s own pad map is replaced by the default one.', { title: 'Reset to the default map?', ok: 'Reset map' })
+      .then(function (yes) {
+        if (!yes) return;
+        return App.launchpad(null).then(function (res) {
+          if (!res) return;
+          draft = null; dirty = false; selected = null; lastPoll = 0;
+          render();
+          App.toast('Default map restored', 'ok');
+        });
+      });
+  }
 
   function init(r) {
     root = r;
-    draft = cfg();
-    dirty = false;
-
     var wrap = el('div', { class: 'lp-wrap' });
 
-    // Toolbar card
-    var modelSel = el('select', {
-      onchange: function (e) {
-        var c = cfg();
-        commit(Object.assign({}, c, { model: e.target.value }));
-        App.toast('Changing the model changes the pad addresses: re-check the mapping', 'ok');
-      }
+    refs.dot = el('span', { class: 'lp-dot', 'aria-hidden': 'true' });
+    refs.title = el('b', { role: 'status' });
+    refs.sub = el('span');
+    refs.devices = el('button', { class: 'btn', type: 'button', onclick: function () { App.select('devices'); } }, 'Open Devices');
+    var statusCard = el('div', { class: 'card lp-status' }, [refs.dot, el('div', { class: 'lp-stext' }, [refs.title, refs.sub]), refs.devices]);
+
+    refs.play = el('button', { class: 'btn', type: 'button', onclick: function () { setEditing(false); } }, 'Play');
+    refs.edit = el('button', { class: 'btn', type: 'button', onclick: function () { setEditing(true); } }, 'Edit');
+    refs.model = el('select', {
+      'aria-label': 'Launchpad model of this map',
+      onchange: function (e) { commit(LaunchpadLogic.convert(cfg(), e.target.value)); }
     }, [
       el('option', { value: 'mini_mk3' }, 'Launchpad Mini MK3'),
       el('option', { value: 'mini_legacy' }, 'Launchpad Mini MK1/MK2 (legacy)')
     ]);
-
-    var saveBtn = el('button', { class: 'btn pri', onclick: function () {
-      App.launchpad(draft).then(function (res) {
-        if (res) { dirty = false; refreshGrid(); refreshInspector(); }
-      });
+    refs.save = el('button', { class: 'btn pri', type: 'button', onclick: function () {
+      App.launchpad(draft).then(function (res) { if (res) { dirty = false; render(); } });
     } }, 'Save');
-
-    var toolbar = el('div', { class: 'card lp-toolbar' }, [
-      modelSel,
-      saveBtn,
-      el('button', { class: 'btn', onclick: function () { draft = cfg(); dirty = false; selected = null; sliderMode = false; refreshGrid(); refreshInspector(); } }, 'Revert'),
-      el('button', { class: 'btn', onclick: function () {
-        if (!confirm('Clear all pads and sliders?')) return;
-        commit({ model: cfg().model, pads: [], sliders: [] });
-      } }, 'Clear all'),
-      el('div', { class: 'lp-note' }, 'Press a pad on the device to select it')
+    refs.revert = el('button', { class: 'btn', type: 'button', onclick: function () {
+      draft = null; dirty = false; selected = null; sliderMode = false; render();
+    } }, 'Revert');
+    refs.clear = el('button', { class: 'btn', type: 'button', onclick: function () {
+      App.confirm('Every pad and slider of this show\u2019s map is removed.', { title: 'Clear all pads?', ok: 'Clear all', danger: true })
+        .then(function (yes) { if (yes) commit({ model: cfg().model, pads: [], sliders: [] }); });
+    } }, 'Clear all');
+    refs.reset = el('button', { class: 'btn', type: 'button', onclick: resetDefault }, 'Reset to default map');
+    var toolbar = el('div', { class: 'lp-toolbar' }, [
+      el('div', { class: 'lp-modes', role: 'group', 'aria-label': 'Use of the grid' }, [refs.play, refs.edit]),
+      refs.model, refs.save, refs.revert, refs.clear, refs.reset
     ]);
 
-    // Main column: grid + legend
-    var main = el('div', { class: 'lp-main' });
-    var legend = el('div', { class: 'card lp-legend' }, [
-      el('div', {}, [el('b', {}, 'Hold'), ' — momentary: value while pressed, reverts on release.']),
-      el('div', {}, [el('b', {}, 'Toggle'), ' — flip the parameter between two values.']),
-      el('div', {}, [el('b', {}, 'Step +/−'), ' — nudge a numeric parameter by a delta.']),
-      el('div', {}, [el('b', {}, 'Set value'), ' — set the parameter to a fixed value.']),
-      el('div', {}, [el('b', {}, 'Launch scene'), ' — trigger a named scene.']),
-      el('div', {}, [el('b', {}, 'Slider'), ' — a row of pads acting as one fader.']),
-      el('div', {}, 'Unverified on real hardware: the Mini MK3 exposes two MIDI ports; pick the output port in Devices.')
-    ]);
-
-    // Side column: inspector
+    var legend = el('div', { class: 'card lp-legend' });
+    refs.legend = legend;
+    mainHost = el('div', { class: 'lp-main' }, legend);
     inspHost = el('div', { class: 'card' });
-    var side = el('div', { class: 'lp-side' }, [inspHost]);
-
-    wrap.appendChild(toolbar);
-    wrap.appendChild(main);
-    wrap.appendChild(side);
+    sideHost = el('div', { class: 'lp-side' }, [inspHost]);
+    wrap.append(statusCard, toolbar, el('div', { class: 'lp-body' }, [mainHost, sideHost]));
     r.appendChild(wrap);
 
-    // initial paint
-    refreshGrid();
-    refreshInspector();
+    // A page that goes to the background never sees the finger lift.
+    window.addEventListener('blur', releaseAll);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) releaseAll(); });
+  }
 
-    // keep toolbar model select in sync + save disabled state on render via closure
-    root._modelSel = modelSel;
-    root._saveBtn = saveBtn;
+  function legendLines() {
+    if (editing) {
+      return [['Edit', ' \u2014 click a pad, or press it on the device, and choose what it does. Save keeps the map with the show.'],
+              ['Slider', ' \u2014 a row of pads acting as one fader: choose \u201cSlider\u2026\u201d, then click the other end.']];
+    }
+    if (App.state.show.launchpad) return [['This show has its own map.', ' Press a pad to try it; hold works like on the device.']];
+    return [['Rows 1\u20135', ' \u2014 looks, one mood per row. The round button on the right runs that mood by itself.'],
+            ['Row 6', ' \u2014 effects while you hold them.'],
+            ['Rows 7 and 8', ' \u2014 colour and speed.'],
+            ['Top', ' \u2014 brightness up and down, surprise, next, autopilot, music, tap tempo, freeze.'],
+            ['Right, bottom three', ' \u2014 autopilot of everything, original colours, blackout.']];
   }
 
   function render() {
-    if (!root) return;
+    if (!root || !App.state) return;
+    poll();
 
-    // Sync draft when server config changes and we are not dirty
-    var server = App.state && App.state.show && App.state.show.launchpad;
-    var serverCfg = server || { model: 'mini_mk3', pads: [], sliders: [] };
-    if (!dirty && JSON.stringify(serverCfg) !== JSON.stringify(draft)) {
-      draft = serverCfg;
-      gridKey = ''; inspKey = '';
+    // Follow the server while there are no edits of our own.
+    if (!dirty && JSON.stringify(serverCfg()) !== JSON.stringify(draft)) {
+      draft = serverCfg();
+      inspKey = '';
     }
 
-    // toolbar sync
-    if (root._modelSel) root._modelSel.value = cfg().model;
-    if (root._saveBtn) root._saveBtn.disabled = !dirty;
+    refreshStatus();
+    refs.play.setAttribute('aria-pressed', String(!editing));
+    refs.edit.setAttribute('aria-pressed', String(editing));
+    [refs.model, refs.save, refs.revert, refs.clear].forEach(function (b) { b.hidden = !editing; });
+    sideHost.hidden = !editing;
+    refs.model.value = cfg().model;
+    refs.save.disabled = refs.revert.disabled = !dirty;
+    refs.reset.hidden = !App.state.show.launchpad && !dirty;
+
+    var lines = legendLines(), sig = JSON.stringify(lines);
+    if (refs.legend.lpSig !== sig) {
+      refs.legend.lpSig = sig;
+      refs.legend.replaceChildren.apply(refs.legend, lines.map(function (l) { return el('div', {}, [el('b', {}, l[0]), l[1]]); }));
+    }
 
     refreshGrid();
-    refreshInspector();
-    pollInputs();
+    if (editing) { refreshInspector(); pollInputs(); }
   }
 
   App.panel({ id: 'launchpad', title: 'Launchpad', order: 20, init: init, render: render });

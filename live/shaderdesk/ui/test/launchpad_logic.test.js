@@ -146,3 +146,72 @@ test('COLORS match the backend palette and CSS maps every one', () => {
   assert.deepEqual(L.COLORS, ['white', 'red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'violet', 'pink']);
   for (const c of L.COLORS) assert.match(L.CSS_COLOR[c], /^#[0-9a-f]{6}$/i);
 });
+
+const CATALOG = {
+  looks: [{ id: 'party_1', name: 'Confetti', mood: 'party' }],
+  moods: [{ id: 'party', name: 'Party' }],
+  hits: [{ id: 'flash', name: 'Flash' }],
+};
+
+test('play pads are described by what they launch', () => {
+  assert.equal(L.commandName({ action: 'look', id: 'party_1' }, CATALOG), 'Confetti');
+  assert.equal(L.commandName({ action: 'hit', id: 'flash' }, CATALOG), 'Flash');
+  assert.equal(L.commandName({ action: 'autopilot', mood: 'all' }, CATALOG), 'Auto all');
+  assert.equal(L.commandName({ action: 'autopilot', mood: 'party' }, CATALOG), 'Auto Party');
+  assert.equal(L.commandName({ action: 'autopilot' }, CATALOG), 'Autopilot');
+  assert.equal(L.describe({ source: 'a', mode: 'play', command: { action: 'next' }, label: '' }, SCHEMA), 'Next look');
+  assert.equal(L.describe({ source: 'a', mode: 'play', command: { action: 'next' }, label: 'Go' }, SCHEMA), 'Go');
+  assert.deepEqual(L.defaultPad('a', SCHEMA, 'play').command, { action: 'next' });
+});
+
+test('withCommand keeps only the keys of the action and picks a first id', () => {
+  assert.deepEqual(L.withCommand({ action: 'look' }, CATALOG), { action: 'look', id: 'party_1' });
+  assert.deepEqual(L.withCommand({ action: 'hit', id: 'flash', mood: 'party' }, CATALOG), { action: 'hit', id: 'flash' });
+  assert.deepEqual(L.withCommand({ action: 'tap', id: 'x' }, CATALOG), { action: 'tap' });
+});
+
+test('slider cells show the value they set', () => {
+  const sources = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  const speed = { param: 'speed', sources, low: 0.25, high: 2 };
+  assert.equal(L.sliderCell(speed, 0, SCHEMA), '0.25×');
+  assert.equal(L.sliderCell(speed, 3, SCHEMA), '1×');
+  assert.equal(L.sliderCell({ param: 'level', sources, label: '' }, 2, SCHEMA), 'Level 3');
+});
+
+test('a slider keeps its label and range when rebuilt', () => {
+  const next = L.addSlider({ model: 'mini_mk3', pads: [], sliders: [] }, 'speed', ['a', 'b'], 'red', { label: 'S', low: 1, high: 2 });
+  assert.deepEqual(next.sliders[0], { param: 'speed', sources: ['a', 'b'], color: 'red', label: 'S', low: 1, high: 2 });
+});
+
+test('convert moves every pad to the same place on the other model', () => {
+  const g = L.grid('mini_mk3'), legacy = L.grid('mini_legacy');
+  const cfg = {
+    model: 'mini_mk3', pads: [{ source: g[1][0].source, mode: 'play', command: { action: 'next' } }],
+    sliders: [{ param: 'level', sources: [g[8][0].source, g[8][1].source] }],
+  };
+  const out = L.convert(cfg, 'mini_legacy');
+  assert.equal(out.model, 'mini_legacy');
+  assert.equal(out.pads[0].source, legacy[1][0].source);
+  assert.deepEqual(out.sliders[0].sources, [legacy[8][0].source, legacy[8][1].source]);
+  assert.equal(cfg.pads[0].source, g[1][0].source);
+  assert.deepEqual(L.convert(out, 'mini_mk3'), cfg);
+});
+
+test('knob profiles bind documented CCs and replace only what they take over', () => {
+  const schema = {};
+  ['hue', 'level', 'mix', 'mando1', 'mando2', 'mando3', 'mando4'].forEach(k => { schema[k] = { type: 'number', min: 0, max: 1 }; });
+  schema.speed = { type: 'number', min: -3, max: 3 };
+  const [nano, apc] = L.KNOB_PROFILES;
+  const before = [
+    { source: 'midi.cc.1.16', param: 'spin', low: 0, high: 1 },
+    { source: 'audio.bass', param: 'level', low: 0, high: 1 },
+    { source: 'audio.high', param: 'spin', low: 0, high: 1 },
+  ];
+  const after = L.applyProfile(before, nano, schema);
+  assert.equal(after.length, 9);
+  assert.deepEqual(after[0], before[2]);
+  assert.deepEqual(after.find(b => b.param === 'speed'), { source: 'midi.cc.1.17', param: 'speed', low: 0, high: 2 });
+  assert.equal(L.applyProfile([], apc, schema).find(b => b.param === 'level').source, 'midi.cc.1.56');
+  assert.ok(nano.match.test('nanoKONTROL2 · nanoKONTROL2 nanoKONTROL2 _ CTR'));
+  assert.ok(apc.match.test('APC mini mk2 · APC mini mk2 APC mini mk2 Contr'));
+});
