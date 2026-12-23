@@ -402,7 +402,9 @@ python live/shaderdesk/tools/render_loop_clips.py OUT CLIPS --size 640x360
 
 The first converts [glsl-studies](https://github.com/gokayfem/glsl-studies) (MIT) to the Desk's shader format. The second renders one loop per shader with a poster and a report (`report.jsonl`) that lists motion and the jump at the seam. Upload the MP4s from the Library.
 
-The smallest studies took 36 to 229 ms per frame on a Pi 4 at 640 × 360 even with antialiasing removed, which is why they are clips.
+`make_clip_pack.py` then gathers the good clips, their posters and a pack file with title, collection and source link, in the layout of the Desk's `media` folder. It leaves out clips that are dark, still or jump at the seam, and says which.
+
+The smallest studies took 36 to 229 ms per frame on a Pi 4 at 640 × 360 even with antialiasing removed, which is why most are clips. The five lightest are in the Library as live shaders (`gs_*`): 36 to 46 ms at 640 × 360, so they need a lower scale to hold 25 fps. Knob 1 opens the subject, knob 2 moves the camera close, knob 3 changes the light and knob 4 shifts the hue.
 
 ## Output Monitor on PC
 
