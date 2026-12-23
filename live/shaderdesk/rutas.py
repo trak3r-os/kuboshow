@@ -9,6 +9,7 @@ import shader_import
 import user_shaders
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
+BUILTIN_SHADER = "neon"     # neon.glsl, next to the code: the default, not in the catalog
 
 
 class HttpError(Exception):
@@ -264,11 +265,12 @@ def shader(server, payload):
     shader_id = payload["id"]
     if not isinstance(shader_id, str) or not re.fullmatch(r"[a-z0-9_]+", shader_id):
         raise ValueError("id must be a string of lowercase letters, digits, and underscores")
-    entry = catalog.find_entry(SHADERS_DIR, shader_id)
-    if entry is None:
-        raise HttpError(404, f"shader «{shader_id}» is not in the catalog")
-    if not catalog.runnable(entry):
-        raise ValueError(f"shader «{shader_id}» is not executable")
+    if shader_id != BUILTIN_SHADER:
+        entry = catalog.find_entry(SHADERS_DIR, shader_id)
+        if entry is None:
+            raise HttpError(404, f"shader «{shader_id}» is not in the catalog")
+        if not catalog.runnable(entry):
+            raise ValueError(f"shader «{shader_id}» is not executable")
     server.store.set_shader(shader_id)
     return server.store.state()
 

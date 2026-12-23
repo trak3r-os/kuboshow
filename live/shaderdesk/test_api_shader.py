@@ -33,11 +33,9 @@ class ApiShaderTest(unittest.TestCase):
 
     def test_id_inexistente_da_404_con_mensaje_y_no_cambia_el_estado(self):
         antes = self.server.store.state()["shader"]
-        status, body = self.post({"id": "neon"})   # integrated, not in the catalog
-        self.assertEqual(status, 404)
-        self.assertIn("neon", body["error"])
         status, body = self.post({"id": "no_existe_en_absoluto"})
         self.assertEqual(status, 404)
+        self.assertIn("no_existe_en_absoluto", body["error"])
         self.assertEqual(self.server.store.state()["shader"], antes)
 
     def test_ids_mal_formados_dan_400_y_no_cambian_el_estado(self):
@@ -55,6 +53,12 @@ class ApiShaderTest(unittest.TestCase):
         status, body = self.post({"id": entry["id"]})
         self.assertEqual(status, 200)
         self.assertEqual(body["shader"], entry["id"])
+
+    def test_built_in_shader_can_be_chosen_again(self):
+        entry = next(e for e in catalog.scan(SHADERS_DIR) if catalog.runnable(e))
+        self.post({"id": entry["id"]})
+        status, body = self.post({"id": "neon"})
+        self.assertEqual((status, body["shader"]), (200, "neon"))
 
 
 if __name__ == "__main__":
