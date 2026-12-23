@@ -1,7 +1,9 @@
 import unittest
 
+from output_gl import _line_only
 from projection_zones import validate_zones
-from zone_outline import DEFAULT_OUTLINE, NEON_OUTLINE, STYLES, outline_arc, upload_outline, validate_outline
+from zone_outline import (DEFAULT_OUTLINE, NEON_OUTLINE, STYLES, outline_arc, outline_band, outline_bands,
+                          outline_perimeter, outline_reach, upload_outline, validate_outline)
 from zone_timeline import active_act, validate_acts
 
 SQUARE = [[.2, .2], [.8, .2], [.8, .8], [.2, .8]]
@@ -62,6 +64,37 @@ class ZoneOutlineTest(unittest.TestCase):
         for i in range(3):
             self.assertAlmostEqual(starts[i] + fractions[i], starts[i + 1])
         self.assertGreater(fractions[0], fractions[1])  # the top edge is wider than the side
+
+    def test_echo_rings_reach_inwards_and_other_styles_both_ways(self):
+        echo = dict(DEFAULT_OUTLINE, style="echo", width=2, halo=30, count=4)
+        self.assertEqual(outline_bands(echo), (2.5, 120.5))
+        self.assertEqual(outline_bands(dict(echo, pulse=0)), (outline_reach(echo),) * 2)
+        for style in STYLES:
+            if style != "echo":
+                settings = dict(DEFAULT_OUTLINE, style=style, halo=9)
+                self.assertEqual(outline_bands(settings), (outline_reach(settings),) * 2)
+
+    def test_band_covers_less_than_the_box_of_a_large_shape_only(self):
+        self.assertAlmostEqual(outline_perimeter(SQUARE, 800, 600), 1680)
+        winding, area = outline_band(SQUARE, 800, 600, 10, 10)
+        self.assertEqual(winding, 1.0)
+        self.assertEqual(outline_band(SQUARE[::-1], 800, 600, 10, 10)[0], -1.0)
+        self.assertLess(area, (480 + 20) * (360 + 20) / 4)
+        self.assertGreater(outline_band(SQUARE, 800, 600, 3, 400)[1], 800 * 600)
+
+    def test_an_outline_zone_is_a_stroke_only_while_it_shows_nothing_but_lines(self):
+        zone = {"mode": "outline", "color": "#ffffff"}
+        line = (DEFAULT_OUTLINE, "#ffffff", 7)
+        self.assertEqual(_line_only(zone, 7), (line, None, 0.0))
+        self.assertIsNone(_line_only({"mode": "color", "color": "#ffffff"}, 7))
+        act = {"content": "outline", "outline": NEON_OUTLINE, "color": "#ff0000", "local": 1,
+               "envelope": 1.0, "transform": (.5, .5, 1, 0, 1.0)}
+        over = (NEON_OUTLINE, "#ff0000", 1)
+        self.assertEqual(_line_only({**zone, "_act": act}, 7), (over, None, 0.0))
+        self.assertEqual(_line_only({**zone, "_act": dict(act, envelope=.25)}, 7), (line, over, .25))
+        self.assertEqual(_line_only({**zone, "_act": dict(act, envelope=0)}, 7), (line, None, 0.0))
+        self.assertIsNone(_line_only({**zone, "_act": dict(act, content="solid")}, 7))
+        self.assertIsNone(_line_only({**zone, "_act": dict(act, _previous=act)}, 7))
 
     def test_outline_acts_default_to_chase_and_accept_independent_styles(self):
         acts = validate_acts([

@@ -55,6 +55,35 @@ def outline_reach(style):
     return reach + .5  # include the outer half pixel of the antialiased core
 
 
+def outline_bands(style):
+    """How far the style lights pixels (outwards, inwards) from its line, in pixels."""
+    if style["style"] == "echo" and style["pulse"] > 0:  # a bare line, with rings that travel inwards
+        core = style["width"] + .5
+        return core, max(style["width"], max(style["halo"], 12) * max(int(style["count"] + .5), 1)) + .5
+    reach = outline_reach(style)
+    return reach, reach
+
+
+def outline_perimeter(points, width, height):
+    return sum(hypot((b[0] - a[0]) * width, (b[1] - a[1]) * height)
+               for a, b in zip(points, [*points[1:], points[0]]))
+
+
+def outline_band(points, width, height, outer, inner):
+    """(winding, pixel area) of the quads BAND_VERTEX_GLSL draws; winding is the sign of the signed area."""
+    px = [(x * width, y * height) for x, y in points]
+    edges = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(px, [*px[1:], px[0]])]
+    winding = 1.0 if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(px, [*px[1:], px[0]])) > 0 else -1.0
+    units = [(x / hypot(x, y), y / hypot(x, y)) for x, y in edges]
+    extents = []  # how far each vertex pushes the ends of its two quads
+    for (ax, ay), (bx, by) in zip([units[-1], *units[:-1]], units):
+        reach = outer if (ax * by - ay * bx) * winding > 0 else inner
+        extents.append(reach * max(0.0, .5 - .5 * (ax * bx + ay * by)) ** .5 + 1)
+    area = sum((hypot(*edge) + extents[i] + extents[(i + 1) % len(px)]) * (outer + inner + 2)
+               for i, edge in enumerate(edges))
+    return winding, area
+
+
 def upload_outline(gl, loc, style, time, prefix="outline"):
     speed = style["speed"]
     pen = style["style"] in PEN_STYLES
@@ -82,6 +111,8 @@ uniform vec2 zoneArc[ZONE_POINTS_MAX];
 uniform vec4 outlineStroke;
 uniform vec4 outlineMotion;
 uniform int outlineStyle;
+// Offset in pixels (+ = outwards), tail, 1 - head, and the pixel length in contour units. Zero = the whole line.
+uniform vec4 strokeShape;
 
 vec2 outlinePosition(vec2 p) {
     float best = 1e20;
@@ -207,5 +238,62 @@ vec3 outlineColor(vec2 edge, bool inside, vec3 color, vec4 stroke, vec4 motion, 
     }
     profile = outlineProfile(d, stroke);
     return mix(tint, vec3(1.0), 0.5 * clamp(tip, 0.0, 1.0)) * (profile * lit + profile * tip * 0.5);
+}
+
+// The line moved off the contour by the offset, of which only tail..head is visible, with a glow on the moving ends.
+vec3 strokeColor(vec2 edge, bool inside, vec3 color, vec4 stroke, vec4 motion, int style) {
+    if (strokeShape.x != 0.0) {
+        float across = (inside ? -edge.x : edge.x) - strokeShape.x;
+        edge.x = abs(across);
+        inside = across < 0.0;
+    }
+    vec3 rgb = outlineColor(edge, inside, color, stroke, motion, style);
+    float tail = strokeShape.y;
+    float head = 1.0 - strokeShape.z;
+    if (tail <= 0.0 && head >= 1.0) return rgb;
+    float s = motion.w < 0.0 ? 1.0 - edge.y : edge.y;
+    if (s > 0.9999) s = 0.0;  // both edges are as near past vertex 1: that corner starts the line, without speckles
+    float ramp = 2.0 * strokeShape.w;  // two pixels; the ends slide past 0 and 1 so that nothing pops
+    float shown = smoothstep(tail * (1.0 + ramp) - ramp, tail * (1.0 + ramp), s)
+                * (1.0 - smoothstep(head * (1.0 + ramp) - ramp, head * (1.0 + ramp), s));
+    float tip = head < 1.0 ? exp(-abs(s - head) * 60.0) : 0.0;
+    if (tail > 0.0) tip = max(tip, exp(-abs(s - tail) * 60.0));
+    vec4 core = style == OUTLINE_ECHO && stroke.w > 0.0 ? vec4(stroke.x, 0.0, 0.0, stroke.w) : stroke;
+    vec3 hot = mix(color, vec3(1.0), 0.5) * outlineProfile(edge.x, core) * 1.5;
+    return mix(rgb, max(rgb, hot), tip) * shown;
+}
+"""
+
+# Vertex shader without buffers: one quad per edge covering every pixel within strokeReach of the contour.
+# The ends only need reach * sin(turn / 2) past a vertex, on the side where that vertex is the nearest point.
+BAND_VERTEX_GLSL = """
+uniform vec3 iResolution;
+uniform highp vec2 strokeReach;  // lit pixels outside and inside the contour
+uniform float strokeWinding;     // which side of an edge is outside; 0 = the whole output (the scissor bounds it)
+
+vec2 bandPoint(int i) {
+    return zonePoints[(i + zonePointCount) % zonePointCount] * iResolution.xy;
+}
+
+void main() {
+    if (strokeWinding == 0.0) {
+        gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
+        return;
+    }
+    int edge = gl_VertexID / 6;
+    int corner = gl_VertexID - edge * 6;
+    bool atEnd = corner == 1 || corner == 4 || corner == 5;
+    bool outer = corner == 2 || corner == 3 || corner == 5;
+    vec2 a = bandPoint(edge);
+    vec2 b = bandPoint(edge + 1);
+    vec2 dir = normalize(b - a);
+    vec2 before = atEnd ? dir : normalize(a - bandPoint(edge - 1));
+    vec2 after = atEnd ? normalize(bandPoint(edge + 2) - b) : dir;
+    vec2 reach = max(strokeReach, vec2(0.0));
+    bool convex = (before.x * after.y - before.y * after.x) * strokeWinding > 0.0;
+    float extent = (convex ? reach.x : reach.y) * sqrt(max(0.0, 0.5 - 0.5 * dot(before, after))) + 1.0;
+    vec2 normal = vec2(dir.y, -dir.x) * strokeWinding;
+    vec2 p = (atEnd ? b + dir * extent : a - dir * extent) + normal * (outer ? reach.x + 1.0 : -reach.y - 1.0);
+    gl_Position = vec4(p.x / iResolution.x * 2.0 - 1.0, 1.0 - p.y / iResolution.y * 2.0, 0.0, 1.0);
 }
 """

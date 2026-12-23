@@ -2,14 +2,17 @@
 
 
 import math
+from contextlib import contextmanager
 
 import decks
 import proyeccion
-from effects import active as active_effects
+from effects import active as active_effects, uses_history
+from zone_frame import frame_state
 from projection_zones import MAX_POINTS, ZONE_MODES, zone_geometry
 from zone_shaders import zone_shader_key
 from zone_media import ACT_GLSL, ZoneMedia
-from zone_outline import DEFAULT_OUTLINE, OUTLINE_GLSL, outline_arc, outline_reach, upload_outline
+from zone_outline import (BAND_VERTEX_GLSL, DEFAULT_OUTLINE, OUTLINE_GLSL, outline_arc, outline_band, outline_bands,
+                          outline_perimeter, outline_reach, upload_outline)
 
 # Final output pass: samples the already rendered decks A and B in their FBOs, mixes them
 # (decks.GLSL_COMPOSICION) and applies to that result crop, geometry (mesh + homography),
@@ -84,21 +87,14 @@ vec2 warpInverso(vec2 s) {
 }
 """
 
-_SALIDA_ZONAS = "#define ZONES\n" + "".join(
-    f"#define ZONE_{mode.upper()} {index}\n" for index, mode in enumerate(ZONE_MODES)
-) + """
-uniform int zoneMode;
-uniform sampler2D zoneTex;
-uniform vec3 zoneColor;
-uniform vec3 zoneColor2;
-uniform vec4 zoneSource;
-uniform float zonePulse;
-uniform float zoneLevel;
-uniform float zoneFeather;
-uniform int zonePointCount;
+# Shared by the output pass and the stroke program.
+_GLSL_POINTS = """
 #define ZONE_POINTS_MAX %d
-uniform vec2 zonePoints[ZONE_POINTS_MAX];
+uniform highp int zonePointCount;
+uniform highp vec2 zonePoints[ZONE_POINTS_MAX];
+""" % MAX_POINTS
 
+_GLSL_INSIDE = """
 bool insideZone(vec2 p) {
     // A hard, axis-aligned rectangle is already clipped by the scissor.
     if (zonePointCount == 0) return true;
@@ -114,11 +110,9 @@ bool insideZone(vec2 p) {
     }
     return inside;
 }
-""" % MAX_POINTS + OUTLINE_GLSL + ACT_GLSL
+"""
 
-_SALIDA_CUERPO = decks.GLSL_COMPOSICION + """
-out vec4 fragColor;
-
+_GLSL_CALIBRAR = """
 vec3 calibrarColor(vec3 rgb, vec2 wuv, float mask) {
     rgb = pow(max(rgb, 0.0), outGammaRGB);
     if (any(greaterThan(outBlackLevel, vec3(0.0)))) {
@@ -131,6 +125,33 @@ vec3 calibrarColor(vec3 rgb, vec2 wuv, float mask) {
     return rgb * outBrightness * mask;
 }
 
+// Overlap mask: smoothstep by edge (l,r,t,b), raised to blendPower and corrected with 1/blendGamma.
+float blendMask(vec2 uv) {
+    float mask = 1.0;
+    if (outBlend.x > 0.0) mask *= pow(smoothstep(0.0, outBlend.x, uv.x), outBlendPower);
+    if (outBlend.y > 0.0) mask *= pow(smoothstep(0.0, outBlend.y, 1.0 - uv.x), outBlendPower);
+    if (outBlend.z > 0.0) mask *= pow(smoothstep(0.0, outBlend.z, uv.y), outBlendPower);
+    if (outBlend.w > 0.0) mask *= pow(smoothstep(0.0, outBlend.w, 1.0 - uv.y), outBlendPower);
+    return pow(mask, 1.0 / outBlendGamma);
+}
+"""
+
+_SALIDA_ZONAS = "#define ZONES\n" + "".join(
+    f"#define ZONE_{mode.upper()} {index}\n" for index, mode in enumerate(ZONE_MODES)
+) + """
+uniform int zoneMode;
+uniform sampler2D zoneTex;
+uniform vec3 zoneColor;
+uniform vec3 zoneColor2;
+uniform vec4 zoneSource;
+uniform float zonePulse;
+uniform float zoneLevel;
+uniform float zoneFeather;
+""" + _GLSL_POINTS + _GLSL_INSIDE + OUTLINE_GLSL + ACT_GLSL
+
+_SALIDA_CUERPO = decks.GLSL_COMPOSICION + """
+out vec4 fragColor;
+""" + _GLSL_CALIBRAR + """
 void main() {
     vec2 uv = gl_FragCoord.xy / iResolution.xy;       // GL: y upwards
     vec2 su = vec2(uv.x, 1.0 - uv.y);                 // projector screen: y downwards (like the UI)
@@ -192,9 +213,8 @@ void main() {
     }
 #endif
 
-    // Overlap mask: smoothstep by edge (l,r,t,b), raised to blendPower and corrected with 1/blendGamma.
-    // It is calculated on the CONTENT coordinate (already corrected geometry): the ramp follows the edges
-    // of the image on the wall and the sum of two projectors still equals 1 even if there are corners or mesh.
+    // The overlap mask is calculated on the CONTENT coordinate (already corrected geometry): the ramp follows
+    // the edges of the image on the wall and the sum of two projectors still equals 1 even with corners or mesh.
 #ifdef ZONES
     vec2 blendUv = cuv;
     vec2 sourceUv = zoneSource.xy + wuv * zoneSource.zw;
@@ -202,12 +222,7 @@ void main() {
     vec2 blendUv = wuv;
     vec2 sourceUv = wuv;
 #endif
-    float mask = 1.0;
-    if (outBlend.x > 0.0) mask *= pow(smoothstep(0.0, outBlend.x, blendUv.x), outBlendPower);
-    if (outBlend.y > 0.0) mask *= pow(smoothstep(0.0, outBlend.y, 1.0 - blendUv.x), outBlendPower);
-    if (outBlend.z > 0.0) mask *= pow(smoothstep(0.0, outBlend.z, blendUv.y), outBlendPower);
-    if (outBlend.w > 0.0) mask *= pow(smoothstep(0.0, outBlend.w, 1.0 - blendUv.y), outBlendPower);
-    mask = pow(mask, 1.0 / outBlendGamma);
+    float mask = blendMask(blendUv);
 
     // Region = portion of the virtual canvas covered by this projector (the UI draws it over the canvas).
     vec2 puv = outRegion.xy + sourceUv * outRegion.zw; // canvas coordinate, y downwards
@@ -218,7 +233,7 @@ void main() {
 #ifdef ZONES
         vec2 edge = (hasOutline || zoneFeather > 0.0) ? outlinePosition(su) : vec2(0.0);
         if (zoneMode == ZONE_OUTLINE) {
-            color.rgb = outlineColor(edge, inside, zoneColor, outlineStroke, outlineMotion, outlineStyle);
+            color.rgb = strokeColor(edge, inside, zoneColor, outlineStroke, outlineMotion, outlineStyle);
         } else if (!inside) {
             color.rgb = vec3(0.0);
         } else if (zoneMode == ZONE_SCENE) {
@@ -332,6 +347,85 @@ _FUENTES = {False: FRAGMENTO_SALIDA, True: FRAGMENTO_SALIDA_WARP, "lut": FRAGMEN
             "zones": _SALIDA_CABECERA + _SALIDA_ZONAS + _SALIDA_CUERPO,
             "zoneCrossfade": _SALIDA_CABECERA + "#define ACT_CROSSFADE\n" + _SALIDA_ZONAS + _SALIDA_CUERPO}
 
+# Frames and outline zones that are only a line: a band along the contour, added with a MAX blend.
+_STROKE_VERTEX = "#version 300 es\nprecision highp float;\n" + _GLSL_POINTS + BAND_VERTEX_GLSL
+_STROKE_FRAGMENT = _SALIDA_CABECERA + _GLSL_POINTS + _GLSL_INSIDE + OUTLINE_GLSL + _GLSL_CALIBRAR + """
+uniform highp vec2 strokeReach;
+uniform vec3 zoneColor;
+uniform float zoneLevel;
+// An outline act over an outline zone: its line replaces the zone's one as far as actLineWeight says.
+uniform vec3 actLineColor;
+uniform vec4 actLineStroke;
+uniform vec4 actLineMotion;
+uniform int actLineStyle;
+uniform float actLineWeight;
+uniform bool strokeSides;   // whether inside and outside differ (offset, echo, lightning): the test is a loop
+out vec4 fragColor;
+
+void main() {
+    vec2 su = vec2(gl_FragCoord.x / iResolution.x, 1.0 - gl_FragCoord.y / iResolution.y);
+    vec2 csize = vec2(1.0 - outCrop.x - outCrop.y, 1.0 - outCrop.z - outCrop.w);
+    if (csize.x <= 0.0 || csize.y <= 0.0) discard;
+    vec2 cuv = (su - outCrop.xz) / csize;
+    if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0) discard;
+    bool inside = (strokeSides || outCalibrationPattern == 4) && insideZone(su);
+    vec2 edge = outlinePosition(su);
+    vec3 rgb = vec3(0.0);
+    if (outCalibrationPattern == 4) {                 // transitions: everything the stroke may light
+        float across = inside ? -edge.x : edge.x;
+        if (across > strokeReach.x || across < -strokeReach.y) discard;
+        rgb = vec3(1.0);
+    } else {
+        if (actLineWeight < 1.0)
+            rgb = strokeColor(edge, inside, zoneColor, outlineStroke, outlineMotion, outlineStyle);
+        if (actLineWeight > 0.0)
+            rgb = mix(rgb, outlineColor(edge, inside, actLineColor, actLineStroke, actLineMotion, actLineStyle),
+                      actLineWeight);
+        if (max(rgb.r, max(rgb.g, rgb.b)) <= 0.0) discard;
+    }
+    fragColor = vec4(calibrarColor(rgb, cuv, blendMask(cuv)) * zoneLevel, 1.0);
+}
+"""
+
+# How strokes are drawn: "band" (normal), "box" (the whole bounding box, to check and measure the band) or
+# "full" (with the output pass program, as outline zones were; used while a trail effect is on).
+STROKE_PATH = "band"
+
+
+def _rgb(color):
+    return tuple(channel / 255 for channel in bytes.fromhex(color[1:]))
+
+
+def _line_only(zone, position):
+    """(line, act line, act weight) of an outline zone that draws nothing but its line now, else None.
+    A line is (style, colour, motion clock)."""
+    if zone["mode"] != "outline":
+        return None
+    line = zone.get("outline", DEFAULT_OUTLINE), zone["color"], position
+    act = zone.get("_act")
+    if act is None:
+        return line, None, 0.0
+    if "_previous" in act or act["content"] not in ("base", "outline"):
+        return None
+    weight = act["envelope"] * act["transform"][4] if act["content"] == "outline" else 0.0
+    if weight <= 0.0:
+        return line, None, 0.0
+    over = act["outline"], act["color"], act["local"]
+    return (over, None, 0.0) if weight >= 1.0 else (line, over, weight)
+
+
+@contextmanager
+def _adding_light(gl):
+    """MAX blend: overlapping quads are harmless and a dim halo never darkens what is under it."""
+    gl.glEnable(gl.GL_BLEND)
+    try:
+        gl.glBlendEquation(gl.GL_MAX)
+        yield
+    finally:
+        gl.glBlendEquation(gl.GL_FUNC_ADD)
+        gl.glDisable(gl.GL_BLEND)
+
+
 # How to draw the deformation mesh: "lut" (baked LUT, one read per pixel; the normal) or True
 # (inverse by fixed point with uniforms: reference variant, 10 ms more expensive on the Pi; used by tests).
 MODO_WARP = "lut"
@@ -384,7 +478,11 @@ class OutputPass:
         self._zone_key = None
         self._zone_geometry = ()
         self._zone_arcs = ()
+        self._perimeters = ()
         self._rectangles = ()
+        self._stroke = None             # [program, uniforms cache], compiled on first use
+        self._stroke_frame = None       # (snapshot, output) being drawn
+        self._stroke_ready = False      # its calibration is already in the stroke program
         self._zone_media = None
         self._program, self._uniform_cache = None, {}
         self._usar_variante(False)
@@ -485,8 +583,122 @@ class OutputPass:
                 GL.glUniform2fv(self._loc("outWarp"), proyeccion.WARP_MAX * proyeccion.WARP_MAX, plano)
                 estado[2] = clave
 
-    def _draw_zones(self, zones, position, blackout, textures=None, offline=False):
-        """Draw each contour inside its bounding rectangle, with cutouts on top."""
+    def _calibration(self, snapshot, out):
+        """Crop and colour calibration of the output, into the program in use."""
+        GL = self._gl
+        crop = out["crop"] if out else None
+        GL.glUniform4f(self._loc("outCrop"), *_recorte_efectivo(crop, snapshot))
+        if not out:
+            GL.glUniform4f(self._loc("outBlend"), 0.0, 0.0, 0.0, 0.0)
+            GL.glUniform3f(self._loc("outGammaRGB"), 1.0, 1.0, 1.0)
+            GL.glUniform3f(self._loc("outBlackLevel"), 0.0, 0.0, 0.0)
+            GL.glUniform1i(self._loc("outCalibrationPattern"), 0)
+            for name in ("outBlendGamma", "outBlendPower", "outBrightness"):
+                GL.glUniform1f(self._loc(name), 1.0)
+            return
+        blend = out["blend"]
+        GL.glUniform4f(self._loc("outBlend"), *(float(blend[key]) for key in "lrtb"))
+        GL.glUniform1f(self._loc("outBlendGamma"), float(out["blendGamma"]))
+        GL.glUniform1f(self._loc("outBlendPower"), float(out["blendPower"]))
+
+        # Gamma: multiply scalar by gammaRGB per channel
+        gamma_scalar = float(out.get("gamma", 1.0))
+        gamma_rgb = out.get("gammaRGB", {"r": 1.0, "g": 1.0, "b": 1.0})
+        GL.glUniform3f(self._loc("outGammaRGB"), *(gamma_scalar * float(gamma_rgb.get(key, 1.0)) for key in "rgb"))
+
+        black_level = out.get("blackLevel", {"r": 0.0, "g": 0.0, "b": 0.0})
+        GL.glUniform3f(self._loc("outBlackLevel"), *(float(black_level.get(key, 0.0)) for key in "rgb"))
+        GL.glUniform1i(self._loc("outCalibrationPattern"),
+                       _calibration_pattern_value(out.get("calibrationPattern", "off")))
+        GL.glUniform1f(self._loc("outBrightness"), float(out["brightness"]))
+
+    def _stroke_program(self):
+        if self._stroke is None:
+            self._stroke = [decks.compilar_programa(self._gl, _STROKE_VERTEX, _STROKE_FRAGMENT), {}]
+        return self._stroke
+
+    def _draw_stroke(self, index, points, lines, level, offset=0.0, tail=0.0, head=1.0):
+        """Light one contour with the stroke program; `lines` as returned by _line_only."""
+        GL = self._gl
+        line, over, weight = lines
+        styles = [line[0]] if over is None else [line[0], over[0]]
+        outer, inner = (max(side) for side in zip(*map(outline_bands, styles)))
+        outer, inner = outer + offset, inner - offset
+        left, top, right, bottom = self._zone_geometry[index][0]
+        x0, y0, x1, y1 = self._box(left, top, right, bottom, math.ceil(max(outer, 0)))
+        winding, area = outline_band(points, self._width, self._height, max(outer, 0), max(inner, 0))
+        if STROKE_PATH == "box" or area >= (x1 - x0) * (y1 - y0):  # echo rings, small shapes: the box is cheaper
+            winding = 0.0
+        previous = self._program, self._uniform_cache
+        self._program, self._uniform_cache = self._stroke_program()
+        try:
+            GL.glUseProgram(self._program)
+            if not self._stroke_ready:
+                GL.glUniform3f(self._loc("iResolution"), float(self._width), float(self._height), 1.0)
+                self._calibration(*self._stroke_frame)
+                self._stroke_ready = True
+            GL.glUniform1i(self._loc("zonePointCount"), len(points))
+            GL.glUniform2fv(self._loc("zonePoints"), len(points),
+                            [coordinate for point in points for coordinate in point])
+            GL.glUniform2fv(self._loc("zoneArc"), len(points), self._zone_arcs[index])
+            GL.glUniform2f(self._loc("strokeReach"), outer, inner)
+            GL.glUniform1f(self._loc("strokeWinding"), winding)
+            GL.glUniform1i(self._loc("strokeSides"),
+                           int(offset != 0 or any(style["style"] in ("echo", "lightning") for style in styles)))
+            GL.glUniform4f(self._loc("strokeShape"), offset, tail, 1.0 - head, 1.0 / self._perimeters[index])
+            GL.glUniform3f(self._loc("zoneColor"), *_rgb(line[1]))
+            GL.glUniform1f(self._loc("zoneLevel"), level)
+            upload_outline(GL, self._loc, line[0], line[2])
+            GL.glUniform1f(self._loc("actLineWeight"), weight)
+            if over is not None:
+                GL.glUniform3f(self._loc("actLineColor"), *_rgb(over[1]))
+                upload_outline(GL, self._loc, over[0], over[2], "actLine")
+            GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
+            with _adding_light(GL):
+                GL.glDrawArrays(GL.GL_TRIANGLES, 0, 6 * len(points) if winding else 3)
+        finally:
+            self._program, self._uniform_cache = previous
+            GL.glUseProgram(self._program)
+
+    def _draw_frame_full(self, index, zone, frame, clock, tail, head):
+        """A frame drawn by the output pass program itself, so that trail effects reach it."""
+        GL = self._gl
+        points, style = zone["points"], frame["outline"]
+        offset = frame["offset"]
+        left, top, right, bottom = self._zone_geometry[index][0]
+        x0, y0, x1, y1 = self._box(left, top, right, bottom,
+                                   math.ceil(max(outline_bands(style)[0] + offset, 0)))
+        GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
+        GL.glUniform1i(self._loc("zoneMode"), ZONE_MODES.index("outline"))
+        GL.glUniform1i(self._loc("zonePointCount"), len(points))
+        GL.glUniform2fv(self._loc("zonePoints"), len(points), [coordinate for point in points for coordinate in point])
+        for uniform, row in zip(("outHx", "outHy", "outHw"), proyeccion.IDENTIDAD):
+            GL.glUniform3f(self._loc(uniform), *row)
+        GL.glUniform4f(self._loc("zoneSource"), 0.0, 0.0, 1.0, 1.0)
+        GL.glUniform3f(self._loc("zoneColor"), *_rgb(frame["color"]))
+        GL.glUniform1f(self._loc("zoneLevel"), frame["level"])
+        GL.glUniform1f(self._loc("zoneFeather"), 0.0)
+        GL.glUniform2fv(self._loc("zoneArc"), len(points), self._zone_arcs[index])
+        upload_outline(GL, self._loc, style, clock)
+        if self._zone_media is not None:
+            self._zone_media.bind(self._loc, index, None, 1.0, None, 1.0, False)
+        GL.glUniform4f(self._loc("strokeShape"), offset, tail, 1.0 - head, 1.0 / self._perimeters[index])
+        try:
+            with _adding_light(GL):
+                GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+        finally:
+            GL.glUniform4f(self._loc("strokeShape"), 0.0, 0.0, 0.0, 0.0)  # outline zones draw the whole line
+
+    def _box(self, left, top, right, bottom, reach):
+        """Pixel box (top-left origin) of a shape, grown by `reach`."""
+        return (max(0, math.floor(left * self._width) - reach), max(0, math.floor(top * self._height) - reach),
+                min(self._width, math.ceil(right * self._width) + reach),
+                min(self._height, math.ceil(bottom * self._height) + reach))
+
+    def _draw_zones(self, zones, position, blackout, textures=None, offline=False, chart=0, trails=False):
+        """Draw each contour inside its bounding rectangle, with cutouts on top and then the frames.
+
+        chart: the calibration pattern of the output (1 also for the test card), 0 for a normal picture."""
         GL = self._gl
         GL.glClearColor(0.0, 0.0, 0.0, 1.0)
         GL.glClear(GL.GL_COLOR_BUFFER_BIT)
@@ -501,19 +713,28 @@ class OutputPass:
                              for zone in zones)
         if geometry_key != self._zone_key:
             self._zone_geometry = tuple(zone_geometry(zone) for zone in zones)
-            self._zone_arcs = tuple(outline_arc(zone["points"], self._width, self._height)
-                                    if zone["mode"] != "mask" else () for zone in zones)
+            self._zone_arcs = tuple(outline_arc(zone["points"], self._width, self._height) for zone in zones)
+            self._perimeters = tuple(outline_perimeter(zone["points"], self._width, self._height) for zone in zones)
             # Geometry is validated as simple and non-degenerate before it reaches the renderer.
             self._rectangles = tuple(len(points) == 4 and all(len(set(axis)) == 2 for axis in zip(*points))
                                      for _, points in geometry_key)
             self._zone_key = geometry_key
         ordered = sorted(range(len(zones)), key=lambda index: zones[index]["mode"] == "mask")
+        self._stroke_ready = False
+        if any("frame" in zone for zone in zones):
+            self._stroke_program()      # now, not when a timed frame first lights up in the middle of the show
+        full = trails or (STROKE_PATH == "full" and not chart)
         GL.glEnable(GL.GL_SCISSOR_TEST)
         try:
             for index in ordered:
                 zone = zones[index]
                 bounds, inverse = self._zone_geometry[index]
-                if not zone["enabled"]:
+                if not zone["enabled"] or zone.get("_dark"):  # dark: level 0 in a transition's surface, frame only
+                    continue
+                lines = None if chart else _line_only(zone, position)
+                if lines is not None and not full:
+                    if zone["level"] > 0:
+                        self._draw_stroke(index, zone["points"], lines, zone["level"])
                     continue
                 left, top, right, bottom = bounds
                 style = zone.get("outline", DEFAULT_OUTLINE) if zone["mode"] == "outline" else None
@@ -530,10 +751,7 @@ class OutputPass:
                     y0, y1 = (math.ceil(y * self._height - .5) for y in (top, bottom))
                 else:
                     reach = math.ceil(max(map(outline_reach, styles), default=0))
-                    x0 = max(0, math.floor(left * self._width) - reach)
-                    x1 = min(self._width, math.ceil(right * self._width) + reach)
-                    y0 = max(0, math.floor(top * self._height) - reach)
-                    y1 = min(self._height, math.ceil(bottom * self._height) + reach)
+                    x0, y0, x1, y1 = self._box(left, top, right, bottom, reach)
                 GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
                 GL.glUniform1i(self._loc("zoneMode"), ZONE_MODES.index(zone["mode"]))
                 points = zone["points"]
@@ -567,7 +785,24 @@ class OutputPass:
                         aspect = (right - left) * self._width / ((bottom - top) * self._height)
                         self._zone_media.bind(self._loc, index, act, aspect, textures,
                                               self._width / self._height, offline)
-                GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+                if lines is None:
+                    GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+                else:
+                    with _adding_light(GL):
+                        GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+            if chart in (0, 4):  # the test card and the other charts hide the frames
+                for index, zone in enumerate(zones):
+                    frame = zone.get("frame")
+                    state = frame_state(frame, position) if frame and zone["enabled"] else None
+                    if state is None:
+                        continue
+                    clock, tail, head = state
+                    if full:
+                        self._draw_frame_full(index, zone, frame, clock, tail, head)
+                    else:
+                        lines = (frame["outline"], frame["color"], clock), None, 0.0
+                        self._draw_stroke(index, zone["points"], lines, frame["level"],
+                                          frame["offset"], tail, head)
         finally:
             GL.glDisable(GL.GL_SCISSOR_TEST)
 
@@ -623,54 +858,16 @@ class OutputPass:
         GL.glUniform1i(self._loc("blackout"), 1 if blackout else 0)
 
         # Output uniforms.
-        crop = out["crop"] if out else None
-        GL.glUniform4f(self._loc("outCrop"), *_recorte_efectivo(crop, snapshot))
+        self._calibration(snapshot, out)
         if out:
             region = out["region"]
-            blend = out["blend"]
-            corners = out["corners"]
-
-            GL.glUniform4f(self._loc("outRegion"),
-                           float(region["x"]), float(region["y"]),
-                           float(region["w"]), float(region["h"]))
-            GL.glUniform4f(self._loc("outBlend"),
-                           float(blend["l"]), float(blend["r"]),
-                           float(blend["t"]), float(blend["b"]))
-            GL.glUniform1f(self._loc("outBlendGamma"), float(out["blendGamma"]))
-            GL.glUniform1f(self._loc("outBlendPower"), float(out["blendPower"]))
-
-            # Gamma: multiply scalar by gammaRGB per channel
-            gamma_scalar = float(out.get("gamma", 1.0))
-            gamma_rgb = out.get("gammaRGB", {"r": 1.0, "g": 1.0, "b": 1.0})
-            gr = gamma_scalar * float(gamma_rgb.get("r", 1.0))
-            gg = gamma_scalar * float(gamma_rgb.get("g", 1.0))
-            gb = gamma_scalar * float(gamma_rgb.get("b", 1.0))
-            GL.glUniform3f(self._loc("outGammaRGB"), gr, gg, gb)
-
-            # Black level
-            black_level = out.get("blackLevel", {"r": 0.0, "g": 0.0, "b": 0.0})
-            GL.glUniform3f(self._loc("outBlackLevel"),
-                           float(black_level.get("r", 0.0)),
-                           float(black_level.get("g", 0.0)),
-                           float(black_level.get("b", 0.0)))
-
-            # Calibration pattern
-            pattern = out.get("calibrationPattern", "off")
-            GL.glUniform1i(self._loc("outCalibrationPattern"), _calibration_pattern_value(pattern))
-
-            GL.glUniform1f(self._loc("outBrightness"), float(out["brightness"]))
+            GL.glUniform4f(self._loc("outRegion"), *(float(region[key]) for key in "xywh"))
             if not zones:
-                self._subir_geometria(estado, corners, float(snapshot.get("keystone", 0.0)), warp, con_warp)
+                self._subir_geometria(estado, out["corners"], float(snapshot.get("keystone", 0.0)), warp, con_warp)
             GL.glUniform1i(self._loc("outTestPattern"), 1 if out["testPattern"] else 0)
         else:
             GL.glUniform4f(self._loc("outRegion"), 0.0, 0.0, 1.0, 1.0)
-            GL.glUniform4f(self._loc("outBlend"), 0.0, 0.0, 0.0, 0.0)
             GL.glUniform1i(self._loc("outTestPattern"), 0)
-            GL.glUniform3f(self._loc("outGammaRGB"), 1.0, 1.0, 1.0)
-            GL.glUniform3f(self._loc("outBlackLevel"), 0.0, 0.0, 0.0)
-            GL.glUniform1i(self._loc("outCalibrationPattern"), 0)
-            for name in ("outBlendGamma", "outBlendPower", "outBrightness"):
-                GL.glUniform1f(self._loc(name), 1.0)
             self._subir_geometria(estado, None, 0.0, None, False)
 
         # Mix of decks: unit 1 = deck A, unit 2 = deck B (in mode A or B the
@@ -700,8 +897,12 @@ class OutputPass:
         GL.glUniform2f(self._loc("titleUvMax"), uv_max_x, uv_max_y)
 
         if zones:
+            self._stroke_frame = snapshot, out
+            chart = _calibration_pattern_value(out.get("calibrationPattern", "off")) or int(bool(out["testPattern"]))
+            # Trails are the only effects that reach a line; the other ones only change the scene.
             self._draw_zones(zones, snapshot.get("_projection_time", 0.0), blackout or not out["enabled"],
-                             snapshot.get("_zone_textures"), snapshot.get("_offline", False))
+                             snapshot.get("_zone_textures"), snapshot.get("_offline", False), chart,
+                             uses_history(enabled))
         else:
             if self._zone_media is not None:
                 self._zone_media.retain(())
@@ -738,6 +939,9 @@ class OutputPass:
                 GL.glDeleteProgram(prog)
         self._variantes.clear()
         self._uniform_cache.clear()
+        if self._stroke is not None:
+            GL.glDeleteProgram(self._stroke[0])
+            self._stroke = None
         if self._post is not None:
             self._post.release()
             self._post = None

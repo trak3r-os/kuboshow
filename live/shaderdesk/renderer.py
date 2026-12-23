@@ -449,7 +449,9 @@ def _surface_snapshot(snapshot):
     for output in snapshot.get("outputs") or ():
         flat = dict(output, calibrationPattern="white", testPattern=False)
         if flat.get("zones"):
-            flat["zones"] = [zone if zone.get("level", 1) > 0 else dict(zone, enabled=False)
+            # A frame has its own brightness: a zone at level 0 keeps it lit.
+            flat["zones"] = [zone if zone.get("level", 1) > 0 else
+                             dict(zone, _dark=True) if "frame" in zone else dict(zone, enabled=False)
                              for zone in flat["zones"]]
         outputs.append(flat)
     return dict(snapshot, outputs=outputs)

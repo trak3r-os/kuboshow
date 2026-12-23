@@ -5,7 +5,8 @@
   const defaults = {style: 'solid', width: 3, halo: 0, glow: .55, pulse: 1, speed: .5, length: .18, phase: 0, count: 8, hold: .1};
   const neon = {...defaults, style: 'chase', width: 4, halo: 20, glow: .65, pulse: .9, speed: .45, length: .22};
   const styles = {solid: 'Solid', chase: 'Chase (comet)', draw: 'Draw and erase', dashes: 'Marching dashes',
-    lightning: 'Lightning', echo: 'Echo rings', sparkle: 'Sparkle', rainbow: 'Rainbow', trace: 'Contour loop (draw, hold, restart)'};
+    lightning: 'Lightning', echo: 'Echo rings', sparkle: 'Sparkle', rainbow: 'Rainbow', trace: 'Contour loop (draw, hold, restart)',
+    breathe: 'Breathing'};
   // Looks with names a person would use. Each one is a complete outline (the colour stays the zone's own).
   const presets = [
     {id: 'neon', label: 'Neon chase', hint: 'A glowing comet runs around the edge.', settings: neon},
@@ -13,6 +14,8 @@
       settings: {...defaults, style: 'trace', width: 3, halo: 14, glow: .55, speed: .35, hold: .3}},
     {id: 'solid', label: 'Steady line', hint: 'A calm, constant line with a soft glow.',
       settings: {...defaults, style: 'solid', width: 3, halo: 12, glow: .5, pulse: 0}},
+    {id: 'breathe', label: 'Breathing', hint: 'The whole line fades up and down, like breathing.',
+      settings: {...defaults, style: 'breathe', width: 3, halo: 16, glow: .6, pulse: .85, speed: .3}},
     {id: 'draw', label: 'Draw and erase', hint: 'Draws the outline, holds it, then wipes it away.',
       settings: {...defaults, style: 'draw', width: 3, halo: 12, glow: .5, speed: .3, hold: .25}},
     {id: 'dashes', label: 'Marching dashes', hint: 'Dashes travel along the edge.',
@@ -32,6 +35,7 @@
     neon: `<rect ${frame} stroke-opacity=".25"/><path d="M6 26V6h26" stroke-width="3" stroke-linecap="round"/>`,
     trace: `<rect ${frame} stroke-opacity=".25"/><path d="M42 6H6v20h36V14" stroke-width="3" stroke-linecap="round"/><circle cx="42" cy="14" r="2.5" fill="currentColor"/>`,
     solid: `<rect ${frame} stroke-width="3"/>`,
+    breathe: `<rect ${frame} stroke-width="10" stroke-opacity=".18"/><rect ${frame} stroke-width="6" stroke-opacity=".3"/><rect ${frame} stroke-width="2.4"/>`,
     draw: `<rect ${frame} stroke-opacity=".25"/><path d="M6 26V6h36v12" stroke-width="3" stroke-linecap="round"/>`,
     dashes: `<rect ${frame} stroke-width="3" stroke-dasharray="6 4"/>`,
     lightning: `<path d="M6 8l5 -2 4 3 5-3 5 3 5-3 5 3 6-1 1 6 -3 3 3 4 -1 6 -6 -2 -5 3 -5-3 -5 3 -5-3 -5 3 -4-2 1-5 -3-3 3-4z" stroke-width="1.6" fill="none"/>`,
@@ -39,10 +43,12 @@
     sparkle: `<rect ${frame} stroke-opacity=".3"/><path d="M12 6v0M24 6v0M38 10v0M42 20v0M30 26v0M14 26v0M6 16v0" stroke-width="4" stroke-linecap="round"/>`,
     rainbow: `<defs><linearGradient id="zo-rb"><stop offset="0" stop-color="#ff4f6d"/><stop offset=".35" stop-color="#ffd24f"/><stop offset=".65" stop-color="#4fe39b"/><stop offset="1" stop-color="#4f9dff"/></linearGradient></defs><rect ${frame} stroke="url(#zo-rb)" stroke-width="3.5"/>`,
   };
-  const icon = id => {
+  let galleries = 0;          // each gallery needs its own gradient id: one inside a hidden gallery paints nothing
+  const icon = (id, gallery) => {
     const holder = document.createElement('span');
     holder.className = 'zo-icon';
-    holder.innerHTML = `<svg viewBox="0 0 48 32" width="48" height="32" fill="none" stroke="currentColor" aria-hidden="true">${icons[id]}</svg>`;
+    const art = icons[id].replace(/zo-rb/g, 'zo-rb' + gallery);
+    holder.innerHTML = `<svg viewBox="0 0 48 32" width="48" height="32" fill="none" stroke="currentColor" aria-hidden="true">${art}</svg>`;
     return holder;
   };
   // Parameters up front (sliders) and under "More" (numbers). `styles` limits a parameter to the styles that read it.
@@ -85,15 +91,16 @@
     neon,
     presets,
     styles,
-    create(change) {
+    create(change, label = 'Outline look') {
       const el = App.el;
+      const galleryId = ++galleries;
       const hint = el('p', {class: 'zo-hint'});
       const cards = presets.map(preset => {
         const card = el('button', {type: 'button', class: 'zo-card', title: preset.hint, 'aria-pressed': 'false',
-          onclick: () => change({...preset.settings})}, icon(preset.id), el('span', {}, preset.label));
+          onclick: () => change({...preset.settings})}, icon(preset.id, galleryId), el('span', {}, preset.label));
         return {preset, card};
       });
-      const gallery = el('div', {class: 'zo-gal', role: 'group', 'aria-label': 'Outline look'}, cards.map(item => item.card));
+      const gallery = el('div', {class: 'zo-gal', role: 'group', 'aria-label': label}, cards.map(item => item.card));
       const rows = {}, numbers = {};
       for (const [key, [caption, min, max, step, lo, hi, only]] of Object.entries(front)) {
         const input = el('input', {type: 'range', min: lo, max: hi, step, 'aria-label': caption,

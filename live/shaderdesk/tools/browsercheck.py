@@ -76,7 +76,8 @@ def panel_checks():
                   probar_secciones_y_menu_de_control, probar_nombres_de_mandos, probar_historial_y_biblioteca,
                   probar_enlaces_de_salida, probar_calibracion_de_salida),
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
-                  test_zone_presets, test_zone_projection_cues, test_zone_chart, test_create_event),
+                  test_zone_presets, test_zone_projection_cues, test_zone_chart, test_zone_frames,
+                  test_zone_frame_times, test_create_event),
     }
 
 
@@ -315,9 +316,9 @@ def test_photo_mapping(page):
     button = lambda name: page.get_by_role("button", name=name, exact=True)
     button("Zones").click()
     canvas = page.locator(".pz-canvas")
-    button("Project frame").click()
+    button("Project border").click()
     page.wait_for_function("App.state.zoneCalibration?.zone === 'frame'")
-    button("End frame").click()
+    button("End border").click()
     page.wait_for_function("App.state.zoneCalibration === null")
     photo = Image.new("RGB", (800, 450), "#161c26")
     photo.paste("#ffcc44", (160, 90, 400, 270))
@@ -516,6 +517,156 @@ def test_zone_chart(page):
     page.get_by_role("button", name="Perform mode", exact=True).click()
     page.wait_for_function("App.state.zoneCalibration === null")
     page.get_by_role("button", name="Perform mode", exact=True).click()
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_frame_times(page):
+    """Frame, then content in one press; dragging a frame bar, editing its draw-in and undoing it."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    assert page.request.post(url + "/api/configure", data={"duration": 60, "outputs": [{"zones": [
+        {"name": "Door", "mode": "color", "color": "#2277ff", "points": [[.1, .2], [.4, .2], [.4, .8], [.1, .8]]},
+    ]}]}).ok
+    assert page.request.post(url + "/api/transport", data={"action": "stop"}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    page.get_by_role("button", name="Animate", exact=True).click()
+    zone = "App.state.show.outputs[0].zones[0]"
+    page.get_by_role("button", name="Frame, then content", exact=True).click()
+    page.wait_for_function(f"{zone}.frame?.times.length === 1 && {zone}.acts?.length === 2")
+    made = page.evaluate(zone)
+    assert made["frame"]["times"] == [{"start": 0, "end": 12, "drawIn": 2, "drawOut": 1.5}], made["frame"]
+    assert made["frame"]["color"] != "#2277ff" and made["frame"]["outline"]["style"] == "solid"   # seen over the fill
+    assert [(act["content"], act["start"], act["end"], act["fadeIn"], act["fadeOut"]) for act in made["acts"]] == [
+        ("black", 0, 4, 0, 1.5), ("black", 10.5, 60, 1.5, 0)], made["acts"]
+    expect(page.get_by_label("Draw in (s)")).to_have_value("2")
+    bar, track = page.locator(".za-time"), page.locator(".za-framelane .za-line")
+    bar.scroll_into_view_if_needed()      # on a phone the bar can sit under the fixed bottom rail
+    box, width = bar.bounding_box(), track.bounding_box()["width"]
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    assert page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('.za-time') !== null", [x, y])
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + width / 6, y, steps=6)
+    page.mouse.up()
+    page.wait_for_function(f"{zone}.frame.times[0].start > 8")
+    moved = page.evaluate(f"{zone}.frame.times[0]")
+    assert round(moved["end"] - moved["start"], 2) == 12 and moved["drawIn"] == 2, moved
+    draw_in = page.get_by_label("Draw in (s)")
+    draw_in.fill("3")
+    draw_in.press("Tab")
+    page.wait_for_function(f"{zone}.frame.times[0].drawIn === 3")
+    def undo():                                                    # Ctrl+Z is ignored inside a number field
+        page.evaluate("document.activeElement.blur()")
+        page.keyboard.press("Control+z")
+    undo()
+    page.wait_for_function(f"{zone}.frame.times[0].drawIn === 2")
+    expect(draw_in).to_have_value("2")
+    undo()                                                         # the drag
+    page.wait_for_function(f"{zone}.frame.times[0].start === 0")
+    undo()                                                         # the whole sequence, frame and acts, at once
+    page.wait_for_function(f"!{zone}.frame && !{zone}.acts")
+    expect(page.locator(".za-framelane")).to_have_count(0)
+    page.get_by_role("button", name="Frame, then content", exact=True).click()
+    page.wait_for_function(f"{zone}.frame?.times.length === 1")
+    duration = page.get_by_label("Show duration (s)")
+    page.evaluate(f"App.post('/api/configure', {{...App.show(), outputs: App.show().outputs.map(output => "
+                  "({...output, zones: output.zones.map(zone => ({...zone, acts: []}))}))})")
+    page.wait_for_function(f"!{zone}.acts")
+    duration.fill("11")                                            # the frame time ends at 12
+    duration.press("Tab")
+    expect(duration).to_have_value("60")
+    page.get_by_role("button", name="Always lit", exact=True).click()
+    page.wait_for_function(f"{zone}.frame.times.length === 0")
+    expect(page.locator(".za-time")).to_have_text("Always lit")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    # Every zone, one after another: staggered from left to right in one undo step.
+    row = lambda x: {"name": f"Window {x}", "mode": "color", "points": [[x, .2], [x + .2, .2], [x + .2, .6], [x, .6]]}
+    assert page.request.post(url + "/api/configure", data={"duration": 60, "outputs": [{"zones": [row(.7), row(.1), row(.4)]}]}).ok
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    page.get_by_role("button", name="Animate", exact=True).click()
+    page.get_by_label("Every zone, one after another").check()
+    page.locator(".za-sequence").get_by_label("Delay (s)").fill("1")
+    page.get_by_role("button", name="Frame, then content", exact=True).click()
+    page.wait_for_function("JSON.stringify(App.state.show.outputs[0].zones.map(z => z.frame?.times[0].start)) === '[2,0,1]'")
+    undo()
+    page.wait_for_function("App.state.show.outputs[0].zones.every(z => !z.frame && !z.acts)")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_frames(page):
+    """One click frames a surface; its look, then the same frame on three zones left to right, undone in one step."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    square = lambda x: [[x, .3], [x + .2, .3], [x + .2, .7], [x, .7]]
+    assert page.request.post(url + "/api/configure", data={"duration": 20, "outputs": [{"zones": [
+        {"name": name, "mode": mode, "color": "#ffad57", "points": square(x)}
+        for name, mode, x in (("Left", "color", .08), ("Middle", "mask", .4), ("Right", "color", .72))
+    ]}]}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    section = page.locator(".pz-fr")
+    frames = lambda: page.evaluate("App.state.show.outputs[0].zones.map(z => z.frame || null)")
+    count = lambda n: page.wait_for_function(f"App.state.show.outputs[0].zones.filter(z => z.frame).length === {n}")
+
+    section.get_by_role("button", name="Add frame").click()
+    count(1)
+    frame = frames()[0]
+    assert (frame["color"], frame["offset"], frame["outline"]["style"], frame["times"]) == ("#4eeaff", 0, "chase", [])
+    expect(page.get_by_role("img", name="Has a frame")).to_have_count(1)
+    section.get_by_role("group", name="Frame look").get_by_role("button", name="Contour loop").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].frame.outline.style === 'trace'")
+    for label, value, path, expected in (("Frame color", "#ff0080", "color", "'#ff0080'"),
+                                         ("Distance from edge (px)", "-12", "offset", "-12"),
+                                         ("Frame brightness", "80", "level", "0.8")):
+        control = section.get_by_label(label)
+        control.fill(value)
+        control.dispatch_event("change")
+        page.wait_for_function(f"App.state.show.outputs[0].zones[0].frame.{path} === {expected}")
+    # A change of content keeps the frame.
+    page.get_by_role("group", name="Content").get_by_role("button", name="Gradient").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].mode === 'gradient'")
+    assert frames()[0]["offset"] == -12
+
+    section.get_by_text("Frame several zones").click()
+    section.get_by_role("button", name="None", exact=True).click()
+    expect(section.get_by_role("button", name="Apply to 0 zones")).to_be_disabled()
+    section.get_by_role("button", name="All", exact=True).click()
+    expect(section.get_by_label("Delay (s)")).to_be_hidden()
+    section.get_by_label("Light up").select_option("left")
+    section.get_by_label("Delay (s)").fill("0.5")
+    section.get_by_role("button", name="Apply to 3 zones").click()
+    count(3)
+    made = frames()
+    assert [f["outline"]["phase"] for f in made] == [0, .825, .65], made     # trace at .35 loops/s, .5 s apart
+    assert {(f["color"], f["offset"], f["level"]) for f in made} == {("#ff0080", -12, .8)}
+    expect(page.locator("#toasts")).to_contain_text("Frame on 3 zones: left to right")
+    page.keyboard.press("Control+z")
+    count(1)
+    assert frames()[1:] == [None, None] and frames()[0]["outline"]["phase"] == 0 and frames()[0]["offset"] == -12
+    page.keyboard.press("Control+Shift+z")
+    count(3)
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    short = page.evaluate("""() => [...document.querySelectorAll('.pz-fr :is(button,select,input:not([type=checkbox]),summary,.pz-fr-chip)')]
+      .filter(node => node.offsetParent && node.getBoundingClientRect().height < 43.5).map(node => node.outerHTML.slice(0, 90))""")
+    assert not short, short
+    # Perform mode refuses the edit like any other.
+    page.get_by_role("button", name="Perform mode", exact=True).click()
+    page.evaluate("[...document.querySelectorAll('.pz-fr button')].find(b => b.textContent === 'Remove frames').click()")
+    page.wait_for_timeout(300)
+    assert all(frames())
+    page.get_by_role("button", name="Perform mode", exact=True).click()
+    page.locator('#rail button[aria-label="Projection"]').click()     # Perform mode goes back to the Desk
+    section.get_by_role("button", name="Remove frames").click()
+    count(0)
+    expect(page.get_by_role("img", name="Has a frame")).to_have_count(0)
+    section.get_by_role("button", name="Add frame").click()
+    count(1)
+    section.get_by_role("button", name="Remove frame", exact=True).click()
+    count(0)
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 

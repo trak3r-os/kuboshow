@@ -116,9 +116,9 @@ test('the words match the ranges and the zone editor warning', () => {
   assert.match(C.summary(effects), /^Too heavy · (about \d+|\d+–\d+) fps$/);
   assert.match(effects.suggestion, /turn off the ink edges effect/);
   assert.equal(C.estimate(look({bloom: 1}), {...env(), labels: {bloom: 'Glow'}}).parts.at(-1).label, 'Effect Glow');
-  // ZoneLogic.budget says two shader zones plus four outlines are over budget: never "Smooth" here.
+  // ZoneLogic.budget says two shader zones plus six lines can go over budget: never "Smooth" here.
   const zones = [zone('shader', small, {shader: 'cheap'}), zone('shader', small, {shader: 'cheap'}),
-    ...[0, 1, 2, 3].map(i => zone('outline', rect(i / 10, 0, i / 10 + .05, .05)))];
+    ...[0, 1, 2, 3, 4, 5].map(i => zone('outline', rect(i / 10, 0, i / 10 + .05, .05)))];
   const crowded = C.estimate(look({}, {outputs: [output(zones)]}), env());
   assert.equal(crowded.level, 'warn');
   assert.match(crowded.notes.join(), /over budget/);
@@ -207,7 +207,30 @@ test('zone set-ups of the manual (tools/medir_zonas_drm.py), 800x600', t => {
     const result = C.estimate(look({}, {outputs: [output(zones)]}), env());
     const ok = result.low <= measured && measured <= result.high;
     row(t, name, '800x600', `${measured} ms`, result, ok);
+    // These lines were measured when every stroke filled its bounding box. Strokes now shade a band (all but echo), so
+    // the old figures are only a ceiling until the Pi is measured again.
+    if (zones.some(item => item.mode === 'outline' && item.outline.style !== 'echo')) assert.ok(result.ms < measured, name);
     // The small heavy zone is the known miss: the model charges a shader zone by its size.
-    if (name !== '1 shader (heavy), small') assert.ok(Math.abs(result.ms - measured) <= measured * .3, name);
+    else if (name !== '1 shader (heavy), small') assert.ok(Math.abs(result.ms - measured) <= measured * .3, name);
   }
+});
+
+test('a line costs by its length and thickness, echo by its box, and frames count like outlines', () => {
+  const base = zones => ms(look({}, {outputs: [output(zones)]}), '800x600');
+  const line = (points, style = {}) => zone('outline', points, {outline: {style: 'solid', width: 3, halo: 8, ...style}});
+  const empty = base([zone('color')]), plain = base([zone('color'), line(full)]) - empty;
+  assert.ok(base([zone('color'), line(full, {halo: 30})]) - empty > 2 * plain);              // thickness
+  assert.ok(base([zone('color'), line(small)]) - empty < plain);                             // length
+  assert.ok(base([zone('color'), line(full, {style: 'echo'})]) - empty > 4 * plain);         // fills the box
+  assert.ok(base([zone('color'), line(full, {style: 'lightning'})]) - empty > plain);        // strays from the contour
+  const tiny = rect(.1, .1, .13, .13);
+  assert.ok(base([zone('color'), line(tiny, {halo: 100})]) - empty < 1 + 27 * (230 * 225) / (800 * 600));  // never over its box
+  const framed = (extra = {}) => zone('color', full, {frame: {level: 1, outline: {style: 'solid', width: 3, halo: 8}, ...extra}});
+  const bare = base([zone('color', full)]);
+  assert.ok(Math.abs(base([framed()]) - bare - plain) < 1e-9);
+  assert.equal(base([framed({level: 0})]), bare);
+  assert.equal(base([{...framed(), enabled: false}, zone('color', full)]), bare);
+  const whole = look({}, {outputs: [output([framed(), zone('mask', small, {frame: framed().frame})])]});
+  assert.equal(ms(C.lookOf(whole)), ms(whole));
+  assert.match(C.estimate(whole, env()).parts.map(item => item.label).join(), /Zone “mask” frame/);
 });

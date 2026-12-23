@@ -221,7 +221,8 @@
     {id: 'centre', label: 'From the centre'},
   ];
   const rippleGroup = zones => zones.map((zone, index) => ({zone, index})).filter(({zone}) =>
-    zone.enabled !== false && zone.mode !== 'mask' && (zone.mode === 'pulse' || zone.acts?.length)).map(item => item.index);
+    zone.enabled !== false && zone.mode !== 'mask' && (['pulse', 'outline'].includes(zone.mode) || zone.acts?.length))
+    .map(item => item.index);
 
   // Step number of each zone in `group`. Zones at about the same position share a step, so a column of tiles, or two
   // surfaces at equal distance from the centre, light together.
@@ -247,14 +248,16 @@
   }
 
   // Make the animation chase across the zones, `delay` seconds per step: pulse zones get the first period and a
-  // stepped phase, and each zone's acts move together so their first starts are stepped. Returns {zones} or {error}.
+  // stepped phase, outline zones the first speed and a stepped phase, and each zone's acts move together so their
+  // first starts are stepped. Returns {zones} or {error}.
   function ripple(zones, {order = 'list', delay, duration, aspect = 16 / 9}) {
     const group = rippleGroup(zones);
-    if (group.length < 2) return {error: 'Ripple needs two or more lit zones with a pulse or acts.'};
+    if (group.length < 2) return {error: 'Ripple needs two or more lit zones with a pulse, an outline or acts.'};
     if (!(delay >= 0 && delay <= 60)) return {error: 'The delay must be from 0 to 60 seconds.'};
     const ranks = rippleRanks(zones, group, order, aspect);
     const byRank = group.slice().sort((a, b) => ranks.get(a) - ranks.get(b));
     const lead = byRank.find(index => zones[index].mode === 'pulse');
+    const speed = zones[byRank.find(index => zones[index].mode === 'outline')]?.outline?.speed ?? ZONE_NEON.speed;
     const timed = byRank.filter(index => zones[index].acts?.length);
     const base = Math.min(...timed.map(index => zones[index].acts[0].start));
     const next = zones.slice();
@@ -265,11 +268,25 @@
         const phase = round((1 - (ranks.get(index) * delay / zone.period) % 1) % 1, 6);
         zone.phase = phase >= 1 ? 0 : phase;
       }
+      if (zone.mode === 'outline') {
+        const outline = {...ZONE_NEON, ...zone.outline, speed};
+        const loops = ranks.get(index) * delay * (['draw', 'trace'].includes(outline.style) ? Math.abs(speed) : speed);
+        const phase = round(((-loops % 1) + 1) % 1, 6);
+        zone.outline = {...outline, phase: phase >= 1 ? 0 : phase};
+      }
       if (zone.acts?.length) {
         const shift = base + (ranks.get(index) - ranks.get(timed[0])) * delay - zone.acts[0].start;
         zone.acts = zone.acts.map(act => ({...act, start: round(act.start + shift, 10), end: round(act.end + shift, 10)}));
         if (zone.acts[zone.acts.length - 1].end > duration + 1e-6) {
           return {error: `The acts of "${zone.name}" would end after the show. Use a shorter delay or make the show longer.`};
+        }
+        // A timed frame belongs with the acts it was timed to: it moves with them.
+        if (shift && zone.frame?.times?.length) {
+          const times = zone.frame.times.map(time => ({...time, start: round(time.start + shift, 10), end: round(time.end + shift, 10)}));
+          if (times[0].start < 0 || times[times.length - 1].end > duration + 1e-6) {
+            return {error: `The frame of "${zone.name}" would fall outside the show. Use another delay or make the show longer.`};
+          }
+          zone.frame = {...zone.frame, times};
         }
       }
       next[index] = zone;
@@ -318,7 +335,11 @@
     const live = zones.filter(zone => zone.enabled !== false && zone.mode !== 'mask');
     const shaderZones = live.filter(zone => zone.mode === 'shader');
     const shaderActs = live.reduce((sum, zone) => sum + (zone.acts || []).filter(act => act.content === 'shader').length, 0);
-    const outlines = live.filter(zone => zone.mode === 'outline');
+    // Every line on screen: outline zones and the frames of any zone, masks included.
+    const lines = [
+      ...live.filter(zone => zone.mode === 'outline').map(zone => ({zone, style: zone.outline})),
+      ...zones.filter(zone => zone.enabled !== false && zone.frame?.level > 0).map(zone => ({zone, style: zone.frame.outline})),
+    ];
     const notes = [];
     const used = shaderZones.length;
     if (used >= SHADER_LIMIT) {
@@ -333,16 +354,16 @@
     if (shaderActs && used + shaderActs > SHADER_LIMIT) {
       notes.push(`Shader acts count too: only ${SHADER_LIMIT} different shader renders run at once, the rest stay dark.`);
     }
-    const heavy = outlines.filter(zone => {
-      const style = {halo: 0, ...(zone.outline || {})};
-      return HEAVY_OUTLINE.has(style.style) && style.halo > 20 && areaOf(zone.points) > .25;
+    const heavy = lines.filter(({zone, style}) => {
+      const line = {halo: 0, ...style};
+      return HEAVY_OUTLINE.has(line.style) && line.halo > 20 && areaOf(zone.points) > .25;
     });
     if (heavy.length) {
-      notes.push('A large lightning or echo outline with a big halo is over budget on the Pi (about 47 ms). Reduce the halo or use Chase or Solid.');
+      notes.push('A large lightning or echo line with a big halo takes about half of the Pi’s frame time on its own. Reduce the halo or use Chase or Solid.');
     }
-    const crowded = used >= 2 && outlines.length >= 4;
+    const crowded = used >= 2 && lines.length >= 6;
     if (crowded) {
-      notes.push('2 or more shader zones plus 4 outlines is about 43 ms on the Pi, over budget. Expect a lower frame rate.');
+      notes.push('2 or more shader zones plus 6 or more outlines and frames can be over budget on the Pi (40 ms). Expect a lower frame rate.');
     }
     return {level: notes.length ? 'warn' : 'ok', notes, shaderZones: used, shaderLimit: SHADER_LIMIT,
       over: heavy.length > 0 || crowded};        // over the 40 ms frame, not just a remark
@@ -484,7 +505,7 @@
     withMedia, distribute,
     SHAPES, PRESETS, SHADER_LIMIT, MAX_ZONES, ZONE_NEON, shapePoints, boundsOf, areaOf, uniqueName, duplicateZone,
     moveZone, budget, buildAct, dragAct, fitAct, freeSlot, valid, convexQuad, homography, splitQuad, splitZone, GRIDS,
-    weldPeers, moveCorner, ripple, rippleGroup, RIPPLE_ORDERS,
+    weldPeers, moveCorner, ripple, rippleGroup, rippleRanks, RIPPLE_ORDERS,
   };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.ZoneLogic = api;

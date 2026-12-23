@@ -41,7 +41,7 @@ test('budget stays quiet for a light set-up and warns for heavy ones', () => {
   const sq = [[0, 0], [1, 0], [1, 1], [0, 1]], small = [[0, 0], [.2, 0], [.2, .2], [0, .2]];
   assert.equal(L.budget([{mode: 'color', points: sq}, {mode: 'shader', points: small, enabled: true}]).level, 'ok');
   const heavy = {mode: 'outline', points: sq, outline: {style: 'lightning', halo: 40}};
-  assert.match(L.budget([heavy]).notes[0], /over budget/);
+  assert.match(L.budget([heavy]).notes[0], /half of the Pi/);
   assert.equal(L.budget([{...heavy, enabled: false}]).level, 'ok');
   const shaders = Array.from({length: 4}, () => ({mode: 'shader', points: sq}));
   assert.equal(L.budget(shaders).shaderZones, 4);
@@ -244,4 +244,47 @@ test('ripple steps pulse phases and act starts, and is stable when applied again
   assert.match(L.ripple(lanes, {delay: 9, duration: 20}).error, /after the show/);
   assert.match(L.ripple([lanes[0], quadZone(SQUARE)], {delay: 1, duration: 20}).error, /two or more/);
   assert.match(L.ripple(lanes, {delay: NaN, duration: 20}).error, /delay/);
+});
+
+test('ripple steps outline zones by their phase at the speed of the first one', () => {
+  const line = (x, outline = {}) => quadZone([[x, .2], [x + .1, .2], [x + .1, .4], [x, .4]],
+    {mode: 'outline', outline: {...L.ZONE_NEON, ...outline}});
+  const zones = [line(.7, {speed: 2}), line(.1, {speed: .5, phase: .3}), line(.4, {style: 'draw', speed: -1})];
+  const result = L.ripple(zones, {order: 'left', delay: .4, duration: 20});
+  assert.deepEqual(result.zones.map(z => z.outline.speed), [.5, .5, .5]);
+  assert.deepEqual(result.zones.map(z => z.outline.phase), [.6, 0, .8]);
+  assert.deepEqual(L.ripple(result.zones, {order: 'left', delay: .4, duration: 20}).zones, result.zones);
+  const backwards = L.ripple([line(.1, {speed: -.5}), line(.4), line(.7, {style: 'trace'})],
+    {order: 'list', delay: .4, duration: 20});
+  assert.deepEqual(backwards.zones.map(z => z.outline.phase), [0, .2, .6]);     // the pen runs forwards
+  assert.deepEqual(L.rippleGroup([line(.1), {...line(.4), enabled: false}, quadZone(SQUARE)]), [0]);
+});
+
+test('budget counts the frames of any zone', () => {
+  const sq = [[0, 0], [1, 0], [1, 1], [0, 1]], small = [[0, 0], [.2, 0], [.2, .2], [0, .2]];
+  const frame = {level: 1, outline: {style: 'echo', halo: 40}};
+  assert.equal(L.budget([{mode: 'mask', points: sq, frame}]).over, true);
+  assert.equal(L.budget([{mode: 'color', points: sq, frame: {...frame, level: 0}}]).over, false);
+  assert.equal(L.budget([{mode: 'color', points: sq, frame, enabled: false}]).over, false);
+  const shaders = [{mode: 'shader', points: small}, {mode: 'shader', points: small}];
+  const framed = Array.from({length: 6}, () => ({mode: 'color', points: small, frame: {level: 1, outline: {style: 'chase'}}}));
+  assert.match(L.budget([...shaders, ...framed]).notes.join(), /frames/);
+  assert.equal(L.budget([...shaders, ...framed.slice(1)]).over, false);
+});
+
+test('duplicate and split carry the frame to every copy', () => {
+  const frame = {color: '#4eeaff', level: 1, offset: 4, outline: L.ZONE_NEON, times: [{start: 1, end: 3, drawIn: 1, drawOut: 0}]};
+  const zones = [quadZone(SQUARE, {frame})];
+  assert.deepEqual(L.duplicateZone(zones, 0).zones[1].frame, frame);
+  const tiles = L.splitZone(zones, 0, 4, 4).zones;
+  assert.equal(tiles.length, 16);
+  assert.ok(tiles.every(tile => tile.frame !== frame && JSON.stringify(tile.frame) === JSON.stringify(frame)));
+});
+
+test('ripple moves the frame times of a zone with its acts', () => {
+  const zone = start => quadZone(SQUARE, {acts: [{name: 'Dark', start, end: start + 2, content: 'black', motion: []}],
+    frame: {color: '#4eeaff', level: 1, offset: 0, outline: L.ZONE_NEON, times: [{start: start + 1, end: start + 3, drawIn: 1, drawOut: 0}]}});
+  const {zones} = L.ripple([zone(1), zone(1)], {order: 'list', delay: .5, duration: 10});
+  assert.deepEqual(zones.map(z => [z.acts[0].start, z.frame.times[0].start, z.frame.times[0].end]), [[1, 2, 4], [1.5, 2.5, 4.5]]);
+  assert.match(L.ripple([zone(1), zone(1)], {order: 'list', delay: 6.5, duration: 10}).error, /frame.*outside the show/);
 });

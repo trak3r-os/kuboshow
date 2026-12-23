@@ -1,5 +1,6 @@
 """Tests for the stdio MCP server that lets an agent drive the desk over its HTTP API."""
 
+import copy
 import io
 import json
 import unittest
@@ -235,6 +236,20 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(sent[1], STATE["show"]["outputs"][0]["zones"][1])
         self.assertEqual(zone["name"], "Door")
         self.assertEqual(zone["level"], 0.5)
+
+    def test_update_zone_adds_merges_and_removes_a_frame(self):
+        def patch(frame):
+            call(self.server, "update_zone", {"zone": "Door", "patch": {"frame": frame}})
+            return self.client.calls[-1][2]["patch"]["zones"][0]
+
+        self.assertEqual(patch({"color": "#ff0000"})["frame"], {"color": "#ff0000"})
+        framed = copy.deepcopy(STATE)
+        framed["show"]["outputs"][0]["zones"][0]["frame"] = {
+            "color": "#ff0000", "offset": 4, "outline": {"style": "chase", "speed": 0.5}}
+        self.client.state = framed
+        self.assertEqual(patch({"offset": -2, "outline": {"speed": 1}})["frame"],
+                         {"color": "#ff0000", "offset": -2, "outline": {"style": "chase", "speed": 1}})
+        self.assertNotIn("frame", patch(None))
 
     def test_update_zone_by_index_and_unknown_zone(self):
         call(self.server, "update_zone", {"zone": 1, "patch": {"shader": "fire_procedural"}})

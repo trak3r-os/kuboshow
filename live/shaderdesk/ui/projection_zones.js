@@ -80,6 +80,8 @@
     .pz-pick-zone{display:flex;align-items:center;gap:8px;min-height:var(--touch,44px);padding:0 10px;border:0;background:none;
       color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .pz-badge{font-size:11px;color:var(--dim);padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+    .pz-tags{display:flex;align-items:center;gap:6px}
+    .pz-framemark{width:16px;height:12px;border:2px solid;border-radius:3px;box-shadow:0 0 5px currentColor}
     .pz-eye{min-width:var(--touch,44px);min-height:var(--touch,44px);border:0;background:none;color:var(--dim);font-size:16px;cursor:pointer}
     .pz-eye[aria-pressed="true"]{color:var(--accent)}
     .pz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
@@ -184,9 +186,9 @@
         'Pick a shape to start, then drag its dots onto the surface.');
       const status = el('p', {class: 'pj-note', 'aria-live': 'polite'});
       const grid = button('Project grid', test);
-      const frame = button('Project frame', () => calibrate(chart?.zone === 'frame' ? null : 'frame'));
-      frame.title = 'Project a numbered border for a reference photo. Output crop still applies.';
-      photo.bar.firstChild.insertBefore(frame, viewport.bar);
+      const border = button('Project border', () => calibrate(chart?.zone === 'frame' ? null : 'frame'));
+      border.title = 'Project a numbered border for a reference photo. Output crop still applies.';
+      photo.bar.firstChild.insertBefore(border, viewport.bar);
       const chartButton = button('Project zone chart', () => calibrate(selection));
       const previousChart = button('Previous zone', () => cycleChart(-1));
       const nextChart = button('Next zone', () => cycleChart(1));
@@ -370,7 +372,7 @@
       const rippleDelay = el('input', {type: 'number', min: 0, max: 60, step: .05, value: .25});
       const rippleBox = el('details', {class: 'pz-details'}, el('summary', {}, 'Ripple across zones'),
         el('p', {class: 'pj-note'}, 'Makes the animation chase from one surface to the next: steps the phase of the ' +
-          'lit Pulse zones and the start of the acts. Apply it again after changing the layout.'),
+          'lit Pulse and Outline zones and the start of the acts. Apply it again after changing the layout.'),
         el('div', {class: 'pz-fields'}, field('Order', rippleOrder), field('Delay (s)', rippleDelay),
           button('Apply ripple', () => {
             if (App.live.active || draft || drag || tracing) return;
@@ -379,7 +381,16 @@
             if (result.error) return error(result.error);
             commit(result.zones);
           })));
+      const frames = ZoneFrame.create({
+        context: () => ({zones, selection, duration: App.state.show.duration, aspect}),
+        commit(next) {
+          if (App.live.active || draft || drag || tracing) return false;
+          commit(next);
+          return true;
+        },
+      });
       inspector.insertBefore(distribute, keys);
+      inspector.insertBefore(frames.el, keys);
       inspector.insertBefore(rippleBox, keys);
       inspector.insertBefore(splitBox, keys);
 
@@ -405,6 +416,7 @@
         selectZone(index) { selection = index; handle = -1; sync(); },
         setActs(acts) { setZone({acts}); },
         patchZone(patch) { setZone(patch); },      // acts and frame times in one undo step
+        setZones(next) { commit(next); },
       });
       const transport = el('div', {class: 'pz-transport'}, play, seek, clock);
       const transportHome = el('div', {class: 'pz-transport-home'});      // the playhead sits here in the Animate tab
@@ -606,6 +618,34 @@
         ctx.fillStyle = picked ? '#ffffff' : '#c8d3e0'; ctx.fillText(zone.name, cx, cy);
         ctx.restore();
       }
+      // The line at its distance from the contour, with a wider faint stroke for the glow.
+      function paintFrame(zone, index, points) {
+        const {color, level, offset, outline} = zone.frame;
+        const scale = viewWidth / (App.state.performance?.projectionWidth || 640);
+        const path = FrameLogic.offsetPoints(points.map(([x, y]) => [x * viewWidth, y * viewHeight]), offset * scale);
+        const alpha = (chart && chart.zone !== 'frame' && index !== chart.zone ? .23 : 1) * (.3 + .7 * level);
+        const width = clamp(2 * outline.width * scale, 2, 6);
+        let ink = color;
+        if (outline.style === 'rainbow') {
+          const box = ZoneLogic.boundsOf(points);
+          ink = ctx.createLinearGradient(box.left * viewWidth, 0, box.right * viewWidth, 0);
+          ['#ff4f6d', '#ffd24f', '#4fe39b', '#4f9dff'].forEach((stop, i) => ink.addColorStop(i / 3, stop));
+        }
+        ctx.save();
+        ctx.beginPath();
+        for (const [x, y] of path) ctx.lineTo(x, y);
+        ctx.closePath();
+        ctx.strokeStyle = ink;
+        ctx.lineJoin = 'round';
+        ctx.globalAlpha = alpha * .25;
+        ctx.lineWidth = width + clamp(outline.halo * scale, 4, 18);
+        ctx.stroke();
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = width;
+        if (outline.style === 'dashes') ctx.setLineDash([9, 6]);
+        ctx.stroke();
+        ctx.restore();
+      }
       function paint() {
         if (!active || timelineOpen || !canvas.clientWidth || !canvas.clientHeight) return;
         viewWidth = canvas.clientWidth * viewport.scale;
@@ -635,6 +675,8 @@
         ordered.sort((a, b) => Number(a.zone.mode === 'mask') - Number(b.zone.mode === 'mask') ||
           Number(a.index === selection) - Number(b.index === selection));
         for (const {zone, index} of ordered) paintZone(zone, index, (drag?.zones || zones)[index].points);
+        // Frames go over every zone and mask, as on the projector.
+        zones.forEach((zone, index) => { if (zone.frame && zone.enabled) paintFrame(zone, index, (drag?.zones || zones)[index].points); });
         ctx.globalAlpha = 1;
         ctx.setLineDash([]);
         if (!zones.length && !draft && !photo.loaded) {
@@ -857,7 +899,7 @@
       }
 
       function syncList() {
-        const sig = JSON.stringify(zones.map(z => [z.name, z.enabled, z.mode, z.color]));
+        const sig = JSON.stringify(zones.map(z => [z.name, z.enabled, z.mode, z.color, z.frame?.color]));
         if (sig !== listSignature) {
           listSignature = sig;
           list.replaceChildren(...zones.map((z, index) => {
@@ -866,8 +908,11 @@
             const eye = el('button', {type: 'button', class: 'pz-eye', 'aria-pressed': String(z.enabled),
               'aria-label': (z.enabled ? 'Hide zone ' : 'Show zone ') + z.name, title: z.enabled ? 'Visible: tap to hide' : 'Hidden: tap to show',
               onclick: () => setZone({enabled: !z.enabled}, index)}, z.enabled ? '◉' : '○');
+            const mark = z.frame && el('span', {class: 'pz-framemark', role: 'img', 'aria-label': 'Has a frame',
+              title: 'Has a frame', style: {borderColor: z.frame.color}});
+            const badge = el('span', {class: 'pz-badge'}, modes[z.mode] ? modes[z.mode][0] : z.mode);
             return el('div', {class: 'pz-row' + (z.enabled ? '' : ' off'), role: 'listitem'}, pick,
-              el('span', {class: 'pz-badge'}, modes[z.mode] ? modes[z.mode][0] : z.mode), eye);
+              el('span', {class: 'pz-tags'}, mark || '', badge), eye);
           }));
         }
         [...list.children].forEach((row, index) => {
@@ -899,10 +944,10 @@
         grid.classList.toggle('on', pattern);
         grid.setAttribute('aria-pressed', String(pattern));
         const framing = chart?.zone === 'frame';
-        frame.disabled = !outputEnabled;
-        frame.classList.toggle('on', framing);
-        frame.setAttribute('aria-pressed', String(framing));
-        frame.textContent = framing ? 'End frame' : 'Project frame';
+        border.disabled = !outputEnabled;
+        border.classList.toggle('on', framing);
+        border.setAttribute('aria-pressed', String(framing));
+        border.textContent = framing ? 'End border' : 'Project border';
         chartButton.disabled = !zone || !!draft || !outputEnabled;
         chartButton.classList.toggle('on', chart?.zone === selection);
         chartButton.setAttribute('aria-pressed', String(chart?.zone === selection));
@@ -912,7 +957,7 @@
           draft?.traced ? 'Check the traced contour. Accept to create the zone or cancel to try again.' :
           photo.loaded && !zone && !draft ? 'Use Auto trace or add a zone to follow the photo.' :
           draft ? 'Tap along the surface to place points. Tap the first (white) point or press Close contour to finish.' :
-          framing ? 'Photograph the entire outer border. End the frame to restore the output.' :
+          framing ? 'Photograph the entire outer border. End the border to restore the output.' :
           chart ? 'Vertex 1 is the contour origin. The arrow on the projector marks the first edge.' :
           (zone ? 'Drag the white dots onto the surface corners. Drag inside the zone to move it. Tap an edge to add a dot.' :
             'Pick a shape above, or draw your own.');
@@ -927,7 +972,7 @@
         if (document.activeElement !== seek) seek.value = playhead();
         clock.textContent = App.fmtTime(playhead());
 
-        const budgetKey = JSON.stringify(zones.map(z => [z.mode, z.enabled, z.outline, z.acts && z.acts.filter(a => a.content === 'shader').length, ZoneLogic.areaOf(z.points).toFixed(2)]));
+        const budgetKey = JSON.stringify(zones.map(z => [z.mode, z.enabled, z.outline, z.frame?.level, z.frame?.outline, z.acts && z.acts.filter(a => a.content === 'shader').length, ZoneLogic.areaOf(z.points).toFixed(2)]));
         if (budgetKey !== budgetSignature) {
           budgetSignature = budgetKey;
           const result = ZoneLogic.budget(zones);
@@ -988,6 +1033,7 @@
         up.disabled = selection === 0;
         down.disabled = selection >= zones.length - 1;
         duplicate.disabled = zones.length >= limit;
+        frames.render();
         syncKeys(zone);
       }
 

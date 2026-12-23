@@ -2,14 +2,20 @@
 """Check projection zones by sampling the real GLES output on Mesa."""
 
 import ctypes
+import math
+import random
+from operator import sub
 from pathlib import Path
 from unittest.mock import patch
 
 from glreal import GL, H, W, glReadPixels
+import output_gl
 from decks import Neon, crear_fbo
 from mesa import pbuffer
-from renderer import Renderer
+from projection_zones import validate_zones
+from renderer import Renderer, _surface_snapshot
 from show import Store
+from zone_outline import STYLES
 
 RAMP = """void mainImage(out vec4 c, in vec2 p) {
     c = vec4(p.x / iResolution.x, 0., 0., 1.);
@@ -18,6 +24,220 @@ SOLID = """void mainImage(out vec4 c, in vec2 p) {
     c = vec4(0., 1., 0., 1.);
 }"""
 BLACK = (0, 0, 0, 255)
+
+
+SQUARE = [[.2, .2], [.6, .2], [.6, .7], [.2, .7]]
+SHAPES = {
+    "rectangle": SQUARE,
+    "acute": [[.1, .8], [.9, .62], [.16, .7]],
+    "circle": [[.5 + .2 * math.cos(a * math.tau / 16), .5 + .33 * math.sin(a * math.tau / 16)] for a in range(16)],
+    "L": [[.2, .15], [.4, .15], [.4, .6], [.8, .6], [.8, .85], [.2, .85]],
+    "sliver": [[.1, .1], [.9, .88], [.85, .88]],
+}
+
+
+def star(seed):
+    """A random simple polygon: points at increasing angles around a centre."""
+    rng = random.Random(seed)
+    count = rng.randint(3, 16)
+    angles = sorted((i + rng.random() * .8) * math.tau / count for i in range(count))
+    radii = [rng.uniform(.03, .38) for _ in angles]
+    return [[min(1, max(0, .5 + r * math.cos(a) * .9)), min(1, max(0, .5 + r * math.sin(a)))]
+            for a, r in zip(angles, radii)]
+
+
+def check_frames(store, renderer, pixel):
+    frames = [20]
+
+    def draw(zones, position=2.0, **output):
+        store.output({"action": "set", "index": 0, "patch": {"testPattern": False, **output, "zones": zones}})
+        store.transport({"action": "seek", "position": position})
+        renderer.render(frames[0], frames[0] * .04)
+        frames[0] += 1
+        assert GL.glGetError() == GL.GL_NO_ERROR
+        assert not GL.glIsEnabled(GL.GL_BLEND)
+        assert int(GL.glGetIntegerv(GL.GL_BLEND_EQUATION_RGB)) == GL.GL_FUNC_ADD
+
+    def grab():
+        data = ctypes.create_string_buffer(W * H * 4)
+        glReadPixels(0, 0, W, H, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, data)
+        return data.raw
+
+    def differ(a, b):
+        return 0 if a == b else max(map(abs, map(sub, a, b)))
+
+    white = {"color": "#ffffff", "outline": {"style": "solid", "width": 3}}
+
+    def framed(points=SQUARE, mode="mask", zone=None, **frame):
+        return {"mode": mode, "points": points, **(zone or {}), "frame": {**white, **frame}}
+
+    draw([framed()])                                        # over its own mask
+    assert pixel(.2, .45)[0] == 255 and pixel(.4, .45) == BLACK
+    draw([framed(), {"mode": "mask", "points": [[.1, .3], [.3, .3], [.3, .6], [.1, .6]]}])
+    assert pixel(.2, .45)[0] == 255                         # over every mask
+    out = 20 / W
+    draw([framed(offset=20)])
+    assert pixel(.2 - out, .45)[0] == 255 and pixel(.2, .45) == BLACK and pixel(.2 + out, .45) == BLACK
+    draw([framed(offset=-20)])
+    assert pixel(.2 + out, .45)[0] == 255 and pixel(.2, .45) == BLACK and pixel(.2 - out, .45) == BLACK
+    draw([framed(level=.5)])
+    assert 126 <= pixel(.2, .45)[0] <= 129
+    draw([framed(color="#ff8000")])
+    assert pixel(.2, .45) == (255, 128, 0, 255)
+    draw([framed(zone={"enabled": False})])
+    assert pixel(.2, .45) == BLACK
+    draw([framed(mode="color", zone={"color": "#000000", "level": 0})])
+    assert pixel(.2, .45)[0] == 255                         # independent of the zone's brightness
+    store.update({"blackout": True})
+    draw([framed()])
+    assert pixel(.2, .45) == BLACK
+    store.update({"blackout": False})
+    draw([framed()], enabled=False)
+    assert pixel(.2, .45) == BLACK
+    draw([framed()], enabled=True, testPattern=True)
+    with_card = grab()
+    draw([{"mode": "mask", "points": SQUARE}], testPattern=True)
+    assert with_card == grab()
+    for pattern in ("black", "gray", "rgb"):
+        draw([framed(offset=30)], calibrationPattern=pattern)
+        assert pixel(.2 - 30 / W, .45) == BLACK
+    draw([framed()], calibrationPattern="off")
+
+    # A halo only adds light: it does not put a dark ring on a neighbour's picture.
+    beside = .6 + 8 / W
+    neighbour = {"mode": "color", "color": "#c0c0c0", "points": [[beside, .2], [.9, .2], [.9, .7], [beside, .7]]}
+    halo = {"style": "solid", "width": 2, "halo": 30, "glow": .4}
+    for zones in ([framed(outline=halo), neighbour],
+                  [neighbour, {"mode": "outline", "points": SQUARE, "outline": halo}]):
+        draw(zones)
+        assert pixel(.6 + 12 / W, .45) == (192, 192, 192, 255)
+        assert 0 < pixel(.6 - 8 / W, .45)[0] < 120
+    # A later fill zone still covers an outline zone, and a mask cuts it.
+    draw([{"mode": "outline", "points": SQUARE},
+          {"mode": "color", "color": "#000000", "points": [[.1, .3], [.3, .3], [.3, .6], [.1, .6]]},
+          {"mode": "mask", "points": [[.5, .3], [.7, .3], [.7, .6], [.5, .6]]}])
+    assert pixel(.2, .45) == BLACK and pixel(.6, .45) == BLACK and pixel(.4, .201)[0] == 255
+
+    # Times: the line draws itself from vertex 1 (top left, clockwise), stays, and is wiped from vertex 1.
+    times = [{"start": 1, "end": 7, "drawIn": 2, "drawOut": 2}]
+    top, right, bottom, left = (.4, .2), (.6, .45), (.4, .7), (.2, .45)
+
+    def lit(speed=0, position=0.0):
+        draw([framed(outline={"style": "solid", "speed": speed}, times=times)], position)
+        return [pixel(x, y - (1 / H if y == .7 else 0))[0] >= 250 for x, y in (top, right, bottom, left)]
+
+    assert lit(position=.5) == lit(position=7.5) == [False] * 4
+    assert lit(position=2) == [True, True, False, False]       # half drawn
+    assert lit(position=4) == [True] * 4
+    assert lit(position=6) == [False, False, True, True]       # half erased
+    assert lit(speed=-.2, position=2) == [False, False, True, True]     # runs the other way round
+    assert lit(speed=-.2, position=6) == [True, True, False, False]
+    assert lit(position=1) == [False] * 4
+    draw([framed(offset=20, times=times)], 2)              # the rounded corner at vertex 1 is in one piece
+    for degrees in range(5, 90, 5):
+        angle = math.radians(degrees)
+        assert pixel(.2 - 20 * math.cos(angle) / W, .2 - 20 * math.sin(angle) / H)[0] >= 250, degrees
+    for style in ("solid", "chase", "dashes"):              # tail 0, head 1 is no reveal at all
+        outline = {"style": style, "width": 6, "halo": 20}
+        draw([framed(outline=outline, times=[{"start": 0, "end": 8}])], 4)
+        revealed = grab()
+        draw([framed(outline=outline, times=[{"start": 0, "end": 8, "drawIn": 1, "drawOut": 1}])], 4)
+        assert grab() == revealed
+    # The moving end glows: just behind it the line is brighter than further back.
+    draw([framed(color="#804000", times=times)], 2)
+    assert pixel(.6, .3)[1] == 64 and pixel(.6, .68)[1] > 100
+
+    # Transitions learn where the projector is lit: frames count, past the contour too.
+    snapshot = store.snapshot
+    with patch.object(store, "snapshot", lambda: _surface_snapshot(snapshot())):
+        draw([framed(offset=30, outline={"style": "solid", "width": 4}, times=times, zone={"level": 0})], 1)
+        assert pixel(.2 - 30 / W, .45) == (255, 255, 255, 255) and pixel(.2 - 40 / W, .45) == BLACK
+        assert pixel(.2, .45) == BLACK
+        draw([framed(times=times)], 0)
+        assert pixel(.2, .45) == BLACK
+
+
+def check_paths(store, renderer):
+    """The band and the full output program against a whole-output render of the same stroke."""
+    worst = {"band": [0, ""], "full": [0, ""]}
+    frames = [1000]
+
+    def grab(zones, path, position):
+        with patch.object(output_gl, "STROKE_PATH", path):
+            store.transport({"action": "seek", "position": position})
+            renderer.render(frames[0], frames[0] * .04)
+        frames[0] += 1
+        data = ctypes.create_string_buffer(W * H * 4)
+        glReadPixels(0, 0, W, H, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, data)
+        return data.raw
+
+    def compare(label, zones, position=2.3, paths=("band", "full"), must_light=True):
+        store.output({"action": "set", "index": 0, "patch": {"testPattern": False, "zones": validate_zones(zones)}})
+        with patch.object(output_gl.OutputPass, "_box", lambda self, *_: (0, 0, self._width, self._height)):
+            box = grab(zones, "box", position)
+        assert not must_light or any(box[0::4]) or any(box[1::4]) or any(box[2::4]), "nothing drawn: " + label
+        for path in paths:
+            image = grab(zones, path, position)
+            if image != box:
+                value = max(map(abs, map(sub, image, box)))
+                if value > worst[path][0]:
+                    worst[path] = [value, label]
+        assert GL.glGetError() == GL.GL_NO_ERROR, label
+
+    times = [{"start": 0, "end": 8, "drawIn": 4, "drawOut": 4}]
+    for name, points in SHAPES.items():
+        for number, style in enumerate(STYLES):
+            outline = {"style": style, "width": 4, "halo": 14, "speed": .3, "phase": .2, "count": 3}
+            offset = (0, 24, -24)[number % 3]
+            compare(f"{name} {style} outline", [{"mode": "outline", "color": "#ff8020", "points": points,
+                                                "outline": outline}])
+            compare(f"{name} {style} frame", [{"mode": "mask", "points": points, "frame": {
+                "color": "#20c0ff", "offset": offset, "outline": outline, "times": times}}], 2.3 + number % 2 * 3,
+                must_light=offset >= 0)     # an inward line can vanish in a thin shape, a pen may not have started
+    for name, points in SHAPES.items():
+        for offset in (-64, 64):
+            compare(f"{name} wide {offset}", [{"mode": "mask", "points": points, "frame": {
+                "offset": offset, "outline": {"style": "lightning", "width": 36, "halo": 100}}}], must_light=offset > 0)
+    rng = random.Random(7)
+    for seed in range(60):
+        style = rng.choice(STYLES)
+        outline = {"style": style, "width": rng.uniform(.5, 12), "halo": rng.choice((0, rng.uniform(1, 60))),
+                   "glow": 1, "speed": rng.uniform(-1, 1), "count": rng.randint(1, 4)}
+        compare(f"star {seed} {style}", [{"mode": "mask", "points": star(seed), "frame": {
+            "offset": rng.choice((0, rng.uniform(-64, 64))), "outline": outline}}], paths=("band",), must_light=False)
+    compare("outline act", [{"mode": "outline", "points": SQUARE, "color": "#ff0000",
+                             "outline": {"style": "chase", "halo": 10}, "acts": [
+                                 {"start": 0, "end": 4, "content": "outline", "color": "#00ff00", "fadeIn": 4,
+                                  "outline": {"style": "dashes", "halo": 30, "width": 8}}]}])
+    store.output({"action": "set", "index": 0, "patch": {"blend": {"l": .3, "r": .2, "t": .1, "b": 0}, "gamma": 1.6,
+                  "blackLevel": {"r": .1, "g": .05, "b": 0}, "brightness": .8,
+                  "crop": {"l": .05, "r": .1, "t": .02, "b": .08}}})
+    compare("calibrated", [{"mode": "outline", "color": "#ff8020", "points": SHAPES["L"], "level": .6,
+                            "outline": {"style": "solid", "width": 8, "halo": 30}},
+                           {"mode": "mask", "points": SQUARE, "frame": {"color": "#40ff90", "level": .7}}])
+    print(f"Largest difference from the whole-output render, out of 255: band {worst['band'][0]} {worst['band'][1]}, "
+          f"full program {worst['full'][0]} {worst['full'][1]}")
+    assert worst["band"][0] <= 1 and worst["full"][0] <= 1, worst
+
+
+def check_trails(store, renderer, pixel):
+    """A trail effect sends strokes through the output program, still adding light."""
+    store.output({"action": "set", "index": 0, "patch": {
+        "blend": {"l": 0, "r": 0, "t": 0, "b": 0}, "gamma": 1, "brightness": 1, "blackLevel": {"r": 0, "g": 0, "b": 0},
+        "crop": {"l": 0, "r": 0, "t": 0, "b": 0}, "zones": [
+            {"mode": "color", "color": "#404040", "points": SQUARE},
+            {"mode": "outline", "points": SQUARE, "outline": {"width": 2, "halo": 30, "glow": .1},
+             "frame": {"color": "#ff0000", "offset": 40, "outline": {"width": 3}}}]}})
+    store.update({"feedback": .5})
+    for frame in range(6):
+        renderer.render(2000 + frame, 80 + frame * .04)
+        assert GL.glGetError() == GL.GL_NO_ERROR and not GL.glIsEnabled(GL.GL_BLEND)
+    assert pixel(.2 + 6 / W, .45)[:3] == (64, 64, 64)
+    assert pixel(.2 - 40 / W, .45)[0] >= 250 and pixel(.2, .45)[0] >= 250
+    store.update({"feedback": 0, "grain": .4})      # other effects do not reach a line: the band program stays
+    renderer.render(2010, 81)
+    assert pixel(.2 - 40 / W, .45) == (255, 0, 0, 255)
+    store.update({"grain": 0})
 
 
 def main():
@@ -149,7 +369,14 @@ def main():
         renderer.render(13, .52)
         assert abs(pixel(.25, .23)[0] - 64) <= 2
         assert GL.glGetError() == GL.GL_NO_ERROR
-    print("OK polygon clipping, masks, scene region, per-zone shader, brightness, pulse, outline styles, grid and blackout.")
+
+        check_frames(store, renderer, pixel)
+        check_paths(store, renderer)
+        check_trails(store, renderer, pixel)
+        renderer._output.release()
+        assert GL.glGetError() == GL.GL_NO_ERROR
+    print("OK polygon clipping, masks, scene region, per-zone shader, brightness, pulse, outline styles, grid, "
+          "blackout and frames.")
 
 
 if __name__ == "__main__":

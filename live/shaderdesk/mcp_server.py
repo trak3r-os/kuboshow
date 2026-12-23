@@ -148,7 +148,7 @@ TOOLS = [
     },
     {
         "name": "update_zone",
-        "description": "Change a projection zone, found by index or name. patch can set enabled, level (0..1), mode (scene, color, gradient, pulse, outline, mask, shader), shader (catalogue id), color/color2 (#rrggbb) or outline {style: solid|chase|draw|dashes|lightning|echo|sparkle|rainbow|trace, width, halo, glow, pulse, speed (loops/s), length, phase, count, hold}. outline is merged key by key.",
+        "description": "Change a projection zone, found by index or name. patch can set enabled, level (0..1), mode (scene, color, gradient, pulse, outline, mask, shader), shader (catalogue id), color/color2 (#rrggbb) or outline {style: solid|chase|draw|dashes|lightning|echo|sparkle|rainbow|trace|breathe, width, halo, glow, pulse, speed (loops/s), length, phase, count, hold}, or frame {color, level (0..1), offset (px, + outwards), outline {as above}, times [{start, end, drawIn, drawOut}] in show seconds, [] = always lit}: an animated line around any zone; null removes it. outline and frame are merged key by key.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -443,6 +443,13 @@ class McpServer:
         for key, value in patch.items():
             if key == "outline" and isinstance(value, dict) and isinstance(zone.get("outline"), dict):
                 zone["outline"] = {**zone["outline"], **value}
+            elif key == "frame" and value is None:
+                zone.pop("frame", None)
+            elif key == "frame" and isinstance(value, dict) and isinstance(zone.get("frame"), dict):
+                frame = {**zone["frame"], **value}
+                if isinstance(value.get("outline"), dict):
+                    frame["outline"] = {**zone["frame"].get("outline", {}), **value["outline"]}
+                zone["frame"] = frame
             else:
                 zone[key] = value
 

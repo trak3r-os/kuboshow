@@ -630,7 +630,7 @@ A **Shader** zone renders the shader you picked with **Choose shader** (a search
 
 #### Map a venue from a photo
 
-1. Open **Projection → Zones** on the output you want to align. Press **Project frame** to temporarily replace that output with a numbered border. Photograph the whole frame and its surroundings. End the frame to restore the picture. The chart respects crop and blackout. An uncropped output makes all four corners visible.
+1. Open **Projection → Zones** on the output you want to align. Press **Project border** to temporarily replace that output with a numbered border. Photograph the whole border and its surroundings. Press **End border** to restore the picture. The chart respects crop and blackout. An uncropped output makes all four corners visible.
 2. Drop a JPEG, PNG or WebP on the canvas or click **Reference photo** (up to 20 MB). Tap the outer corners of the border clockwise, starting at the top left. Use **Undo point** to correct a tap and **Align photo** to remove perspective. **Use full photo** fits the entire image to the projector aspect ratio. Four corners work best for a flat surface. Check depth changes against the real projector.
 3. Choose **Auto trace** or **Trace mask**, then tap a surface of fairly uniform colour. The tool follows the outside of the connected area, simplifying it to at most 16 vertices. **Accept contour** sends the shape to the show. Cancel and try a lower tolerance if the selection leaks across an edge, or a higher tolerance if it misses part of the surface. Trace holes separately as masks. For complex lighting, draw by hand with **Snap to edges** enabled.
 4. Use **Expand** for a larger canvas. Zoom up to 8× with the buttons or the wheel over the focused canvas. Pan with the middle button or turn on **Pan** for touch. Tap the percentage to fit. Select a dot and use the arrow keys to move it by one output pixel, Shift for ten or Alt for a quarter pixel. Without output dimensions the step assumes 640 × 360.
@@ -640,14 +640,27 @@ The photo stays in memory in the current tab. Switching outputs, removing the ph
 #### Build a look across surfaces
 
 - **Media** below the canvas searches the shader, image and MP4 libraries (**Browse clips** opens the clip gallery). Drag a card onto a surface or drop it in empty space to create a rectangular zone. On touchscreens tap a card to target the selected zone. A shader changes the base look. Images and clips add an act from the next free slot at or after the playhead to the next act or show end. Adjust timing and fit in **Animate**. Add MP4 files through **Library**.
-- **Rounded panel** and **Hexagon** are editable polygons. **Edge fade** softens a fill inward to black over 0–64 projector pixels. Leave it at zero for hard edges and the fastest rectangle path. Masks stay black. Animated outlines use their own stroke and halo.
+- **Rounded panel** and **Hexagon** are editable polygons. **Edge fade** softens a fill inward to black over 0–64 projector pixels. Leave it at zero for hard edges and the fastest rectangle path. Masks stay black. Animated outlines and frames use their own stroke and halo.
 - For two or more enabled **Show image** zones, **Span** calculates source regions across their combined bounds, preserving gaps. Repeat after changing the layout.
 - **Split into grid** (under the selected zone) replaces a convex four-point zone with 2 × 2, 3 × 2, 3 × 3, 4 × 4 or your own **Columns** × **Rows** of touching tiles that follow its perspective, so a slanted wall gives tiles that shrink with distance. Vertex 1 counts as the top left of the picture, so columns and rows follow the zone's own orientation. **Repeat** shows the whole picture in every tile. **Span** gives each tile its share of the zone's source region, so one picture continues across them; it applies to **Show image** and **Shader** zones (gradients, acts and edge fade always apply to each tile). Tiles of a shader zone render the shader at their own size: equal tiles match exactly at a lower resolution, but tiles made unequal by perspective can show a seam. The split is one **Undo** step. A grid that would pass 16 zones, 4 shader zones or 4 simultaneous MP4 acts is refused.
 - **Weld corners** (under the canvas, on by default and remembered in this browser) keeps surfaces joined: dragging or nudging a corner also moves the corners of other zones on this output that sit on it, so no gap of light opens. Hold Alt while dragging to move only the grabbed corner (with the arrow keys Alt is still the quarter-pixel step). A move that would fold any of the joined zones is ignored.
-- **Ripple across zones** makes the animation chase from surface to surface, over the enabled lit zones that pulse or have acts (two or more). Choose **List order**, **Left to right** or **From the centre** and a **Delay (s)** per step. Pulse zones take the period of the first one and get stepped phases; each zone's acts move together so their first starts are stepped. Zones at the same position light together. Apply it again after changing the layout or order.
+- **Ripple across zones** makes the animation chase from surface to surface, over the enabled lit zones that pulse, show an outline or have acts (two or more). Choose **List order**, **Left to right** or **From the centre** and a **Delay (s)** per step. Pulse zones take the period of the first one and get stepped phases; Outline zones take the speed of the first one and step their **Start offset**; each zone's acts move together, with the frame times of that zone, so their first starts are stepped. Zones at the same position light together. Apply it again after changing the layout or order.
+- **Frames** are animated lines around a surface, on top of what it shows: any zone can have one, a mask included, and it does not use up a zone. See *Frames* below.
 - Try **Library → Demos → Prism Hall**. Switch between Silk, Embers and Mercury in **Scenes**. Five panels share one scene, a highlight follows the centre and a wave travels through four floor lights.
 
 ![Prism Hall rendered on Mesa at 640 × 360](img/prism-hall.png)
+
+##### Frames
+
+Select a zone and press **Add frame** under its content settings. You get a neon line on the contour (just outside it for a mask), in a colour that shows against what the zone paints. Then change:
+
+- **Frame color**, and the look, from the same gallery as Outline zones.
+- **Distance from edge (px)**: positive moves the line outwards, negative inwards, up to 64 projector pixels.
+- **Brightness** of the frame. It does not follow the zone's brightness, keyframes or acts, but hiding the zone hides its frame.
+
+**Remove frame** takes it away. Changing the zone's content keeps the frame, and **Duplicate** and **Split into grid** copy it, so splitting a framed wall gives a framed window grid. Frames are drawn over every zone and mask and only add light. The editor canvas shows each one as a line at its distance, and the zone list marks framed zones.
+
+**Frame several zones** copies the selected zone's frame (or the default one if it has none) to the ticked zones. All visible zones are ticked at first; **All** and **None** change that. **Light up** sets how they follow each other: **Together**, **Alternate** (every other one, from left to right, half a loop late), **Left to right** or **From the centre**, the last two with a **Delay (s)** per step. Zones at the same position light together. Press **Apply to N zones**: it is one **Undo** step. A steady line does not move, so for the last three it becomes **Breathing**. A frame that is only lit at certain times moves those times instead of its animation, and is refused if it would end after the show. **Remove frames** takes the frames off the ticked zones. The times themselves are set in **Animate**.
 
 **Zone budget on the Pi.** Measured on DRM at 800 × 600, the whole frame has to fit in 40 ms to hold 25 fps. A deck alone takes 15 ms, and these are the totals with zones added:
 
@@ -662,13 +675,25 @@ The photo stays in memory in the current tab. Switching outputs, removing the ph
 | 4 mixed outlines | 35 |
 | 2 shaders and 4 outlines | 43, over budget |
 
-A shader zone costs in proportion to its size and the weight of its shader, so a small zone is cheap and a heavy shader over the whole image is not. Outlines cost by the size of their bounding box and by their halo, not by their number: sixteen small ones cost the same as four. Use up to three shader zones with light shaders, keep large outlines solid or chase, and give lightning and echo a small halo. Over budget, the frame rate drops instead of failing.
+A shader zone costs in proportion to its size and the weight of its shader, so a small zone is cheap and a heavy shader over the whole image is not. Outlines and frames cost by the length of the line and its thickness (width plus halo), so a long line with a wide halo is the dear one; **Echo rings** are the exception and cost by the size of the zone. The outline rows of the table are from before lines were drawn this way: they are a ceiling, and the table below shows how much less a line takes now. Use up to three shader zones with light shaders, keep long lines solid or chase, and give lightning and echo a small halo. Over budget, the frame rate drops instead of failing.
 
-An **Outline** zone draws only the contour line, in the zone colour, and the look animates it along the perimeter. Pick a look from the gallery, then set the colour, **Line width (px)**, **Speed (loops/s)** and, for the two drawing looks, **Hold lit**. Everything else is under **More options**, together with an **Outline style** list that offers the same styles by name. All distances are in projector pixels, so the line keeps its thickness at any resolution.
+Lines before and now, on the same Pi 4 with `tools/bench_strokes.py` (December 2026, offscreen at 800 × 600 with the desk running, median of 70 frames). Offscreen times are longer than on the projector, so compare the two columns with each other, not with the table above:
+
+| Zones | Before (ms) | Now (ms) |
+| --- | --- | --- |
+| 1 large outline, solid | 45 | 4 |
+| 2 large outlines, neon chase | 79 | 20 |
+| 4 mixed outlines | 50 | 20 |
+| 1 large outline, echo | 46 | 34 |
+| 1 large outline, lightning with halo 40 | 56 | 38 |
+| Full-size colour zone with a neon frame | 64 | 32 |
+
+An **Outline** zone draws only the contour line, in the zone colour, and the look animates it along the perimeter. Frames use the same looks. Pick a look from the gallery, then set the colour, **Line width (px)**, **Speed (loops/s)** and, for the two drawing looks, **Hold lit**. Everything else is under **More options**, together with an **Outline style** list that offers the same styles by name. All distances are in projector pixels, so the line keeps its thickness at any resolution.
 
 | Look in the gallery | What it does |
 | --- | --- |
 | Steady line | Steady line with a soft glow (style Solid). |
+| Breathing | The whole line fades up and down once per loop. **Motion depth** sets how dark it gets (style Breathing). |
 | Neon chase | A comet runs around the contour (style Chase). **Length** sets the tail. |
 | Draw and erase | The contour is drawn from its first vertex with a bright pen tip, stays lit for **Hold lit**, then is wiped away. |
 | Contour loop | Same pen, but never erased: it draws the closed figure over the rest of the loop, keeps it lit for **Hold lit**, then restarts with a bare line. Use it to loop the contour effect. |
@@ -702,6 +727,18 @@ Open **Projection → Zones → Animate** (the tab next to **Shape & content**) 
 4. In the advanced view, **Cues and output monitor** holds the **Output monitor** (press **Enable output monitor** to check the first projector's image) and the projection cues described below. Adjust the physical outlines under **Shape & content**, then save the project with **Save** in the top bar.
 
 During gaps and regular fades, the underlying zone content shows through. The contour, zone brightness keys, masks, and projector color calibration apply to all its acts.
+
+#### Frame, then content
+
+Under **Quick animations**, **Frame, then content** builds a whole reveal from the playhead on the selected zone: the frame (an animated line around the zone) draws itself for 2 s, the zone stays black for half a second more, its content fades up over 1.5 s, and at the end the content fades to black while the frame is erased. It takes 12 s, or less (scaled in proportion, never under 3 s) when there is not that much free time. A zone without a frame gets a steady line with a soft glow, in a colour that shows over what the zone displays; an existing frame keeps its look. A mask only gets the frame.
+
+The dark parts are ordinary black acts, so you can edit them. On a zone that had no acts, the zone also stays dark before and after the sequence; if it already had acts, only the free time is used and they are left alone. Press the button again at a later time to repeat the reveal (up to 16 frame times). A later sequence only cuts into the black acts the button made, and only while they still have their original names (**Dark, then reveal**, **Fade to dark**, **Dark between frames**).
+
+Tick **Every zone, one after another** to apply the same sequence to every enabled zone, from left to right, **Delay (s)** apart; zones at about the same horizontal position start together. It is a single undo step. If it does not fit in the show, the tab offers to make the show longer: press that, then **Frame, then content** again.
+
+#### Frame lane
+
+A zone with a frame has a second bar row, in the frame's colour, under its acts (a mask shows only this row). **Always lit** means the frame has no times. Otherwise there is one bar per time, with a rising wedge for the draw-in and a falling one for the erase. Tap a bar to edit **Start (s)**, **End (s)**, **Draw in (s)** and **Erase (s)**, or use **Go to start**, **Move to playhead**, **Duplicate** and **Remove**. Drag a bar to move it, or its ends to change its length; a shorter bar shortens its draw-in and erase with it. **Add frame time** adds one at the playhead and **Always lit** removes them all. The show cannot be made shorter than its last act or frame time.
 
 #### Crossfade between acts
 

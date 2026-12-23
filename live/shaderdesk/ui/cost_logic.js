@@ -54,9 +54,12 @@
     shader: 13,                    // MANUAL: full-size shader zone 26 (cheap shader) to 39 ms (heavy)
     color: 5, gradient: 5, pulse: 5, mask: 5};   // notes: small ones almost free, large fills 1.5 to 2 fps each
   const SHADER_ZONE_MS = 3;        // each separate zone shader pass. MANUAL: 2 shaders 24 ms, 3 shaders 31 ms
-  const OUTLINE_MS = 1;            // MANUAL: outlines cost by bounding box, hardly by number
-  const OUTLINE_AREA_MS = 27;      // MANUAL: 1 large solid outline 38 ms, 4 mixed 35; notes: large about 25 ms
-  const HALO_FACTOR = 1.4;         // MANUAL: large lightning/echo with halo 40, 47 to 49 ms against 38 solid
+  // Lines (outline zones, outline acts and frames). A stroke shades a band along the contour, so it costs by length x
+  // reach; echo rings still fill the bounding box. tools/bench_strokes.py on the Pi, offscreen: a stroke pixel takes .67
+  // of what it took when MANUAL measured the outlines on DRM (27 ms per full picture). Not measured again on DRM.
+  const OUTLINE_MS = 1;            // each line
+  const OUTLINE_AREA_MS = 18;      // shading a full REF_PX picture once
+  const HALO_FACTOR = 1.4;         // lightning and echo with a halo over 20 px
   const VIDEO_MS = 2.5;            // notes: an MP4 zone costs about 2 fps
   const WARP_MS = .7;              // README: warp mesh LUT +0.5 to 0.9 ms, measured at 640x360
   const LAYER_BLEND_MS = 3;        // never measured: one full-picture pass, less work than the output pass
@@ -164,9 +167,20 @@
     return {w: b.right - b.left, h: b.bottom - b.top};
   }
 
-  function outlineMs(style, area, outPx) {
-    const heavy = style && ['lightning', 'echo'].includes(style.style) && style.halo > 20;
-    return (OUTLINE_MS + OUTLINE_AREA_MS * area * (heavy ? HALO_FACTOR : 1)) * outPx / REF_PX;
+  function outlineMs(style, zone, outSize) {
+    const line = {style: 'solid', width: 3, halo: 0, ...style};
+    const [width, height] = outSize, {w, h} = box(zone);
+    const points = zone.points.map(([x, y]) => [x * width, y * height]);
+    const length = points.reduce((sum, [x, y], i) => {
+      const [nx, ny] = points[(i + 1) % points.length];
+      return sum + Math.hypot(nx - x, ny - y);
+    }, 0);
+    const stray = line.style === 'lightning' ? 2.5 * line.width + .3 * line.halo : 0;    // the bolt leaves the contour
+    const reach = line.width + line.halo + stray;
+    const shaded = line.style === 'echo' ? w * width * h * height :
+      Math.min((w * width + 2 * reach) * (h * height + 2 * reach), length * 2 * reach);
+    const heavy = ['lightning', 'echo'].includes(line.style) && line.halo > 20;
+    return (OUTLINE_MS * width * height + OUTLINE_AREA_MS * shaded * (heavy ? HALO_FACTOR : 1)) / REF_PX;
   }
 
   const rounded = (span, full) => Math.min(full, Math.max(16, Math.ceil(span * full / 8 - 1e-4) * 8));
@@ -194,10 +208,14 @@
     for (const zone of zones) {
       const {w, h} = box(zone), area = w * h, name = `Zone “${zone.name}” (${zone.mode})`;
       if (zone.mode === 'outline') {
-        base.push(part(name, outlineMs(zone.outline, area, outPx), ZONE_SPREAD, `shrink “${zone.name}” or give it a Solid outline with a small halo`));
+        base.push(part(name, outlineMs(zone.outline, zone, outSize), ZONE_SPREAD, `shrink “${zone.name}” or give it a Solid outline with a small halo`));
       } else {
         base.push(part(name, (FILL[zone.mode] || FILL.color) * area * outPx / REF_PX, ZONE_SPREAD,
           zone.mode === 'scene' ? '' : `make “${zone.name}” smaller`));
+      }
+      if (zone.frame?.level > 0) {
+        base.push(part(`Zone “${zone.name}” frame`, outlineMs(zone.frame.outline, zone, outSize), ZONE_SPREAD,
+          `remove the frame of “${zone.name}” or give it a thinner line with a smaller halo`));
       }
       if (zone.mode === 'shader' && zone.shader) {
         const pw = rounded(w, outSize[0]), ph = rounded(h, outSize[1]);
@@ -225,10 +243,9 @@
           } else if (frame.content === 'video') {
             extra.push(part(`Zone “${zone.name}” video`, VIDEO_MS * outPx / REF_PX, ZONE_SPREAD, `use an image instead of the clip in “${zone.name}”`));
           } else if (frame.content === 'outline') {
-            const {w, h} = box(zone);
             // An act replaces what the zone shows: over an outline zone only a dearer line adds anything.
-            const own = zone.mode === 'outline' ? outlineMs(zone.outline, w * h, outPx) : 0;
-            const added = outlineMs(frame.outline, w * h, outPx) - own;
+            const own = zone.mode === 'outline' ? outlineMs(zone.outline, zone, outSize) : 0;
+            const added = outlineMs(frame.outline, zone, outSize) - own;
             if (added > 0) extra.push(part(`Zone “${zone.name}” outline act`, added, ZONE_SPREAD, `remove the outline act of “${zone.name}”`));
           }
         }
@@ -343,7 +360,7 @@
     const mix = Number(values.mix) || 0;
     picked.mix = mix <= EPS ? 0 : mix >= 1 - EPS ? 1 : .5;     // only which decks are drawn matters
     for (const key of effectKeys(values)) picked[key] = 1;     // the cost does not depend on the amount
-    const line = style => style && {style: style.style, halo: style.halo};
+    const line = style => style && {style: style.style, halo: style.halo, width: style.width};
     return {
       values: picked, shader,
       layers: (layers || []).map(layer => ({name: layer.name, source: layer.source, shader: layer.shader,
@@ -354,6 +371,7 @@
         warp: output.warp && {points: output.warp.points},
         zones: (output.zones || []).map(zone => ({name: zone.name, mode: zone.mode, enabled: zone.enabled,
           shader: zone.shader, points: zone.points, outline: line(zone.outline),
+          frame: zone.frame?.level > 0 ? {level: 1, outline: line(zone.frame.outline)} : undefined,
           acts: (zone.acts || []).map(act => ({start: act.start, end: act.end, content: act.content, media: act.media,
             offset: act.offset, speed: act.speed, crossfade: act.crossfade, outline: line(act.outline)}))})),
       })),
