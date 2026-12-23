@@ -19,6 +19,7 @@ from zone_shaders import ZoneShaders, shader_names as zone_shader_names
 from output_gl import FRAGMENTO_SALIDA, FRAGMENTO_SALIDA_WARP, OutputPass  # noqa: F401 (reexportados)
 from output_gl import _recorte_efectivo
 from quality import DEFAULT_QUALITY, Governor
+from rehearsal import Rehearsal
 from scene_gl import SURFACE_STYLES, SceneFade
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
@@ -41,7 +42,7 @@ class Renderer(Input):
 
     def __init__(self, name: str, store, shader: Path, device: Path | None = None,
                  connector: int | None = None, mode: tuple[int, int] = (1280, 720),
-                 refresh: int = 60, frames: int = 0, output_index: int = 0, *, offline=False):
+                 refresh: int = 60, frames: int = 0, output_index: int = 0, *, offline=False, rehearse=False):
         super().__init__(name)
         self.store = store
         self.shader = Path(shader)
@@ -52,6 +53,7 @@ class Renderer(Input):
         self.frames = frames
         self.output_index = output_index
         self._offline = offline
+        self._rehearsals = {} if rehearse else None     # output index -> Rehearsal
 
         self._gl = None
         self._vao = None
@@ -98,6 +100,8 @@ class Renderer(Input):
             raise RuntimeError("The renderer needs an active OpenGL context") from exc
         if not version:
             raise RuntimeError("The renderer needs an active OpenGL context")
+        if b"llvmpipe" in (GL.glGetString(GL.GL_RENDERER) or b""):    # like the version, not through GLES3: it crashes on the Pi
+            self._rehearsals = None     # drawn by the processor: seconds of compiling and no smoothness to protect
         version = version.decode("utf-8", "replace") if isinstance(version, bytes) else str(version)
         if "OpenGL ES" in version:
             from OpenGL import GLES3 as gl
@@ -376,6 +380,10 @@ class Renderer(Input):
             if mix is not None and mix[0] in SURFACE_STYLES and not projection.fade.has_surface:
                 projection.fade.surface(lambda: output.draw(
                     _surface_snapshot(snapshot), resultado, modo, self._frame, projection.index))
+            if self._rehearsals is not None:
+                self._rehearsals.setdefault(projection.index, Rehearsal()).run(
+                    output, snapshot, self._frame,
+                    lambda picture: output.draw(picture, resultado, modo, self._frame, projection.index))
             output.draw(snapshot, resultado, modo, self._frame, projection.index)
             if mix is not None:
                 projection.fade.transition(*mix, _region(outputs, projection.index))
@@ -495,6 +503,7 @@ def _run_drm(store, args):
         Path(args.shader),
         refresh=args.refresh or 60,
         output_index=getattr(args, "output", 0),
+        rehearse=True,
     )
 
     opt = options(

@@ -164,7 +164,7 @@ def run(store, args, *, screen_count=2):
         if screen_count == 2 and len(store.snapshot()["outputs"]) == 1:
             _layout(store)
             store.quality({"mode": "manual", "scale": .5})
-        render = Renderer("SDL2/KMSDRM", store, args.shader)
+        render = Renderer("SDL2/KMSDRM", store, args.shader, rehearse=True)
         gl = render._ensure_gl()
         canvas = (round(width * (2 - _OVERLAP)), height) if screen_count == 2 else (width, height)
         scale = (getattr(args, "projection_scale", None) or _PROJECTION_SCALE) if screen_count == 2 else 1

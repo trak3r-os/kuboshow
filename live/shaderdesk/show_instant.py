@@ -153,7 +153,12 @@ class ShowInstant:
             _, sound = self._sound()
             if sound is not None:
                 snap.update(music_values(snap, sound))
-        for name, value, strength in player.hit_values():
+        hits = player.hit_values()
+        if player.look:
+            snap["_look"] = True        # these two are for rehearsal.py
+        if hits:
+            snap["_hits"] = True
+        for name, value, strength in hits:
             snap[name] += (value - snap[name]) * strength
         if player.look:
             # The look fills every surface, whatever the show had on it; frames, masks and shapes stay.

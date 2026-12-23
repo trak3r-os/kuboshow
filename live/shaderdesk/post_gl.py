@@ -2,6 +2,8 @@ from collections import OrderedDict
 from decks import VERTICE_PANTALLA, _borrar, _entero, compilar_programa, crear_textura
 from effects import source, uses_frame, uses_history, HISTORY_KEYS
 
+KEPT = 40       # programs: the hits take 16 for each kind of output (rehearsal.py)
+
 
 class PostProcess:
     """Lazy GLSL programs and history texture while there is a trail."""
@@ -29,7 +31,7 @@ class PostProcess:
 
         # [program, uniforms cache, last mesh uploaded]; the third one is used by the output pass.
         self._programs[key] = [prog, uniforms, None]
-        while len(self._programs) > 12:
+        while len(self._programs) > KEPT:
             _, old = self._programs.popitem(last=False)
             gl.glDeleteProgram(old[0])
 

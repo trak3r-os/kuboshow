@@ -134,6 +134,13 @@ def cristales(u, v):
     v = v * 2 - 1
     return (atan2(v, u) / pi + 1) * 0.5
 
+def noise_grid(path):
+    """256 x 256 random numbers: a shader reads its value noise here, much cheaper than hashing the corners."""
+    import random
+    from PIL import Image
+    numbers = random.Random(20261223)
+    Image.frombytes("L", (256, 256), bytes(numbers.randrange(256) for _ in range(65536))).save(path, optimize=True)
+
 # --- 3D Model Generation ---
 
 if __name__ == "__main__":
@@ -142,3 +149,5 @@ if __name__ == "__main__":
                  ("marmol", marmol), ("cristales", cristales)]:
         generate_texture(n, f)
         print("textura", n)
+    noise_grid("assets/noise_grid.png")
+    print("textura noise_grid")

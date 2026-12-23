@@ -6,18 +6,11 @@
 // Autor: Shadertoy (autor no incluido en el dataset)
 // Licencia: CC-BY-NC-SA 3.0 (por defecto de Shadertoy; solo investigación privada)
 // Descripcion: A shader that generates a turbulent pattern with noise functions and sinusoidal oscillations
-float rand( vec2 p ) {
-    return fract(sin( dot(p,vec2(3217.1,1341.7)))*95.53);
-}
+//! iChannel0 = texture:noise_grid filter=linear edge=repeat
+// Value noise: the four corners and their blend are one read of a table of random numbers (noise_grid.png).
 float noise(vec2 p){
-    vec2 fr = fract(p);
-    vec2 fl = floor(p);
-    float r1 = rand(fl);
-    float r2 = rand(fl + vec2(1., 0.));
-    float r3 = rand(fl + vec2(0., 1.));
-    float r4 = rand(fl + vec2(1., 1.));
-    vec2 t = smoothstep(0.,1.,fr);
-    return mix(mix(r1, r2, t.x), mix(r3, r4, t.x), t.y);
+    vec2 fl = floor(p), t = p - fl;
+    return texture(iChannel0, (fl + .5 + t * t * (3. - 2. * t)) / 256.).r;
 }
 mat2 rotate(float a){
     float ca=cos(a), sa=sin(a);

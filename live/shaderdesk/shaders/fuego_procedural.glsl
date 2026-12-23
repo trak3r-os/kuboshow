@@ -6,11 +6,11 @@
 // Licencia: MIT
 // Descripcion: Llamas procedurales con ruido fractal ascendente y paleta de brasa.
 
-float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+//! iChannel0 = texture:noise_grid filter=linear edge=repeat
+// Value noise: the four corners and their blend are one read of a table of random numbers (noise_grid.png).
 float vn(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hsh(i), hsh(i + vec2(1, 0)), f.x), mix(hsh(i + vec2(0, 1)), hsh(i + vec2(1, 1)), f.x), f.y);
+    vec2 i = floor(p), f = p - i;
+    return texture(iChannel0, (i + 0.5 + f * f * (3.0 - 2.0 * f)) / 256.0).r;
 }
 float fbm(vec2 p, float turb) {
     float s = 0.0, a = 0.5;

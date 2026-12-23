@@ -2612,7 +2612,8 @@
   },
   "fuego_procedural": {
    "fps_min": 30.2,
-   "sha256": "288600e93361d88ac2d594dc02e140176c8e08d06fd87b969013bc6a1a024e70"
+   "sha256": "7a0ea60eba78e7f783506aa9ee1d1fdd3f760f556bb521af21d24c32aca19a27",
+   "nota": "fps_min measured before the noise moved to a texture; since then about 10 ms less per frame off screen (Pi 4, 800x600)"
   },
   "hexagonal_maze_flow": {
    "fps_min": 30.2,
@@ -2684,7 +2685,8 @@
   },
   "turbulent_marble_swirl": {
    "fps_min": 30.2,
-   "sha256": "9850fdfd21733fd4ee225268c5817d176a8c43d5ea93e5b47cd22803171576d8"
+   "sha256": "0f0a0c2d1410d660e45a0d71a2c23ea845ab8576218cb450071b353eaf01d36e",
+   "nota": "fps_min measured before the noise moved to a texture; since then about 10 ms less per frame off screen (Pi 4, 800x600)"
   },
   "turing_color_cells": {
    "fps_min": 30.2,

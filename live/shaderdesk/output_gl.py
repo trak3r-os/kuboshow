@@ -580,6 +580,7 @@ class OutputPass:
         self._text_last = None
         self._text_size = (512, 32)
         self._text_tex_id = self._build_text_texture()
+        self.variant = False            # the kind of output of the last draw, for rehearsal.py
         self._calibrating = False       # if the selected output is calibrating in this draw
 
     def _build_program(self, variant=False):
@@ -949,6 +950,7 @@ class OutputPass:
             elif not chart and _is_plain(out, uses_history(enabled)):
                 self._usar_variante("zones")          # now: transitions and charts use it
                 variant = "zonesPlain"
+        self.variant = variant
         self._fans = variant == "zonesPlain" and not enabled        # the programs with effects have another vertex shader
         estado = self._output_pass(enabled, variant)
         self._program, self._uniform_cache = estado[0], estado[1]

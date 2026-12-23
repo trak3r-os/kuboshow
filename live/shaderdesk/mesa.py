@@ -63,7 +63,7 @@ def run(store, args):
     if refresh <= 0 or limit < 0:
         raise ValueError("The frequency must be positive and the frames, non-negative")
     with pbuffer(width, height):
-        renderer = Renderer("mesa", store, Path(args.shader), output_index=args.output)
+        renderer = Renderer("mesa", store, Path(args.shader), output_index=args.output, rehearse=True)
         renderer.init(width, height)
         frame = 0
         origin = time.monotonic()
