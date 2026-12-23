@@ -62,6 +62,7 @@
       const fail = message => App.toast(message, 'bad');
       let zones = [], selection = 0, selectedStart = null, duration = 1, laneSignature = '', detailsSignature = '';
       let media = {images: [], clips: [], shaders: []}, mediaVersion = 0, requested = false, previewVersion = 0;
+      App.on('shaders', () => { requested = false; });
       let laneParts = [];
       const selectedZone = () => zones[selection];
       const acts = () => selectedZone()?.acts || [];

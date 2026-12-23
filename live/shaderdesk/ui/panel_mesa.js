@@ -275,10 +275,12 @@
     App.addCSS(CSS);
     prefs = readJSON(GROUPS_KEY, {});
 
-    fetch('/api/shaders').then(res => res.json()).then(data => {
+    const loadShaders = () => fetch('/api/shaders').then(res => res.json()).then(data => {
       shaders = data.shaders || [];
-      picker.setShaders(shaders);
+      picker.setShaders(shaders, data.unmeasured);
     }).catch(() => {});
+    App.on('shaders', loadShaders);
+    loadShaders();
 
     learnBanner = App.el('div', { class: 'desk-learn', role: 'status', hidden: true },
       App.el('span', {}), App.el('button', { type: 'button', class: 'btn sm', onclick: () => App.learn.cancel() }, 'Cancel'));

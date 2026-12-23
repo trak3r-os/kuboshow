@@ -5,6 +5,8 @@ import os
 import re
 
 import catalog
+import shader_import
+import user_shaders
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
 
@@ -262,10 +264,53 @@ def shader(server, payload):
     shader_id = payload["id"]
     if not isinstance(shader_id, str) or not re.fullmatch(r"[a-z0-9_]+", shader_id):
         raise ValueError("id must be a string of lowercase letters, digits, and underscores")
-    entry = next(iter(catalog.scan(SHADERS_DIR, shader_ids={shader_id})), None)
+    entry = catalog.find_entry(SHADERS_DIR, shader_id)
     if entry is None:
         raise HttpError(404, f"shader «{shader_id}» is not in the catalog")
     if not catalog.runnable(entry):
         raise ValueError(f"shader «{shader_id}» is not executable")
     server.store.set_shader(shader_id)
     return server.store.state()
+
+
+@ruta_post("/api/shader/import")
+def import_shader(server, payload):
+    """{"code", "title", "author"?, "license"?, "overwrite"?}: converts, compiles on the renderer and saves."""
+    if set(payload) - {"code", "title", "author", "license", "overwrite"}:
+        raise ValueError("unknown field (code, title, author, license, overwrite)")
+    overwrite = payload.get("overwrite", False)
+    if type(overwrite) is not bool:
+        raise ValueError("overwrite must be a boolean")
+    if catalog.user_dir() is None:
+        raise HttpError(503, "This desk has no directory for imported shaders.")
+    converted = shader_import.convert(payload.get("code"), payload.get("title"),
+                                      payload.get("author", ""), payload.get("license", ""))
+    conflict = HttpError(409, f"An imported shader called «{converted.id}» already exists.")
+    if not overwrite and user_shaders.exists(converted.id):
+        raise conflict
+    compiler = getattr(server.store, "shader_compiler", None)
+    result = None if compiler is None else compiler.check(converted.source)
+    if result is not None and not result[0]:
+        raise HttpError(400, "The shader does not compile.\n"
+                        + shader_import.explain_log(result[1], converted.lines))
+    try:
+        user_shaders.save(converted.id, converted.source, overwrite)
+    except FileExistsError:
+        raise conflict
+    except OSError:
+        raise HttpError(500, "Could not save the shader.")
+    if result is not None:
+        message = "Saved and compiled."
+    elif compiler is None:
+        message = "Saved, but not compiled: this desk runs without a renderer (--headless)."
+    else:
+        message = "Saved, but not compiled: the renderer did not answer in time."
+    return {"id": converted.id, "title": converted.title, "format": converted.format,
+            "compiled": result is not None, "message": message, "notes": converted.notes}
+
+
+@ruta_post("/api/shader/delete")
+def delete_shader(server, payload):
+    if catalog.user_dir() is None or not user_shaders.delete(payload.get("id")):
+        raise HttpError(404, "There is no imported shader with that id.")
+    return {"deleted": payload["id"]}

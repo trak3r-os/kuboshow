@@ -629,13 +629,13 @@
         'Pick a source (a knob, the bass, the beat), say when it counts, and choose what the desk does. Use Test to check a rule without any equipment.'),
       head, list));
 
-    if (!shadersLoaded) {
-      fetch('/api/shaders').then(x => x.json()).then(j => {
-        shaders = (j && j.shaders) || [];
-        shadersLoaded = true;
-        sig = '';   // rebuild the cards once, so shader names show up in the sentences and the shader pickers
-      }).catch(() => { shadersLoaded = true; });
-    }
+    const loadShaders = () => fetch('/api/shaders').then(x => x.json()).then(j => {
+      shaders = (j && j.shaders) || [];
+      shadersLoaded = true;
+      sig = '';   // rebuild the cards once, so shader names show up in the sentences and the shader pickers
+    }).catch(() => { shadersLoaded = true; });
+    App.on('shaders', loadShaders);
+    if (!shadersLoaded) loadShaders();
   }
 
   App.panel({ id: 'triggers', title: 'Triggers', icon: '⚡', order: 35, init, render });

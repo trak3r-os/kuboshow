@@ -31,6 +31,7 @@
     stay: true,
     build(body) {
       let shaders = null, requested = false;     // null until /api/shaders answers; [] after a failed request
+      App.on('shaders', () => { requested = false; });
       let query = '', shown = PAGE;
       let cardSig = '', current = null, cueSig = null;
 

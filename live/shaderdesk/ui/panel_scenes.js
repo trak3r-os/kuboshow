@@ -198,6 +198,7 @@
   /* One shared request for the shader catalogue (Scenes shows thumbnails from it, the Library lists it). */
   App.shaderCatalog = App.shaderCatalog || (() => {
     let promise = null;
+    App.on('shaders', () => { promise = null; });          // imported or deleted
     return () => promise || (promise = fetch('/api/shaders')
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(j => Array.isArray(j.shaders) ? j.shaders : [])
@@ -255,7 +256,9 @@
     autoStatus = App.el('span', { role: 'status' });
     const autoRow = App.el('div', { class: 'sc-auto' }, autoButton, App.el('label', {}, 'every', autoInterval), autoUnit, autoStatus);
     syncFadeChips();
-    App.shaderCatalog().then(list => { catalog = new Map(list.map(shader => [shader.id, shader])); cardsKey = null; }).catch(() => {});
+    const loadCatalog = () => App.shaderCatalog().then(list => { catalog = new Map(list.map(shader => [shader.id, shader])); cardsKey = null; }).catch(() => {});
+    App.on('shaders', loadCatalog);
+    loadCatalog();
     root.append(nav.root, App.el('div', { class: 'sc-layout' },
       App.el('section', { class: 'card', 'aria-label': 'Save this look' },
         App.el('h2', {}, 'Save this look'),

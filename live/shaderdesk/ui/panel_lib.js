@@ -66,6 +66,16 @@
     .${P}-fav:hover { border-color: var(--accent); color: var(--accent); }
     .${P}-fav.on { color: var(--amber); border-color: var(--amber); }
     .${P}-fav:focus-visible { outline: 2px solid var(--accent); }
+    .${P}-own { position: relative; z-index: 2; display: flex; justify-content: flex-end; padding: 0 12px 10px; margin-top: auto; }
+    dialog.dlg.${P}-import { width: min(560px, 92vw); }
+    .${P}-import form { display: grid; gap: 10px; }
+    .${P}-import label { display: grid; gap: 4px; color: var(--dim); font-size: 12px; min-width: 0; }
+    .${P}-import input, .${P}-import textarea { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 14px; min-width: 0; width: 100%; box-sizing: border-box; }
+    .${P}-import input { min-height: var(--touch); }
+    .${P}-import textarea { font-family: var(--mono); font-size: 12px; resize: vertical; white-space: pre; }
+    .${P}-result { margin: 0; font-size: 13px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
+    .${P}-result.bad { color: var(--bad); font-family: var(--mono); font-size: 12px; }
+    .${P}-result:empty { display: none; }
     @media (max-width: 760px) {
       .${P}-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .${P}-shows { grid-template-columns: 1fr; }
@@ -208,10 +218,17 @@
       const favToggle = toggle('★ Favorites', 'favOnly', 'Favorites only');
       const licenseToggle = toggle('Commercial use', 'commercial', 'Commercial use only');
       const knobsToggle = toggle('With knobs', 'knobsOnly', 'Only shaders whose Knob 1–4 are named, so you know what they do');
+      const measuredToggle = toggle('Measured only', 'measuredOnly');
+      measuredToggle.setAttribute('aria-pressed', 'true');
+      measuredToggle.classList.add('on');
+      measuredToggle.title = 'Hides shaders with no frame rate measured on the Pi. Your imports are always listed.';
+      const importedToggle = toggle('Imported', 'userOnly', 'Imported shaders only');
+      measuredToggle.hidden = importedToggle.hidden = true;      // until there is something to filter
+      const importBtn = App.el('button', { type: 'button', class: 'btn sm edit-only', onclick: () => openImport() }, 'Import shader');
       const shadersBar = App.el('div', { class: `${P}-bar` }, searchInput,
         App.el('div', { class: `${P}-chips`, role: 'group', 'aria-label': 'Cost' },
           App.el('span', { class: `${P}-label` }, 'Cost'), ...costButtons.map(c => c.el)),
-        App.el('div', { class: `${P}-chips` }, favToggle, knobsToggle, licenseToggle));
+        App.el('div', { class: `${P}-chips` }, favToggle, knobsToggle, licenseToggle, measuredToggle, importedToggle, importBtn));
       const shadersCount = App.el('p', { class: `${P}-count`, role: 'status' }, 'Loading shaders…');
       const shadersGrid = App.el('div', { class: `${P}-grid` });
       const moreBtn = App.el('button', { type: 'button', class: 'btn', hidden: true, onclick: () => drawMore() }, 'Show more');
@@ -291,7 +308,7 @@
 
       /* ---------- local panel state ---------- */
       const state = {
-        search: '', cost: '', commercial: false, favOnly: false, knobsOnly: false,
+        search: '', cost: '', commercial: false, favOnly: false, knobsOnly: false, measuredOnly: true, userOnly: false,
         shaders: null, shadersErr: false, fetched: false,
         list: [], shown: 0, activeKey: null, sigDemos: '', sigProjects: ''
       };
@@ -309,16 +326,121 @@
       function loadShaders() {
         if (state.fetched) return;
         state.fetched = true;
-        (App.shaderCatalog ? App.shaderCatalog() : fetch('/api/shaders').then(r => r.json()).then(j => j.shaders || []))
-          .then(list => { state.shaders = Array.isArray(list) ? ShaderRank.sort(list) : []; state.shadersErr = false; })
+        // Not App.shaderCatalog: the Library also lists the unmeasured shaders, which no other chooser offers.
+        fetch('/api/shaders').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(j => { state.shaders = ShaderRank.sort((j.shaders || []).concat(j.unmeasured || [])); state.shadersErr = false; })
           .catch(() => { state.shaders = null; state.shadersErr = true; })
-          .finally(() => {
-            if (state.shaders) {
-              const counts = L.countByCost(state.shaders);
-              costButtons.forEach(c => { c.el.textContent = c.value ? `${c.text} · ${counts[c.value]}` : `All · ${state.shaders.length}`; });
+          .finally(() => refilter());
+      }
+
+      /* The shaders "Measured only" leaves; the counts of the header and the cost chips are about these. */
+      const pool = () => (state.shaders || []).filter(s => !(state.measuredOnly && L.isUnmeasured(s)));
+      function countShaders() {
+        if (!state.shaders) return;
+        const list = pool();
+        const counts = L.countByCost(list);
+        costButtons.forEach(c => { c.el.textContent = c.value ? `${c.text} · ${counts[c.value]}` : `All · ${list.length}`; });
+        shadersH.querySelector(`.${P}-cnt`).textContent = String(list.length);
+        measuredToggle.hidden = !state.shaders.some(L.isUnmeasured);
+        importedToggle.hidden = !state.shaders.some(s => s.user) && !state.userOnly;
+      }
+
+      /* Every chooser re-reads the list after an import or a delete. */
+      function shadersChanged() {
+        App.emit('shaders');
+        state.fetched = false;
+        loadShaders();
+      }
+
+      async function sendShader(body) {
+        const response = await fetch('/api/shader/import', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        let reply = {};
+        try { reply = await response.json(); } catch (e) { /* reported by the status below */ }
+        return { status: response.status, reply };
+      }
+
+      function openImport() {
+        const code = App.el('textarea', { rows: 10, spellcheck: false, 'aria-label': 'Shader code', placeholder: 'Shadertoy (mainImage), a GLSL fragment with void main(), or ISF' });
+        const title = App.el('input', { type: 'text', maxlength: 80, 'aria-label': 'Title' });
+        const author = App.el('input', { type: 'text', maxlength: 120, 'aria-label': 'Author (optional)' });
+        const license = App.el('input', { type: 'text', maxlength: 120, 'aria-label': 'Licence (optional)', placeholder: 'e.g. MIT, CC BY-NC-SA 3.0' });
+        const result = App.el('p', { class: `${P}-result`, role: 'alert' });
+        const file = App.el('input', {
+          type: 'file', accept: L.SHADER_FILES, 'aria-label': 'Shader file',
+          onchange: () => {
+            const chosen = file.files && file.files[0];
+            if (!chosen) return;
+            if (chosen.size > L.MAX_SHADER_BYTES) { say('The shader is larger than 128 KB.', true); file.value = ''; return; }
+            const reader = new FileReader();
+            reader.onload = () => { code.value = String(reader.result); if (!title.value.trim()) title.value = L.titleFromFile(chosen.name); say(''); };
+            reader.onerror = () => say('Could not read the file.', true);
+            reader.readAsText(chosen);
+          }
+        });
+        const say = (text, bad) => { result.textContent = text; result.classList.toggle('bad', !!bad); };
+        const submit = App.el('button', { type: 'submit', class: 'btn pri' }, 'Import');
+        const close = App.el('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'Cancel');
+
+        async function run(overwrite) {
+          const body = { code: code.value, title: title.value.trim(), author: author.value.trim(), license: license.value.trim(), overwrite };
+          const { status, reply } = await sendShader(body);
+          if (status === 409 && !overwrite) {
+            if (await ask(reply.error + ' Replace it?', { danger: true, ok: 'Replace', title: 'Replace imported shader?' })) return run(true);
+            return say('Nothing was changed. Use another title to keep both.', false);
+          }
+          if (status !== 200) return say(reply.error || 'Error ' + status, true);
+          say([reply.message, ...(reply.notes || [])].join('\n'), false);
+          submit.hidden = true;
+          close.textContent = 'Close';
+          state.userOnly = true;                       // show what has just arrived
+          importedToggle.setAttribute('aria-pressed', 'true');
+          importedToggle.classList.add('on');
+          shadersChanged();
+        }
+
+        const dlg = App.el('dialog', { class: `dlg ${P}-import`, 'aria-labelledby': `${P}-import-title` },
+          App.el('h2', { id: `${P}-import-title` }, 'Import shader'),
+          App.el('form', {
+            novalidate: true,
+            onsubmit: async event => {
+              event.preventDefault();
+              if (submit.disabled) return;
+              const problem = L.importProblem(code.value, title.value);
+              if (problem) return say(problem, true);
+              if (!OperatorAccess.guard()) return;
+              submit.disabled = true;
+              say('Checking the shader…', false);
+              try { await run(false); }
+              catch (e) { say('No connection to the desk. Nothing was saved.', true); }
+              finally { submit.disabled = false; }
             }
-            refilter();
-          });
+          },
+          App.el('label', {}, 'File (.glsl, .frag, .fs, .txt)', file),
+          App.el('label', {}, 'Code', code),
+          App.el('label', {}, 'Title', title),
+          App.el('label', {}, 'Author (optional)', author),
+          App.el('label', {}, 'Licence (optional)', license),
+          result,
+          App.el('div', { class: 'dlg-actions' }, close, submit)));
+        dlg.addEventListener('close', () => dlg.remove());
+        document.body.append(dlg);
+        dlg.showModal();
+        code.focus();
+      }
+
+      async function deleteShader(s) {
+        if (!await ask(`Delete the imported shader "${s.title || s.id}"? Scenes, zones and layers that use it will no longer find it.`,
+          { danger: true, ok: 'Delete', title: 'Delete shader?' })) return;
+        if (!await App.post('/api/shader/delete', { id: s.id })) return;
+        if (favs.delete(s.id)) saveFavs();
+        App.toast('Shader deleted', 'ok');
+        if (!state.shaders.some(other => other.user && other.id !== s.id)) {
+          state.userOnly = false;
+          importedToggle.setAttribute('aria-pressed', 'false');
+          importedToggle.classList.remove('on');
+        }
+        shadersChanged();
       }
 
       /* Pick a shader and make sure a deck is showing shaders (otherwise tapping would change nothing on the output). */
@@ -361,6 +483,8 @@
           const fps = s.drm_fps.toLocaleString('en', { maximumFractionDigits: 1 });
           chips.append(App.el('span', { class: 'chip ok', title: 'Minimum measured on the Pi 4 at 720p' }, `${fps} fps`));
         }
+        for (const chip of L.measureChips(s)) chips.append(App.el('span', { class: 'chip warn', title: chip.title }, chip.text));
+        if (s.user) chips.append(App.el('span', { class: 'chip acc', title: 'Imported into this desk' }, 'imported'));
         if (s.uses_channels) chips.append(App.el('span', { class: 'chip acc', title: 'Reads textures or other buffers' }, 'textures'));
         if (s.license_note) chips.append(App.el('span', { class: 'chip' }, s.license_note));
         body.append(chips);
@@ -387,13 +511,16 @@
             App.el('button', { type: 'button', class: 'btn sm', 'aria-label': `Use ${s.title || s.id} on deck A`, onclick: () => useShader(s.id, 'deckA') }, 'Deck A'),
             App.el('button', { type: 'button', class: 'btn sm', 'aria-label': `Use ${s.title || s.id} on deck B`, onclick: () => useShader(s.id, 'deckB') }, 'Deck B')));
         }
+        if (s.user) card.append(App.el('div', { class: `${P}-own edit-only` },
+          App.el('button', { type: 'button', class: 'btn sm', 'aria-label': `Delete ${s.title || s.id}`, onclick: () => deleteShader(s) }, 'Delete')));
         shaderCards.set(s.id, card);
         return card;
       }
 
       /* New filter or sort: recompute the list and draw its first chunk. */
       function refilter() {
-        state.list = L.filterShaders(state.shaders || [], { q: state.search, cost: state.cost, license: state.commercial ? 'commercial' : '', favOnly: state.favOnly, knobsOnly: state.knobsOnly, favs });
+        countShaders();
+        state.list = L.filterShaders(state.shaders || [], { q: state.search, cost: state.cost, license: state.commercial ? 'commercial' : '', favOnly: state.favOnly, knobsOnly: state.knobsOnly, measuredOnly: state.measuredOnly, userOnly: state.userOnly, favs });
         state.shown = 0;
         state.activeKey = null;
         shaderCards.clear();
@@ -406,7 +533,6 @@
           return;
         }
         if (state.shaders == null) { moreBtn.hidden = true; return; }
-        shadersH.querySelector(`.${P}-cnt`).textContent = String(state.shaders.length);
         if (!state.list.length) {
           shadersCount.textContent = '';
           shadersGrid.append(App.el('div', { class: `${P}-empty` }, state.favOnly && !favs.size ? 'No favorites yet. Tap the star on a shader to keep it here.' : 'No results.'));
@@ -427,8 +553,9 @@
         const left = state.list.length - end;
         moreBtn.hidden = left <= 0;
         moreBtn.textContent = `Show more (${left} left)`;
+        const total = pool().length;
         shadersCount.textContent = `Showing ${end} of ${state.list.length} shaders`
-          + (state.list.length !== state.shaders.length ? ` (${state.shaders.length} in the library)` : '');
+          + (state.list.length !== total ? ` (${total} in the library)` : '');
         applyActive();
       }
       if ('IntersectionObserver' in window) {

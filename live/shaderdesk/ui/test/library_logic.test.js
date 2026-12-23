@@ -56,3 +56,28 @@ test('filterShaders can keep only shaders that name their knobs', () => {
   assert.deepEqual(L.filterShaders(list, { knobsOnly: true }).map(s => s.id), ['a']);
   assert.equal(L.filterShaders(list, {}).length, 4);
 });
+
+test('measured only hides repository shaders without a measurement, never imports', () => {
+  const list = [{ id: 'a', drm_fps: 30 }, { id: 'b', measured: true }, { id: 'c', measured: false },
+    { id: 'u', measured: false, user: true }];
+  assert.equal(ids(L.filterShaders(list, { measuredOnly: true })), 'abu');
+  assert.equal(ids(L.filterShaders(list)), 'abcu');
+  assert.equal(ids(L.filterShaders(list, { userOnly: true, measuredOnly: true })), 'u');
+});
+
+test('chips of an unmeasured shader', () => {
+  assert.deepEqual(L.measureChips({ id: 'a' }), []);
+  assert.deepEqual(L.measureChips({ measured: false, gpu_ms: null }).map(c => c.text), ['Not measured on the Pi']);
+  const chips = L.measureChips({ measured: false, gpu_ms: 34, note: 'n' });
+  assert.deepEqual(chips.map(c => c.text), ['Not measured on the Pi', 'Pi GPU test: 34 ms at 640x360']);
+  assert.equal(chips[1].title, 'n');
+});
+
+test('import checks before sending', () => {
+  assert.equal(L.titleFromFile('my_cool-wave.frag'), 'my cool wave');
+  assert.match(L.importProblem('  ', 'x'), /Paste/);
+  assert.match(L.importProblem('a'.repeat(L.MAX_SHADER_BYTES + 1), 'x'), /128 KB/);
+  assert.match(L.importProblem('é'.repeat(70000), 'x'), /128 KB/);          // bytes, not characters
+  assert.match(L.importProblem('void main(){}', ' '), /title/);
+  assert.equal(L.importProblem('void main(){}', 'x'), '');
+});

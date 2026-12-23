@@ -19,6 +19,7 @@ import agent_api
 import catalog
 import hubctl
 import rutas
+import user_shaders
 from av_output import AVOutput
 from netinfo import Banner, NetInfo
 from export_jobs import ExportJobs
@@ -488,28 +489,39 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self.send_error(500, "Internal Server Error")
 
     def _shader_list(self) -> Dict[str, Any]:
-        entries = catalog.biblioteca_drm(SHADERS_DIR, dual=getattr(self.server, "dual_drm", False),
-                                       mode=getattr(self.server, "output_mode", None))
-        shaders = []
-        for e in entries:
-            if not catalog.runnable(e):
-                continue
-            shaders.append({
-                "id": e["id"],
-                "title": e["title"],
-                "author": e["author"],
-                "license_note": e["license_note"],
-                "thumbnail": "/assets/thumbs/" + e["id"] + ".jpg"
-                if (THUMBS_DIR / (e["id"] + ".jpg")).is_file() else None,
-                "url": e["url"],
-                "cost": e["cost"],
-                "drm_fps": e["drm_fps"],
-                "dual_gpu_ms": e.get("dual_gpu_ms"),
-                "controls": e.get("controls", {}),
-                "uses_channels": e["uses_channels"],
-                "runnable": True,
-            })
-        return {"shaders": shaders}
+        """"shaders" is what every chooser offers: the measured library plus the imported ones. "unmeasured"
+        (repository shaders without a measurement) is only for the Library, and never with two outputs."""
+        dual = getattr(self.server, "dual_drm", False)
+        mode = getattr(self.server, "output_mode", None)
+        entries = [e for e in catalog.biblioteca_drm(SHADERS_DIR, dual=dual, mode=mode) if catalog.runnable(e)]
+        # Imported shaders are listed even if they cannot run, so they can still be deleted.
+        result = {"shaders": [self._shader_row(e) for e in entries + catalog.user_library()]}
+        if not dual:
+            result["unmeasured"] = [self._shader_row(e) for e in catalog.unmeasured(SHADERS_DIR, mode=mode)
+                                    if catalog.runnable(e)]
+        return result
+
+    def _shader_row(self, e: Dict[str, Any]) -> Dict[str, Any]:
+        row = {
+            "id": e["id"],
+            "title": e["title"],
+            "author": e["author"],
+            "license_note": e["license_note"],
+            "thumbnail": "/assets/thumbs/" + e["id"] + ".jpg"
+            if (THUMBS_DIR / (e["id"] + ".jpg")).is_file() else None,
+            "url": e["url"],
+            "cost": e["cost"],
+            "drm_fps": e.get("drm_fps"),
+            "dual_gpu_ms": e.get("dual_gpu_ms"),
+            "measured": e.get("measured", True),
+            "controls": e.get("controls", {}),
+            "uses_channels": e["uses_channels"],
+            "runnable": catalog.runnable(e),
+        }
+        for key in ("user", "gpu_ms", "note"):
+            if key in e:
+                row[key] = e[key]
+        return row
 
     def _serve_agent(self) -> None:
         """Agent API: POST /api/agent/<tool> with the tool arguments, or one MCP JSON-RPC message on /mcp."""
@@ -642,6 +654,8 @@ def main() -> None:
     data_dir = args.data if args.data is not None else Path.home() / "kuboshow-desk"
     media = ClipLibrary(args.video_data or data_dir)
     store = Store(data=str(data_dir), media=media)
+    catalog.set_user_dir(data_dir / "user_shaders")
+    store.shader_compiler = None if args.headless else user_shaders.CompileQueue()
     store.netinfo = NetInfo(args.port)
     store.set_display("none" if args.headless or args.mesa else "screen", args.no_screen_reason)
     store.banner = Banner(args.banner)
