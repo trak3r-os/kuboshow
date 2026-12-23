@@ -2,7 +2,8 @@
 
 from math import hypot
 
-STYLES = ("solid", "chase", "draw", "dashes", "lightning", "echo", "sparkle", "rainbow", "trace")
+STYLES = ("solid", "chase", "draw", "dashes", "lightning", "echo", "sparkle", "rainbow", "trace",
+          "breathe")
 PEN_STYLES = ("draw", "trace")  # styles that draw the contour with a pen; they read "hold" in place of "length"
 _LIMITS = {
     "width": (3.0, 0.5, 36.0),     # half thickness of the core line, in projector pixels
@@ -75,6 +76,7 @@ OUTLINE_GLSL = """
 #define OUTLINE_SPARKLE 6
 #define OUTLINE_RAINBOW 7
 #define OUTLINE_TRACE 8
+#define OUTLINE_BREATHE 9
 
 uniform vec2 zoneArc[ZONE_POINTS_MAX];
 uniform vec4 outlineStroke;
@@ -200,6 +202,8 @@ vec3 outlineColor(vec2 edge, bool inside, vec3 color, vec4 stroke, vec4 motion, 
         tip = spark * amount;
     } else if (style == OUTLINE_RAINBOW) {
         tint = mix(color, outlineHue(fract(s * count - phase)), amount);
+    } else if (style == OUTLINE_BREATHE) {
+        lit = mix(1.0, 0.5 - 0.5 * cos(6.2831853 * phase), amount);
     }
     profile = outlineProfile(d, stroke);
     return mix(tint, vec3(1.0), 0.5 * clamp(tip, 0.0, 1.0)) * (profile * lit + profile * tip * 0.5);

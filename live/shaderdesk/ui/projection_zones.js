@@ -404,6 +404,7 @@
         settings: timelineSettings,
         selectZone(index) { selection = index; handle = -1; sync(); },
         setActs(acts) { setZone({acts}); },
+        patchZone(patch) { setZone(patch); },      // acts and frame times in one undo step
       });
       const transport = el('div', {class: 'pz-transport'}, play, seek, clock);
       const transportHome = el('div', {class: 'pz-transport-home'});      // the playhead sits here in the Animate tab

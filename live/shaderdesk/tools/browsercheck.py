@@ -67,10 +67,20 @@ def servidor(token=None, seed=None, extra=()):
                         raise RuntimeError(log.read())
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--capturas", type=Path, help="directory for desktop and mobile captures")
-    args = parser.parse_args()
+def panel_checks():
+    """Checks that drive one phone-sized page, by part. Each part starts on its own fresh desk."""
+    return {
+        "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, probar_tempo, test_tempo_panel,
+                 test_inputs_panel, test_devices_panel, test_triggers_panel),
+        "looks": (probar_grabacion, test_animation_dialog, probar_calidad, probar_efectos, probar_selector_de_shaders,
+                  probar_secciones_y_menu_de_control, probar_nombres_de_mandos, probar_historial_y_biblioteca,
+                  probar_enlaces_de_salida, probar_calibracion_de_salida),
+        "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
+                  test_zone_presets, test_zone_projection_cues, test_zone_chart, test_create_event),
+    }
+
+
+def run_panel_checks(checks, capturas=None):
     with servidor() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
@@ -80,47 +90,34 @@ def main():
         page.on("pageerror", lambda error: errores.append(str(error)))
         page.on("console", lambda message: errores.append(message.text) if message.type == "error" else None)
         page.goto(url + "/#mesa", wait_until="domcontentloaded")
-        probar_monitor(page)
-        probar_controles(page)
-        probar_directo(page)
-        probar_escenas(page)
-        probar_tempo(page)
-        test_tempo_panel(page)
-        test_inputs_panel(page)
-        test_devices_panel(page)
-        test_triggers_panel(page)
-        page.set_default_timeout(5000)
-        probar_grabacion(page)
-        test_animation_dialog(page)
-        probar_calidad(page)
-        probar_efectos(page)
-        probar_selector_de_shaders(page)
-        probar_secciones_y_menu_de_control(page)
-        probar_nombres_de_mandos(page)
-        probar_historial_y_biblioteca(page)
-        probar_enlaces_de_salida(page)
-        probar_calibracion_de_salida(page)
-        test_projection_zones(page)
-        test_photo_mapping(page)
-        test_zone_timelines(page)
-        test_zone_crossfades(page)
-        test_zone_presets(page)
-        test_zone_projection_cues(page)
-        test_zone_chart(page)
-        test_create_event(page)
+        for check in checks:
+            check(page)
+            page.set_default_timeout(5000)
+            # A notice left by one check can cover a button that the next one presses.
+            page.evaluate("document.querySelectorAll('#toasts > *').forEach(toast => toast.remove())")
         assert not errores, errores
-        test_no_projector_notice(browser, url)
-        if args.capturas:
-            capturar(browser, url, args.capturas)
+        if test_create_event in checks:
+            test_no_projector_notice(browser, url)
+        if capturas:
+            capturar(browser, url, capturas)
         browser.close()
+
+
+def run_shell():
     with servidor() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         probar_shell(browser, url)
         browser.close()
+
+
+def run_library():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         probar_biblioteca(browser)
         browser.close()
+
+
+def run_access():
     token = "prueba-" + "x" * 32
     with servidor(token, seed=preparar_video) as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -130,7 +127,31 @@ def main():
         probar_acceso(page, url, token)
         probar_video(page, url)
         browser.close()
-    print("OK Chromium mobile: shell (rail, search, Save), monitor, blackout, decks, object, text, channels, triggers, Perform, cues, Create event wizard, access and clip mixing")
+
+
+def main():
+    panels = panel_checks()
+    others = {"shell": run_shell, "library": run_library, "access": run_access}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--capturas", type=Path, help="directory for desktop and mobile captures")
+    parser.add_argument("--part", action="append", choices=[*panels, *others],
+                        help="run only this part (repeatable); parts are independent and can run at the same time")
+    parser.add_argument("--only", action="append", metavar="CHECK",
+                        help="run only the panel checks with this function name (repeatable), on a fresh desk")
+    args = parser.parse_args()
+    if args.only:
+        named = {check.__name__: check for checks in panels.values() for check in checks}
+        run_panel_checks([named[name] for name in args.only], args.capturas)
+        print("OK " + ", ".join(args.only))
+        return
+    parts = args.part or [*panels, *others]
+    chosen = [name for name in panels if name in parts]
+    for name in chosen:
+        run_panel_checks(panels[name], args.capturas if name == chosen[-1] else None)
+    for name, run in others.items():
+        if name in parts:
+            run()
+    print("OK Chromium mobile: " + ", ".join(parts))
 
 
 def test_no_projector_notice(browser, plain_url):
