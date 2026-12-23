@@ -121,13 +121,127 @@ test('Media placement preserves existing acts and protects masks', () => {
   assert.ok(L.withMedia({mode:'mask'},item,0,10).error);
   assert.equal(L.withMedia(zone,{...item,content:'shader'},0,10).shader,'wall');
 });
-test('Span keeps gaps, ripple follows order and both skip disabled surfaces', () => {
+test('Span keeps gaps and skips disabled surfaces', () => {
   const zones = [0,.6,.75].map(x => ({enabled:x<.7,mode:'scene',points:[[x,0],[x+.2,0],[x+.2,1],[x,1]]}));
-  const next = L.distribute(zones,'scene');
+  const next = L.distribute(zones);
   assert.equal(next[0].source.w,.25);
   assert.ok(Math.abs(next[1].source.x-.75)<1e-8);
   assert.equal(next[2],zones[2]);
-  const pulses = L.distribute(zones.map((z,i) => ({...z,mode:'pulse',period:2+i})),'pulse');
-  assert.deepEqual(pulses.map(z=>z.phase),[0,.5,undefined]);
-  assert.equal(pulses[1].period,2);
+});
+
+const near = (actual, expected, gap = 2e-6) => actual.forEach((value, i) =>
+  assert.ok(Math.abs(value - expected[i]) <= gap, `${actual} != ${expected}`));
+const quadZone = (points, extra = {}) => ({name: 'Wall', mode: 'scene', enabled: true, points,
+  source: {x: 0, y: 0, w: 1, h: 1}, phase: 0, period: 2, ...extra});
+const SQUARE = [[.2, .2], [.8, .2], [.8, .8], [.2, .8]];
+const TRAPEZOID = [[.4, .2], [.6, .2], [.8, .8], [.2, .8]];
+
+test('homography follows the perspective of a trapezoid, not bilinear interpolation', () => {
+  const map = L.homography(L.convexQuad(TRAPEZOID));
+  [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([u, v], i) => near(map(u, v), TRAPEZOID[i]));
+  // The far (short) edge is a third of the near one: the middle of the surface is where the diagonals cross.
+  near(map(.5, .5), [.5, .35]);
+  const tiles = L.splitQuad(TRAPEZOID, 2, 2);
+  near(tiles[0][2], [.5, .35]);
+  near(tiles[0][3], [.35, .35]);      // on the slanted left edge, at the same height
+});
+
+test('split tiles touch with exactly equal coordinates and keep the content orientation', () => {
+  const tiles = L.splitQuad([[.11, .13], [.87, .2], [.93, .9], [.07, .71]], 3, 2);
+  assert.equal(tiles.length, 6);
+  for (const r of [0, 1]) for (const c of [0, 1]) {
+    assert.deepEqual(tiles[r * 3 + c][1], tiles[r * 3 + c + 1][0]);
+    assert.deepEqual(tiles[r * 3 + c][2], tiles[r * 3 + c + 1][3]);
+  }
+  for (const c of [0, 1, 2]) {
+    assert.deepEqual(tiles[c][3], tiles[3 + c][0]);
+    assert.deepEqual(tiles[c][2], tiles[3 + c][1]);
+  }
+  for (const tile of tiles) assert.ok(L.valid(tile) && L.convexQuad(tile));
+  // A rectangle stays made of exact rectangles (the renderer's fast path).
+  for (const tile of L.splitQuad(SQUARE, 3, 3)) {
+    assert.equal(new Set(tile.map(p => p[0])).size, 2);
+    assert.equal(new Set(tile.map(p => p[1])).size, 2);
+  }
+  // A counter-clockwise contour is read the way the renderer reads it: columns run towards vertex 4.
+  const turned = L.splitQuad([SQUARE[0], SQUARE[3], SQUARE[2], SQUARE[1]], 2, 1);
+  near(turned[0][1], [.5, .2]);
+  assert.equal(L.convexQuad([[0, 0], [1, 0], [.2, .2], [0, 1]]), null);
+  assert.equal(L.convexQuad([[0, 0], [1, 1], [1, 0], [0, 1]]), null);
+  assert.equal(L.splitQuad([[0, 0], [1, 0], [0, 1]], 2, 2), null);
+});
+
+test('splitZone replaces the zone, repeats or spans the source and respects the limits', () => {
+  const other = quadZone(SQUARE, {name: 'Door', mode: 'color'});
+  const wall = quadZone(SQUARE, {source: {x: .25, y: 0, w: .75, h: .5}});
+  const span = L.splitZone([other, wall], 1, 3, 2, 'span');
+  assert.equal(span.zones.length, 7);
+  assert.equal(span.index, 1);
+  assert.equal(span.zones[0], other);
+  assert.deepEqual(span.zones.slice(1).map(z => z.name),
+    ['Wall 1.1', 'Wall 1.2', 'Wall 1.3', 'Wall 2.1', 'Wall 2.2', 'Wall 2.3']);
+  assert.deepEqual(span.zones[1].source, {x: .25, y: 0, w: .25, h: .25});
+  assert.deepEqual(span.zones[6].source, {x: .75, y: .25, w: .25, h: .25});
+  for (const tile of L.splitZone([quadZone(SQUARE)], 0, 7, 2, 'span').zones) {
+    assert.ok(tile.source.x + tile.source.w <= 1 && tile.source.y + tile.source.h <= 1 && tile.source.w > 0);
+  }
+  const repeat = L.splitZone([wall], 0, 2, 2, 'repeat');
+  assert.ok(repeat.zones.every(z => z.source.w === .75 && z.source.x === .25));
+  const full = Array.from({length: 13}, () => other);
+  assert.match(L.splitZone(full, 0, 3, 2).error, /needs 6 zones, but only 4 fit/);
+  assert.equal(L.splitZone(full, 0, 2, 2).zones.length, 16);
+  assert.match(L.splitZone([wall], 0, 1, 1).error, /at least 2/);
+  assert.match(L.splitZone([wall], 0, 2.5, 2).error, /whole numbers/);
+  assert.match(L.splitZone([quadZone([[0, 0], [1, 0], [0, 1]])], 0, 2, 2).error, /four points/);
+  const shader = quadZone(SQUARE, {mode: 'shader', shader: 'neon'});
+  assert.equal(L.splitZone([shader], 0, 2, 2).zones.length, 4);
+  assert.match(L.splitZone([shader], 0, 3, 2).error, /6 shader zones/);
+  const video = quadZone(SQUARE, {acts: [act(0, 4, {content: 'video', media: 'a.mp4'})]});
+  assert.equal(L.splitZone([video], 0, 2, 2).zones.length, 4);
+  assert.match(L.splitZone([video], 0, 3, 2).error, /MP4/);
+});
+
+test('welded corners move together and an invalid peer rejects the move', () => {
+  const zones = L.splitZone([quadZone(SQUARE)], 0, 2, 2).zones;
+  const peers = L.weldPeers(zones, 0, 2);                   // the centre of the grid
+  assert.deepEqual(peers, [{index: 1, vertex: 3}, {index: 2, vertex: 1}, {index: 3, vertex: 0}]);
+  const moved = zones[0].points.map((p, i) => i === 2 ? [.55, .45] : p);
+  const next = L.moveCorner(zones, 0, moved, 2, peers);
+  assert.deepEqual([next[0].points[2], next[1].points[3], next[2].points[1], next[3].points[0]],
+    Array(4).fill([.55, .45]));
+  assert.deepEqual(zones[1].points[3], [.5, .5]);           // the originals are untouched
+  const alone = L.moveCorner(zones, 0, moved, 2);
+  assert.equal(alone[1], zones[1]);
+  // Past the peer's own corner the peer folds over, although the dragged zone alone would still be fine.
+  const far = zones[0].points.map((p, i) => i === 2 ? [.85, .5] : p);
+  assert.ok(L.valid(far));
+  assert.equal(L.moveCorner(zones, 0, far, 2, peers), null);
+  assert.deepEqual(L.weldPeers(zones, 0, 0), []);
+});
+
+test('ripple steps pulse phases and act starts, and is stable when applied again', () => {
+  const pulse = (x, extra = {}) => quadZone([[x, .2], [x + .1, .2], [x + .1, .4], [x, .4]],
+    {mode: 'pulse', period: 2, ...extra});
+  const zones = [pulse(.7), pulse(.1, {period: 4}), pulse(.4, {period: 9}), {...pulse(.2), enabled: false}];
+  let result = L.ripple(zones, {order: 'list', delay: .5, duration: 20});
+  assert.deepEqual(result.zones.map(z => z.phase), [0, .75, .5, 0]);
+  assert.deepEqual(result.zones.map(z => z.period), [2, 2, 2, 2]);
+  assert.equal(result.zones[3], zones[3]);
+  result = L.ripple(zones, {order: 'left', delay: 1, duration: 20});
+  assert.deepEqual([result.zones[1].phase, result.zones[2].phase, result.zones[0].phase], [0, .75, .5]);
+  assert.equal(result.zones[0].period, 4);
+  result = L.ripple(zones, {order: 'centre', delay: 1, duration: 20});
+  assert.deepEqual(result.zones.slice(0, 3).map(z => z.phase), [.888889, .888889, 0]);   // the outer two together
+  assert.equal(result.zones[0].period, 9);                // the period of the zone that leads
+
+  const timed = x => pulse(x, {mode: 'color', acts: [act(2, 4, {fadeOut: 2}), act(4, 6, {crossfade: 1})]});
+  const lanes = [timed(.1), timed(.4), timed(.7)];
+  result = L.ripple(lanes, {order: 'list', delay: .3, duration: 20});
+  assert.deepEqual(result.zones.map(z => z.acts[0].start), [2, 2.3, 2.6]);
+  assert.ok(result.zones.every(z => z.acts[1].start === z.acts[0].end && z.phase === 0));
+  assert.ok(result.zones.every(z => Math.abs(z.acts[0].end - z.acts[0].start - 2) < 1e-9));
+  assert.deepEqual(L.ripple(result.zones, {order: 'list', delay: .3, duration: 20}).zones, result.zones);
+  assert.match(L.ripple(lanes, {delay: 9, duration: 20}).error, /after the show/);
+  assert.match(L.ripple([lanes[0], quadZone(SQUARE)], {delay: 1, duration: 20}).error, /two or more/);
+  assert.match(L.ripple(lanes, {delay: NaN, duration: 20}).error, /delay/);
 });
