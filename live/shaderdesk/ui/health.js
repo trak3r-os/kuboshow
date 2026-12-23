@@ -49,13 +49,14 @@
     .hl-hint{grid-column:2/-1;margin:0;font-size:12px;color:var(--dim)}
     /* The top bar is full: below these widths others shrink so the project name keeps some room. */
     @media(max-width:1300px){#health-btn .hl-text,#brand div{display:none}}
-    @media(max-width:960px){#search-btn .lbl{display:none}}
+    @media(max-width:1040px){#search-btn .lbl{display:none}}
     @media(max-width:560px){     /* phone: only when there is something to look at */
       #health-btn{min-width:40px;padding-inline:0;justify-content:center}
       #health-btn[data-level="ok"]{display:none}
       #top:has(#health-btn:not([hidden]):not([data-level="ok"])){gap:4px}
       #top:has(#health-btn:not([hidden]):not([data-level="ok"])) #direct{padding-inline:3px;font-size:11px;letter-spacing:0}
     }
+    @media(max-width:380px){#top:has(#health-btn:not([hidden]):not([data-level="ok"])) #search-btn{display:none}}
   `);
 
   const icon = E('span', { class: 'hl-icon' }), text = E('span', { class: 'hl-text' });
