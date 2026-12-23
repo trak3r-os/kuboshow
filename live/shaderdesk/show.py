@@ -268,8 +268,9 @@ class Store(SessionState, ShowPerformance):
         saved = self._doc["outputs"]
         # The render path removes the timeline before publishing each zone.
         # Share it under the store lock and copy only the active act below.
-        memo = {id(zone["acts"]): zone["acts"] for out in saved
-                for zone in out.get("zones", ()) if "acts" in zone} if render else None
+        # Nobody changes a morph, so its shapes are shared as well.
+        memo = {id(zone[key]): zone[key] for out in saved for zone in out.get("zones", ())
+                for key in ("acts", "morph") if key in zone} if render else None
         outputs = copy.deepcopy(saved, memo)
         touched = set()
         for param, value in chain(self._overrides.items(), self._tempo_overrides.items()):

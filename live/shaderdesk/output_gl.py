@@ -3,14 +3,16 @@
 
 import math
 from contextlib import contextmanager
+from typing import NamedTuple
 
 import decks
 import proyeccion
 from effects import active as active_effects, uses_history
 from zone_frame import frame_state
-from projection_zones import MAX_POINTS, ZONE_MODES, zone_geometry
+from projection_zones import ZONE_MODES, zone_geometry
 from zone_shaders import zone_shader_key
 from zone_media import ACT_GLSL, ZoneMedia
+from zone_morph import RENDER_POINTS
 from zone_outline import (BAND_VERTEX_GLSL, DEFAULT_OUTLINE, OUTLINE_GLSL, outline_arc, outline_band, outline_bands,
                           outline_perimeter, outline_reach, upload_outline)
 
@@ -92,7 +94,7 @@ _GLSL_POINTS = """
 #define ZONE_POINTS_MAX %d
 uniform highp int zonePointCount;
 uniform highp vec2 zonePoints[ZONE_POINTS_MAX];
-""" % MAX_POINTS
+""" % RENDER_POINTS
 
 _GLSL_INSIDE = """
 bool insideZone(vec2 p) {
@@ -147,6 +149,7 @@ uniform vec4 zoneSource;
 uniform float zonePulse;
 uniform float zoneLevel;
 uniform float zoneFeather;
+uniform bool zoneMorphs;                          // its contour may leave the box of its content
 """ + _GLSL_POINTS + _GLSL_INSIDE + OUTLINE_GLSL + ACT_GLSL
 
 _SALIDA_CUERPO = decks.GLSL_COMPOSICION + """
@@ -205,7 +208,7 @@ void main() {
 #endif
     vec2 wuv = hp.xy / hp.z;
 #ifdef ZONES
-    wuv = clamp(wuv, 0.0, 1.0);
+    wuv = zoneMorphs ? 1.0 - abs(mod(wuv, 2.0) - 1.0) : clamp(wuv, 0.0, 1.0);
 #else
     if (wuv.x < 0.0 || wuv.x > 1.0 || wuv.y < 0.0 || wuv.y > 1.0) {
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
@@ -467,6 +470,28 @@ def _calibration_pattern_value(pattern):
     return 0
 
 
+class _Contour(NamedTuple):
+    """What drawing a zone needs to know about its shape. Its content keeps the box of its own outline, even while
+    the contour on screen (`points`) is another one."""
+    points: tuple
+    flat: list                      # the same, as uploaded
+    bounds: tuple                   # box of the contour on screen
+    box: tuple                      # box of the content, and its inverse transform
+    inverse: list | None
+    arc: list
+    perimeter: float
+    rectangle: bool
+
+    @classmethod
+    def of(cls, zone, points, width, height):
+        box, inverse = zone_geometry(zone)
+        xs, ys = zip(*points)
+        # Geometry is validated as simple and non-degenerate before it reaches the renderer.
+        return cls(points, [value for point in points for value in point], (min(xs), min(ys), max(xs), max(ys)),
+                   box, inverse, outline_arc(points, width, height), outline_perimeter(points, width, height),
+                   len(points) == 4 and all(len(set(axis)) == 2 for axis in (xs, ys)))
+
+
 class OutputPass:
     def __init__(self, gl, width, height, vao):
         self._gl = gl
@@ -475,11 +500,7 @@ class OutputPass:
         self._post = None
         self._variantes = {}            # {warp: [programa, cache de uniforms, ultima malla subida]}
         self._lut, self._lut_clave = None, None     # Baked LUT of the mesh ("lut" mode) and its mesh
-        self._zone_key = None
-        self._zone_geometry = ()
-        self._zone_arcs = ()
-        self._perimeters = ()
-        self._rectangles = ()
+        self._contours = {}             # {zone index: (key, _Contour)}
         self._stroke = None             # [program, uniforms cache], compiled on first use
         self._stroke_frame = None       # (snapshot, output) being drawn
         self._stroke_ready = False      # its calibration is already in the stroke program
@@ -617,15 +638,17 @@ class OutputPass:
             self._stroke = [decks.compilar_programa(self._gl, _STROKE_VERTEX, _STROKE_FRAGMENT), {}]
         return self._stroke
 
-    def _draw_stroke(self, index, points, lines, level, offset=0.0, tail=0.0, head=1.0):
+    def _draw_stroke(self, contour, lines, level, offset=0.0, tail=0.0, head=1.0):
         """Light one contour with the stroke program; `lines` as returned by _line_only."""
         GL = self._gl
         line, over, weight = lines
         styles = [line[0]] if over is None else [line[0], over[0]]
         outer, inner = (max(side) for side in zip(*map(outline_bands, styles)))
         outer, inner = outer + offset, inner - offset
-        left, top, right, bottom = self._zone_geometry[index][0]
-        x0, y0, x1, y1 = self._box(left, top, right, bottom, math.ceil(max(outer, 0)))
+        points = contour.points
+        x0, y0, x1, y1 = self._box(*contour.bounds, math.ceil(max(outer, 0)))
+        if x0 >= x1 or y0 >= y1:
+            return
         winding, area = outline_band(points, self._width, self._height, max(outer, 0), max(inner, 0))
         if STROKE_PATH == "box" or area >= (x1 - x0) * (y1 - y0):  # echo rings, small shapes: the box is cheaper
             winding = 0.0
@@ -638,14 +661,13 @@ class OutputPass:
                 self._calibration(*self._stroke_frame)
                 self._stroke_ready = True
             GL.glUniform1i(self._loc("zonePointCount"), len(points))
-            GL.glUniform2fv(self._loc("zonePoints"), len(points),
-                            [coordinate for point in points for coordinate in point])
-            GL.glUniform2fv(self._loc("zoneArc"), len(points), self._zone_arcs[index])
+            GL.glUniform2fv(self._loc("zonePoints"), len(points), contour.flat)
+            GL.glUniform2fv(self._loc("zoneArc"), len(points), contour.arc)
             GL.glUniform2f(self._loc("strokeReach"), outer, inner)
             GL.glUniform1f(self._loc("strokeWinding"), winding)
             GL.glUniform1i(self._loc("strokeSides"),
                            int(offset != 0 or any(style["style"] in ("echo", "lightning") for style in styles)))
-            GL.glUniform4f(self._loc("strokeShape"), offset, tail, 1.0 - head, 1.0 / self._perimeters[index])
+            GL.glUniform4f(self._loc("strokeShape"), offset, tail, 1.0 - head, 1.0 / contour.perimeter)
             GL.glUniform3f(self._loc("zoneColor"), *_rgb(line[1]))
             GL.glUniform1f(self._loc("zoneLevel"), level)
             upload_outline(GL, self._loc, line[0], line[2])
@@ -660,29 +682,29 @@ class OutputPass:
             self._program, self._uniform_cache = previous
             GL.glUseProgram(self._program)
 
-    def _draw_frame_full(self, index, zone, frame, clock, tail, head):
+    def _draw_frame_full(self, index, contour, frame, clock, tail, head):
         """A frame drawn by the output pass program itself, so that trail effects reach it."""
         GL = self._gl
-        points, style = zone["points"], frame["outline"]
+        points, style = contour.points, frame["outline"]
         offset = frame["offset"]
-        left, top, right, bottom = self._zone_geometry[index][0]
-        x0, y0, x1, y1 = self._box(left, top, right, bottom,
-                                   math.ceil(max(outline_bands(style)[0] + offset, 0)))
+        x0, y0, x1, y1 = self._box(*contour.bounds, math.ceil(max(outline_bands(style)[0] + offset, 0)))
+        if x0 >= x1 or y0 >= y1:
+            return
         GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
         GL.glUniform1i(self._loc("zoneMode"), ZONE_MODES.index("outline"))
         GL.glUniform1i(self._loc("zonePointCount"), len(points))
-        GL.glUniform2fv(self._loc("zonePoints"), len(points), [coordinate for point in points for coordinate in point])
+        GL.glUniform2fv(self._loc("zonePoints"), len(points), contour.flat)
         for uniform, row in zip(("outHx", "outHy", "outHw"), proyeccion.IDENTIDAD):
             GL.glUniform3f(self._loc(uniform), *row)
         GL.glUniform4f(self._loc("zoneSource"), 0.0, 0.0, 1.0, 1.0)
         GL.glUniform3f(self._loc("zoneColor"), *_rgb(frame["color"]))
         GL.glUniform1f(self._loc("zoneLevel"), frame["level"])
         GL.glUniform1f(self._loc("zoneFeather"), 0.0)
-        GL.glUniform2fv(self._loc("zoneArc"), len(points), self._zone_arcs[index])
+        GL.glUniform2fv(self._loc("zoneArc"), len(points), contour.arc)
         upload_outline(GL, self._loc, style, clock)
         if self._zone_media is not None:
             self._zone_media.bind(self._loc, index, None, 1.0, None, 1.0, False)
-        GL.glUniform4f(self._loc("strokeShape"), offset, tail, 1.0 - head, 1.0 / self._perimeters[index])
+        GL.glUniform4f(self._loc("strokeShape"), offset, tail, 1.0 - head, 1.0 / contour.perimeter)
         try:
             with _adding_light(GL):
                 GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
@@ -694,6 +716,16 @@ class OutputPass:
         return (max(0, math.floor(left * self._width) - reach), max(0, math.floor(top * self._height) - reach),
                 min(self._width, math.ceil(right * self._width) + reach),
                 min(self._height, math.ceil(bottom * self._height) + reach))
+
+    def _contour(self, index, zone, steady):
+        """The contour of a zone on screen; `steady` = its own outline, for the charts."""
+        shape = None if steady else zone.get("_shape")
+        points = tuple(map(tuple, shape or zone["points"]))
+        key = zone["mode"] == "mask", points, tuple(map(tuple, zone["points"])) if shape else points
+        known = self._contours.get(index)
+        if known is None or known[0] != key:
+            known = self._contours[index] = key, _Contour.of(zone, points, self._width, self._height)
+        return known[1]
 
     def _draw_zones(self, zones, position, blackout, textures=None, offline=False, chart=0, trails=False):
         """Draw each contour inside its bounding rectangle, with cutouts on top and then the frames.
@@ -709,16 +741,7 @@ class OutputPass:
         if blackout:
             return
 
-        geometry_key = tuple((zone["mode"] == "mask", tuple(map(tuple, zone["points"])))
-                             for zone in zones)
-        if geometry_key != self._zone_key:
-            self._zone_geometry = tuple(zone_geometry(zone) for zone in zones)
-            self._zone_arcs = tuple(outline_arc(zone["points"], self._width, self._height) for zone in zones)
-            self._perimeters = tuple(outline_perimeter(zone["points"], self._width, self._height) for zone in zones)
-            # Geometry is validated as simple and non-degenerate before it reaches the renderer.
-            self._rectangles = tuple(len(points) == 4 and all(len(set(axis)) == 2 for axis in zip(*points))
-                                     for _, points in geometry_key)
-            self._zone_key = geometry_key
+        contours = [self._contour(index, zone, chart not in (0, 4)) for index, zone in enumerate(zones)]
         ordered = sorted(range(len(zones)), key=lambda index: zones[index]["mode"] == "mask")
         self._stroke_ready = False
         if any("frame" in zone for zone in zones):
@@ -727,16 +750,15 @@ class OutputPass:
         GL.glEnable(GL.GL_SCISSOR_TEST)
         try:
             for index in ordered:
-                zone = zones[index]
-                bounds, inverse = self._zone_geometry[index]
+                zone, contour = zones[index], contours[index]
                 if not zone["enabled"] or zone.get("_dark"):  # dark: level 0 in a transition's surface, frame only
                     continue
                 lines = None if chart else _line_only(zone, position)
                 if lines is not None and not full:
                     if zone["level"] > 0:
-                        self._draw_stroke(index, zone["points"], lines, zone["level"])
+                        self._draw_stroke(contour, lines, zone["level"])
                     continue
-                left, top, right, bottom = bounds
+                left, top, right, bottom = contour.bounds
                 style = zone.get("outline", DEFAULT_OUTLINE) if zone["mode"] == "outline" else None
                 act = zone.get("_act")
                 act_style = act["outline"] if act and act["content"] == "outline" else None
@@ -744,7 +766,7 @@ class OutputPass:
                 previous_style = previous["outline"] if previous and previous["content"] == "outline" else None
                 styles = tuple(item for item in (style, act_style, previous_style) if item is not None)
                 feather = zone.get("feather", 0) if zone["mode"] not in ("mask", "outline") else 0
-                rect = self._rectangles[index] and not styles and not feather
+                rect = contour.rectangle and not styles and not feather
                 if rect:
                     # Half-open bounds, sampled at pixel centres like insideZone.
                     x0, x1 = (math.ceil(x * self._width - .5) for x in (left, right))
@@ -752,15 +774,16 @@ class OutputPass:
                 else:
                     reach = math.ceil(max(map(outline_reach, styles), default=0))
                     x0, y0, x1, y1 = self._box(left, top, right, bottom, reach)
+                if x0 >= x1 or y0 >= y1:                       # a morphing contour may leave the picture
+                    continue
                 GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
                 GL.glUniform1i(self._loc("zoneMode"), ZONE_MODES.index(zone["mode"]))
-                points = zone["points"]
-                GL.glUniform1i(self._loc("zonePointCount"), 0 if rect else len(points))
+                GL.glUniform1i(self._loc("zonePointCount"), 0 if rect else len(contour.points))
+                GL.glUniform1i(self._loc("zoneMorphs"), int(contour.box != contour.bounds))
                 if not rect:
-                    GL.glUniform2fv(self._loc("zonePoints"), len(points),
-                                    [coordinate for point in points for coordinate in point])
-                if inverse is not None:
-                    for uniform, row in zip(("outHx", "outHy", "outHw"), inverse):
+                    GL.glUniform2fv(self._loc("zonePoints"), len(contour.points), contour.flat)
+                if contour.inverse is not None:
+                    for uniform, row in zip(("outHx", "outHy", "outHw"), contour.inverse):
                         GL.glUniform3f(self._loc(uniform), *row)
                     source = zone["source"]
                     GL.glUniform4f(self._loc("zoneSource"), *(source[key] for key in ("x", "y", "w", "h")))
@@ -775,13 +798,14 @@ class OutputPass:
                         GL.glUniform1i(self._loc("zoneTex"), 5)
                         GL.glActiveTexture(GL.GL_TEXTURE0)
                     if styles:
-                        GL.glUniform2fv(self._loc("zoneArc"), len(points), self._zone_arcs[index])
+                        GL.glUniform2fv(self._loc("zoneArc"), len(contour.points), contour.arc)
                     if style:
                         upload_outline(GL, self._loc, style, position)
                     if zone["mode"] == "pulse":
                         cycles = position / zone["period"] + zone["phase"]
                         GL.glUniform1f(self._loc("zonePulse"), 0.5 - 0.5 * math.cos(math.tau * cycles))
                     if self._zone_media is not None:
+                        left, top, right, bottom = contour.box
                         aspect = (right - left) * self._width / ((bottom - top) * self._height)
                         self._zone_media.bind(self._loc, index, act, aspect, textures,
                                               self._width / self._height, offline)
@@ -798,10 +822,10 @@ class OutputPass:
                         continue
                     clock, tail, head = state
                     if full:
-                        self._draw_frame_full(index, zone, frame, clock, tail, head)
+                        self._draw_frame_full(index, contours[index], frame, clock, tail, head)
                     else:
                         lines = (frame["outline"], frame["color"], clock), None, 0.0
-                        self._draw_stroke(index, zone["points"], lines, frame["level"],
+                        self._draw_stroke(contours[index], lines, frame["level"],
                                           frame["offset"], tail, head)
         finally:
             GL.glDisable(GL.GL_SCISSOR_TEST)

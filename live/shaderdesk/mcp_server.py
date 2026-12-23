@@ -443,8 +443,10 @@ class McpServer:
         for key, value in patch.items():
             if key == "outline" and isinstance(value, dict) and isinstance(zone.get("outline"), dict):
                 zone["outline"] = {**zone["outline"], **value}
-            elif key == "frame" and value is None:
-                zone.pop("frame", None)
+            elif key in ("frame", "morph") and value is None:
+                zone.pop(key, None)
+            elif key == "morph" and isinstance(value, dict) and isinstance(zone.get("morph"), dict):
+                zone["morph"] = {**zone["morph"], **value}
             elif key == "frame" and isinstance(value, dict) and isinstance(zone.get("frame"), dict):
                 frame = {**zone["frame"], **value}
                 if isinstance(value.get("outline"), dict):

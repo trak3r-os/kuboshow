@@ -23,8 +23,9 @@ Spanish for historical reasons; the English aliases in parentheses work too:
     //! iChannel0 = buffer:A
     void mainImage(out vec4 fragColor, in vec2 fragCoord) { ... }
 
-  * channel spec: ninguno | textura:<asset> | cubo:<asset> | buffer:<A-D> | video[:<asset>]
-    (`none`, `texture`, `cube` also work). <asset> is the name in assets/ without extension.
+  * channel spec: ninguno | textura:<asset> | cubo:<asset> | buffer:<A-D> | video[:<asset>] | contornos
+    (`none`, `texture`, `cube`, `contours` also work). `contours` is the way to the nearest edge of the
+    projection zones, with helper functions to read it (see contour_field.py). <asset> is the name in assets/ without extension.
   * options: filtro=lineal|cercano|mipmap, borde=sujeto|repetir, vflip=si|no (also
     filter=linear|nearest|mipmap, edge=clamp|repeat, vflip=yes|no). Defaults as in Shadertoy:
     texture mipmap+repeat+vflip, buffer linear+clamp, video linear+clamp.
@@ -79,7 +80,8 @@ _user_revisions = {}
 _MANDO_RE = re.compile(r'^\s*//\s*Mando\s*:\s*([1-4])\s*=\s*(\S.*?)\s*$', re.I)
 
 _TIPOS = {'ninguno': 'ninguno', 'none': 'ninguno', 'textura': 'textura', 'texture': 'textura',
-          'cubo': 'cubo', 'cube': 'cubo', 'buffer': 'buffer', 'video': 'video'}
+          'cubo': 'cubo', 'cube': 'cubo', 'buffer': 'buffer', 'video': 'video',
+          'contornos': 'contornos', 'contours': 'contornos'}
 _FILTROS = {'lineal': 'lineal', 'linear': 'lineal', 'cercano': 'cercano', 'nearest': 'cercano',
             'mipmap': 'mipmap'}
 _BORDES = {'sujeto': 'sujeto', 'clamp': 'sujeto', 'repetir': 'repetir', 'repeat': 'repetir'}
@@ -91,6 +93,7 @@ _DEFECTOS = {   # tipo -> (filtro, borde, vflip)
     'cubo': ('mipmap', 'sujeto', False),
     'buffer': ('lineal', 'sujeto', False),
     'video': ('lineal', 'sujeto', True),
+    'contornos': ('lineal', 'sujeto', False),
 }
 
 
@@ -265,7 +268,7 @@ def parsear_canal(texto: str) -> Dict:
     tipo = _TIPOS.get(cabeza.lower())
     if tipo is None:
         raise ValueError('unknown channel type: %r' % cabeza)
-    if tipo == 'ninguno':
+    if tipo in ('ninguno', 'contornos'):
         nombre = None
     elif tipo == 'buffer':
         nombre = nombre.upper()
@@ -378,6 +381,9 @@ def validar(decl: Dict, assets_dir: Optional[str] = None) -> List[str]:
     """List of issues in a declaration (empty = valid): syntax errors, passes
     without mainImage, non-existent read buffers, and non-existent assets."""
     problemas = list(decl['errores'])
+    for nombre, pasada in decl['pasadas'].items():
+        if sum(spec['tipo'] == 'contornos' for spec in pasada['canales'].values()) > 1:
+            problemas.append('the pass %s declares the contours twice' % nombre)
     assets = listar_assets(assets_dir)
     pasadas = decl['pasadas']
     for nombre in decl['orden']:

@@ -4,6 +4,7 @@ import re
 
 import proyeccion
 from zone_frame import validate_frame
+from zone_morph import validate_morph
 from zone_outline import validate_outline
 from zone_timeline import check_video_capacity, validate_acts
 
@@ -11,7 +12,7 @@ MAX_ZONES = 16
 MAX_POINTS = 16
 ZONE_MODES = ("scene", "color", "gradient", "pulse", "outline", "mask", "shader")
 _FIELDS = {"name", "mode", "points", "enabled", "color", "color2", "source",
-           "level", "period", "phase", "keys", "shader", "acts", "outline", "feather", "frame"}
+           "level", "period", "phase", "keys", "shader", "acts", "outline", "feather", "frame", "morph"}
 _FULL_SOURCE = {"x": 0, "y": 0, "w": 1, "h": 1}
 _SHADER = re.compile(r"[A-Za-z0-9_\-]{1,64}")
 MAX_SHADER_ZONES = 4
@@ -41,9 +42,9 @@ def _overlap(a, b, c, d):
     return side(a, b, c) * side(a, b, d) <= 0 and side(c, d, a) * side(c, d, b) <= 0
 
 
-def _polygon(raw):
-    if not isinstance(raw, list) or not 3 <= len(raw) <= MAX_POINTS:
-        raise ValueError(f"Contour needs 3 to {MAX_POINTS} points")
+def _polygon(raw, limit=MAX_POINTS):
+    if not isinstance(raw, list) or not 3 <= len(raw) <= limit:
+        raise ValueError(f"Contour needs 3 to {limit} points")
     points = []
     for point in raw:
         if not isinstance(point, (tuple, list)) or len(point) != 2:
@@ -135,6 +136,7 @@ def validate_zones(zones):
                            **({"feather": feather} if feather else {}),
                            **({"outline": outline} if outline else {}),
                            **({"frame": validate_frame(zone["frame"])} if "frame" in zone else {}),
+                           **({"morph": validate_morph(zone["morph"], _polygon)} if "morph" in zone else {}),
                            **({"acts": acts} if acts else {})})
         except ValueError as error:
             raise ValueError(f"Projection zone {index + 1}: {error}") from error

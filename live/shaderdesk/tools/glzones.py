@@ -23,6 +23,12 @@ RAMP = """void mainImage(out vec4 c, in vec2 p) {
 SOLID = """void mainImage(out vec4 c, in vec2 p) {
     c = vec4(0., 1., 0., 1.);
 }"""
+FIELD = """//! iChannel0 = contours
+void mainImage(out vec4 c, in vec2 p) {
+    vec2 uv = p / iResolution.xy;
+    float d = contourDistance(uv);
+    c = vec4(max(d, 0.0), contourEdge(uv).x, step(d, 0.0), 1.);
+}"""
 BLACK = (0, 0, 0, 255)
 
 
@@ -220,6 +226,62 @@ def check_paths(store, renderer):
     assert worst["band"][0] <= 1 and worst["full"][0] <= 1, worst
 
 
+def check_morph(store, renderer, pixel):
+    """Morphing contours clip, mask and light their new shape, and shaders see it through the contour field."""
+    frames = [3000]
+
+    def draw(zones, position, **output):
+        store.output({"action": "set", "index": 0, "patch": {"testPattern": False, **output, "zones": zones}})
+        store.transport({"action": "seek", "position": position})
+        for _ in range(2):                                  # the contour field is fine again once nothing moves
+            renderer.render(frames[0], frames[0] * .04)
+            frames[0] += 1
+        assert GL.glGetError() == GL.GL_NO_ERROR
+        assert not store.state()["render"].get("error"), store.state()["render"]
+
+    diamond = {"name": "Diamond", "points": [[.5, 0], [1, .5], [.5, 1], [0, .5]]}
+    tour = {"shapes": [diamond], "period": 4, "hold": .9}
+    zone = {"mode": "color", "color": "#ffffff", "points": SQUARE, "morph": tour}
+    corner, middle, below = (.22, .22), (.4, .45), (.4, .69)
+    draw([zone], 0)
+    assert all(pixel(*at)[0] == 255 for at in (corner, middle, below))
+    draw([zone], 2.5)
+    assert pixel(*corner) == BLACK and pixel(*middle)[0] == pixel(*below)[0] == 255
+    draw([zone], 2.5, calibrationPattern="gray")            # charts show the real outline
+    assert pixel(*corner)[0] > 0
+    draw([{**zone, "color": "#ff0000", "morph": {**tour, "shapes": []}}, {**zone, "mode": "mask"}], 2.5,
+         calibrationPattern="off")
+    assert pixel(*corner)[0] == 255 and pixel(*middle) == BLACK
+    draw([{**zone, "mode": "outline", "outline": {"width": 3}}], 2.5)
+    assert pixel(.3, .325)[0] == 255 and pixel(.2, .3) == BLACK and pixel(*middle) == BLACK
+    draw([{**zone, "mode": "mask", "frame": {"color": "#ffffff", "outline": {"width": 3}}}], 2.5)
+    assert pixel(.3, .325)[0] == 255 and pixel(.2, .3) == BLACK
+    # The content does not move with the contour, and is mirrored where the contour leaves its box.
+    ramp = {"mode": "scene", "points": SQUARE}
+    draw([ramp], 0)
+    before = pixel(*middle)
+    draw([{**ramp, "morph": {"motion": "spin", "speed": .125}}], 1)
+    assert pixel(*middle) == before
+    assert pixel(*corner) == BLACK and pixel(.4, .15)[0] > 0
+    for motion in ("breathe", "wave", "jelly", "spin", "swing", "shiver"):
+        for step in range(12):
+            draw([{**zone, "morph": {**tour, "hold": 0, "motion": motion, "amount": 1, "speed": 1.3}}], step * .37)
+
+    # Red = distance, green = place along the contour, as the shader of a wall sees them.
+    wall = {"mode": "shader", "shader": "field", "points": [[0, 0], [1, 0], [1, 1], [0, 1]]}
+    hole = {"mode": "color", "color": "#000000", "points": SQUARE, "level": 0, "enabled": True}
+    draw([hole, wall], 0)
+    aspect = W / H
+    for at, distance in (((.1, .45), .1 * aspect), ((.8, .45), .2 * aspect), ((.4, .1), .1), ((.4, .9), .2)):
+        assert abs(pixel(*at)[0] / 255 - distance) < .01, (at, pixel(*at), distance)
+    assert pixel(*middle)[0] == 0 and pixel(*middle)[2] == 255
+    assert pixel(.21, .19)[1] < 10 and 110 < pixel(.61, .69)[1] < 145     # clockwise from the first corner
+    draw([{**hole, "morph": tour}, wall], 2.5)
+    assert pixel(*corner)[0] > 5 and pixel(*corner)[2] == 0
+    draw([{**wall, "points": SQUARE}], 0)                   # on its own: the outline from the inside
+    assert abs(pixel(.21, .45)[0] / 255 - .01 * aspect / .5) < .015 and pixel(*middle)[2] == 0
+
+
 def check_trails(store, renderer, pixel):
     """A trail effect sends strokes through the output program, still adding light."""
     store.output({"action": "set", "index": 0, "patch": {
@@ -253,8 +315,9 @@ def main():
                         {"mode": "scene", "points": [[.62, .56], [.85, .56], [.85, .84], [.62, .84]],
                          "source": {"x": .5, "y": 0, "w": .5, "h": 1}},
                      ]}]})
-    sources = {"solid_green": SOLID}
-    with pbuffer(W, H), patch.object(Neon, "_cargar", side_effect=lambda ident: sources.get(ident, RAMP)):
+    sources = {"solid_green": SOLID, "field": FIELD}
+    with pbuffer(W, H), patch.object(Neon, "_cargar", side_effect=lambda ident: sources.get(ident, RAMP)), \
+            patch("contour_field.uses_contours", lambda ident: ident == "field"):
         renderer = Renderer("zones", store, Path("neon.glsl"))
         gl = renderer._ensure_gl()
         fbo, _ = crear_fbo(gl, W, H)
@@ -371,12 +434,13 @@ def main():
         assert GL.glGetError() == GL.GL_NO_ERROR
 
         check_frames(store, renderer, pixel)
+        check_morph(store, renderer, pixel)
         check_paths(store, renderer)
         check_trails(store, renderer, pixel)
         renderer._output.release()
         assert GL.glGetError() == GL.GL_NO_ERROR
     print("OK polygon clipping, masks, scene region, per-zone shader, brightness, pulse, outline styles, grid, "
-          "blackout and frames.")
+          "morphs, contour field, blackout and frames.")
 
 
 if __name__ == "__main__":

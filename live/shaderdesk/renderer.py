@@ -12,6 +12,7 @@ from typing import Callable
 from shaderbang import lib as sb
 from shaderbang.input import Input
 
+import contour_field
 import decks
 from banner_gl import BannerPass
 from zone_shaders import ZoneShaders, shader_names as zone_shader_names
@@ -318,6 +319,10 @@ class Renderer(Input):
         # Decks: each draws its source in its FBO (only those that are visible according to `mix`).
         # In blackout, no source is evaluated (as before with mainImage).
         needs_scene, visible = (False, []) if blackout else self._draw_plan(snapshot, freeze)
+        contours, zone_contours = contour_field.prepare(
+            visible, snapshot.get("_projection_time", 0.0), self._width / self._height,
+            max(snapshot.get("iBand1", 0.0), snapshot.get("iBand2", 0.0)))
+        snapshot = dict(snapshot, _contours=contours)
         if not needs_scene:
             if blackout:
                 self._decks.reset_layer_history()
@@ -339,7 +344,8 @@ class Renderer(Input):
             if self._zone_shaders is None:
                 self._zone_shaders = ZoneShaders(self._gl)
             textures = self._zone_shaders.render(names, snapshot, self._decks.ancho, self._decks.alto,
-                                                 self._decks.msaa, self._time, time, self._frame, self._vao)
+                                                 self._decks.msaa, self._time, time, self._frame, self._vao,
+                                                 zone_contours)
             snapshot = dict(snapshot, _zone_textures=textures)
         elif self._zone_shaders is not None:
             self._zone_shaders.release()

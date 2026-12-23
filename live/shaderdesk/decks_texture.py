@@ -60,6 +60,7 @@ import traceback
 import importlib.util
 
 import catalog
+import contour_field
 import decks
 import video_loop
 
@@ -1567,16 +1568,18 @@ class LiveDeck(_DeckPantalla):
 _MARCA_PREAMBULO = "uniform bool blackout;\n"
 
 
-def preambulo_canales(tipos):
+def preambulo_canales(tipos, contornos=None):
     """Shadertoy preamble of decks.py + iChannel0..3 (types: 4 of "sampler2D"|"samplerCube"),
-    iChannelResolution/Time, iTimeDelta and iDate. Sampler in highp: in GLES 3 the default is lowp."""
+    iChannelResolution/Time, iTimeDelta and iDate. Sampler in highp: in GLES 3 the default is lowp.
+    `contornos`: number of the channel with the contour field, which also brings its helper functions."""
     base = decks._PREAMBULO_SHADERTOY
     if _MARCA_PREAMBULO not in base:
         raise RuntimeError("the Shadertoy preamble of decks.py changed: update decks_texture")
     extra = ("precision highp sampler2D;\nprecision highp samplerCube;\n"
              "uniform float iTimeDelta;\nuniform vec4 iDate;\n"
              + "".join("uniform %s iChannel%d;\n" % (t, i) for i, t in enumerate(tipos))
-             + "uniform vec3 iChannelResolution[4];\nuniform float iChannelTime[4];\n")
+             + "uniform vec3 iChannelResolution[4];\nuniform float iChannelTime[4];\n"
+             + (contour_field.helpers(contornos) if contornos is not None else ""))
     return base.replace(_MARCA_PREAMBULO, _MARCA_PREAMBULO + extra, 1)
 
 
@@ -1587,6 +1590,7 @@ class _Pasada:
         self.canales = canales            # {0..3: spec declarado}
         self.tipos = ["samplerCube" if canales.get(i, {}).get("tipo") == "cubo" else "sampler2D"
                       for i in range(4)]
+        self.contornos = next((i for i, spec in canales.items() if spec["tipo"] == "contornos"), None)
         self.prog = None
         self.locs = {}
 
@@ -1626,6 +1630,8 @@ class Plan:
         self._video_fallos = {}           # name -> instant of the failure
         self._muestreos = {}              # (target, tex) -> (filter, edge) already applied
         self._enlazados = []
+        self._campo = (contour_field.ContourField(gl)
+                       if any(p.contornos is not None for p in self.pasada.values()) else None)
 
     # --- compilation ---
     def compilar(self):
@@ -1636,7 +1642,7 @@ class Plan:
         try:
             for nombre in self.orden:
                 p = self.pasada[nombre]
-                fs = preambulo_canales(p.tipos) + p.codigo + "\n"
+                fs = preambulo_canales(p.tipos, p.contornos) + p.codigo + "\n"
                 prog = decks.compilar_programa(gl, decks.VERTICE_PANTALLA, fs)
                 creados.append(prog)
                 if nombre != "imagen":
@@ -1782,6 +1788,8 @@ class Plan:
                 return neutro
             return (t2d, b.tex[b.cur], self.ancho, self.alto, 0.0,
                     ("lineal" if spec["filtro"] == "mipmap" else spec["filtro"], spec["borde"]))
+        if tipo == "contornos" and self._campo is not None and self._campo.texture:
+            return (t2d, self._campo.texture, self._campo.width, self._campo.height, 0.0, None)
         if tipo == "video":
             v = self._video(spec["nombre"])
             if v is None:
@@ -1859,6 +1867,12 @@ class Plan:
         frame = self.iframe
         hay_buffers = False
         try:
+            if self._campo is not None:
+                try:
+                    hay_buffers = self._campo.update(ctx.params.get("_contours"), ctx.ancho / ctx.alto, ctx.dibujar)
+                except RuntimeError as e:
+                    hay_buffers = True
+                    self._avisar("contours: %s" % e)
             for nombre in self.orden:
                 if nombre == "imagen":
                     continue
@@ -1907,6 +1921,8 @@ class Plan:
         for v in self._videos.values():
             v.cerrar()
         self._videos = {}
+        if self._campo is not None:
+            self._campo.release()
         decks._borrar(gl, "Textures", self._neutra)
         decks._borrar(gl, "Textures", self._neutra_cubo)
         self._neutra = self._neutra_cubo = None
