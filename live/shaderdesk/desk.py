@@ -23,6 +23,7 @@ import user_shaders
 from av_output import AVOutput
 from netinfo import Banner, NetInfo
 from export_jobs import ExportJobs
+from health import FPS_TARGET, Health
 from operator_access import Access, OperatorMixin, load_access
 from show import Store
 from recovery import Recovery
@@ -723,6 +724,9 @@ def main() -> None:
             return
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, _term)
+    store.health = Health(store, hub=mgr, data=data_dir, recordings=store.av_output.directory,
+                          fps_target=min(FPS_TARGET, args.refresh or FPS_TARGET))
+    store.health.start()
 
     if store.recovery is not None:
         store.recovery.start()
@@ -740,6 +744,7 @@ def main() -> None:
     finally:
         if store.recovery is not None:
             store.recovery.close(clean=bool(asked_to_stop) or not isinstance(sys.exc_info()[1], Exception))
+        store.health.stop()             # before the hub goes down: that is not a fault
         store.av_output.close()
         mgr.stop()
         store.preview.close()

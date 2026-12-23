@@ -70,6 +70,8 @@ def _scene_looks(items):
 
 
 class Store(SessionState, ShowPerformance):
+    health = None              # health.Health, attached by desk.py
+
     def __init__(self, data=None, clock=time.monotonic, media=None):
         self._lock = RLock()
         self._data = data
@@ -431,6 +433,7 @@ class Store(SessionState, ShowPerformance):
             "confidence": self.confidence(),
             "installation": self._installer.state() if self._installer is not None else None,
             "recovery": self.recovery.status() if self.recovery is not None else None,
+            "health": self.health.snapshot if self.health else None,
         }
 
     def _trigger_state(self):
@@ -463,6 +466,13 @@ class Store(SessionState, ShowPerformance):
     def set_performance(self, status):
         with self._lock:
             self._performance = dict(status)
+
+    def health_signals(self):
+        """(fps or None, seconds since the last audio.* source or None) for the health sampler."""
+        with self._lock:
+            now = self._clock()
+            ages = [now - at for source, (_, at) in self._seen.items() if source.startswith("audio.")]
+            return (self._performance or {}).get("fps"), min(ages, default=None)
 
     def set_display(self, kind, reason=None):
         """Where the output goes: "screen" (DRM/HDMI) or "none" (EGL off-screen / headless).
