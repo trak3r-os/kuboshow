@@ -20,6 +20,7 @@ import brand_assets
 import catalog
 import hubctl
 import rutas
+import user_images
 import user_shaders
 from av_output import AVOutput
 from netinfo import Banner, NetInfo
@@ -66,6 +67,10 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             names = media.names() if media else []
             self._send_json(200, {"images": list(catalog.listar_assets()["imagenes"]), "clips": names,
                                   **(media.packs.describe(names) if media else {})})
+        elif self.path.partition("?")[0] == "/api/clip-length":
+            self._serve_clip_length()
+        elif self.path.startswith("/media/thumbs/"):
+            self._serve_image_thumbnail(unquote(self.path.removeprefix("/media/thumbs/")))
         elif self.path == "/api/shaders":
             self._serve_shaders()
         elif self.path == "/api/brand":
@@ -216,6 +221,9 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             return
         if path.startswith("/api/brand/"):
             brand_assets.http_put(self)
+            return
+        if path.startswith("/api/images/"):
+            user_images.http_put(self)
             return
         if path.startswith("/api/songs/upload/"):
             songs = self.server.store.songs
@@ -477,6 +485,31 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(image)
 
+    def _serve_image_thumbnail(self, name: str) -> None:
+        image = user_images.thumbnail(name.removesuffix(".jpg")) if name.endswith(".jpg") else None
+        if image is None:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(image)))
+        self.send_header("Cache-Control", "public, max-age=3600")
+        self.end_headers()
+        self.wfile.write(image)
+
+    def _serve_clip_length(self) -> None:
+        """{"seconds": length of one clip, or null}: only its header is read."""
+        if not self.operator_access.authorized(self.headers):
+            self._send_json(401, {"error": "Unauthorized"})
+            return
+        media = self.server.store.media
+        names = parse_qs(self.path.partition("?")[2]).get("name", [""])
+        path = media.resolve(names[0]) if media else None
+        if path is None:
+            self._send_json(404, {"error": "Clip not found"})
+            return
+        self._send_json(200, {"seconds": media.seconds(path)})
+
     def _serve_poster(self, name: str) -> None:
         media = self.server.store.media
         found = media.packs.poster(name) if media else None
@@ -693,6 +726,7 @@ def main() -> None:
     store = Store(data=str(data_dir), media=media)
     catalog.set_user_dir(data_dir / "user_shaders")
     brand_assets.set_dir(data_dir / "brand")
+    user_images.set_dir(data_dir / "images")
     store.shader_compiler = None if args.headless else user_shaders.CompileQueue()
     store.netinfo = NetInfo(args.port)
     store.set_display("none" if args.headless or args.mesa else "screen", args.no_screen_reason)

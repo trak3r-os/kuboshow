@@ -27,7 +27,8 @@
         if (App.live.active) return;
         const v = Math.round(Number(duration.value));
         if (!Number.isFinite(v) || v < 1 || v > 3600) { duration.value = App.state.show.duration; return; }
-        await App.configure({ ...App.show(), duration: v });
+        const doc = App.show();
+        await App.configure({ ...doc, duration: v, outputs: ZoneLogic.stretchOutputs(doc.outputs, doc.duration, v) });
       });
       control.addEventListener('click', () => { if (!App.live.active && App.animate && App.animate.open) App.animate.open(); });
       skip.addEventListener('click', () => { if (!App.live.active) W.setAck({ skipAnimate: true }); });

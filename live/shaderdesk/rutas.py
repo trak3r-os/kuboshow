@@ -7,6 +7,7 @@ import re
 import brand_assets
 import catalog
 import shader_import
+import user_images
 import user_shaders
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
@@ -342,4 +343,15 @@ def brand_delete(server, payload):
         raise HttpError(503, str(error))
     if not found:
         raise HttpError(404, "There is no uploaded logo or font with that id.")
+    return {"deleted": payload["id"]}
+
+
+@ruta_post("/api/images/delete")
+def image_delete(server, payload):
+    try:
+        found = user_images.delete(payload.get("id"))
+    except user_images.Unavailable as error:
+        raise HttpError(503, str(error))
+    if not found:
+        raise HttpError(404, "There is no uploaded picture with that id.")
     return {"deleted": payload["id"]}

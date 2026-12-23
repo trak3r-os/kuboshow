@@ -40,6 +40,15 @@ class ClipLibrary:
         path = self.media / name
         return path if not path.is_symlink() and path.is_file() else None
 
+    @staticmethod
+    def seconds(path):
+        """Length of a clip in seconds, or None when it cannot be told."""
+        try:
+            import decks_texture
+            return decks_texture.sondear_video(str(path), decks_texture.elegir_backend())[3]
+        except Exception:        # no decoder, or a file it cannot probe
+            return None
+
     def names(self):
         with os.scandir(self.media) as entries:          # no stat per clip: there may be hundreds
             return sorted(e.name for e in entries

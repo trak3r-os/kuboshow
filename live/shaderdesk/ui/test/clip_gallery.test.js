@@ -37,3 +37,10 @@ test('search covers title, collection and file name; collections filter', () => 
   assert.deepEqual(G.filter(list, 'waves', 'Heat'), []);
   assert.deepEqual(G.collections(list), ['Heat', 'Water']);
 });
+
+test('an uploaded clip gets a safe name that is not taken', () => {
+  assert.equal(G.uploadName('My loop.MP4'), 'My-loop.mp4');
+  assert.match(G.uploadName('../á.mp4'), /^[A-Za-z0-9][A-Za-z0-9._-]*\.mp4$/);
+  assert.match(G.uploadName('__-.mp4'), /^[A-Za-z0-9][A-Za-z0-9._-]*\.mp4$/);
+  assert.equal(G.uploadName('a.mp4', ['a.mp4', 'a-2.mp4']), 'a-3.mp4');
+});

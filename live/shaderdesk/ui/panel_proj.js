@@ -637,9 +637,12 @@
         test: () => { if (!App.live.active) { edit({ testPattern: !cur().testPattern }); syncAll(); } },
         calibrate: projectZoneChart,
         playhead: () => App.state?.position || 0,
+        // `patch` may be a function of the document, read after the pending zone edits have arrived.
         timelineSettings: patch => afterZoneEdits(async () => {
-          const next = await App.configure({...App.show(), ...patch});
+          const doc = App.show();
+          const next = await App.configure({...doc, ...(typeof patch === 'function' ? patch(doc) : patch)});
           if (next) { local = null; outs = next.show.outputs; syncAll(); }
+          return next;
         }),
       });
       projectorTools = App.el('div', {}, App.el('div', { class: 'pj-cv' }, cv), bar2, hint);

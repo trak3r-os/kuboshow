@@ -288,3 +288,80 @@ test('ripple moves the frame times of a zone with its acts', () => {
   assert.deepEqual(zones.map(z => [z.acts[0].start, z.frame.times[0].start, z.frame.times[0].end]), [[1, 2, 4], [1.5, 2.5, 4.5]]);
   assert.match(L.ripple([zone(1), zone(1)], {order: 'list', delay: 6.5, duration: 10}).error, /frame.*outside the show/);
 });
+
+test('a clip or picture fills the whole show on a zone without acts or with only that', () => {
+  const item = {content: 'video', media: 'waves.mp4', label: 'Waves'};
+  const zone = L.withMedia({mode: 'shader', shader: 'x', color: '#ff0000'}, item, 8, 10);
+  assert.deepEqual([zone.mode, zone.color, zone.shader], ['color', '#000000', '']);
+  assert.deepEqual([zone.acts.length, zone.acts[0].start, zone.acts[0].end, zone.acts[0].fit], [1, 0, 10, 'cover']);
+  assert.equal(L.fullMedia(zone, 10), zone.acts[0]);
+  assert.equal(L.fullMedia(zone, 20), null);
+  assert.equal(L.fullMedia({acts: [act(0, 10)]}, 10), null);            // a colour act is not media
+  zone.acts[0].fit = 'contain';
+  const again = L.withMedia(zone, {content: 'image', media: 'wall', label: 'Wall'}, 0, 10);
+  assert.deepEqual([again.acts.length, again.acts[0].media, again.acts[0].fit], [1, 'wall', 'contain']);
+  // A card replaces other acts and even a mask; the shelf does not.
+  const timed = {mode: 'mask', acts: [act(2, 4), act(5, 6)]};
+  assert.equal(L.setMedia(timed, item, 10).acts.length, 1);
+  assert.equal(L.setMedia(timed, item, 10).mode, 'color');
+  assert.match(L.withMedia({mode: 'color', acts: [act(0, 10)]}, item, 0, 10).error, /Video card/);
+});
+
+test('whole-show media follows a new show length, other acts stay', () => {
+  const media = L.setMedia({mode: 'color'}, {content: 'image', media: 'wall', label: 'Wall'}, 60);
+  const other = {mode: 'color', acts: [act(0, 4)]};
+  for (const to of [90, 2.5]) {
+    const [first, second] = L.stretchMedia([media, other], 60, to);
+    assert.equal(first.acts[0].end, to);
+    assert.equal(second, other);
+  }
+  const faded = {acts: [{...media.acts[0], fadeIn: 5, fadeOut: 5, motion: [{t: 30}]}]};
+  const [short] = L.stretchMedia([faded], 60, 8);
+  assert.ok(short.acts[0].fadeIn + short.acts[0].fadeOut <= 8);
+  assert.deepEqual(short.acts[0].motion, []);
+  const outputs = [{name: 'a'}, {name: 'b', zones: [media]}];
+  assert.equal(L.stretchOutputs(outputs, 60, 30)[0], outputs[0]);
+  assert.equal(L.stretchOutputs(outputs, 60, 30)[1].zones[0].acts[0].end, 30);
+});
+
+test('only a very short show with nothing timed grows for a clip or picture', () => {
+  const zone = L.setMedia({mode: 'color'}, {content: 'video', media: 'a.mp4', label: 'a'}, 1);
+  const show = {duration: 1, tracks: [], outputs: [{zones: [zone, {mode: 'pulse'}]}, {}]};
+  assert.equal(L.mediaShowLength(show), 60);
+  assert.equal(L.mediaShowLength(show, 93.2), 94);
+  assert.equal(L.mediaShowLength(show, 1e6), 86400);
+  assert.equal(L.mediaShowLength({...show, duration: 10}), null);
+  for (const timed of [{tracks: [{}]}, {song: {id: 'x'}}, {projectionCues: [{}]},
+    {outputs: [{zones: [{acts: [act(0, .5)]}]}]}, {outputs: [{zones: [{keys: [{t: 0, value: 1}]}]}]},
+    {outputs: [{zones: [{frame: {times: [{start: 0, end: 1}]}}]}]}]) {
+    assert.equal(L.mediaShowLength({...show, ...timed}), null, JSON.stringify(timed));
+  }
+});
+
+test('media names and the first shader of a zone', () => {
+  assert.equal(L.mediaLabel('upload_team_photo_1a2b3c4d'), 'team photo');
+  assert.equal(L.mediaLabel('My-loop.mp4'), 'My-loop');
+  assert.equal(L.mediaLabel('circuitos'), 'circuitos');
+  const items = [{id: 'heavy', cost: 'high'}, {id: 'light', cost: 'low'}, {id: 'plasma_clasico', cost: 'low'}];
+  assert.equal(L.defaultShader(items), 'plasma_clasico');
+  assert.equal(L.defaultShader(items.slice(0, 2)), 'light');
+  assert.equal(L.defaultShader(items.slice(0, 1)), 'heavy');
+  assert.equal(L.defaultShader([]), 'neon');
+});
+
+test('quick animations in a very short slot have fades the desk accepts', () => {
+  for (const id of ['show', 'outline', 'dark']) {
+    for (let duration = .1; duration <= 1.5; duration = Math.round((duration + .01) * 100) / 100) {
+      const made = L.buildAct(id, {duration}).act;
+      assert.ok(made.fadeIn + made.fadeOut <= made.end - made.start + 1e-9, `${id} ${duration}`);
+    }
+  }
+});
+
+test('a ripple leaves whole-show media where it is', () => {
+  const media = L.setMedia({name: 'M', mode: 'color', points: [[0, 0], [.1, 0], [.1, .1]]},
+    {content: 'image', media: 'wall', label: 'Wall'}, 10);
+  const pulse = name => ({name, mode: 'pulse', period: 2, points: [[.5, 0], [.6, 0], [.6, .1]]});
+  assert.deepEqual(L.rippleGroup([media, pulse('A'), pulse('B')], 10), [1, 2]);
+  assert.equal(L.ripple([media, pulse('A'), pulse('B')], {delay: .5, duration: 10}).zones[0], media);
+});

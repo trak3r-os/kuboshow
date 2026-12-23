@@ -210,7 +210,8 @@ const ZoneCanvas = (() => {
   function createMediaShelf(canvas, apply) {
     const d = App.el('details', {class: 'pz-details pm-media'}, [
       App.el('summary', {}, 'Media'),
-      App.el('p', {class: 'pj-note'}, 'Drag onto a zone or empty space. Tap to use the selected zone. Images and clips fill the next free time slot.'),
+      App.el('p', {class: 'pj-note'}, 'Drag onto a zone or empty space. Tap to use the selected zone. A picture or clip fills the whole show; ' +
+        'on a zone with other acts it takes the next free time.'),
       App.el('input', {type: 'search', placeholder: 'Find media', 'aria-label': 'Find zone media', oninput: render}),
       App.el('select', {'aria-label': 'Zone media type', onchange: render}, [
         App.el('option', {value: ''}, 'All'),
@@ -233,8 +234,11 @@ const ZoneCanvas = (() => {
         (!filter || i.content === filter) &&
         `${i.label} ${i.media} ${i.keywords || ''}`.toLowerCase().includes(q)
       ).slice(0, 24);
-      if (!filtered.length) shelf.append(App.el('div', {class: 'pm-empty'}, 'No media found'));
-      else filtered.forEach(item => {
+      if (!filtered.length) {
+        const kinds = ['video', 'image'].filter(kind => !filter || filter === kind);
+        shelf.append(App.el('div', {class: 'pm-empty'}, 'No media found',
+          ...kinds.map(kind => App.uploadButton(kind, uploaded => apply(uploaded, null)))));
+      } else filtered.forEach(item => {
         const card = App.el('button', {
           class: 'pm-tile', title: item.label, type: 'button',
           draggable: true,
@@ -266,7 +270,7 @@ const ZoneCanvas = (() => {
       }
     });
 
-    d.addEventListener('toggle', async () => {
+    async function load() {
       if (!d.open) return;
       try {
         const [shaders, media] = await Promise.all([
@@ -278,7 +282,8 @@ const ZoneCanvas = (() => {
         ]);
         items = [
           ...shaders.map(s => ({content: 'shader', media: s.id, label: s.title || s.id, thumbnail: s.thumbnail})),
-          ...media.images.map(i => ({content: 'image', media: i, label: i})),
+          ...media.images.map(i => ({content: 'image', media: i, label: ZoneLogic.mediaLabel(i),
+            thumbnail: `/media/thumbs/${encodeURIComponent(i)}.jpg`})),
           ...ClipGallery.items(media).map(c => ({content: 'video', media: c.name, label: c.title || c.name.replace('.mp4', ''),
             keywords: c.collection, thumbnail: c.poster}))
         ];
@@ -286,7 +291,9 @@ const ZoneCanvas = (() => {
       } catch (err) {
         shelf.textContent = 'Could not load media. Close and reopen to retry.';
       }
-    });
+    }
+    d.addEventListener('toggle', load);
+    App.on('media', load);                                   // something was uploaded or deleted
 
     return d;
   }

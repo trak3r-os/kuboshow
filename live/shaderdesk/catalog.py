@@ -58,9 +58,11 @@ ASSETS_DIR = os.path.join(RAIZ_DIR, 'assets')
 
 EXT_IMAGEN = ('.png', '.ppm', '.jpg', '.jpeg')
 EXT_VIDEO = ('.mp4', '.webm', '.mov', '.mkv')
+USER_IMAGES_ENV = 'KUBOSHOW_IMAGES'     # directory of the operator's pictures (see user_images.py)
 BUFFERS = ('A', 'B', 'C', 'D')
 
 _NOMBRE_RE = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.\-]*')
+USER_IMAGE_RE = re.compile(r'upload_[a-z0-9_]{1,56}')
 _COMENTARIOS_RE = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)
 _CANALES_RE = re.compile(r'\biChannel(?:[0-3]|Resolution|Time)\b')
 _MAINIMAGE_RE = re.compile(r'\bmainImage\s*\(')
@@ -99,7 +101,9 @@ _DEFECTOS = {   # tipo -> (filtro, borde, vflip)
 def listar_assets(assets_dir: Optional[str] = None) -> Dict[str, Dict[str, str]]:
     """{"images": {name: path}, "videos": {name: path}} with the name without extension.
     Only the first level of assets/ (the .obj models and assets/models/ do not count). If two
-    files share the same name, the one with the previous extension in EXT_IMAGE/EXT_VIDEO wins."""
+    files share the same name, the one with the previous extension in EXT_IMAGE/EXT_VIDEO wins.
+    Without `assets_dir`, the operator's pictures follow the built-in images, which they never replace."""
+    own = user_images() if assets_dir is None else {}
     assets_dir = assets_dir or ASSETS_DIR
     res = {'imagenes': {}, 'videos': {}}
     try:
@@ -115,7 +119,25 @@ def listar_assets(assets_dir: Optional[str] = None) -> Dict[str, Dict[str, str]]
                         and base not in res[clave]):
                     res[clave][base] = ruta
         res[clave] = dict(sorted(res[clave].items()))
+    res['imagenes'].update((name, path) for name, path in own.items() if name not in res['imagenes'])
     return res
+
+
+def user_images() -> Dict[str, str]:
+    """{name: path} of the uploaded pictures: regular files with an upload_ name."""
+    folder = os.environ.get(USER_IMAGES_ENV)
+    if not folder:
+        return {}
+    try:
+        with os.scandir(folder) as entries:
+            found = {}
+            for entry in entries:
+                base, ext = os.path.splitext(entry.name)
+                if ext in ('.png', '.jpg') and USER_IMAGE_RE.fullmatch(base) and entry.is_file(follow_symlinks=False):
+                    found[base] = entry.path
+    except OSError:
+        return {}
+    return dict(sorted(found.items()))
 
 
 def ruta_asset(tipo: str, nombre: str, assets_dir: Optional[str] = None) -> Optional[str]:
