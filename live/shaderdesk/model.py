@@ -135,6 +135,8 @@ _VIDEOS = _catalog.nombres_video() or ["auto"]
 PARAMS["image"] = _enum(
     "Image", "Image and video", "circuitos" if "circuitos" in _IMAGENES else _IMAGENES[0], _IMAGENES
 )
+# Uploaded pictures (user_images adds them to the options): a show may name one this desk does not have.
+PARAMS["image"]["user_pattern"] = r"upload_[a-z0-9_]{1,56}"
 PARAMS["video"] = _enum("Video", "Image and video", _VIDEOS[0], _VIDEOS)
 PARAMS["clip"] = _text("MP4 clip from the library", "Image and video", "", 128)
 PARAMS["fit"] = _enum("Fit", "Image and video", "cover", ["cover", "contain"])
@@ -158,6 +160,7 @@ PARAMS["key_invert"] = _bool("Invert key", "Image and video", False)
 PARAMS["mask_strength"] = _num("Mask strength", "Channels", 0.0, 0.0, 1.0, 0.01)
 for _i in range(4):
     PARAMS["ch%d" % _i] = _enum("iChannel%d" % _i, "Channels", "auto", _catalog.opciones_canal())
+    PARAMS["ch%d" % _i]["user_pattern"] = r"textura:upload_[a-z0-9_]{1,56}"
 
 # --- Animated alpha sprites (decks_sprite.py): sheets from assets/sprites ---
 _SPRITES = _catalog.nombres_sprite() or ["none"]

@@ -169,3 +169,35 @@ test('editing, adding and duplicating frame times', () => {
 test('the show cannot end before an act or a frame time', () => {
   assert.strictEqual(F.lastEnd([{zones: [{acts: [act(0, 5)]}, {frame: {times: [{start: 1, end: 9}]}}]}, {}]), 9);
 });
+
+const clip = (start, end, extra = {}) => act(start, end, {name: 'Waves', content: 'video', media: 'waves.mp4', fit: 'cover', ...extra});
+const onBlack = (acts, extra = {}) => zone({color: '#000000', acts, ...extra});
+
+test('a clip that fills the show starts once the frame is drawn, and plays on to the end', () => {
+  const result = F.sequence(onBlack([clip(0, 60)]), {playhead: 0, duration: 60});
+  assert.deepStrictEqual([result.start, result.end], [0, 60]);
+  assert.deepStrictEqual(times(result.patch.frame), [[0, 60, 2, 1.5]]);
+  assert.deepStrictEqual(brief(result.patch.acts), [['Waves', 2.5, 60, 1.5, 1.5]]);
+  assert.deepStrictEqual([result.patch.acts[0].media, result.patch.acts[0].fit], ['waves.mp4', 'cover']);
+  const tight = F.sequence(onBlack([clip(0, 3)]), {playhead: 0, duration: 3}).patch;
+  assert.deepStrictEqual(brief(tight.acts), [['Waves', .63, 3, .38, .38]]);
+  const moving = F.sequence(onBlack([clip(0, 10, {motion: [{t: 9}]})]), {playhead: 0, duration: 10}).patch;
+  assert.deepStrictEqual(moving.acts[0].motion, []);                       // its act is now 7.92 s long
+  serverAccepts([result.patch, tight, moving]);
+  // Shorter than the sequence needs: the show can grow, clip included.
+  assert.strictEqual(F.sequence(onBlack([clip(0, 1)]), {playhead: 0, duration: 1}).need, 12);
+});
+
+test('a clip with its own times is repeated after them; over another look it is left alone', () => {
+  const result = F.sequence(onBlack([clip(0, 20)]), {playhead: 5, duration: 60});
+  assert.deepStrictEqual(brief(result.patch.acts), [['Waves', 0, 20, 0, 0], ['Waves', 22.5, 60, 1.5, 1.5]]);
+  assert.match(F.sequence(zone({acts: [clip(0, 60)]}), {playhead: 0, duration: 60}).error, /less than 3 s/);
+});
+
+test('one zone after another: clips play to the end of the show, other zones keep their 12 s', () => {
+  const zones = [onBlack([clip(0, 60)]), zone({points: square(.7)})];
+  const result = F.sequenceAll(zones, {playhead: 0, duration: 60, delay: 1});
+  assert.deepStrictEqual(result.zones.map(z => times(z.frame)[0].slice(0, 2)), [[0, 60], [1, 13]]);
+  assert.strictEqual(result.end, 60);
+  serverAccepts(result.zones);
+});

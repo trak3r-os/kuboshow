@@ -104,14 +104,18 @@
       const time = el('input', {type: 'number', min: .01, max: 86400, step: 'any', onchange: () => {
         const value = time.valueAsNumber;
         if (!Number.isFinite(value) || value <= 0 || value > 86400) { time.value = duration; return; }
-        if (value < FrameTimes.lastEnd(App.state.show.outputs)) {
+        if (value < FrameTimes.lastEnd(ZoneLogic.stretchOutputs(App.state.show.outputs, duration, value))) {
           time.value = duration;
           return fail('The show ends before an existing act or frame time.');
         }
-        settings({duration: value});
+        setDuration(value);
       }});
+      // Clips and pictures that fill the show follow its new length.
+      const setDuration = value => settings(doc => ({duration: value,
+        outputs: ZoneLogic.stretchOutputs(doc.outputs, doc.duration, value)}));
       const loop = el('input', {type: 'checkbox', onchange: () => settings({loop: loop.checked})});
       const refresh = button('Refresh media', loadMedia);
+      App.on('media', () => { if (requested) loadMedia(); });
       refresh.classList.add('advanced');
       const previewToggle = button('Enable output monitor', () =>
         App.post('/api/preview', {enabled: !App.state.preview.enabled}));
@@ -134,13 +138,13 @@
         el('div', {class: 'za-sequence'}, sequence, everyField, delayField, el('p', {class: 'pj-note'}, sequenceHint + '.')));
       // Offered when the sequence does not fit in the show.
       let wanted = 0, wantedZone = null;
-      const longerButton = button('', () => { if (!App.live.active) settings({duration: wanted}); longer.hidden = true; });
+      const longerButton = button('', () => { if (!App.live.active) setDuration(wanted); longer.hidden = true; });
       const longerText = el('span', {});
       const longer = el('div', {class: 'za-short', role: 'alert', hidden: true}, longerText, longerButton);
       const empty = el('p', {class: 'za-empty'}, 'No animation on this zone yet. It shows its content the whole time. ' +
         'Pick a quick animation above, or press Add act to build your own.');
       const short = el('div', {class: 'za-short'}, el('span', {}, 'The show is only a few seconds long, so acts will be tiny.'),
-        button('Make the show 60 s', () => settings({duration: 60})));
+        button('Make the show 60 s', () => setDuration(60)));
       const more = el('details', {class: 'pz-details za-more advanced'}, el('summary', {}, 'Cues and output monitor'),
         projectionCues.root, preview);
       const root = el('div', {class: 'za', hidden: true},

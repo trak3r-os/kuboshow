@@ -27,7 +27,16 @@ const ClipGallery = (() => {
 
   const collections = list => [...new Set(list.map(item => item.collection).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
-  return { PAGE, items, filter, collections };
+  /* The clip name on the desk: the file name made safe, and never one that already exists (the server refuses it). */
+  const uploadName = (fileName, taken = []) => {
+    const stem = fileName.slice(0, -4).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[^A-Za-z0-9]+/, '').slice(0, 118) || 'clip';
+    const used = new Set(taken);
+    let name = stem + '.mp4';
+    for (let n = 2; used.has(name); n++) name = `${stem}-${n}.mp4`;
+    return name;
+  };
+
+  return { PAGE, items, filter, collections, uploadName };
 })();
 
 if (typeof App !== 'undefined') {
@@ -102,9 +111,9 @@ if (typeof App !== 'undefined') {
       grid.replaceChildren(more);
       grid.scrollTop = 0;
       more.hidden = true;
-      count.textContent = !all.length ? 'No clips yet: upload one above or copy them to the desk.'
+      count.textContent = !all.length ? 'No clips yet: upload one or copy them to the desk.'
         : !found.length ? 'No clips match.'
-        : found.length === all.length ? `${all.length} clips` : `${found.length} of ${all.length} clips`;
+        : found.length === all.length ? `${all.length} clip${all.length > 1 ? 's' : ''}` : `${found.length} of ${all.length} clips`;
       append();
     }
 

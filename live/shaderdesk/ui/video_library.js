@@ -22,13 +22,6 @@
   `);
 
   const size = bytes => bytes >= 1048576 ? (bytes / 1048576).toFixed(bytes >= 10485760 ? 0 : 1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
-  /* Server answers in plain words already; only the transport failures need translating. */
-  const failure = (status, text) => status === 0 ? 'The upload was interrupted: check the Wi-Fi and try again.'
-    : status === 413 ? 'That file is too big: the limit is 512 MB per clip.'
-    : status === 429 ? 'The desk is busy with other uploads. Wait a moment and try again.'
-    : status === 401 || status === 403 ? 'You need operator access to upload clips.'
-    : (text || 'Could not upload the clip.');
-
   App.videoLibrary = () => {
     const field = (title, control) => App.el('label', {}, title, control);
     const button = (text, click) => App.el('button', { type: 'button', class: 'btn', onclick: click }, text);
@@ -148,48 +141,30 @@
       else say(`${source.name} · ${size(source.size)}. Press Upload MP4 to send it to the desk.`);
     }
 
-    /* The clip name on the desk: the file name made safe, and never one that already exists (the server refuses a duplicate). */
-    function clipName(source) {
-      const stem = source.name.slice(0, -4).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[^A-Za-z0-9]+/, '').slice(0, 118) || 'clip';
-      const taken = new Set(gallery.names);
-      let name = stem + '.mp4';
-      for (let n = 2; taken.has(name); n++) name = `${stem}-${n}.mp4`;
-      return name;
-    }
-
     function send() {
       if (!OperatorAccess.guard()) return;
       const source = file.files[0];
       if (!source) { say('Choose an MP4 file', true); return; }
       if (!/\.mp4$/i.test(source.name)) { say('Choose a file ending in .mp4', true); return; }
       if (source.size > MAX_BYTES) { say(`That file is ${size(source.size)}: the limit is 512 MB per clip.`, true); return; }
-      const name = clipName(source);
+      const name = ClipGallery.uploadName(source.name, gallery.names);
       upload.disabled = importButton.disabled = file.disabled = true;
       bar.value = 0; bar.hidden = false;
       say(`Uploading ${name}…`);
-      const request = new XMLHttpRequest();
-      request.open('PUT', '/api/clips/' + encodeURIComponent(name));
-      request.setRequestHeader('Content-Type', 'video/mp4');
-      request.upload.onprogress = event => {
-        if (!event.lengthComputable) return;
-        bar.value = Math.round(event.loaded / event.total * 100);
-        say(`Uploading ${name}… ${bar.value}%`);
-      };
       const done = () => { importButton.disabled = file.disabled = false; upload.disabled = !file.files[0]; bar.hidden = true; };
-      request.onerror = request.ontimeout = request.onabort = () => { done(); say(failure(0), true); };
-      request.onload = () => {
+      App.sendFile('video', '/api/clips/' + encodeURIComponent(name), source, percent => {
+        bar.value = percent;
+        say(`Uploading ${name}… ${percent}%`);
+      }).then(data => {
         done();
-        let data = {};
-        try { data = JSON.parse(request.responseText); } catch (_) { /* not JSON */ }
-        if (request.status < 200 || request.status >= 300) { say(failure(request.status, data.error), true); return; }
         populate(data);
         gallery.select(name);
         selectClip();
         file.value = '';
         upload.disabled = true;
+        App.emit('media');
         say(`Clip ${name} uploaded. Ready to play.`);
-      };
-      request.send(source);
+      }, error => { done(); say(error.message, true); });
     }
 
     const retry = button('Retry', load);

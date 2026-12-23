@@ -94,10 +94,13 @@
   const darkAt = (act, time) => act.start + act.fadeIn - EPS <= time && time <= act.end - act.fadeOut + EPS;
   const actsOf = zone => zone.mode === 'mask' ? [] : zone.acts || [];
 
+  // A clip or picture that fills the whole show makes room: the sequence moves its start.
+  const movable = (zone, duration) => !!ZoneLogic.soleMedia(zone) && !!ZoneLogic.fullMedia(zone, duration);
+
   // Stretches where a sequence cannot go: frame times, the user's acts and the fades of the sequence's own dark acts.
-  function taken(zone) {
+  function taken(zone, duration) {
     const spans = (zone.frame?.times || []).map(time => [time.start, time.end]);
-    for (const act of actsOf(zone)) {
+    for (const act of movable(zone, duration) ? [] : actsOf(zone)) {
       if (!ownDark(act)) spans.push([act.start, act.end]);
       else {
         if (act.fadeIn) spans.push([act.start, act.start + act.fadeIn]);
@@ -122,13 +125,22 @@
     return '';
   }
 
+  // How much of a free stretch the sequence takes: a clip or a picture plays on to its end.
+  const lengthIn = (zone, free) => ZoneLogic.soleMedia(zone) ? free : Math.min(FULL, free);
+
   // The fields to change on one zone for a sequence from `start` to `start + length` (that stretch must be free).
   function place(zone, start, length, duration) {
-    const k = length / FULL, end = snap(start + length), fade = snap(1.5 * k);
+    const k = Math.min(1, length / FULL), end = snap(start + length), fade = snap(1.5 * k);
     const time = {start, end, drawIn: snap(2 * k), drawOut: fade};
     const old = zone.frame || newFrame(zone);
     const frame = {...old, level: old.level || 1, times: [...old.times, time].sort(byStart)};
     if (zone.mode === 'mask') return {frame};
+    const media = ZoneLogic.soleMedia(zone);
+    if (media) {                      // over black already, so it only has to fade in after the frame is drawn
+      const rest = movable(zone, duration) ? [] : zone.acts;
+      const shown = {...media, start: snap(start + 2.5 * k), end, fadeIn: fade, fadeOut: fade};
+      return {frame, acts: [...rest, ZoneLogic.fitAct(shown)].sort(byStart)};
+    }
     const acts = actsOf(zone), bare = !acts.length;
     const before = acts.find(act => ownDark(act) && darkAt(act, start));
     const after = acts.find(act => ownDark(act) && darkAt(act, end));
@@ -153,11 +165,11 @@
   function sequence(zone, {playhead, duration}) {
     const problem = refusal(zone);
     if (problem) return {error: problem};
-    const spans = taken(zone);
+    const spans = taken(zone, duration);
     for (let from = playhead; from < duration;) {
       const [start, end] = freeAt(spans, from, duration);
       if (end - start >= SHORTEST - EPS) {
-        const length = Math.min(FULL, end - start);
+        const length = lengthIn(zone, end - start);
         return {patch: place(zone, start, length, duration), select: start, start, end: snap(start + length)};
       }
       const next = spans.find(([a, b]) => a <= end + .011 && b > end + EPS);
@@ -191,7 +203,7 @@
     const group = [...steps].map(([index, rank]) => ({index, zone: zones[index], shift: rank * delay}));
     const problem = group.map(item => refusal(item.zone)).find(Boolean);
     if (problem) return {error: problem};
-    for (const item of group) item.spans = taken(item.zone);
+    for (const item of group) item.spans = taken(item.zone, duration);
     const last = Math.max(...group.map(item => item.shift));
     const tries = [ceil(Math.max(0, playhead)), ...group.flatMap(item => item.spans.map(span => ceil(span[1] - item.shift)))]
       .filter(time => time >= playhead - .011).sort((a, b) => a - b);
@@ -200,13 +212,17 @@
       for (const item of group) {
         const wanted = ceil(base + item.shift), [start, end] = freeAt(item.spans, wanted, duration);
         item.start = wanted;
+        item.free = end - wanted;
         length = start > wanted + EPS ? 0 : Math.min(length, end - wanted);
       }
       if (length < SHORTEST - EPS) continue;
       const next = zones.slice();
-      for (const item of group) next[item.index] = {...item.zone, ...place(item.zone, item.start, length, duration)};
+      for (const item of group) {
+        item.length = ZoneLogic.soleMedia(item.zone) ? item.free : length;
+        next[item.index] = {...item.zone, ...place(item.zone, item.start, item.length, duration)};
+      }
       return {zones: next, starts: new Map(group.map(item => [item.index, item.start])),
-        start: base, end: snap(Math.max(...group.map(item => item.start)) + length)};
+        start: base, end: snap(Math.max(...group.map(item => item.start + item.length)))};
     }
     const need = longer(group.flatMap(item => item.spans), playhead, FULL + last);
     return {error: `Every zone one after another needs at least ${snap(SHORTEST + last)} s free from the playhead. ` +

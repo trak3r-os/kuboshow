@@ -215,7 +215,7 @@
   /* ---- duration ---- */
   function setDuration(v) {
     v = App.clamp(v, 1, 86400); let dropped = 0;
-    const p = edit(d => { d.duration = v; d.tracks.forEach(t => { const n = t.keys.length; t.keys = t.keys.filter(k => k.t <= v); dropped += n - t.keys.length; }); d.tracks = d.tracks.filter(t => t.keys.length); });
+    const p = edit(d => { d.outputs = ZoneLogic.stretchOutputs(d.outputs, d.duration, v); d.duration = v; d.tracks.forEach(t => { const n = t.keys.length; t.keys = t.keys.filter(k => k.t <= v); dropped += n - t.keys.length; }); d.tracks = d.tracks.filter(t => t.keys.length); });
     p.then(r => { if (r && dropped) App.toast(dropped + ' key' + (dropped > 1 ? 's' : '') + ' after the new end ' + (dropped > 1 ? 'were' : 'was') + ' removed. Undo brings them back.'); });
   }
   function loadSong(show) {

@@ -9,7 +9,8 @@
     .pz-dlg h3{margin:0 0 8px;font-size:15px}
     .pz-dlg p{margin:0 0 12px;color:var(--dim);font-size:13px}
     .pz-dlg-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
-    .pz-dlg input[type=search]{width:100%;padding:8px 10px;margin-bottom:10px}
+    .pz-dlg input[type=search]{width:100%;padding:8px 10px;margin-bottom:10px;color:var(--text);background:var(--panel2);
+      border:1px solid var(--line);border-radius:8px;font:inherit}
     .pz-dlg .clip-gallery input[type=search]{width:auto;margin:0}
     .pz-dlg .btn:disabled{opacity:.4}
     .pz-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:min(56vh,420px);overflow:auto;
@@ -20,6 +21,10 @@
     .pz-gal img,.pz-gal .pz-nothumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:#05080d}
     .pz-gal .pz-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .pz-gal .pz-heavy{color:var(--amber)}
+    .pz-gal .pz-item{display:grid;gap:4px;align-content:start;min-width:0}
+    .pz-gal .pz-item>.btn{min-height:var(--touch,44px)}
+    .pz-gal.pz-pictures img{object-fit:contain}
+    .pz-dlg-actions>.mu{margin-right:auto}
   `);
 
   let shaderList = null;
@@ -81,8 +86,14 @@
       box.close();
       onPick(name, ClipGallery.items(data).find(item => item.name === name));
     }}, 'Use clip');
+    // A clip uploaded from here is the choice.
+    const upload = App.uploadButton('video', item => {
+      if (!box.open) return;
+      box.close();
+      onPick(item.media);
+    });
     const box = dialog(App.el('h3', {}, title), gallery.root, App.el('div', {class: 'pz-dlg-actions'},
-      App.el('button', {type: 'button', class: 'btn sm', onclick: () => box.close()}, 'Close'), use));
+      upload, App.el('button', {type: 'button', class: 'btn sm', onclick: () => box.close()}, 'Close'), use));
     box.setAttribute('aria-label', title);
     box.showModal();
     gallery.load().then(loaded => {
@@ -93,5 +104,50 @@
     return box;
   }
 
-  window.ZonePickers = {shaderGallery, shaders, clipGallery};
+  // Library pictures as a grid; onPick(name) on a tap or after an upload. Uploaded ones can be deleted here.
+  function imageGallery({current, onPick, title = 'Choose a picture'}) {
+    let names = [], query = '';
+    const search = App.el('input', {type: 'search', placeholder: 'Search pictures', 'aria-label': 'Search pictures',
+      oninput: () => { query = search.value.trim().toLowerCase(); paint(); }});
+    const grid = App.el('div', {class: 'pz-gal pz-pictures'});
+    const pick = name => { box.close(); onPick(name); };
+    const upload = App.uploadButton('image', item => { if (box.open) pick(item.media); });
+    const box = dialog(App.el('h3', {}, title), search, grid, App.el('div', {class: 'pz-dlg-actions'},
+      upload, App.el('button', {type: 'button', class: 'btn sm', onclick: () => box.close()}, 'Close')));
+    box.setAttribute('aria-label', title);
+    async function remove(name) {
+      const sure = await App.confirm(`"${ZoneLogic.mediaLabel(name)}" will be deleted from the desk. ` +
+        'Zones that show it go dark.', {title: 'Delete picture?', ok: 'Delete picture', danger: true});
+      if (sure && await App.post('/api/images/delete', {id: name})) {
+        App.emit('media');
+        load();
+      }
+    }
+    function tile(name) {
+      const label = ZoneLogic.mediaLabel(name);
+      const card = App.el('button', {type: 'button', class: name === current ? 'on' : '', title: label,
+        'aria-pressed': String(name === current), onclick: () => pick(name)},
+      App.el('img', {src: `/media/thumbs/${encodeURIComponent(name)}.jpg`, alt: '', loading: 'lazy'}),
+      App.el('span', {class: 'pz-name'}, label));
+      return App.el('div', {class: 'pz-item'}, card, name.startsWith('upload_') ? App.el('button', {type: 'button',
+        class: 'btn sm bad', 'aria-label': 'Delete ' + label, onclick: () => remove(name)}, 'Delete') : '');
+    }
+    function paint() {
+      const found = names.filter(name => !query || ZoneLogic.mediaLabel(name).toLowerCase().includes(query));
+      grid.replaceChildren(...found.map(tile));
+      if (!found.length) grid.replaceChildren(App.el('p', {}, 'No pictures match.'));
+    }
+    function load() {
+      fetch('/api/zone-media').then(response => response.json()).then(data => {
+        // The operator's own pictures first.
+        names = [...data.images].sort((a, b) => Number(b.startsWith('upload_')) - Number(a.startsWith('upload_')));
+        paint();
+      }).catch(() => App.toast('Could not load the pictures', 'bad'));
+    }
+    box.showModal();
+    load();
+    return box;
+  }
+
+  window.ZonePickers = {shaderGallery, shaders, clipGallery, imageGallery};
 })();

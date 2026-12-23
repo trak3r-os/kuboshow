@@ -19,6 +19,7 @@ try:
     from video_library import ClipLibrary
     from song_library import SongLibrary
     import brand_assets
+    import user_images
     from portable_show import build_package, verify_package, restore_package, PackageError
 except ImportError as e:
     print(f"Error importing required modules: {e}", file=sys.stderr)
@@ -50,6 +51,7 @@ def build(args: argparse.Namespace) -> int:
                 return 1
 
         brand_assets.set_dir(data_dir / "brand")
+        user_images.set_dir(data_dir / "images")
         clip_lib = ClipLibrary(data_dir)
         song_lib = SongLibrary(data_dir / "songs")
         build_package(doc, clip_lib, song_lib, out_zip, setup_notes=notes)

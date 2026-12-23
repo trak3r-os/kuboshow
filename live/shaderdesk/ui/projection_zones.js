@@ -47,6 +47,7 @@
     .pz-frame{overflow:hidden;box-shadow:inset 0 0 24px #0006}
     .pz-canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
     .pm-shelf{scrollbar-width:thin}
+    .pm-empty{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
     .pm-shelf{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 8px}
     .pm-tile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;flex:0 0 120px;width:120px;
       text-align:left;color:var(--text);padding:4px;cursor:grab;font:inherit;font-size:12px}
@@ -218,6 +219,16 @@
         ...Object.entries(modes).map(([value, [label, hint]]) => cards[value] = el('button', {type: 'button', class: 'pz-card',
           'aria-pressed': 'false', onclick: () => chooseMode(value)}, label, el('small', {}, hint))));
       const quota = el('div', {class: 'pz-quota'});
+      const mediaCard = ZoneMediaCard.create({pick: pickMedia, setFit(value) {
+        if (shownMedia(selected())) setZone({acts: selected().acts.map(act => ({...act, fit: value}))});
+      }});
+      for (const card of Object.values(mediaCard.cards)) cardRow.insertBefore(card, cards.scene);
+      // The clip or picture the zone shows, for the whole show or at its own times, if it shows nothing else.
+      const wholeShow = zone => ZoneLogic.fullMedia(zone, App.state.show.duration);
+      function shownMedia(zone) {
+        return zone && zone.mode !== 'mask' ? wholeShow(zone) || ZoneLogic.soleMedia(zone) : null;
+      }
+      const tint = (zone, index) => shownMedia(zone) ? palette[index % palette.length] : zone.color;
 
       const shaders = [];
       const shaderThumb = el('img', {alt: '', hidden: true});
@@ -231,16 +242,30 @@
 
       function chooseMode(value) {
         const zone = selected();
-        if (!zone || value === zone.mode) return;
+        const media = shownMedia(zone);
+        if (!zone || (value === zone.mode && !media)) return;
+        // Another kind of content takes the place of a whole-show clip or picture (which sat on black), or goes
+        // under one with its own times.
+        const drop = !media ? {} : {...(wholeShow(zone) ? {acts: []} : {}), ...(zone.color === '#000000' ? {color: palette[selection % palette.length]} : {})};
         if (value === 'shader') {
           ZonePickers.shaders().then(items => {
             if (selected() !== zone && selected()?.name !== zone.name) return;
-            const preferred = items.find(item => item.id === 'neon') || items.find(item => item.cost === 'low') || items[0];
-            setZone({mode: 'shader', outline: undefined, shader: zone.shader || (preferred ? preferred.id : 'neon')});
+            setZone({...drop, mode: 'shader', outline: undefined, shader: zone.shader || ZoneLogic.defaultShader(items)});
           });
           return;
         }
-        setZone({mode: value, shader: '', outline: value === 'outline' ? (zone.outline || ZoneOutline.neon) : undefined});
+        setZone({...drop, mode: value, shader: '', outline: value === 'outline' ? (zone.outline || ZoneOutline.neon) : undefined});
+      }
+
+      function pickMedia(kind) {
+        const zone = selected();
+        if (!zone || App.live.active) return;
+        const act = shownMedia(zone);
+        const current = act?.content === kind ? act.media : undefined;
+        const onPick = (media, item) => applyMedia({content: kind, media, label: item?.title || ZoneLogic.mediaLabel(media)},
+          null, {card: zone.name});
+        if (kind === 'video') ZonePickers.clipGallery({current, onPick});
+        else ZonePickers.imageGallery({current, onPick});
       }
 
       function numeric(min, max, step, change) {
@@ -334,7 +359,7 @@
       const inspector = el('div', {class: 'pz-inspector'},
         el('div', {class: 'pz-fields'}, field('Name', name), field('Enabled', on)),
         el('div', {class: 'pz-actions'}, duplicate, up, down, el('span', {class: 'sp'}), remove),
-        el('div', {}, el('h3', {class: 'pz-sub'}, 'What it shows'), cardRow, quota),
+        el('div', {}, el('h3', {class: 'pz-sub'}, 'What it shows'), cardRow, quota), mediaCard.row,
         el('div', {class: 'pz-fields'}, primary, secondary), maskNote, shaderField, outline.el,
         timing, brightness, edgeFade, source, keys, shape);
 
@@ -472,10 +497,26 @@
       root.addEventListener('keydown', e => {
         if (e.key === 'Escape' && !e.defaultPrevented) setFocus(false);
       });
-      function applyMedia(item, event) {
-        if (App.live.active || draft || drag || tracing) return error('Finish editing the contour first.');
+      const busy = () => App.live.active || draft || drag || tracing;
+      // A tap or drop in the Media shelf, or (with `card`, the zone's name) a choice made from its Video or Image card,
+      // which replaces whatever the zone had.
+      async function applyMedia(item, event, {card} = {}) {
+        if (busy()) return error('Finish editing the contour first.');
         const point = event ? position(event) : [.5,.5];
-        let index = event ? topZoneAt(point) : selection;
+        const named = name => zones[selection]?.name === name ? selection : zones.findIndex(z => z.name === name);
+        let index = card ? named(card) : event ? topZoneAt(point) : selection;
+        if (card && index < 0) return;
+        const name = zones[index]?.name;
+        const acts = card && !shownMedia(zones[index]) ? (zones[index].acts || []).length : 0;
+        if (acts && !await App.confirm(`"${card}" has ${acts} timeline act${acts > 1 ? 's' : ''}. ` +
+          `${item.label} replaces ${acts > 1 ? 'them' : 'it'} for the whole show.`, {title: 'Replace the acts?', ok: 'Replace'})) return;
+        // Only asked when this pick may also set the show length.
+        const seconds = item.content === 'video' && ZoneLogic.mediaShowLength({duration: App.state.show.duration}) ?
+          await fetch('/api/clip-length?name=' + encodeURIComponent(item.media)).then(r => r.json())
+            .then(reply => reply.seconds).catch(() => 0) : 0;
+        if (busy()) return;
+        if (name !== undefined) index = named(name);     // it may have moved meanwhile
+        if (name !== undefined && index < 0) return;
         const next = zones.slice();
         if (!next[index]) {
           if (next.length >= limit) return error('Zone limit reached.');
@@ -483,13 +524,34 @@
           index = next.length;
           next.push(newZone([[x-.16,y-.16],[x+.16,y-.16],[x+.16,y+.16],[x-.16,y+.16]], 'color'));
         }
-        const zone = ZoneLogic.withMedia(next[index], item, playhead(), App.state.show.duration);
+        const duration = App.state.show.duration;
+        const timed = card && !wholeShow(next[index]) && ZoneLogic.soleMedia(next[index]);     // keeps its times
+        const zone = timed ? ZoneLogic.swapMedia(next[index], item) :
+          card ? ZoneLogic.setMedia(next[index], item, duration) :
+          ZoneLogic.withMedia(next[index], item, playhead(), duration);
         if (zone.error) return error(zone.error);
         next[index] = zone;
         if (next.filter(z => z.mode === 'shader').length > shaderLimit) return error('All shader slots are in use.');
+        if (item.content === 'video' && !ZoneLogic.videoFits(next)) return error('This output already plays 4 videos at once.');
+        const whole = item.content !== 'shader' && !!ZoneLogic.fullMedia(zone, duration);
+        const show = App.state.show, output = outputIndex;
+        const longer = whole ? ZoneLogic.mediaShowLength({...show,
+          outputs: show.outputs.map((o, at) => at === output ? {...o, zones: next} : o)}, seconds) : null;
         selection = index; handle = -1; pickerOpen = false;
-        commit(next);
-        if (item.content !== 'shader') App.toast('Added ' + item.label + ' to ' + zone.name + '. Edit timing in Animate.');
+        if (longer) {
+          zones = ZoneLogic.stretchMedia(next, duration, longer);
+          savedSignature = JSON.stringify(zones);
+          const mine = zones;
+          sync(); paint();
+          // One request, so one undo step brings back both the zone and the old length.
+          const saved = await timelineSettings(doc => ({duration: longer, loop: true, outputs: doc.outputs.map((o, at) =>
+            at === output ? {...o, zones: mine} : {...o, zones: ZoneLogic.stretchMedia(o.zones || [], duration, longer)})}));
+          if (!saved) return;
+        } else commit(next);
+        if (item.content === 'shader') return;
+        if (!App.state.playing && playhead() >= App.state.show.duration - .01) App.transport('seek', {position: 0});
+        App.toast(timed ? `${zone.name} now shows ${item.label}, at the same times.` : !whole ? 'Added ' + item.label + ' to ' + zone.name + '. Edit timing in Animate.' :
+          `${item.label} fills ${zone.name} for the whole show.` + (longer ? ` The show is now ${longer} s and loops.` : ''));
       }
       function view(open) {
         setFocus(false);
@@ -648,6 +710,7 @@
       function paintZone(zone, index, points) {
         const picked = index === selection;
         const cutout = zone.mode === 'mask';
+        const color = tint(zone, index);
         ctx.save();
         ctx.globalAlpha = (chart && chart.zone !== 'frame' && index !== chart.zone ? .23 : 1) * (zone.enabled ? 1 : .45);
         pointsOnScreen(points); ctx.closePath();
@@ -657,14 +720,14 @@
           g.addColorStop(0, zone.color + '88'); g.addColorStop(1, zone.color2 + '88');
           ctx.fillStyle = g; ctx.fill();
         } else if (cutout) { ctx.fillStyle = '#05080d'; ctx.fill(); }
-        else if (zone.mode !== 'outline') { ctx.fillStyle = zone.color + (picked ? '5c' : '3d'); ctx.fill(); }
+        else if (zone.mode !== 'outline') { ctx.fillStyle = color + (picked ? '5c' : '3d'); ctx.fill(); }
         if (zone.mode === 'shader') {
           if (!paintShader(zone, points)) hatch(points, '#9b7bff77');
         }
         else if (zone.mode === 'scene') hatch(points, '#ffffff33');
         else if (cutout) hatch(points, '#657083aa');
         pointsOnScreen(points); ctx.closePath();
-        ctx.strokeStyle = cutout ? '#b2bfce' : zone.mode === 'shader' ? '#9b7bff' : zone.color;
+        ctx.strokeStyle = cutout ? '#b2bfce' : zone.mode === 'shader' ? '#9b7bff' : color;
         ctx.setLineDash(!zone.enabled || cutout ? [5, 4] : []);
         ctx.lineWidth = picked ? 3 : zone.mode === 'outline' ? 2.5 : 1.5;
         if (picked) { ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 10; }
@@ -1044,18 +1107,19 @@
       }
 
       function syncList() {
-        const sig = JSON.stringify(zones.map(z => [z.name, z.enabled, z.mode, z.color, z.frame?.color]));
+        const sig = JSON.stringify(zones.map(z => [z.name, z.enabled, z.mode, z.color, z.frame?.color, shownMedia(z)?.content]));
         if (sig !== listSignature) {
           listSignature = sig;
           list.replaceChildren(...zones.map((z, index) => {
-            const swatch = el('span', {class: 'pz-swatch', style: {backgroundColor: z.mode === 'mask' ? '#657083' : z.mode === 'shader' ? '#9b7bff' : z.color}});
+            const media = shownMedia(z)?.content;
+            const swatch = el('span', {class: 'pz-swatch', style: {backgroundColor: z.mode === 'mask' ? '#657083' : z.mode === 'shader' ? '#9b7bff' : tint(z, index)}});
             const pick = el('button', {type: 'button', class: 'pz-pick-zone', onclick: () => { selectContour(index); sync(); paint(); }}, swatch, z.name);
             const eye = el('button', {type: 'button', class: 'pz-eye', 'aria-pressed': String(z.enabled),
               'aria-label': (z.enabled ? 'Hide zone ' : 'Show zone ') + z.name, title: z.enabled ? 'Visible: tap to hide' : 'Hidden: tap to show',
               onclick: () => setZone({enabled: !z.enabled}, index)}, z.enabled ? '◉' : '○');
             const mark = z.frame && el('span', {class: 'pz-framemark', role: 'img', 'aria-label': 'Has a frame',
               title: 'Has a frame', style: {borderColor: z.frame.color}});
-            const badge = el('span', {class: 'pz-badge'}, modes[z.mode] ? modes[z.mode][0] : z.mode);
+            const badge = el('span', {class: 'pz-badge'}, media === 'video' ? 'Video' : media ? 'Image' : modes[z.mode]?.[0] || z.mode);
             return el('div', {class: 'pz-row' + (z.enabled ? '' : ' off'), role: 'listitem'}, pick,
               el('span', {class: 'pz-tags'}, mark || '', badge), eye);
           }));
@@ -1136,12 +1200,14 @@
         if (document.activeElement !== level) { level.value = zone.level; levelRead.textContent = App.fmtValue(+level.value, 0, 1, .01); }
         on.checked = zone.enabled;
         const isMask = zone.mode === 'mask';
-        const isShader = zone.mode === 'shader';
+        const media = shownMedia(zone);
+        const isShader = zone.mode === 'shader' && !media;
         const shaderZones = zones.filter(z => z.mode === 'shader').length;
         for (const [value, card] of Object.entries(cards)) {
-          card.setAttribute('aria-pressed', String(zone.mode === value));
+          card.setAttribute('aria-pressed', String(!media && zone.mode === value));
           card.disabled = value === 'shader' && zone.mode !== 'shader' && shaderZones >= shaderLimit;
         }
+        mediaCard.render(media);
         quota.textContent = shaderZones ? `Shader zones in use: ${shaderZones} of ${shaderLimit}.` : '';
         maskNote.hidden = !isMask;
         shaderField.hidden = !isShader;
@@ -1156,12 +1222,12 @@
             shaderWarn.textContent = info && info.cost && info.cost !== 'low' ? 'Heavy shader: it can slow the Pi down.' : '';
           }
         }
-        outline.el.hidden = zone.mode !== 'outline';
+        outline.el.hidden = zone.mode !== 'outline' || !!media;
         if (!outline.el.hidden) outline.render(zone.outline);
-        source.hidden = zone.mode !== 'scene' && !isShader;
-        distribute.hidden = zone.mode !== 'scene' || !zone.enabled ||
+        source.hidden = (zone.mode !== 'scene' && !isShader) || !!media;
+        distribute.hidden = zone.mode !== 'scene' || !!media || !zone.enabled ||
           zones.filter(z => z.enabled && z.mode === 'scene').length < 2;
-        const chase = ZoneLogic.rippleGroup(zones);
+        const chase = ZoneLogic.rippleGroup(zones, App.state.show.duration);
         rippleBox.hidden = chase.length < 2 || !chase.includes(selection);
         const splittable = !!ZoneLogic.convexQuad(zone.points);
         for (const control of splitButtons) control.disabled = !splittable;
@@ -1169,9 +1235,9 @@
           'Replaces this zone with tiles that follow its perspective, touching or a gap apart. Repeat shows the whole ' +
           'picture in every tile; Span continues one picture across them (Show image and Shader).' :
           'Needs a convex zone with four points.';
-        primary.hidden = isMask || zone.mode === 'scene' || isShader;
-        secondary.hidden = !['gradient', 'pulse'].includes(zone.mode);
-        timing.hidden = zone.mode !== 'pulse';
+        primary.hidden = isMask || zone.mode === 'scene' || isShader || !!media;
+        secondary.hidden = !['gradient', 'pulse'].includes(zone.mode) || !!media;
+        timing.hidden = zone.mode !== 'pulse' || !!media;
         edgeFade.hidden = isMask || zone.mode === 'outline';
         if (document.activeElement !== feather) { feather.value = zone.feather || 0; fadeRead.textContent = feather.value; }
         brightness.hidden = keys.hidden = isMask;
@@ -1215,7 +1281,7 @@
           if (notice && notice.print !== fingerprint()) dropNotice();
           sync();
           // Polling also carries the playhead. Repaint only when the picture changes.
-          const key = [savedSignature, selection, handle, pattern, chart?.zone, aspect, timelineOpen].join('|');
+          const key = [savedSignature, selection, handle, pattern, chart?.zone, aspect, timelineOpen, App.state.show.duration].join('|');
           if (key !== paintKey) { paintKey = key; paint(); }
         },
         close() { setFocus(false); handle = -1; pickerOpen = false; close(); },

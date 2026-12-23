@@ -77,7 +77,7 @@ def panel_checks():
                   probar_enlaces_de_salida, probar_calibracion_de_salida),
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
                   test_zone_presets, test_zone_projection_cues, test_zone_chart, test_zone_frames,
-                  test_zone_frame_times, test_zone_canvas_editing, test_create_event),
+                  test_zone_frame_times, test_zone_canvas_editing, test_zone_media_cards, test_create_event),
     }
 
 
@@ -492,6 +492,157 @@ def test_zone_presets(page):
     page.wait_for_function("App.state.show.outputs[0].region.w === 1")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_media_cards(page):
+    """A clip or a picture from the zone's own cards: upload, whole-show act, show length, change, back to a colour."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    assert page.request.post(url + "/api/configure", data={"duration": 1, "outputs": [{"zones": []}]}).ok
+    assert page.request.post(url + "/api/transport", data={"action": "stop"}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    button = lambda name: page.get_by_role("button", name=name, exact=True)
+    button("Zones").click()
+    page.locator(".pz-pick").filter(has_text="Rectangle").click()
+    page.wait_for_function("App.state.show.outputs[0].zones?.length === 1")
+    zone = lambda: page.evaluate("App.state.show.outputs[0].zones[0]")
+    colour = zone()["color"]
+    video = page.locator(".pz-card").filter(has_text=re.compile("^Video"))
+    image = page.locator(".pz-card").filter(has_text=re.compile("^Image"))
+    row = page.get_by_role("group", name="Media of this zone")
+    expect(row).to_be_hidden()
+
+    video.click()
+    dialog = page.get_by_role("dialog", name="Choose a clip")
+    clip = (ROOT / "assets/orbita.mp4").read_bytes()
+    with page.expect_file_chooser() as chooser:
+        dialog.get_by_role("button", name="Upload video").click()
+    chooser.value.set_files({"name": "My loop.mp4", "mimeType": "video/mp4", "buffer": clip})
+    page.wait_for_function("App.state.show.duration === 60")
+    expect(dialog).to_be_hidden()
+    act = zone()["acts"][0]
+    assert (act["content"], act["media"], act["start"], act["end"], act["fit"]) == \
+        ("video", "My-loop.mp4", 0, 60, "cover"), act
+    assert page.evaluate("App.state.show.loop") is True
+    expect(video).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".pz-card[aria-pressed=true]")).to_have_count(1)
+    expect(row).to_contain_text("My-loop")
+    expect(page.locator(".pz-badge")).to_have_text("Video")
+    # One undo step takes back both the clip and the new show length.
+    assert page.request.post(url + "/api/history", data={"action": "undo"}).ok
+    page.wait_for_function("App.state.show.duration === 1 && !App.state.show.outputs[0].zones[0].acts")
+    assert page.request.post(url + "/api/history", data={"action": "redo"}).ok
+    page.wait_for_function("App.state.show.duration === 60")
+    # The act covers the whole show, so it is on screen wherever the playhead is.
+    expect(video).to_have_attribute("aria-pressed", "true")
+
+    row.get_by_label("Fit").select_option("contain")
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0].fit === 'contain'")
+    row.get_by_role("button", name="Change").click()
+    dialog.get_by_label("Video file to upload").set_input_files(
+        {"name": "My loop.mp4", "mimeType": "video/mp4", "buffer": clip})
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0].media === 'My-loop-2.mp4'")
+    assert zone()["acts"][0]["fit"] == "contain"
+    row.get_by_role("button", name="Change").click()
+    dialog.locator('[data-clip="My-loop.mp4"]').click()
+    dialog.get_by_role("button", name="Use clip").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0].media === 'My-loop.mp4'")
+
+    # "Frame, then content": the frame draws itself, then the clip starts and plays on. The card and Change still apply.
+    before = zone()
+    button("Animate").click()
+    button("Frame, then content").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].frame?.times.length === 1")
+    act = zone()["acts"][0]
+    assert (len(zone()["acts"]), act["media"], act["start"], act["end"], act["fadeIn"]) == (1, "My-loop.mp4", 2.5, 60, 1.5), zone()
+    button("Shape & content").click()
+    expect(video).to_have_attribute("aria-pressed", "true")
+    row.get_by_role("button", name="Change").click()
+    dialog.locator('[data-clip="My-loop-2.mp4"]').click()
+    dialog.get_by_role("button", name="Use clip").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0].media === 'My-loop-2.mp4'")
+    assert zone()["acts"][0]["start"] == 2.5
+    for _ in range(2):
+        page.locator(".pz-root").get_by_role("button", name="Undo", exact=True).click()
+        page.wait_for_timeout(300)
+    assert zone() == before, zone()
+
+    photo = io.BytesIO()
+    Image.new("RGB", (900, 600), "#3388ff").save(photo, format="PNG")
+    image.click()
+    pictures = page.get_by_role("dialog", name="Choose a picture")
+    expect(pictures.locator(".pz-item").first).to_be_visible()
+    pictures.get_by_label("Picture file to upload").set_input_files(
+        {"name": "Team photo.png", "mimeType": "image/png", "buffer": photo.getvalue()})
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0].content === 'image'")
+    act = zone()["acts"][0]
+    assert act["media"].startswith("upload_team_photo_") and (act["start"], act["end"]) == (0, 60), act
+    expect(image).to_have_attribute("aria-pressed", "true")
+    expect(video).to_have_attribute("aria-pressed", "false")
+    expect(row).to_contain_text("team photo")
+    page.wait_for_function("document.querySelector('.pz-media img').naturalWidth > 0")
+    for control in (video, image, row.get_by_role("button", name="Change"), row.get_by_label("Fit")):
+        assert control.bounding_box()["height"] >= 43.5
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+
+    # The show length follows in Animate and in the Timeline: a whole-show picture grows and shrinks with it.
+    button("Animate").click()
+    for seconds in ("90", "20"):
+        page.get_by_label("Show duration (s)").fill(seconds)
+        page.get_by_label("Show duration (s)").dispatch_event("change")
+        page.wait_for_function("s => App.state.show.duration === s && App.state.show.outputs[0].zones[0].acts[0].end === s",
+                               arg=int(seconds))
+    button("Shape & content").click()
+    page.evaluate("App.select('timeline')")
+    page.locator("#p-timeline").get_by_label("Show duration in seconds").fill("45")
+    page.locator("#p-timeline").get_by_label("Show duration in seconds").dispatch_event("change")
+    page.wait_for_function("App.state.show.duration === 45 && App.state.show.outputs[0].zones[0].acts[0].end === 45")
+    page.evaluate("App.select('proj')")
+
+    page.locator(".pz-card").filter(has_text=re.compile("^Solid colour")).click()
+    page.wait_for_function("!App.state.show.outputs[0].zones[0].acts")
+    assert (zone()["mode"], zone()["color"]) == ("color", colour)
+    expect(row).to_be_hidden()
+
+    # Other acts are only replaced after asking; the Shader card starts with a good looking light shader.
+    page.locator(".pz-card").filter(has_text=re.compile("^Shader")).click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].mode === 'shader'")
+    assert zone()["shader"] in ("plasma_clasico", "aurora_de_tinta", "arrecife_fotonico", "marea_de_mercurio"), zone()
+    show = page.request.get(url + "/api/state").json()["show"]
+    acts = [{"name": "Dark", "start": 0, "end": 2, "content": "black"}]
+    show["outputs"][0]["zones"][0]["acts"] = acts
+    assert page.request.post(url + "/api/configure", data=show).ok
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts?.length === 1")
+    page.wait_for_timeout(700)      # the editor keeps its own copy for a moment after an edit of its own
+    image.click()
+    pictures.locator(".pz-item").filter(has_text="circuitos").get_by_role("button").click()
+    ask = page.get_by_role("dialog", name="Replace the acts?")
+    ask.get_by_role("button", name="Cancel").click()
+    assert zone()["acts"][0]["content"] == "black"
+    image.click()
+    pictures.locator(".pz-item").filter(has_text="circuitos").get_by_role("button").click()
+    ask.get_by_role("button", name="Replace", exact=True).click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0].media === 'circuitos'")
+    assert (zone()["mode"], zone()["acts"][0]["end"], page.evaluate("App.state.show.duration")) == ("color", 45, 45)
+
+    # The Media shelf replaces the whole-show picture, and its empty state offers to upload.
+    page.locator(".pm-media summary").click()
+    page.get_by_label("Zone media type").select_option("video")
+    page.locator(".pm-tile").filter(has_text="My-loop-2").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[0].acts[0].media === 'My-loop-2.mp4'")
+    page.get_by_label("Find zone media").fill("nothing like this")
+    expect(page.locator(".pm-empty").get_by_role("button", name="Upload video")).to_be_visible()
+    page.get_by_label("Find zone media").fill("")
+
+    image.click()
+    delete = pictures.get_by_role("button", name="Delete team photo")
+    delete.click()
+    page.get_by_role("dialog", name="Delete picture?").get_by_role("button", name="Delete picture").click()
+    expect(delete).to_have_count(0)
+    pictures.get_by_role("button", name="Close").click()
+    assert page.request.post(url + "/api/configure", data=previous).ok
+    page.reload()
 
 
 def test_zone_chart(page):

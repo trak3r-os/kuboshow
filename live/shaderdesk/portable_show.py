@@ -7,6 +7,7 @@ Builds a ZIP containing:
   - songs/<id>.json     (song sidecar metadata, verbatim)
   - brand/logos/<id>.*  (uploaded logos the show uses: model and outlines, see brand_assets)
   - brand/fonts/<id>.json (uploaded fonts the show uses)
+  - images/<id>.png|jpg (uploaded pictures the show uses, see user_images)
   - setup_notes.txt     (optional operator notes)
   - manifest.json       (SHA256 of every member + archive metadata)
 
@@ -39,6 +40,8 @@ import zipfile
 from pathlib import Path
 
 import brand_assets
+import catalog
+import user_images
 from model import validate as validate_show
 
 
@@ -224,6 +227,16 @@ def build_package(
             raise PackageError("file too large: %r" % ident)
         members[member] = p.read_bytes()
 
+    # Uploaded pictures.
+    stored = catalog.user_images()
+    for ident in user_images.used_ids(doc):
+        p = Path(stored[ident]) if ident in stored else None
+        if p is None:
+            raise PackageError("picture not found: %r" % ident)
+        if p.stat().st_size > user_images.MAX_FILE:
+            raise PackageError("file too large: %r" % ident)
+        members["images/" + p.name] = p.read_bytes()
+
     # Setup notes.
     if setup_notes is not None:
         if not isinstance(setup_notes, str):
@@ -358,6 +371,15 @@ def verify_package(path: str | os.PathLike) -> dict:
                 if member.startswith("brand/"):
                     _check_brand_member(member, zf.read(member))
 
+            # Uploaded pictures: the same two checks.
+            pictures = set()
+            for member in expected:
+                if member.startswith("images/"):
+                    pictures.add(_check_image_member(member, zf.read(member)))
+            for ident in user_images.used_ids(doc):
+                if ident not in pictures:
+                    raise PackageError("referenced picture missing: %r" % ident)
+
             # Confirm referenced song is present.
             song_doc = doc.get("song")
             if song_doc:
@@ -388,6 +410,17 @@ def _check_brand_member(member: str, data: bytes) -> None:
         raise PackageError("invalid logo or font %r: %s" % (member, exc))
 
 
+def _check_image_member(member: str, data: bytes) -> str:
+    match = re.fullmatch(r"images/(upload_[a-z0-9_]+)(\.png|\.jpg)", member)
+    if not match or not user_images.is_id(match[1]):
+        raise PackageError("unexpected member: %r" % member)
+    try:
+        user_images.check_member(match[2], data)
+    except (ValueError, user_images.Unavailable) as exc:
+        raise PackageError("invalid picture %r: %s" % (member, exc))
+    return match[1]
+
+
 # ---- restore -------------------------------------------------------------
 def _target_for(name: str, dest: Path) -> Path:
     if name == "show.json" or name == "setup_notes.txt":
@@ -396,7 +429,7 @@ def _target_for(name: str, dest: Path) -> Path:
         return dest / "media" / name[len("media/"):]
     if name.startswith("songs/"):
         return dest / "songs" / name[len("songs/"):]
-    if name.startswith("brand/"):                  # verify_package has matched the exact shape
+    if name.startswith(("brand/", "images/")):     # verify_package has matched the exact shape
         return dest.joinpath(*name.split("/"))
     raise PackageError("unexpected member: %r" % name)
 

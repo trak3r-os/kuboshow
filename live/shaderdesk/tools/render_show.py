@@ -296,6 +296,9 @@ def main(argv=None):
         catalog.set_user_dir(args.data / "user_shaders")
     if args.data and brand_assets.directory() is None:
         brand_assets.set_dir(args.data / "brand")
+    if args.data and catalog.USER_IMAGES_ENV not in os.environ:
+        import user_images
+        user_images.set_dir(args.data / "images")
 
     if args.clean:
         doc = clean_output(doc)

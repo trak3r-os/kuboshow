@@ -243,8 +243,9 @@
     {id: 'left', label: 'Left to right'},
     {id: 'centre', label: 'From the centre'},
   ];
-  const rippleGroup = zones => zones.map((zone, index) => ({zone, index})).filter(({zone}) =>
-    zone.enabled !== false && zone.mode !== 'mask' && (['pulse', 'outline'].includes(zone.mode) || zone.acts?.length))
+  const rippleGroup = (zones, duration) => zones.map((zone, index) => ({zone, index})).filter(({zone}) =>
+    zone.enabled !== false && zone.mode !== 'mask' && !fullMedia(zone, duration) &&   // a whole-show clip cannot shift
+    (['pulse', 'outline'].includes(zone.mode) || zone.acts?.length))
     .map(item => item.index);
 
   // Step number of each zone in `group`. Zones at about the same position share a step, so a column of tiles, or two
@@ -274,7 +275,7 @@
   // stepped phase, outline zones the first speed and a stepped phase, and each zone's acts move together so their
   // first starts are stepped. Returns {zones} or {error}.
   function ripple(zones, {order = 'list', delay, duration, aspect = 16 / 9}) {
-    const group = rippleGroup(zones);
+    const group = rippleGroup(zones, duration);
     if (group.length < 2) return {error: 'Ripple needs two or more lit zones with a pulse, an outline or acts.'};
     if (!(delay >= 0 && delay <= 60)) return {error: 'The delay must be from 0 to 60 seconds.'};
     const ranks = rippleRanks(zones, group, order, aspect);
@@ -418,12 +419,20 @@
     return end - start >= .1 ? [start, snap(end)] : null;
   }
 
+  const halfOf = length => Math.floor(length * 50 + 1e-6) / 100;     // rounded down: two fades must fit in the act
+
   function buildAct(id, {playhead = 0, duration, acts = [], selectedStart = null, color = '#ffffff'}) {
     if (acts.length >= MAX_ACTS) return {error: 'This zone already has the maximum number of acts.'};
     const stamp = () => acts.length + 1;
     const where = (max, from = playhead) => freeSlot(acts, from, duration, max) || freeSlot(acts, 0, duration, max);
     const none = {error: 'No free time at the playhead. Move the playhead to a gap or make the show longer.'};
     let act;
+    const media = fullMedia({acts}, duration);
+    if (media && (id === 'fade-in' || id === 'fade-out')) {          // it leaves no free time: it fades itself
+      const [key, other] = id === 'fade-in' ? ['fadeIn', 'fadeOut'] : ['fadeOut', 'fadeIn'];
+      act = {...media, [key]: Math.min(2, Math.floor((duration - media[other]) * 100 + 1e-6) / 100)};
+      return {acts: [act], select: act.start, act};
+    }
     if (id === 'fade-in') {
       const slot = where(2); if (!slot) return none;
       const length = slot[1] - slot[0];
@@ -433,13 +442,13 @@
       act = baseAct('Fade out', slot[0], slot[1], 'black', {fadeIn: snap(Math.min(2, slot[1] - slot[0]))});
     } else if (id === 'show' || id === 'outline') {
       const slot = where(4); if (!slot) return none;
-      const length = slot[1] - slot[0], fade = snap(Math.min(.5, length / 2));
+      const fade = Math.min(.5, halfOf(slot[1] - slot[0]));
       act = baseAct(id === 'show' ? 'Show ' + stamp() : 'Outline ' + stamp(), slot[0], slot[1],
         id === 'show' ? 'solid' : 'outline', {color, fadeIn: fade, fadeOut: fade,
           ...(id === 'outline' ? {outline: {...ZONE_NEON}} : {})});
     } else if (id === 'dark') {
       const slot = where(2); if (!slot) return none;
-      const fade = snap(Math.min(.3, (slot[1] - slot[0]) / 2));
+      const fade = Math.min(.3, halfOf(slot[1] - slot[0]));
       act = baseAct('Dark', slot[0], slot[1], 'black', {fadeIn: fade, fadeOut: fade});
     } else if (id === 'crossfade') {
       if (!acts.length) return {error: 'Add an act first, then cross-fade into the next one.'};
@@ -499,15 +508,72 @@
     return {acts: next, select: start};
   }
 
+  // ---- a clip or a picture for the whole show ----
+  const MIN_SHOW = 10, MEDIA_SHOW = 60;
+
+  // The act of a zone that shows one clip or picture from the start of the show to its end, or null.
+  function fullMedia(zone, duration) {
+    const acts = zone.acts || [], act = acts[0];
+    return acts.length === 1 && (act.content === 'video' || act.content === 'image') &&
+      act.start === 0 && Math.abs(act.end - duration) < 1e-6 ? act : null;
+  }
+
+  // The clip or picture a zone is made of, whatever its times: every act shows that one, over black. Or null.
+  function soleMedia(zone) {
+    const acts = zone.acts || [], act = acts[0];
+    return act && zone.mode === 'color' && zone.color === '#000000' && ['video', 'image'].includes(act.content) &&
+      acts.every(other => other.content === act.content && other.media === act.media) ? act : null;
+  }
+
+  // The same zone with another clip or picture at the same times.
+  const swapMedia = (zone, item) => ({...zone, acts: zone.acts.map(act =>
+    ({...act, name: item.label.slice(0, 48).trim() || 'Media', content: item.content, media: item.media}))});
+
+  // The zone showing `item` for the whole show, over black so that nothing lights around or through the picture.
+  function setMedia(zone, item, duration) {
+    const act = baseAct(item.label.slice(0, 48).trim() || 'Media', 0, duration, item.content,
+      {media: item.media, fit: fullMedia(zone, duration)?.fit || 'cover'});
+    return {...zone, mode: 'color', color: '#000000', shader: '', outline: undefined, acts: [{...act, end: duration}]};
+  }
+
   function withMedia(zone, item, playhead, duration) {
     if (zone.mode === 'mask') return {error: 'A mask stays dark. Choose a lit zone.'};
     const acts = zone.acts || [];
     if (item.content === 'shader') return {...zone, mode:'shader', shader:item.media, outline:undefined};
+    if (!acts.length || fullMedia(zone, duration)) return setMedia(zone, item, duration);
     const slot = freeSlot(acts, playhead, duration, duration);
-    if (!slot || acts.length >= MAX_ACTS) return {error: 'No free time left. Edit the existing acts in Animate.'};
+    if (!slot || acts.length >= MAX_ACTS) {
+      return {error: `No free time left on this zone. Press the ${item.content === 'video' ? 'Video' : 'Image'} card ` +
+        'to replace its acts, or edit them in Animate.'};
+    }
     const act = baseAct(item.label.slice(0,48), slot[0], slot[1], item.content, {media:item.media, fit:'cover'});
     return {...zone, acts:[...acts, act].sort((a,b) => a.start-b.start)};
   }
+
+  // Whole-show clips and pictures follow a new show length instead of ending early or forbidding a shorter show.
+  const stretchMedia = (zones, from, to) => zones.map(zone =>
+    fullMedia(zone, from) && from !== to ? {...zone, acts: [{...fitAct({...zone.acts[0], end: to}), end: to}]} : zone);
+  const stretchOutputs = (outputs, from, to) => outputs.map(output =>
+    output.zones ? {...output, zones: stretchMedia(output.zones, from, to)} : output);
+
+  // The show length to set along with a clip or picture of `seconds`, or null to leave the show as it is: only a very
+  // short show in which nothing is timed yet grows.
+  function mediaShowLength(show, seconds = 0) {
+    const timed = show.song || show.tracks?.length || show.projectionCues?.length ||
+      (show.outputs || []).some(output => (output.zones || []).some(zone => zone.keys?.length ||
+        zone.frame?.times?.length || (zone.acts?.length && !fullMedia(zone, show.duration))));
+    return show.duration < MIN_SHOW && !timed ?
+      Math.min(86400, Math.max(MEDIA_SHOW, Math.ceil(seconds || 0))) : null;
+  }
+
+  // 'upload_team_photo_1a2b3c4d' -> 'team photo'; 'waves.mp4' -> 'waves'.
+  const mediaLabel = media => media.startsWith('upload_') ?
+    media.slice(7).replace(/_[0-9a-f]{8}$/, '').replace(/_/g, ' ') : media.replace(/\.mp4$/i, '');
+
+  // Light, good looking shaders for a zone that gets its first one.
+  const SHADER_PICKS = ['plasma_clasico', 'aurora_de_tinta', 'arrecife_fotonico', 'marea_de_mercurio'];
+  const defaultShader = items => SHADER_PICKS.find(id => items.some(item => item.id === id)) ||
+    (items.find(item => item.cost === 'low') || items[0])?.id || 'neon';
 
   // Span the scene across the enabled "Show image" zones. Keep unrelated surfaces untouched.
   function distribute(zones) {
@@ -525,7 +591,8 @@
   }
 
   const api = {
-    withMedia, distribute,
+    withMedia, distribute, fullMedia, soleMedia, swapMedia, setMedia, stretchMedia, stretchOutputs, mediaShowLength, mediaLabel, defaultShader,
+    videoFits,
     SHAPES, PRESETS, SHADER_LIMIT, MAX_ZONES, ZONE_NEON, shapePoints, boundsOf, areaOf, uniqueName, duplicateZone,
     moveZone, budget, buildAct, dragAct, fitAct, freeSlot, valid, convexQuad, homography, splitQuad, splitZone, GRIDS,
     weldPeers, moveCorner, ripple, rippleGroup, rippleRanks, RIPPLE_ORDERS,
