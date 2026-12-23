@@ -303,7 +303,7 @@
         App.el('p', { class: `${P}-lead` }, 'Take a show to another machine as a file, or bring one in. Importing replaces the open show.'),
         App.el('div', { class: `${P}-io` }, dlBtn, fileInput));
 
-      wrap.append(startSec, App.videoLibrary(), projSec, shadersSec, demosSec, audioSec, ioSec);
+      wrap.append(startSec, App.videoLibrary(), App.brandLibrary(), projSec, shadersSec, demosSec, audioSec, ioSec);
       root.append(wrap);
 
       /* ---------- local panel state ---------- */

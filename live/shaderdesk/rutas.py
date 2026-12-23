@@ -4,6 +4,7 @@ HTTP POST routes of the desk, separated from the handler to reuse business logic
 import os
 import re
 
+import brand_assets
 import catalog
 import shader_import
 import user_shaders
@@ -315,4 +316,23 @@ def import_shader(server, payload):
 def delete_shader(server, payload):
     if catalog.user_dir() is None or not user_shaders.delete(payload.get("id")):
         raise HttpError(404, "There is no imported shader with that id.")
+    return {"deleted": payload["id"]}
+
+
+@ruta_post("/api/brand/zones")
+def brand_zones(server, payload):
+    try:
+        return brand_assets.add_zones(server, payload)
+    except brand_assets.Unavailable as error:
+        raise HttpError(503, str(error))
+
+
+@ruta_post("/api/brand/delete")
+def brand_delete(server, payload):
+    try:
+        found = brand_assets.delete(payload.get("id"))
+    except brand_assets.Unavailable as error:
+        raise HttpError(503, str(error))
+    if not found:
+        raise HttpError(404, "There is no uploaded logo or font with that id.")
     return {"deleted": payload["id"]}

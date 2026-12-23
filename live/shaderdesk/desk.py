@@ -16,6 +16,7 @@ from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, unquote
 
 import agent_api
+import brand_assets
 import catalog
 import hubctl
 import rutas
@@ -65,6 +66,11 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                                   **(media.packs.describe(names) if media else {})})
         elif self.path == "/api/shaders":
             self._serve_shaders()
+        elif self.path == "/api/brand":
+            if not self.operator_access.authorized(self.headers):
+                self._send_json(401, {"error": "Unauthorized"})
+                return
+            self._send_json(200, brand_assets.listing())
         elif self.path == "/api/agent":
             self._send_json(200, agent_api.catalog())
         elif self.path == "/mcp":
@@ -205,6 +211,9 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
     def do_PUT(self) -> None:
         path = self.path.partition("?")[0]
         if not self._permit_write(path):
+            return
+        if path.startswith("/api/brand/"):
+            brand_assets.http_put(self)
             return
         if path.startswith("/api/songs/upload/"):
             songs = self.server.store.songs
@@ -676,6 +685,7 @@ def main() -> None:
     media = ClipLibrary(args.video_data or data_dir)
     store = Store(data=str(data_dir), media=media)
     catalog.set_user_dir(data_dir / "user_shaders")
+    brand_assets.set_dir(data_dir / "brand")
     store.shader_compiler = None if args.headless else user_shaders.CompileQueue()
     store.netinfo = NetInfo(args.port)
     store.set_display("none" if args.headless or args.mesa else "screen", args.no_screen_reason)

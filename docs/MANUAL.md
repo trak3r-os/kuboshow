@@ -285,7 +285,7 @@ python tools/render_show.py SHOW.json output.mp4 --frames 240 --fps 30 --clean -
 
 Use `--orientation vertical` for portrait video and `--data DIR` to resolve managed clips. Omit `--clean` and choose `--output-index` to render a calibrated output. `--verify-loop` compares the first frame with the frame after the requested interval. It writes the requested frames when the ends match within the render tolerance. The loop period depends on the scene and its speed control.
 
-Build and check a portable package from the original data directory. Restore into a new directory and open the restored show with that directory as its media library.
+Build and check a portable package from the original data directory (clips, song, and uploaded logos and fonts). Restore into a new directory and open the restored show with that directory as its media library.
 
 ```sh
 python tools/show_package.py build SHOW.json show.zip --data DATA --notes setup.md
@@ -722,6 +722,17 @@ The ramps share canvas coordinates to compare extremes and blend. The chart foll
 - **3D object.** `model` chooses between `beveled_cube`, `icosphere`, `prism`, `supershape`, `terrain`, `torus`, and `trefoil_knot` (the OBJs from `assets/models/`, regenerable with `make_models.py`) and `material` between `weave`, `cobre`, `cian`, `holograma`, and `cromo`. Also: X/Y/Z rotation, `scale`, `posX`/`posY`, `spin` (auto-rotation), `pulse` (scale hit with exponential decay, meant to be linked to `audio.beat`), and `luz` (azimuth).
 - **3D text.** With a deck in `text`, the title (`text`, up to 24 characters) is drawn extruded, with `depth` from 0.02 to 1.0 and the same object controls. It is only scaled to fit the screen, and the mesh is recalculated only when the text or depth changes. While a deck is `text`, the plain title in the corner is hidden to avoid duplication.
 - **Triggers.** The **Triggers** panel (Advanced group) holds up to 64 rules. Press **+ New rule**, or, when there are no rules yet, tap one of the example rules and change it to taste. A rule reads like a sentence: **When** [a source] [goes up past, is above, drops below, is below, or pulses, every N] → [an action]. In API terms the conditions are `rise`, `above`, `fall`, `below` (a threshold of 0 to 1) and `every` N rises. The actions are: launch a scene, switch blackout on or off, set a control to a value (`set`), change the shader, show or hide deck A or B, change the 3D object, change the image, or show a text. **Test** fires the rule with a made-up signal, so you can check it with no equipment. "Is above" keeps firing while the level stays high, so add a wait. Under **More options**, **Ignore repeats for** sets a minimum wait (`cooldown`), **Undo after (0 = keep)** reverses the action after that time (`duration`), both from 0 to 60 s, and **Fire** chooses **Right away** or **On the next beat**.
+
+### Your own logos and fonts
+
+**Library → Logos and fonts** takes an SVG logo (up to 1 MB) or a TTF/OTF font (up to 5 MB). Upload only logos and fonts you have the right to use. They are converted once and stored in `<data>/brand/`; the uploaded font file is not kept. Up to 32 of each. Uploading the same name again replaces it, after asking.
+
+- **Logo.** Only filled vector shapes are used: paths, rectangles, circles, ellipses and polygons, with groups and transforms. Convert text and strokes to paths first. Text, images, `<use>`, filters, clipping and colours are ignored, and the card lists what was left out. Files with a `DOCTYPE` or `ENTITY` line are refused. Curves are simplified to about 500 points.
+- **Use as mask** puts the logo on deck B, flat and facing front, with blend `mask`, so deck A shows only inside it. **Use as 3D object** puts it on deck B, turning, over deck A. It is one more `model` (`logo_<name>`): with `spin` at 0 it faces the front.
+- **Add as zone outlines** adds one `outline` zone per outer contour to the chosen output, largest first, up to the 16-zone limit, each reduced to 16 points. Holes are left out. An output with zones shows the picture only inside them; Ctrl+Z undoes the addition.
+- **Font.** It appears under `font` as `user_<name>` for the 3D text. It needs basic Latin letters, and font upload needs fontTools on the desk (`pip install fonttools`).
+
+A show that names a logo or font this desk does not have still loads: the default model or typeface is drawn and the Desk shows an error. Show packages (`tools/show_package.py`) include the logos and fonts a show uses.
 
 ### Masks, sprites and keying
 

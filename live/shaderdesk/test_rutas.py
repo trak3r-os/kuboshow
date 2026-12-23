@@ -44,7 +44,7 @@ class Pruebas(unittest.TestCase):
                      "/api/zone-cue",
                      "/api/quality", "/api/tempo", "/api/scene", "/api/morph", "/api/layers", "/api/preview", "/api/record", "/api/audio-preset",
                      "/api/av-output", "/api/venue", "/api/link", "/api/midi-clock", "/api/performance", "/api/timecode", "/api/exports", "/api/demo-stage",
-                     "/api/shader/import", "/api/shader/delete"}
+                     "/api/shader/import", "/api/shader/delete", "/api/brand/zones", "/api/brand/delete"}
         self.assertEqual(set(RUTAS_POST), esperadas)
 
     def test_ejecutar(self):
