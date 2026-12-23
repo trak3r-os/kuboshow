@@ -304,6 +304,16 @@ class PowerSwitch(unittest.TestCase):
         self.assertTrue(store.state()["play"]["autopilot"]["on"])
         self.assertIsNotNone(store.state()["play"]["look"])
 
+    def test_values_that_change_nothing_do_not_make_a_desk_busy(self):
+        store = self.store()
+        store._overrides.update(clip="", deckA="neon")      # what a session of an untouched desk may hold
+        store.start_up()
+        self.assertTrue(store.state()["play"]["autopilot"]["on"])
+        busy = self.store()
+        busy._overrides["hue"] = .2
+        busy.start_up()
+        self.assertFalse(busy.state()["play"]["autopilot"]["on"])
+
     def test_a_show_is_carried_on_unless_the_operator_prefers_the_autopilot(self):
         store = self.store()
         store.demo("neon_stage")

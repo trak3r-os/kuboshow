@@ -122,7 +122,10 @@ class ShowInstant:
     def start_up(self):
         """After a restart by the power switch, once the session is back: something has to be on the wall."""
         with self._lock:
-            empty = not (self._doc["scenes"] or self._doc["tracks"] or self._overrides or self._shader != "neon"
+            # A value put back by hand to what it was leaves an override behind, but there is nothing of anyone in it.
+            base = {**{key: spec["default"] for key, spec in PARAMS.items()}, **self._doc["base"]}
+            touched = any(key not in base or value != base[key] for key, value in self._overrides.items())
+            empty = not (self._doc["scenes"] or self._doc["tracks"] or touched or self._shader != "neon"
                          or any(output.get("zones") for output in self._doc["outputs"]))
             if not self._player.auto_on and (self._player.startup == "autopilot" or empty):
                 self._play_command({"action": "autopilot", "on": True})
