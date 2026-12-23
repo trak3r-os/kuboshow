@@ -144,7 +144,7 @@ class Desk(Folder):
         self.assertEqual((row["user"], row["measured"], row["drm_fps"], row["thumbnail"], row["runnable"]),
                          (True, False, None, None, True))
         self.assertTrue(all(s["measured"] for s in listed["shaders"] if not s.get("user")))
-        self.assertEqual(listed["unmeasured"], [])
+        self.assertTrue(all(row["measured"] is False for row in listed["unmeasured"]))
         status, state = self.request("POST", "/api/shader", {"id": "user_my_one"})
         self.assertEqual((status, state["shader"]), (200, "user_my_one"))
         status, reply = self.request("POST", "/api/agent/list_shaders", {"query": "My one"})

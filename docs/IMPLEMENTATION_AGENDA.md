@@ -85,6 +85,28 @@ The final suite ran 829 tests with 14 skips. Chromium passed the original Desk w
 
 **Shared repository** — `KuboShow-Live`. Start each turn from the last verified diff and update this section at handoff.
 
+## Ideas from BeamWrap, pulsr and glsl-studies
+
+Reviewed in December 2026. [BeamWrap](https://beamwrap.net) and the [pulsrviz.app](https://pulsrviz.app) web app have no open license, so only ideas were taken from them. Code came from the MIT repositories of [pulsr](https://github.com/1337raspberry/pulsr) and [glsl-studies](https://github.com/gokayfem/glsl-studies).
+
+| Idea | Source | Status |
+|---|---|---|
+| Split a zone into an M × N grid, weld shared corners, ripple a pulse across zones | BeamWrap | Added |
+| Eight scene transitions, freeze output, auto-cycle scenes | BeamWrap | Added |
+| Import a shader as Shadertoy, GLSL or ISF code | BeamWrap | Added |
+| Surface effects (mirror, swirl, ripple, bad TV, LED wall, neon edges, strobe) | BeamWrap | Added as output effects, not per zone |
+| Clip gallery with posters and seamless loops | BeamWrap | Added |
+| Spectrum history drawn as ridges, tunnels, planet, radar and galaxy | pulsr | Added |
+| Random look button | pulsr | Added as **Surprise me** |
+| Material and nature studies | glsl-studies | Five live shaders. The rest are baked into clips on a PC |
+| Oscillators and audio on any control, tap tempo, phone control, timeline, song markers, warp mesh, edge blending | BeamWrap | Already in KuboShow |
+| Different transition for each surface, entering and leaving | BeamWrap | Not done |
+| Extrude a neighbor face from an edge, add points along an edge | BeamWrap | Not done |
+| Upload an SVG logo or a 3D model and extrude it | BeamWrap | Not done |
+| Upload your own font | BeamWrap | Not done |
+| Show a computer window or screen on a surface | BeamWrap | Not done. An HDMI capture input covers it |
+| Easing choices beyond linear and step on timeline keys | BeamWrap | Not done |
+
 ## Reference projects
 
 - Creative techniques from the authors of the [modular webcam patch](https://www.reddit.com/r/creativecoding/comments/1ruljoa/), [geometric trail avoidance](https://www.reddit.com/r/generative/comments/pwi1ch/), [Gray–Scott study](https://www.reddit.com/r/generative/comments/1tvqf7f/), [plotter crosshatching](https://www.reddit.com/r/PlotterArt/comments/1oqgazw/), and [kinetic typography walkthrough](https://www.reddit.com/r/generative/comments/1xiq1lt/).
