@@ -33,6 +33,14 @@ class PulsrTest(unittest.TestCase):
         demo = json.loads((ROOT / "demos" / "pulsar_night.json").read_text())
         self.assertEqual({scene["shader"] for scene in demo["scenes"]}, names)
 
+    def test_unmeasured_list_matches_the_sources(self):
+        listed = json.loads((ROOT / "shaders" / "unmeasured.json").read_text())["shaders"]
+        shown = {entry["id"]: entry for entry in catalog.unmeasured(ROOT / "shaders")}
+        self.assertEqual(set(shown), set(listed), "a source changed: time it again on the Pi")
+        for entry in shown.values():
+            self.assertEqual(entry["problems"], [])
+            self.assertGreater(entry["gpu_ms"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

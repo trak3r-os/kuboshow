@@ -1,0 +1,69 @@
+{
+ "shaders": {
+  "gs_astronomy_02_solar_prominence_at_the_limb": {
+   "sha256": "b1f0e821e1f0520a2f115da37c2f1c954cc150b13c0e36f015ae9e4c2db8997b",
+   "gpu_ms": 39.6,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "gs_astronomy_10_two_galaxies_passing": {
+   "sha256": "d9f9adc4b0e0be2e6a0cac2b2b77a4e5a25a5f682aee1042c81442878385175c",
+   "gpu_ms": 45.5,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "gs_fluids_02_vortices_behind_a_cylinder": {
+   "sha256": "8a09fab110d7731b8695e0beb281e23e8ed65eca3ba76ac05d8b2e0a52b92c1d",
+   "gpu_ms": 44.8,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "gs_memory_03_footsteps_in_deep_carpet": {
+   "sha256": "aee09f4ad99b44b02df82862da49959c6377f912e7b6e84cf8f2e5b0590df7c9",
+   "gpu_ms": 38.5,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "gs_memory_07_tree_rings_around_an_old_wound": {
+   "sha256": "7bbe250be7d7742ede1adb6c16eea5b27139d39d4e8ad434304746ab280e2755",
+   "gpu_ms": 35.8,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "pulsr_galaxy": {
+   "sha256": "571374e57166d87a58f9f7443a57af0ec6ae1f4b7c9f4a45410cce12323933ee",
+   "gpu_ms": 12.5,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "pulsr_hallway": {
+   "sha256": "24a6e3646b9a80879394726ad4105d02ce969096c70a1e41601968f3027877bd",
+   "gpu_ms": 30.8,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "pulsr_planet": {
+   "sha256": "a251698baf652895e30f0d248d8f9c12038d28d2760ec7cd9275006602f7ef20",
+   "gpu_ms": 31.9,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "pulsr_radar": {
+   "sha256": "59d11f2e732eef2eb84560d6680ca2912ce48500a8dd540473fba42270fa83fb",
+   "gpu_ms": 11.4,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "pulsr_retrosun": {
+   "sha256": "23149a96232886b6b1f15af36f99649de6fac8c55377409520d7e27f00614fca",
+   "gpu_ms": 31.1,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "pulsr_ridges": {
+   "sha256": "fd6d36b6e88415c57c15a210ad3df1e6627192f73259d9b52dc022b549fe77f2",
+   "gpu_ms": 29.4,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "pulsr_skyline": {
+   "sha256": "fb16c17b56d41b0ecf811eaf1f178751355e846125a3645442c2505983ed0c2e",
+   "gpu_ms": 29.6,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "pulsr_wormhole": {
+   "sha256": "3a6173bd3f60f15f42a9dd6c3dd1595bf0e79a7d52ff924a1e1116536e49c720",
+   "gpu_ms": 31.3,
+   "note": "Pi 4 GPU, offscreen 640x360"
+  }
+ }
+}
