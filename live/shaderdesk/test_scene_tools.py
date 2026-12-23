@@ -2,7 +2,7 @@
 import tempfile
 import unittest
 
-from model import PARAMS, validate
+from model import compact_show, PARAMS, validate
 from renderer import _region, _surface_snapshot
 from scenes import TRANSITIONS
 from show import Store
@@ -42,7 +42,7 @@ class TransitionTest(Base):
         self.assertNotIn("transition", saved[0])
         self.assertNotIn("transition", saved[1])
         doc = self.store.state()["show"]
-        self.assertEqual(validate(doc)["scenes"], doc["scenes"])
+        self.assertEqual(compact_show(validate(doc))["scenes"], doc["scenes"])
 
     def test_old_show_loads_unchanged(self):
         doc = {"scenes": [{"name": "A", "shader": "neon", "base": {}, "fade": 1}], "cues": ["A"]}
