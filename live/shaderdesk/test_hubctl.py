@@ -19,8 +19,12 @@ ARECORD_SAMPLE = """ **** List of CAPTURE Hardware Devices ****
 """
 
 
+# Above the largest pid Linux hands out: stop() signals the process group, and a small fake pid can be real.
+NO_PID = 10_000_000
+
+
 class FakeProc:
-    def __init__(self, pid=1234, lines=None, rc=None):
+    def __init__(self, pid=NO_PID, lines=None, rc=None):
         self.pid = pid
         self._lines = lines or []
         self._rc = rc
@@ -178,7 +182,7 @@ class TestHubManager(unittest.TestCase):
 
             def fake_popen(cmd, **kw):
                 calls.append(cmd)
-                return FakeProc(pid=1000 + len(calls), lines=["ok"])
+                return FakeProc(pid=NO_PID + len(calls), lines=["ok"])
 
             mgr = hubctl.HubManager(d, "http://x", "/opt/hub.py", python="py", popen=fake_popen)
             st = mgr.set_config({"osc": {"enabled": True, "port": 9000}})
