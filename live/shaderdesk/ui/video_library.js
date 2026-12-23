@@ -15,6 +15,8 @@
     .video-library input:not([type=checkbox]), .video-library select { width: 100%; min-width: 0; }
     .video-library summary { cursor: pointer; color: var(--dim); padding: .5rem 0; }
     .video-library .vl-box, .video-library [role=status] { min-width: 0; overflow-wrap: anywhere; }
+    .video-library .clip-gallery input, .video-library .clip-gallery select { width: auto; }
+    .video-library label[hidden] { display: none; }
     .video-library progress { width: 100%; height: 10px; accent-color: var(--accent); }
     .video-library .${P}-err { color: var(--bad); }
   `);
@@ -31,7 +33,8 @@
     const field = (title, control) => App.el('label', {}, title, control);
     const button = (text, click) => App.el('button', { type: 'button', class: 'btn', onclick: click }, text);
     const project = App.el('select', { 'aria-label': 'Video rundown', onchange: update });
-    const clip = App.el('select', { 'aria-label': 'Clip MP4', onchange: selectClip });
+    const gallery = App.clipGallery({ onSelect: () => selectClip() });
+    let loaded = false;
     const file = App.el('input', { type: 'file', accept: '.mp4,video/mp4', onchange: chosen });
     const status = App.el('div', { class: 'dim', role: 'status' });
     const problem = App.el('div', { class: `${P}-err`, role: 'alert' });
@@ -50,12 +53,19 @@
       autocomplete: 'off', spellcheck: false, maxLength: 4096 });
     const importButton = button('Import URL', importUrl);
     url.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); importUrl(); } });
-    const loop = App.el('input', { type: 'checkbox', checked: true });
+    const loop = App.el('input', { type: 'checkbox', checked: true, onchange: update });
     const percent = value => App.el('input', { type: 'number', min: 0, max: 100, step: 0.1, value });
     const start = percent(0), end = percent(100);
     const reset = () => { start.value = 0; end.value = 100; };
     const trim = App.el('details', {}, App.el('summary', {}, 'Trim clip'),
       App.el('div', { class: 'row' }, field('Start (%)', start), field('End (%)', end), button('Reset trim', reset)));
+    const mode = App.el('select', { onchange: update },
+      ...[['loop', 'Loop'], ['pingpong', 'Ping-pong'], ['crossfade', 'Crossfade loop']]
+        .map(([value, text]) => App.el('option', { value }, text)));
+    const fade = App.el('input', { type: 'number', min: 0.1, max: 1.5, step: 0.1, value: 0.5 });
+    const fadeField = field('Dissolve (s)', fade);
+    const pingNote = App.el('p', { class: `${P}-lead` },
+      'Ping-pong keeps the frames in memory: it holds about 6 seconds. Longer regions play as a normal loop.');
     const play = button('Play clip', () => launch(1));
     play.classList.add('pri');
     const mix = button('Mix clip with shader', () => launch(.5));
@@ -64,10 +74,14 @@
       const current = App.state?.values;
       reset();
       loop.checked = true;
-      if (current && current.clip === clip.value) {
+      mode.value = 'loop';
+      fade.value = 0.5;
+      if (current && current.clip === gallery.value) {
         start.value = Math.round(current.vin * 1000) / 10;
         end.value = Math.round(current.vout * 1000) / 10;
         loop.checked = current.vloop !== false;
+        mode.value = current.vmode || 'loop';
+        fade.value = current.vfade ?? 0.5;
       }
       update();
     }
@@ -92,7 +106,7 @@
         const result = await App.post('/api/clips/import', { url: link });
         if (!result?.name) { say('Import failed. Check the link or upload a local MP4.', true); return; }
         populate(result);
-        clip.value = result.name;
+        gallery.select(result.name);
         selectClip();
         url.value = '';
         say(result.name + ' is ready to play.');
@@ -112,8 +126,9 @@
         return;
       }
       play.disabled = mix.disabled = true;
-      const result = await App.post('/api/update', { clip: clip.value, deckA: 'neon', deckB: 'live',
-        mix: amount, blend: 'normal', vhold: false, vloop: loop.checked, vin, vout, speed: 1 });
+      const vfade = App.clamp(Number.isFinite(fade.valueAsNumber) ? fade.valueAsNumber : 0.5, 0.1, 1.5);
+      const result = await App.post('/api/update', { clip: gallery.value, deckA: 'neon', deckB: 'live',
+        mix: amount, blend: 'normal', vhold: false, vloop: loop.checked, vmode: mode.value, vfade, vin, vout, speed: 1 });
       update();
       if (result && root.isConnected) {
         App.select('mesa');
@@ -136,7 +151,7 @@
     /* The clip name on the desk: the file name made safe, and never one that already exists (the server refuses a duplicate). */
     function clipName(source) {
       const stem = source.name.slice(0, -4).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[^A-Za-z0-9]+/, '').slice(0, 118) || 'clip';
-      const taken = new Set([...clip.options].map(o => o.value));
+      const taken = new Set(gallery.names);
       let name = stem + '.mp4';
       for (let n = 2; taken.has(name); n++) name = `${stem}-${n}.mp4`;
       return name;
@@ -168,7 +183,7 @@
         try { data = JSON.parse(request.responseText); } catch (_) { /* not JSON */ }
         if (request.status < 200 || request.status >= 300) { say(failure(request.status, data.error), true); return; }
         populate(data);
-        clip.value = name;
+        gallery.select(name);
         selectClip();
         file.value = '';
         upload.disabled = true;
@@ -186,15 +201,19 @@
         App.el('p', { class: 'vl-lead' }, 'Direct HTTPS links only. Saved on the desk for offline playback. Up to 512 MiB.'),
         App.el('div', { class: 'row' }, field('Local file', file), upload), bar, status, problem, retry),
       App.el('div', { class: `${P}-box` }, App.el('h3', {}, 'Playback'),
-        App.el('div', { class: 'row' }, field('Clip MP4', clip),
-          App.el('label', { class: 'vl-loop' }, loop, 'Loop clip')), trim,
+        gallery.root,
+        App.el('div', { class: 'row' }, App.el('label', { class: 'vl-loop' }, loop, 'Loop clip'),
+          field('Loop mode', mode), fadeField), pingNote, trim,
         App.el('div', { class: 'row' }, play, mix)),
       App.el('div', { class: `${P}-box` }, App.el('h3', {}, 'Import a video rundown'),
         App.el('div', { class: 'row' }, field('Video rundown', project), connect)));
 
     function update() {
       connect.disabled = !project.value;
-      play.disabled = mix.disabled = !clip.value;
+      play.disabled = mix.disabled = !gallery.value;
+      mode.disabled = !loop.checked;
+      fadeField.hidden = !loop.checked || mode.value !== 'crossfade';
+      pingNote.hidden = !loop.checked || mode.value !== 'pingpong';
     }
 
     function options(select, items, empty) {
@@ -207,8 +226,8 @@
     function populate(data) {
       options(project, data.projects.map(p => [p.id, p.name]),
         data.projects.length ? 'Choose a rundown' : 'No importable rundowns');
-      options(clip, data.clips.map(name => [name, name]),
-        data.clips.length ? 'Choose a clip' : 'No clips yet: upload one above');
+      gallery.set(data);
+      loaded = data.clips.length > 0;
       update();
     }
 
@@ -217,10 +236,10 @@
         const response = await fetch('/api/escaletas');
         if (!response.ok) throw new Error();
         const data = await response.json();
-        if (clip.options.length > 1 || importButton.disabled) return;
+        if (loaded || importButton.disabled) return;     // an upload already brought a newer list
         populate(data);
         const active = App.state?.values?.clip;
-        if (data.clips.includes(active)) { clip.value = active; selectClip(); }
+        if (data.clips.includes(active)) { gallery.select(active); selectClip(); }
         retry.hidden = true;
       } catch {
         say('Could not load the video library', true);

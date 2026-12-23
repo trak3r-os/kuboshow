@@ -436,7 +436,8 @@
       };
       sourceStatus = [deck('A'), deck('B')].join(' · ');
     }
-    const text = sourceStatus + (r?.error ? ' · ⚠ ' + r.error : '');
+    const notice = r?.fuentes?.live?.aviso;          // e.g. why a loop mode plays as a normal loop
+    const text = sourceStatus + (notice ? ' · ' + notice : '') + (r?.error ? ' · ⚠ ' + r.error : '');
     if (rs.textContent !== text) rs.textContent = text;
     rs.classList.toggle('err', !!r?.error);
 

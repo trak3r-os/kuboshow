@@ -1529,6 +1529,13 @@ def preparar_video(folder):
         ],
     }
     (folder / "escaleta.json").write_text(json.dumps(project), encoding="utf-8")
+    # A pack with one poster: the clip that is uploaded later shows its title, picture and credits.
+    for sub in ("packs", "posters"):
+        (folder / "media" / sub).mkdir(parents=True, exist_ok=True)
+    (folder / "media/packs/studies.json").write_text(json.dumps({"author": "Ann", "license": "MIT", "clips": {
+        "Toma.v1.mp4": {"title": "Blue waves", "collection": "Water"}}}), encoding="utf-8")
+    poster = next((ROOT / "assets/thumbs").glob("*.jpg"))
+    (folder / "media/posters/Toma.v1.jpg").write_bytes(poster.read_bytes())
 
 
 def probar_video(page, url):
@@ -1543,14 +1550,25 @@ def probar_video(page, url):
     page.get_by_role("button", name="Import rundown").click()
     page.wait_for_function("App.state.scene.current === 'Reticle'")
     endpoint = url + "/api/clips/import"
-    page.route(endpoint, lambda route: route.fulfill(status=201, json={
-        "name": "Toma.v1.mp4", "projects": [], "clips": ["Toma.v1.mp4"]}))
+    stored = page.request.get(url + "/api/escaletas").json()
+    page.route(endpoint, lambda route: route.fulfill(status=201, json={**stored, "name": "Toma.v1.mp4", "projects": []}))
     page.get_by_label("MP4 URL").fill("https://example.org/Toma.v1.mp4")
     with page.expect_response(endpoint) as response:
         page.get_by_role("button", name="Import URL").click()
     assert response.value.request.post_data_json == {"url": "https://example.org/Toma.v1.mp4"}
     page.unroute(endpoint)
-    expect(page.get_by_label("Clip MP4", exact=True)).to_have_value("Toma.v1.mp4")
+    card = page.get_by_role("option", name="Blue waves")
+    expect(card).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_text("By Ann · Licence: MIT")).to_be_visible()
+    page.wait_for_function("document.querySelector('.cg-card img')?.naturalWidth > 0")
+    page.get_by_label("Clip collection").select_option("Water")
+    page.get_by_label("Loop mode").select_option("crossfade")
+    page.get_by_label("Dissolve (s)").fill("0.8")
+    with page.expect_response(lambda response: response.url.endswith("/api/update")):
+        page.get_by_role("button", name="Play clip", exact=True).click()
+    values = page.request.get(url + "/api/state").json()["values"]
+    assert (values["clip"], values["vmode"], values["vfade"]) == ("Toma.v1.mp4", "crossfade", .8)
+    page.get_by_role("button", name="Library", exact=True).click()
     page.get_by_role("checkbox", name="Loop clip").uncheck()
     page.get_by_text("Trim clip", exact=True).click()
     page.get_by_label("Start (%)", exact=True).fill("15")
@@ -1560,7 +1578,10 @@ def probar_video(page, url):
     values = page.request.get(url + "/api/state").json()["values"]
     assert (values["mix"], values["vloop"], values["vin"], values["vout"]) == (1, False, .15, .7)
     page.get_by_role("button", name="Library", exact=True).click()
-    page.get_by_label("Clip MP4", exact=True).select_option("Toma.v1.mp4")
+    page.get_by_label("Search clips").fill("nothing like it")
+    expect(page.get_by_text("No clips match.")).to_be_visible()
+    page.get_by_label("Search clips").fill("toma")
+    card.click()
     with page.expect_response(lambda response: response.url.endswith("/api/update")):
         page.get_by_role("button", name="Mix clip with shader").click()
     values = page.request.get(url + "/api/state").json()["values"]

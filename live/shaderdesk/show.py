@@ -32,7 +32,7 @@ from scenes import SceneBank
 from tempo import Tempo, validate_tempo
 from timecode import TimecodeFollower
 from binding_response import ResponseBank
-from model import (OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _default_output, _validate_base,
+from model import (OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _default_output, _validate_base, compact_show,
                    _validate_output, checked, output_binding_schema, source_ok, validate)
 from triggers import Triggers
 from venue_profiles import VenueProfiles
@@ -391,7 +391,7 @@ class Store(ShowPerformance):
             "outputSchema": output_binding_schema(self._doc["outputs"]),
             "outputValues": self._output_values(),
             "values": self._effective(pos),
-            "show": copy.deepcopy(self._doc),
+            "show": compact_show(copy.deepcopy(self._doc)),
             "position": pos,
             "playing": self._playing,
             "zoneCues": {"armed": self._armed_zone_cue, "last": self._last_zone_cue,
@@ -1303,7 +1303,7 @@ class Store(ShowPerformance):
                         raise ValueError("project path is not a regular file")
                     fd, tmp = tempfile.mkstemp(dir=self._data, suffix=".tmp")
                     try:
-                        doc = copy.deepcopy(self._doc)
+                        doc = compact_show(copy.deepcopy(self._doc))
                         doc["name"] = safe
                         if "blackout" in doc.get("base", {}):
                             del doc["base"]["blackout"]

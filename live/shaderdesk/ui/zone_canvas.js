@@ -218,6 +218,8 @@ const ZoneCanvas = (() => {
         App.el('option', {value: 'image'}, 'Images'),
         App.el('option', {value: 'video'}, 'Clips')
       ]),
+      button('Browse clips', 'Browse all clips', () => ZonePickers.clipGallery({
+        onPick: (media, item) => apply({content: 'video', media, label: item?.title || media.replace('.mp4', '')}, null)})),
       App.el('div', {class: 'pm-shelf'})
     ]);
     let items = [], dragging = null;
@@ -229,7 +231,7 @@ const ZoneCanvas = (() => {
       shelf.scrollLeft = 0;
       const filtered = items.filter(i =>
         (!filter || i.content === filter) &&
-        (i.label.toLowerCase().includes(q) || i.media.toLowerCase().includes(q))
+        `${i.label} ${i.media} ${i.keywords || ''}`.toLowerCase().includes(q)
       ).slice(0, 24);
       if (!filtered.length) shelf.append(App.el('div', {class: 'pm-empty'}, 'No media found'));
       else filtered.forEach(item => {
@@ -277,7 +279,8 @@ const ZoneCanvas = (() => {
         items = [
           ...shaders.map(s => ({content: 'shader', media: s.id, label: s.title || s.id, thumbnail: s.thumbnail})),
           ...media.images.map(i => ({content: 'image', media: i, label: i})),
-          ...media.clips.map(c => ({content: 'video', media: c, label: c.replace('.mp4', '')}))
+          ...ClipGallery.items(media).map(c => ({content: 'video', media: c.name, label: c.title || c.name.replace('.mp4', ''),
+            keywords: c.collection, thumbnail: c.poster}))
         ];
         render();
       } catch (err) {

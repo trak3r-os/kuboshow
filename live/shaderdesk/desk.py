@@ -59,8 +59,9 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._send_json(200, media.catalog() if media else {"projects": [], "clips": []})
         elif self.path == "/api/zone-media":
             media = self.server.store.media
-            self._send_json(200, {"images": list(catalog.listar_assets()["imagenes"]),
-                                  "clips": media.names() if media else []})
+            names = media.names() if media else []
+            self._send_json(200, {"images": list(catalog.listar_assets()["imagenes"]), "clips": names,
+                                  **(media.packs.describe(names) if media else {})})
         elif self.path == "/api/shaders":
             self._serve_shaders()
         elif self.path == "/api/agent":
@@ -148,6 +149,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._serve_hub(detect=True)
         elif self.path.startswith("/assets/thumbs/"):
             self._serve_thumbnail(self.path.removeprefix("/assets/thumbs/"))
+        elif self.path.partition("?")[0].startswith("/media/posters/"):
+            self._serve_poster(self.path.partition("?")[0].removeprefix("/media/posters/"))
         elif self.path.startswith("/assets/preview/"):
             self._serve_motion_preview(self.path.removeprefix("/assets/preview/"))
         elif self.path.startswith("/ui/"):
@@ -461,6 +464,24 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "public, max-age=3600")
         self.end_headers()
         self.wfile.write(image)
+
+    def _serve_poster(self, name: str) -> None:
+        media = self.server.store.media
+        found = media.packs.poster(name) if media else None
+        if found is None:
+            self.send_error(404)
+            return
+        image, etag = found
+        unchanged = self.headers.get("If-None-Match") == etag
+        self.send_response(304 if unchanged else 200)
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", "public, max-age=3600")
+        if not unchanged:
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(image)))
+        self.end_headers()
+        if not unchanged:
+            self.wfile.write(image)
 
     def _serve_state(self) -> None:
         self._send_json(200, self.server.store.state())

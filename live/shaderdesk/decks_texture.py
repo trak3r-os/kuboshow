@@ -61,6 +61,7 @@ import importlib.util
 
 import catalog
 import decks
+import video_loop
 
 # ---------------------------------------------------------------------------
 # GL constants (with numeric values in case the gl module does not expose them)
@@ -403,6 +404,8 @@ def encajar(iw, ih, w, h, modo="cover"):
 LADO_VIDEO = 256
 LADO_VIDEO_MIN, LADO_VIDEO_MAX = 160, 320
 COLA_VIDEO = 2
+COLA_VIDEO_FICHERO = 8           # files: enough queued frames to cover reopening at the loop point
+ANTICIPO_S = 1.0                 # ffmpeg backend: start the next pass this long before the current one ends
 PREFIJO_V4L2 = "v4l2:"
 CAPTURA_W, CAPTURA_H, CAPTURA_FPS = 640, 480, 25.0    # MJPEG mode announced by UVC capture devices
 ESPERA_REINTENTO_CAPTURA = 2.0
@@ -513,6 +516,12 @@ class DecodificadorVideo:
         self._base = 0.0
         self.region = None                    # (a, b) in seconds of the file; None = entire file
         self.origen = 0.0                     # where the first pass of this epoch starts
+        self.modo, self.fundido = "loop", video_loop.FADE_DEFAULT     # loop mode of the next epoch
+        self.aviso_modo = None                # why the current epoch plays as a plain loop
+        self._forma = None                    # ("pingpong", lo, frames) | ("crossfade", lo, hi, fade)
+        self._vaiven = None                   # ((lo, hi), frames, reserved bytes) of the ping-pong
+        self._cabecera = None                 # ((lo, hi, n), frames) dissolved into the end
+        self._previsto = None                 # ((start, end), ffmpeg process) of the next pass
         self.epoca = 0                        # rises with each reposition(): the queues are not mixed
         self._epoca_prod = 0
         self._cv = threading.Condition()
@@ -542,6 +551,7 @@ class DecodificadorVideo:
         if self._hilo is not None and self._hilo is not threading.current_thread():
             self._hilo.join(timeout=2.0)
         self._hilo = None
+        self._descartar()
 
     # --- consumer (render thread) ---
     def tomar(self, posicion):
@@ -570,6 +580,10 @@ class DecodificadorVideo:
                 self.repeat = repeat
                 self._cv.notify_all()
 
+    def set_modo(self, modo, fundido=video_loop.FADE_DEFAULT):
+        """Loop mode (video_loop.MODES) and dissolve seconds. Applies from the next reposicionar()."""
+        self.modo, self.fundido = modo, fundido
+
     def reposicionar(self, origen=0.0, region=None):
         """Jumps to `origen` (seconds of the file) and loops over `region` = (a, b) or over
         the entire file if it is None. The pts start again at 0 in the new epoch. Does
@@ -584,6 +598,7 @@ class DecodificadorVideo:
                 origen = lo                   # past the end there are no frames: wrap to the loop start
             self.origen = origen
             self.epoca += 1
+            self._forma = None
             self._cola.clear()
             self._cv.notify_all()
             proc = self._proc                 # read under the lock: later it could be the new epoch's process
@@ -596,10 +611,19 @@ class DecodificadorVideo:
     def tiempo_medio(self, pts):
         """Position in the file (seconds) of the frame of the current epoch with that pts."""
         lo, hi = self.region if self.region else (0.0, self.duracion)
+        forma = self._forma
+        if forma is not None and forma[0] == "pingpong":
+            _, lo, n = forma
+            k = int(round((self.origen - lo + pts) * self.fps))
+            return lo + video_loop.reflect(max(0, k), n) / self.fps
         if not hi or hi <= lo:
             return self.origen + pts
         p = self.origen + pts
-        return p if p < hi else lo + (p - hi) % (hi - lo)       # the first pass may start before `lo`
+        if p < hi:
+            return p                        # the first pass may start before `lo`
+        if forma is not None:               # crossfade: the next passes start after the dissolved head
+            lo = lo + forma[3]
+        return lo + (p - hi) % (hi - lo)
 
     def _cancelado(self):
         return self._parar or self._epoca_prod != self.epoca
@@ -664,52 +688,226 @@ class DecodificadorVideo:
         if self.vivo:
             return self._bucle_vivo()
         try:
-            fotogramas = self._fotogramas_av if self.backend == "av" else self._fotogramas_ffmpeg
-            seguir = True
-            while seguir and not self._parar:
+            while not self._parar:
                 with self._cv:
                     epoca, region, inicio = self.epoca, self.region, self.origen
+                    modo, fundido = self.modo, self.fundido
                 self._epoca_prod = epoca
                 self._base = 0.0
-                while not self._parar and epoca == self.epoca:
-                    lo, hi = region if region else (0.0, None)
-                    ultimo, n = inicio, 0
-                    for t, datos in fotogramas(inicio, hi):
-                        if not self._publicar(self._base + max(0.0, t - inicio), datos, epoca):
-                            break
-                        ultimo, n = t, n + 1
-                    if self._parar:
-                        return
-                    if epoca != self.epoca:
-                        break                 # jump: another era begins
-                    if n == 0:
-                        raise RuntimeError("video has no frames")
-                    if hi is not None:
-                        final = hi
-                    else:
-                        final = ultimo + 1.0 / self.fps
-                        if inicio <= 0.0 and not self._medida:
-                            self.duracion, self._medida = final, True
-                        final = self.duracion if self.duracion and self.duracion > inicio else final
-                    self._base += max(final - inicio, 1.0 / self.fps)
-                    self.vueltas += 1
-                    inicio = lo
-                    if not self.bucle:
-                        seguir = False
-                        break
-                    # A one-shot keeps the last texture visible. Sleep until a
-                    # seek, replay, loop toggle or close wakes the producer.
-                    with self._cv:
-                        while not self.repeat and not self._cancelado():
-                            self._cv.wait()
+                self.aviso_modo = self._forma = None
+                self._descartar()
+                lo, hi = region if region else (0.0, self.duracion)
+                if modo != "pingpong":
+                    self._soltar_vaiven()
+                if modo != "crossfade":
+                    self._cabecera = None
+                if modo == "pingpong" and self._preparar_vaiven(lo, hi):
+                    seguir = self._bucle_vaiven(epoca, region, inicio)
+                elif modo == "crossfade" and self._preparar_fundido(lo, hi, fundido):
+                    seguir = self._bucle_fundido(epoca, region, inicio)
+                else:
+                    seguir = self._bucle_simple(epoca, region, inicio)
+                if not seguir:
+                    break
         except Exception as e:
             if not self._parar:
                 self.error = "%s: %s" % (type(e).__name__, e)
                 _aviso("video %s: %s" % (os.path.basename(self.ruta), self.error))
         finally:
+            self._descartar()
+            self._soltar_vaiven()
+            self._cabecera = None
             with self._cv:
                 self.terminado = True
                 self._cv.notify_all()
+
+    def _fotogramas(self, inicio, fin):
+        generador = self._fotogramas_av if self.backend == "av" else self._fotogramas_ffmpeg
+        return generador(inicio, fin)
+
+    def _fin_de_vuelta(self, inicio, hi, ultimo, n):
+        """Advances the accumulated time once the pass that started at `inicio` is over."""
+        if n == 0:
+            raise RuntimeError("video has no frames")
+        if hi is not None:
+            final = hi
+        else:
+            final = ultimo + 1.0 / self.fps
+            if inicio <= 0.0 and not self._medida:
+                self.duracion, self._medida = final, True
+            final = self.duracion if self.duracion and self.duracion > inicio else final
+        self._base += max(final - inicio, 1.0 / self.fps)
+        self.vueltas += 1
+
+    def _bucle_simple(self, epoca, region, inicio):
+        """Forward passes until the epoch changes. False when a single pass was asked for."""
+        lo, hi = region if region else (0.0, None)
+        while not self._parar and epoca == self.epoca:
+            fin = hi if hi is not None else self.duracion
+            ultimo, n = inicio, 0
+            for t, datos in self._fotogramas(inicio, hi):
+                if not self._publicar(self._base + max(0.0, t - inicio), datos, epoca):
+                    break
+                ultimo, n = t, n + 1
+                self._anticipar(t, fin, lo, hi)
+            if self._parar or epoca != self.epoca:
+                return True                   # jump: another era begins
+            self._fin_de_vuelta(inicio, hi, ultimo, n)
+            inicio = lo
+            if not self.bucle:
+                return False
+            # A one-shot keeps the last texture visible. Sleep until a
+            # seek, replay, loop toggle or close wakes the producer.
+            with self._cv:
+                while not self.repeat and not self._cancelado():
+                    self._cv.wait()
+        return True
+
+    # --- ping-pong ---
+    def _preparar_vaiven(self, lo, hi):
+        """True if the region can be held in memory; if not, says why in aviso_modo."""
+        if not hi or hi <= lo:
+            self.aviso_modo = "Ping-pong needs a clip with a known duration: playing as Loop"
+            return False
+        if self._vaiven is not None and self._vaiven[0] == (lo, hi):
+            return True
+        self._soltar_vaiven()
+        cuadros = int((hi - lo) * self.fps + 1.5)          # one spare for rounding
+        nbytes = self.ancho * self.alto * 4 * cuadros
+        if nbytes > video_loop.PINGPONG_CAP + self.ancho * self.alto * 4:
+            self.aviso_modo = ("Ping-pong holds at most %.1f s of this clip: playing as Loop (trim it shorter)"
+                               % video_loop.pingpong_limit(self.ancho, self.alto, self.fps))
+            return False
+        if not video_loop.BUDGET.reserve(nbytes):
+            self.aviso_modo = "No memory left for another ping-pong clip: playing as Loop"
+            return False
+        self._vaiven = ((lo, hi), [], nbytes)
+        return True
+
+    def _soltar_vaiven(self):
+        if self._vaiven is not None:
+            video_loop.BUDGET.release(self._vaiven[2])
+            self._vaiven = None
+
+    def _bucle_vaiven(self, epoca, region, inicio):
+        """Decodes the region once, keeping its frames, then runs them backwards and forwards.
+        Like _bucle_simple, returns False only when the producer has nothing else to do."""
+        (lo, hi), cuadros, reservado = self._vaiven
+        cuadro = self.ancho * self.alto * 4
+        k0 = max(0, int(round((inicio - lo) * self.fps)))
+        k = k0
+        if not cuadros:
+            completos = []
+            for _t, datos in self._fotogramas(lo, hi):
+                completos.append(datos)
+                if len(completos) * cuadro > reservado:
+                    break                     # longer than announced: stop before the cap
+                i = len(completos) - 1
+                if i >= k0:
+                    self._forma = ("pingpong", lo, len(completos) + 1)    # still going forward
+                    if not self._publicar((i - k0) / self.fps, datos, epoca):
+                        break
+                    k = i + 1
+            if self._parar or epoca != self.epoca:
+                return True
+            if len(completos) * cuadro > reservado:          # carry on from here as a plain loop
+                self.aviso_modo = "This clip is longer than it says: playing as Loop"
+                self._forma = None
+                self._soltar_vaiven()
+                del completos[:]
+                self._base = (k - k0) / self.fps
+                return self._bucle_simple(epoca, region, lo + k / self.fps)
+            if not completos:
+                raise RuntimeError("video has no frames")
+            cuadros.extend(completos)
+        total = len(cuadros)
+        self._forma = ("pingpong", lo, total)
+        while self._publicar((k - k0) / self.fps, cuadros[video_loop.reflect(k, total)], epoca):
+            k += 1
+            if k % max(1, total - 1) == 0:
+                self.vueltas += 1
+        return True
+
+    # --- crossfade ---
+    def _preparar_fundido(self, lo, hi, fundido):
+        if not video_loop.can_blend():
+            self.aviso_modo = "Crossfade loop needs numpy: playing as Loop"
+            return False
+        if not hi or hi <= lo:
+            self.aviso_modo = "Crossfade loop needs a clip with a known duration: playing as Loop"
+            return False
+        n = video_loop.fade_frames(fundido, hi - lo, self.fps)
+        if n < 1:
+            self.aviso_modo = "The clip is too short to crossfade: playing as Loop"
+            return False
+        clave = (lo, hi, n)
+        if self._cabecera is None or self._cabecera[0] != clave:
+            self._cabecera = (clave, [])
+        return True
+
+    def _bucle_fundido(self, epoca, region, inicio):
+        """Forward passes whose last n frames dissolve into the first n of the region,
+        so each pass after the first starts n frames in."""
+        clave, cabecera = self._cabecera
+        lo, _, n = clave
+        hi = region[1] if region else None
+        medio = 0.5 / self.fps
+        salida = lo + n / self.fps                     # end of the head
+        self._forma = ("crossfade", lo, clave[1], n / self.fps)
+        if len(cabecera) < n:
+            del cabecera[:]
+            if inicio > lo + medio:                    # started further in: fetch the head first
+                for _t, datos in self._fotogramas(lo, salida):
+                    cabecera.append(datos)
+                    if len(cabecera) == n or self._cancelado():
+                        break
+        while not self._parar and epoca == self.epoca:
+            fin = hi if hi is not None else self.duracion
+            cola = fin - n / self.fps                  # first dissolved frame
+            ultimo, cuantos = inicio, 0
+            for t, datos in self._fotogramas(inicio, hi):
+                if len(cabecera) < n and inicio <= lo + medio and lo - medio <= t < salida - medio:
+                    cabecera.append(datos)
+                k = int(round((t - cola) * self.fps))
+                if k >= 0 and len(cabecera) == n:
+                    k = min(k, n - 1)
+                    datos = video_loop.blend(datos, cabecera[k], (k + 1) / (n + 1))
+                if not self._publicar(self._base + max(0.0, t - inicio), datos, epoca):
+                    break
+                ultimo, cuantos = t, cuantos + 1
+                self._anticipar(t, fin, salida, hi)
+            if self._parar or epoca != self.epoca:
+                break
+            self._fin_de_vuelta(inicio, hi, ultimo, cuantos)
+            inicio = salida
+        return True
+
+    # --- ffmpeg processes ---
+    def _lanzar_ffmpeg(self, inicio, fin):
+        if self.vivo:
+            entrada = ["-fflags", "nobuffer", "-flags", "low_delay", "-f", "v4l2", "-input_format", "mjpeg",
+                       "-video_size", "%dx%d" % (CAPTURA_W, CAPTURA_H), "-framerate", "%g" % CAPTURA_FPS,
+                       "-i", self.ruta[len(PREFIJO_V4L2):]]
+        else:
+            entrada = (["-ss", "%.6f" % inicio] if inicio > 0.0 else []) + ["-i", self.ruta]
+        limite = ["-t", "%.6f" % max(0.04, fin - inicio)] if fin is not None and not self.vivo else []
+        cmd = ["ffmpeg", "-v", "error", "-nostdin"] + entrada + limite + ["-an",
+               "-vf", "scale=%d:%d:flags=bilinear,vflip" % (self.ancho, self.alto),
+               "-pix_fmt", "rgba", "-f", "rawvideo", "-"]
+        return subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    def _anticipar(self, t, fin, inicio, hasta):
+        """ffmpeg takes 0.2 s or more to start: launch the next pass (from `inicio` to
+        `hasta`) before this one ends. It waits on its pipe until it is read."""
+        if (self.backend != "ffmpeg" or self._previsto is not None or not self.bucle or not self.repeat
+                or not fin or t < fin - ANTICIPO_S or self._cancelado()):
+            return
+        self._previsto = ((inicio, hasta), self._lanzar_ffmpeg(inicio, hasta))
+
+    def _descartar(self):
+        previsto, self._previsto = self._previsto, None
+        if previsto is not None:
+            _cerrar_proceso(previsto[1])
 
     def _fotogramas_av(self, inicio=0.0, fin=None):
         """(t, RGBA buffer) with t = seconds of the file, from `inicio` and until `fin` (exclusive)."""
@@ -738,17 +936,13 @@ class DecodificadorVideo:
 
     def _fotogramas_ffmpeg(self, inicio=0.0, fin=None):
         n = self.ancho * self.alto * 4
-        if self.vivo:
-            entrada = ["-fflags", "nobuffer", "-flags", "low_delay", "-f", "v4l2", "-input_format", "mjpeg",
-                       "-video_size", "%dx%d" % (CAPTURA_W, CAPTURA_H), "-framerate", "%g" % CAPTURA_FPS,
-                       "-i", self.ruta[len(PREFIJO_V4L2):]]
+        previsto = self._previsto
+        if previsto is not None and previsto[0] == (inicio, fin):
+            self._previsto, proc = None, previsto[1]
         else:
-            entrada = (["-ss", "%.3f" % inicio] if inicio > 0.0 else []) + ["-i", self.ruta]
-        limite = ["-t", "%.3f" % max(0.04, fin - inicio)] if fin is not None and not self.vivo else []
-        cmd = ["ffmpeg", "-v", "error", "-nostdin"] + entrada + limite + ["-an",
-               "-vf", "scale=%d:%d:flags=bilinear,vflip" % (self.ancho, self.alto),
-               "-pix_fmt", "rgba", "-f", "rawvideo", "-"]
-        self._proc = proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            self._descartar()
+            proc = self._lanzar_ffmpeg(inicio, fin)
+        self._proc = proc
         try:
             i = 0
             while not self._cancelado():
@@ -763,16 +957,20 @@ class DecodificadorVideo:
                 yield inicio + i / self.fps, buf
                 i += 1
         finally:
-            try:
-                proc.kill()
-            except Exception:
-                pass
-            try:
-                proc.stdout.close()
-                proc.wait(timeout=2)
-            except Exception:
-                pass
+            _cerrar_proceso(proc)
             self._proc = None
+
+
+def _cerrar_proceso(proc):
+    try:
+        proc.kill()
+    except Exception:
+        pass
+    try:
+        proc.stdout.close()
+        proc.wait(timeout=2)
+    except Exception:
+        pass
 
 
 _AVISOS_LOG = set()
@@ -874,8 +1072,10 @@ class VideoCanal:
         if ruta is None:
             raise FileNotFoundError("video %r does not exist in assets/" % (self.nombre or "(ninguno)"))
         self.nombre = nombre
-        factory = _CaptureLease if str(ruta).startswith(PREFIJO_V4L2) else DecodificadorVideo
-        self.dec = factory(ruta, lado, backend)
+        if str(ruta).startswith(PREFIJO_V4L2):
+            self.dec = _CaptureLease(ruta, lado, backend)
+        else:
+            self.dec = DecodificadorVideo(ruta, lado, backend, cola=COLA_VIDEO_FICHERO)
         try:
             self.ancho, self.alto = self.dec.ancho, self.dec.alto
             self.filtro, self.borde = filtro, borde
@@ -1105,6 +1305,15 @@ class _DeckPantalla(decks.DeckSource):
         return "contain" if str(params.get("fit", "cover")) == "contain" else "cover"
 
 
+def frac_fundido(valor):
+    """Seconds of the loop dissolve from a parameter value."""
+    try:
+        x = float(valor)
+    except (TypeError, ValueError):
+        return video_loop.FADE_DEFAULT
+    return min(max(x, video_loop.FADE_MIN), video_loop.FADE_MAX) if x == x else video_loop.FADE_DEFAULT
+
+
 @decks.register("texture")
 class TextureDeck(_DeckPantalla):
     """An image from assets/ (param `image`; if it doesn't exist, the first one) to full screen.
@@ -1166,6 +1375,7 @@ class LiveDeck(_DeckPantalla):
         self._vpos = None            # ultimo vpos visto (None: aun no)
         self._vrestart = False
         self._salto = -1e9           # instant of the last reposition (rhythm limit)
+        self._forma = ("loop", video_loop.FADE_DEFAULT)      # loop mode applied to the decoder
 
     def release(self):
         if getattr(self, "_video", None) is not None:
@@ -1241,6 +1451,8 @@ class LiveDeck(_DeckPantalla):
         key = (pad["revision"], beats, tuple(repeat.values()) if repeat else None, start, end)
         state = self._sync_video
         video.pausa = bool(ctx.params.get("vhold", False))
+        if hasattr(decoder, "set_modo"):
+            decoder.set_modo("loop")          # pads follow the beat clock: always a plain loop
         scale = span / beats if beats else 60 / pad["bpm"]
         if state is None or state["key"] != key or (beats or repeat) and beat < state["beat"]:
             region = (start, end)
@@ -1282,8 +1494,8 @@ class LiveDeck(_DeckPantalla):
             return
         revision = params.get("_clip_revision", 0)
         launch = self._clip_revision is not None and revision != self._clip_revision
+        repeat = bool(params.get("vloop", True))
         if hasattr(dec, "set_repeat"):
-            repeat = bool(params.get("vloop", True))
             # Flush any frames already queued from the next pass.
             launch |= dec.repeat and not repeat
             dec.set_repeat(repeat)
@@ -1306,12 +1518,19 @@ class LiveDeck(_DeckPantalla):
         restart = bool(params.get("vrestart", False))
         if self._vpos is None:                       # first read: only remembered
             self._vpos = vpos
+        forma = self._forma
+        if hasattr(dec, "set_modo"):
+            modo = str(params.get("vmode", "loop"))
+            if modo not in video_loop.MODES or not repeat:           # a single pass is always forward
+                modo = "loop"
+            segundos = frac_fundido(params.get("vfade")) if modo == "crossfade" else video_loop.FADE_DEFAULT
+            forma = (modo, segundos)
         origen = None
         if launch or (restart and not self._vrestart):
             origen = region[0] if region else 0.0
         elif vpos != self._vpos:
             origen = vpos * dur
-        elif region != self._region:
+        elif region != self._region or forma != self._forma:
             if region is None:
                 origen = v.tiempo                    # without region: continues from where it was
             else:
@@ -1326,12 +1545,16 @@ class LiveDeck(_DeckPantalla):
         self._salto = ahora
         self._clip_revision = revision
         self._vpos, self._vrestart, self._region = vpos, restart, region
+        if forma != self._forma:
+            self._forma = forma
+            dec.set_modo(*forma)
         dec.reposicionar(origen, region)
 
     def estado(self):
         info = self._video.estado() if self._video else {}
-        if self._aviso:
-            info["aviso"] = self._aviso
+        aviso = self._aviso or getattr(self._video and self._video.dec, "aviso_modo", None)
+        if aviso:
+            info["aviso"] = aviso
         if self._error and not info.get("error"):
             info["error"] = self._error
         return info

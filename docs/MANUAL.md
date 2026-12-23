@@ -73,7 +73,7 @@ From `live/`, `python3 -m unittest -v` checks the chunked upload, running order 
 In **Library → Clips and video rundowns**, add a video without changing the live output.
 
 1. Paste a public, direct HTTPS link into **MP4 URL** and press **Import URL**, or choose a **Local file** and press **Upload MP4**. Both accept up to 512 MiB per file. The desk needs internet access only during the download. Wait for the new clip to be selected.
-2. Keep **Loop clip** on for continuous playback. Turn it off to hold the last frame after one pass. Under **Trim clip**, set start and end as percentages of the file. For example, 25 to 75 plays the middle half. Regions shorter than 0.1 seconds are ignored.
+2. Tap a clip in the gallery to select it (see *Browsing clips* below). Keep **Loop clip** on for continuous playback. Turn it off to hold the last frame after one pass. Under **Trim clip**, set start and end as percentages of the file. For example, 25 to 75 plays the middle half. Regions shorter than 0.1 seconds are ignored.
 3. Choose **Play clip** for video on deck B at 100% or **Mix clip with shader** for a 50% blend with the shader on deck A. Both start playback at normal speed and leave blackout unchanged. Press **Play clip** again to restart. The Desk panel also has a **Loop clip** switch.
 
 The URL importer saves a local MP4 in the media library. It accepts public HTTPS destinations on port 443 and follows up to three redirects. Video web pages, login prompts, private network addresses and live playlists are unsupported. Use a direct file link or upload the MP4. Duplicate downloads receive numbered names. Only the local filename is stored in the show. The performance pads and zone timelines retain their own timing controls.
@@ -81,6 +81,19 @@ The URL importer saves a local MP4 in the media library. It accepts public HTTPS
 To import a running order, choose it under **Video rundown** and press **Import rundown**. Importation preserves order, names, tone, and speed. Translate Tunnel to Neon, Waves to Mercury Tide, and Calibration to Grid. HDMI capture inputs are omitted and available in the classic profile. The Desk uses the opened project's calibration.
 
 The selector shares the `media/` directory between both interfaces. To open the Desk separately with the same library, add `--video-data DIRECTORY` to `desk.py`.
+
+**Loop mode.** With **Loop clip** on, **Loop** jumps from the end back to the start. **Ping-pong** runs forward and then backward without repeating the end frames. **Crossfade loop** dissolves the last moments into the first ones; **Dissolve** sets how long, from 0.1 to 1.5 seconds and never more than half of the loop, and each pass is that much shorter than the clip. Both work on a trimmed region, and the Desk panel has the same controls (**Loop mode**, **Loop dissolve**). Ping-pong keeps the decoded frames in memory, 24 MiB per clip and 48 MiB in all: about 6.8 seconds of a 16:9 clip at 25 fps. A longer region, or a third clip that does not fit, plays as a normal loop and the Desk says why next to the deck status. Clip pads follow the beat clock and always loop normally, as do clips on projection zones.
+
+**Browsing clips.** The gallery shows a poster and a title for each clip, loads more as you scroll, searches the title, collection and file name, and filters by collection. The selected clip shows its collection, pack, author, licence and source link. **Browse clips** under Projection > Media and the **Clip** button of a video act open the same gallery. A clip with no poster or metadata shows its file name.
+
+**Clip packs.** To describe clips copied to the desk, add `<data>/media/packs/<pack>.json` and, for thumbnails, `<data>/media/posters/<clip name without .mp4>.jpg` (up to 1 MiB each, no symbolic links):
+
+```json
+{"name": "My studies", "author": "Ann", "license": "MIT", "url": "https://example.org",
+ "clips": {"gs_water_01_waves.mp4": {"title": "Waves", "collection": "Water", "url": "https://example.org/waves"}}}
+```
+
+Every field except `clips` is optional. A file that is not valid JSON of this shape is ignored, with a line in the desk log. Changes are picked up the next time the list is loaded.
 
 ## Operator access on the LAN
 
@@ -551,7 +564,7 @@ The photo stays in memory in the current tab. Switching outputs, removing the ph
 
 #### Build a look across surfaces
 
-- **Media** below the canvas searches the shader, image and MP4 libraries. Drag a card onto a surface or drop it in empty space to create a rectangular zone. On touchscreens tap a card to target the selected zone. A shader changes the base look. Images and clips add an act from the next free slot at or after the playhead to the next act or show end. Adjust timing and fit in **Animate**. Add MP4 files through **Library**.
+- **Media** below the canvas searches the shader, image and MP4 libraries (**Browse clips** opens the clip gallery). Drag a card onto a surface or drop it in empty space to create a rectangular zone. On touchscreens tap a card to target the selected zone. A shader changes the base look. Images and clips add an act from the next free slot at or after the playhead to the next act or show end. Adjust timing and fit in **Animate**. Add MP4 files through **Library**.
 - **Rounded panel** and **Hexagon** are editable polygons. **Edge fade** softens a fill inward to black over 0–64 projector pixels. Leave it at zero for hard edges and the fastest rectangle path. Masks stay black. Animated outlines use their own stroke and halo.
 - For two or more enabled **Show image** zones, **Span** calculates source regions across their combined bounds, preserving gaps. For two or more enabled **Pulse** zones, **Ripple** copies the first period and offsets the phases in list order. Repeat after changing the layout or order.
 - Try **Library → Demos → Prism Hall**. Switch between Silk, Embers and Mercury in **Scenes**. Five panels share one scene, a highlight follows the centre and a wave travels through four floor lights.
@@ -663,7 +676,7 @@ Every deck outputs straight (non-premultiplied) colour plus alpha, and the alpha
 
 To add your own, write `sprite_gens/<id>.py` and run `python3 make_sprites.py --only <id>`. A generator defines `TITLE`, `TAGS`, `CELL` (64 to 512 px), `FRAMES` (4 to 64), `FPS`, and `draw(t)`, which returns a `CELL × CELL` RGBA Pillow image for `t` in `[0, 1)`. `draw(0)` and `draw(1)` must match so the loop is seamless. The script validates the frames, packs them into a grid of at most 2048 px per side, and writes `<id>.png` plus a `<id>.json` sidecar. `make_sprites.py --check` validates without writing.
 
-**Video loops and cue points.** These parameters apply to `texture` decks that show a video. Positions are fractions of the clip's duration, from 0 to 1.
+**Video loops and cue points.** These parameters apply to `live` decks that play a video. Positions are fractions of the clip's duration, from 0 to 1.
 
 | Parameter | Effect |
 |---|---|
@@ -671,6 +684,7 @@ To add your own, write `sprite_gens/<id>.py` and run `python3 make_sprites.py --
 | `vpos` | Jump to this position whenever the value changes. |
 | `vrestart` | Jump back to `vin` on each rising edge. |
 | `vhold` | Freeze on the current frame. |
+| `vmode`, `vfade` | Loop mode (`loop`, `pingpong`, `crossfade`) and dissolve seconds (see *Clips and running orders*). |
 
 Because they are normal parameters, link them to a MIDI fader, or use a trigger with the `set` action. For example, a trigger on `midi.note.1.36` with `set vpos 0.5` makes that pad a hot cue at the middle of the clip. Jumps are rate-limited to one every 0.12 s, and a jump that arrives sooner is deferred, not lost. A live capture cannot be repositioned.
 

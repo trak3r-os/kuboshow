@@ -356,7 +356,7 @@
           {fade: 'Fade from zone base', crossfade: `Crossfade from ${previous.name}`}, act.crossfade ? 'crossfade' : 'fade',
           kind => patch({crossfade: kind === 'crossfade' ? Math.min(.5, maxCrossfade) : 0})) : null;
         const libraries = {
-          video: Object.fromEntries(media.clips.map(value => [value, value])),
+          video: Object.fromEntries(ClipGallery.items(media).map(item => [item.name, item.title || item.name])),
           image: Object.fromEntries(media.images.map(value => [value, value])),
           shader: Object.fromEntries(media.shaders.map(item => [item.id, item.title || item.id])),
         };
@@ -394,6 +394,9 @@
             act.content === 'shader' ? el('div', {class: 'pz-field'}, el('span', {}, 'Shader'),
               button((libraries.shader[act.media] || act.media || 'Choose') + ' · change…', () => ZonePickers.shaderGallery({
                 current: act.media, title: 'Choose a shader for this act', onPick: id => patch({media: id})}))) :
+              act.content === 'video' ? el('div', {class: 'pz-field'}, el('span', {}, 'Clip'),
+                button((libraries.video[act.media] || act.media || 'Choose') + ' · change…', () => ZonePickers.clipGallery({
+                  current: act.media, title: 'Choose a clip for this act', onPick: name => patch({media: name})}))) :
               library && choose('Media', {[act.media]: act.media, ...library},
                 act.media, value => patch({media: value})),
             (act.content === 'solid' || outline) && label('Act color', el('input', {type: 'color', value: act.color,

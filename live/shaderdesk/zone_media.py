@@ -184,7 +184,7 @@ class ZoneMedia:
                 return None
             if self.pool is None:
                 self.pool = ThreadPoolExecutor(max_workers=MAX_VIDEO_ZONES, thread_name_prefix="zone-video")
-            item = self.videos[key] = _Video(self.pool.submit(DecodificadorVideo, act["path"], lado=480, cola=3))
+            item = self.videos[key] = _Video(self.pool.submit(DecodificadorVideo, act["path"], lado=480, cola=6))
         if item.failed or (not offline and not item.pending.done()):
             return None
         target = act["offset"] + act["local"] * act["speed"]
