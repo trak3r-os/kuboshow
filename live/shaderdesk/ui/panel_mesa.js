@@ -319,9 +319,17 @@
     projectionCues.root.classList.add('advanced');
     for (const part of [quality.root, avOutput.root, avExport.root]) part.classList.add('advanced');
 
+    const surprise = App.el('button', { type: 'button', class: 'btn', title: 'Try random knobs, hue and effect on this shader. Undo brings the old look back',
+      onclick: () => {
+        const { show } = App.state;
+        const taken = [...(show.bindings || []), ...(show.tracks || [])].map(item => item.param);
+        App.set(L.randomLook(App.schema, taken));
+        App.toast('New random look. Undo to go back');
+      } }, 'Surprise me');
+
     root.append(learnBanner,
       App.el('div', { class: 'mesa-tools' },
-        captioned('Playback', 'mesa-grp-play', transport), captioned('Output', '', preview.toggle), captioned('History', 'edit-only', history.root)),
+        captioned('Playback', 'mesa-grp-play', transport), captioned('Output', '', preview.toggle), captioned('History', 'edit-only', history.root), captioned('Look', 'edit-only', surprise)),
       App.el('div', { class: 'mesa-tools advanced' }, cueGroup, tempoGroup));
     root.append(projectionCues.root, starterControls.root);
 

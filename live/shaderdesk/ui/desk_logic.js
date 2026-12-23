@@ -110,7 +110,22 @@
   /* New "recently used" list after picking `id` (newest first, no duplicates, at most `max`). */
   const pushRecent = (recent, id, max = 12) => [id].concat((recent || []).filter(x => x !== id)).slice(0, max);
 
-  const api = { GROUP_SOURCES, SOURCE_LABELS, usedSources, groupInfo, unitFor, rankShaders, pushRecent, withBuiltin, BUILTIN };
+  /* A random look on the current shader: its knobs, the hue and at most one effect. `taken` are the controls
+     that an input or a track already moves, left alone. Strobe is never picked. */
+  const LOOK_EFFECTS = ['bloom', 'aberration', 'kaleidoscope', 'feedback', 'ink_edges', 'screen_print', 'stipple', 'duotone', 'thermal',
+    'mirror', 'swirl', 'ripple', 'fluted', 'vhs', 'crt', 'led_wall', 'neon_edges', 'posterize', 'solarize', 'hologram'];
+  function randomLook(schema, taken = [], random = Math.random) {
+    const patch = {}, skip = new Set(taken);
+    const put = (key, value) => { if (schema[key] && !skip.has(key)) patch[key] = Math.round(value * 100) / 100; };
+    for (const knob of ['mando1', 'mando2', 'mando3', 'mando4']) put(knob, random());
+    if (schema.hue) put('hue', schema.hue.min + random() * (schema.hue.max - schema.hue.min));
+    const known = LOOK_EFFECTS.filter(key => schema[key]);
+    const chosen = random() < 0.65 ? known[Math.floor(random() * known.length)] : null;
+    for (const key of known) put(key, key === chosen ? 0.3 + random() * 0.5 : 0);
+    return patch;
+  }
+
+  const api = { randomLook, GROUP_SOURCES, SOURCE_LABELS, usedSources, groupInfo, unitFor, rankShaders, pushRecent, withBuiltin, BUILTIN };
   if (typeof module !== 'undefined') module.exports = api;
   else root.DeskLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

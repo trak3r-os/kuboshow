@@ -74,3 +74,15 @@ test('pushRecent keeps newest first without duplicates', () => {
   assert.deepEqual(L.pushRecent(['a', 'b'], 'z', 2), ['z', 'a']);
   assert.deepEqual(L.pushRecent(undefined, 'a'), ['a']);
 });
+
+test('randomLook stays in range, leaves linked controls alone and picks at most one effect', () => {
+  const unit = { min: 0, max: 1 };
+  const schema = { mando1: unit, mando2: unit, mando3: unit, mando4: unit, hue: { min: -180, max: 180 }, bloom: unit, vhs: unit, strobe: unit };
+  for (let seed = 0; seed < 50; seed++) {
+    let n = seed / 50;
+    const patch = L.randomLook(schema, ['mando2'], () => (n = (n * 7.13 + 0.31) % 1));
+    assert.ok(!('mando2' in patch) && !('strobe' in patch));
+    for (const [key, value] of Object.entries(patch)) assert.ok(value >= schema[key].min && value <= schema[key].max, key);
+    assert.ok(['bloom', 'vhs'].filter(key => patch[key] > 0).length <= 1);
+  }
+});

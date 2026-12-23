@@ -378,6 +378,8 @@ The table below covers the seven original effects. Each entry is the median of 3
 | Grain | 5.86 |
 | All seven | 14.43 |
 
+**Surprise me**, on the Desk next to the history buttons, sets random knobs, hue and at most one effect on the current shader. It leaves alone the controls that an input or a track moves, never picks Strobe, and one Undo brings the old look back.
+
 ## Pulsar shaders
 
 Eight shaders keep a short history of the live spectrum and draw it as a line landscape: `pulsr_ridges`, `pulsr_skyline`, `pulsr_retrosun`, `pulsr_wormhole`, `pulsr_hallway`, `pulsr_planet`, `pulsr_radar` and `pulsr_galaxy`. They read `iBand1`…`iBand8` directly, so they need the sound input but no binding. Knob 4 picks one of six palettes. The **Pulsar Night** demo runs through all of them. `make_pulsr.py` writes the files; edit it rather than the shaders. They are based on [pulsr](https://github.com/1337raspberry/pulsr) (MIT, see `shaders/LICENSE-PULSR.txt`).
