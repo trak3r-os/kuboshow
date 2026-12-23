@@ -9,9 +9,11 @@ import threading
 from pathlib import Path
 
 if __package__:
+    from .clip_packs import ClipPacks
     from .clip_url import clip_name, open_clip
     from .video_project import ID_RE, NAME_RE, MAX_UPLOAD, UPLOAD_SLOTS, _mp4_ok, _validate_project
 else:
+    from clip_packs import ClipPacks
     from clip_url import clip_name, open_clip
     from video_project import ID_RE, NAME_RE, MAX_UPLOAD, UPLOAD_SLOTS, _mp4_ok, _validate_project
 
@@ -25,6 +27,7 @@ class ClipLibrary:
         self.media = self.root / "media"
         self.media.mkdir(parents=True, exist_ok=True)
         self._slots = threading.BoundedSemaphore(UPLOAD_SLOTS)
+        self.packs = ClipPacks(self.media, self._valid_name)
 
     @staticmethod
     def _valid_name(name):
@@ -38,8 +41,9 @@ class ClipLibrary:
         return path if not path.is_symlink() and path.is_file() else None
 
     def names(self):
-        return sorted(p.name for p in self.media.iterdir()
-                      if self._valid_name(p.name) and not p.is_symlink() and p.is_file())
+        with os.scandir(self.media) as entries:          # no stat per clip: there may be hundreds
+            return sorted(e.name for e in entries
+                          if self._valid_name(e.name) and e.is_file(follow_symlinks=False))
 
     @contextmanager
     def _stage(self):
@@ -127,7 +131,8 @@ class ClipLibrary:
             except ValueError:
                 continue
             projects.append({"id": project["id"], "name": project["name"]})
-        return {"projects": projects, "clips": self.names()}
+        names = self.names()
+        return {"projects": projects, "clips": names, **self.packs.describe(names)}
 
     def show_from_project(self, project_id):
         project = self._read_project(project_id)

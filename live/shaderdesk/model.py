@@ -140,6 +140,9 @@ PARAMS["vpos"] = _num("Jump to", "Image and video", 0.0, 0.0, 1.0, 0.001)
 PARAMS["vrestart"] = _bool("Restart loop", "Image and video", False)
 PARAMS["vloop"] = _bool("Loop clip", "Image and video", True)
 PARAMS["vhold"] = _bool("Freeze", "Image and video", False)
+PARAMS["vmode"] = _enum("Loop mode", "Image and video", "loop", ["loop", "pingpong", "crossfade"])
+PARAMS["vmode"]["option_labels"] = dict(loop="Loop", pingpong="Ping-pong", crossfade="Crossfade loop")
+PARAMS["vfade"] = _num("Loop dissolve (s)", "Image and video", 0.5, 0.1, 1.5, 0.05)
 # Keying for the image / video / USB capture decks: the keyed deck gets alpha, so it works
 # with the Over / Mask blends (a chroma-keyed webcam over a shader, a luma-key as a matte...).
 PARAMS["key"] = _enum("Key", "Image and video", "off", ["off", "chroma", "luma"])
@@ -419,6 +422,19 @@ def _default_params():
         if k != "freeze":
             out[k] = spec["default"]
     return out
+
+
+# Parameters added to shows that may already exist: not written to saved documents at their default.
+_SAVE_ONLY_IF_CHANGED = ("vmode", "vfade")
+
+
+def compact_show(doc):
+    """Remove the optional parameters at their default from a copy of a show about to be saved."""
+    for base in [doc.get("base", {})] + [scene.get("base", {}) for scene in doc.get("scenes", [])]:
+        for key in _SAVE_ONLY_IF_CHANGED:
+            if key in base and base[key] == PARAMS[key]["default"]:
+                del base[key]
+    return doc
 
 
 def _validate_base(base):

@@ -1,4 +1,4 @@
-// Dialogs shared by the zone editors: a searchable shader gallery (confirmations use App.confirm).
+// Dialogs shared by the zone editors: searchable shader and clip galleries (confirmations use App.confirm).
 (() => {
   'use strict';
 
@@ -10,6 +10,8 @@
     .pz-dlg p{margin:0 0 12px;color:var(--dim);font-size:13px}
     .pz-dlg-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
     .pz-dlg input[type=search]{width:100%;padding:8px 10px;margin-bottom:10px}
+    .pz-dlg .clip-gallery input[type=search]{width:auto;margin:0}
+    .pz-dlg .btn:disabled{opacity:.4}
     .pz-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:min(56vh,420px);overflow:auto;
       padding:2px;-webkit-overflow-scrolling:touch}
     .pz-gal button{display:grid;gap:4px;text-align:left;padding:4px;border:1px solid var(--line);border-radius:8px;
@@ -70,5 +72,26 @@
     return box;
   }
 
-  window.ZonePickers = {shaderGallery, shaders};
+  // The clip gallery in a dialog; onPick(name, item) runs when the choice is confirmed.
+  function clipGallery({current, onPick, title = 'Choose a clip'}) {
+    let data = null;
+    const gallery = App.clipGallery({onSelect: () => { use.disabled = false; }});
+    const use = App.el('button', {type: 'button', class: 'btn sm pri', disabled: true, onclick: () => {
+      const name = gallery.value;
+      box.close();
+      onPick(name, ClipGallery.items(data).find(item => item.name === name));
+    }}, 'Use clip');
+    const box = dialog(App.el('h3', {}, title), gallery.root, App.el('div', {class: 'pz-dlg-actions'},
+      App.el('button', {type: 'button', class: 'btn sm', onclick: () => box.close()}, 'Close'), use));
+    box.setAttribute('aria-label', title);
+    box.showModal();
+    gallery.load().then(loaded => {
+      data = loaded;
+      gallery.select(current);
+      use.disabled = !gallery.value;
+    }).catch(() => App.toast('Could not load the clips', 'bad'));
+    return box;
+  }
+
+  window.ZonePickers = {shaderGallery, shaders, clipGallery};
 })();

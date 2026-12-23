@@ -520,7 +520,7 @@ def prueba_c(gl):
     d.pintar("video", 0.0, 0.0)
     v = d.neon._plan._videos[nombre]
     informar(v.dec.esperar(2, 10.0), "the thread fills the queue (%d frames)" % len(v.dec._cola))
-    informar(len(v.dec._cola) <= v.dec.cola_max == 2, "the tail never exceeds 2 (max %d)" % v.dec.cola_max)
+    informar(len(v.dec._cola) <= v.dec.cola_max == dt.COLA_VIDEO_FICHERO, "the queue is bounded (max %d)" % v.dec.cola_max)
     hilo = [t for t in threading.enumerate() if t.name.startswith("video-")]
     informar(len(hilo) == 1 and hilo[0].daemon, "there is a daemon decoder thread: %s" % [t.name for t in hilo])
 
@@ -553,7 +553,7 @@ def prueba_c(gl):
     informar(v.dec.vueltas >= 1 and max(v.tiempo, 0) < v.dec.duracion + 1e-6,
              "the loop wraps around (loops %d, duration %.3f s, position %.3f s)"
              % (v.dec.vueltas, v.dec.duracion, v.tiempo))
-    informar(cola_max <= 2, "observed queue <= 2 (max %d)" % cola_max)
+    informar(cola_max <= dt.COLA_VIDEO_FICHERO, "observed queue within bounds (max %d)" % cola_max)
     cambios = np.mean([dif(captura[a], captura[b], 3)[1] for a, b in ((10, 40), (40, 70))])
     informar(cambios > 1.0, "different frames over time (mean diff. %.1f)" % cambios)
     ms = np.array(tiempos) * 1000
