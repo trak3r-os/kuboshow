@@ -32,6 +32,8 @@ def main():
     import decks
     import output_gl
     import renderer
+    import scene_gl
+    import scenes
 
     fallos = 0
 
@@ -52,6 +54,8 @@ def main():
     compilar("fuente grid", vs, decks._GRID_FS)
     compilar("marcador (texture/object/live)", vs, decks._MARCADOR_FS)
     compilar("neon fade (blit)", vs, decks._BLIT_FS)
+    for style in scenes.TRANSITIONS[1:]:
+        compilar("scene transition " + style, vs, scene_gl.transition_source(style))
     compilar("neon backup", vs, decks._PREAMBULO_SHADERTOY + decks._RESPALDO_MAIN + "\n")
 
     def compilar_canales(nombre, fuente, obligatorio):

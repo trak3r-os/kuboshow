@@ -70,6 +70,10 @@ PARAMS["level"] = _num("Level", "Global", 0.7, 0.0, 1.0, 0.01)
 for _k in range(1, 5):
     PARAMS[f"mando{_k}"] = _num(f"Knob {_k}", "Shader", 0.5, 0.0, 1.0, 0.01)
 PARAMS["blackout"] = _bool("Blackout", "Global", False)
+PARAMS["freeze"] = _bool("Freeze output", "Global", False)
+PARAMS["freeze"]["live"] = True
+# Live operator switches: never part of a show (not saved, not loaded, not on a timeline).
+LIVE_PARAMS = frozenset(("blackout", "freeze"))
 PARAMS["text"] = _text("Title", "Global", "KuboShow", 64)
 
 # --- Deck A / Deck B (enum decks) ---
@@ -213,7 +217,7 @@ PARAMS["blend"]["option_labels"] = dict(normal="Normal", add="Add", screen="Scre
 # ---------------------------------------------------------------------------
 
 # Parameters that may appear in tracks / bindings.
-_TRACKABLE = set(PARAMS.keys()) - {"blackout"}
+_TRACKABLE = set(PARAMS.keys()) - LIVE_PARAMS
 
 
 def _is_finite_number(v):
@@ -412,7 +416,8 @@ _CURVES = ("linear", "hold")
 def _default_params():
     out = {}
     for k, spec in PARAMS.items():
-        out[k] = spec["default"]
+        if k != "freeze":
+            out[k] = spec["default"]
     return out
 
 
@@ -425,7 +430,8 @@ def _validate_base(base):
     for k, v in base.items():
         if k not in PARAMS:
             raise ValueError("unknown base parameter: %r" % (k,))
-        out[k] = checked(k, v)
+        if k != "freeze":       # a show can never be loaded frozen
+            out[k] = checked(k, v)
     return out
 
 
@@ -441,8 +447,8 @@ def _validate_track(track, index):
     param = track["param"]
     if param not in PARAMS:
         raise ValueError("track %d unknown param: %r" % (index, param))
-    if param == "blackout":
-        raise ValueError("track %d: 'blackout' is not trackable" % index)
+    if param in LIVE_PARAMS:
+        raise ValueError("track %d: '%s' is not trackable" % (index, param))
 
     keys = track.get("keys", [])
     if not isinstance(keys, list):

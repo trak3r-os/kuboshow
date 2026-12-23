@@ -14,6 +14,7 @@
       ['Left bar', 'Panels are grouped by job: Start, Build, Connect. “+ Advanced” adds more panels and extra controls inside the others. On a phone the bar sits at the bottom and slides sideways. The choice is remembered in this browser.'],
       ['Show time', 'The clock shows the position and the length of the show. The timeline, bindings and zone cues follow it.'],
       ['LIVE / BLACKOUT', 'Turns the whole projection black without stopping anything. Press again to go live. Shortcut: B.'],
+      ['Freeze', 'Next to it: holds the current picture on every projector while you keep editing. Blackout still works. The output monitor and recordings show the held picture. It is never saved with a show.'],
       ['Perform', 'Locks the editing panels in this browser tab so nothing changes by accident during the event. Desk, Scenes, XY Morph, Live Workspace, Clips, Macros and Event stay available.'],
       ['Lost connection', 'If the desk stops answering, a red banner appears and the page keeps retrying by itself. Changes made while offline are not applied.'],
       ['Undo', 'Ctrl+Z undoes and Ctrl+Shift+Z redoes, up to 30 steps.'],
@@ -47,6 +48,8 @@
       items: [
         ['Save this look', 'Saves what is on the output right now (shader, decks, sliders, text, object and image layers). The name is suggested; type your own if you like. Saving under an existing name replaces that scene.'],
         ['Fade', 'How long the output takes to change into the scene. Cut changes instantly; 1, 2 or 5 seconds blend. The general blackout overrides any fade.'],
+        ['Transition', 'How that change looks: crossfade, dip to black, white flash, a wipe right or up, an iris, a glitch cut or a pixel dissolve. The picture that was on screen is held still while the new scene runs.'],
+        ['Auto-cycle', 'Under Cue list: launches the next cue every so many seconds, or bars while the musical clock runs, and wraps around at the end. Launching anything yourself restarts the interval; blackout stops it. It keeps going if you close the browser.'],
         ['Scene cards', 'Launch brings the scene on screen. Edit lets you rename it, overwrite it with what is on screen now, duplicate it, add it to the cue list or delete it.'],
         ['Cue list', 'The running order. Go launches the cue marked Next. Tap a cue to jump to it, drag the handle to reorder (or use the arrows), and × takes it off the list without deleting the scene. Go, Previous and Next also work in Perform.'],
         ['Stage and Take', 'In the advanced view, Stage prepares a scene or cue in the preview and Take sends it to the output with its fade.'],

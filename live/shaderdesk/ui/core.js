@@ -335,7 +335,8 @@ const App = (() => {
     const clock = document.getElementById('clock'), bo = document.getElementById('bo');
     const boMain = A.el('span', { class: 'bo-main' }), boSub = A.el('span', { class: 'bo-sub' });
     bo.replaceChildren(boMain, boSub); bo.setAttribute('aria-label', 'Blackout');
-    let clockText = '', boState = null;
+    const frz = document.getElementById('frz');
+    let clockText = '', boState = null, frzState = null;
     A.on('state', s => {
       const text = A.fmtTime(s.position) + ' / ' + A.fmtTime(s.show.duration);
       if (text !== clockText) { clockText = text; clock.textContent = text; }
@@ -349,9 +350,18 @@ const App = (() => {
         boMain.textContent = out ? '\u25a0 BLACKOUT' : '\u25cf LIVE';
         boSub.replaceChildren(A.el('span', { class: 'bo-verb' }, 'Press to '), out ? 'go live' : 'black out');
       }
+      const frozen = !!s.values.freeze;
+      if (frozen !== frzState) {
+        frzState = frozen;
+        frz.setAttribute('aria-pressed', String(frozen));
+        frz.textContent = frozen ? 'Frozen' : 'Freeze';
+        frz.title = frozen ? 'The projectors are holding one picture while you edit. Click to show the live output again'
+          : 'Freeze output: hold the current picture on the projectors while you keep editing';
+      }
     });
     A.live.init();
     bo.onclick = () => A.set({ blackout: !A.state.values.blackout });
+    frz.onclick = () => A.set({ freeze: !A.state.values.freeze });
     const hash = location.hash.slice(1);
     A.select(A.panels.some(p => p.id === hash) ? hash : A.panels[0].id);
     A._setState(A.state);

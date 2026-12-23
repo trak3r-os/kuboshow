@@ -21,7 +21,7 @@ MAX_MACROS = 8
 MAX_EVENTS = 256
 MAX_BEATS = 16000.0
 
-LAYER_EXCLUSIONS = {"blackout", "left", "right", "top", "bottom", "gamma", "keystone", "cropStart", "cropEnd"}
+LAYER_EXCLUSIONS = {"blackout", "freeze", "left", "right", "top", "bottom", "gamma", "keystone", "cropStart", "cropEnd"}
 _UNIT = {"type": "number", "label": "Level", "min": 0.0, "max": 1.0, "step": 0.01, "default": 0.0}
 
 

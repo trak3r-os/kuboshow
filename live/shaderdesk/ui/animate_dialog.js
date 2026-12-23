@@ -70,8 +70,9 @@
     return t && t.enabled && t.bpm > 0 ? { bpm: t.bpm, beatsPerBar: (App.state.musical && App.state.musical.barLength) || 4 } : null;
   };
   const doc = () => App.state.show;
+  const LIVE_ONLY = ['blackout', 'freeze'];   // operator switches: never on the timeline
   const existingTrack = () => doc().tracks.find(t => t.param === S.param) || null;
-  const animatable = () => Object.entries(App.schema).filter(([p, sp]) => p !== 'blackout' && lib().kindOf(sp));
+  const animatable = () => Object.entries(App.schema).filter(([p, sp]) => !LIVE_ONLY.includes(p) && lib().kindOf(sp));
   const presetOf = () => lib().byId[S.preset];
 
   function seconds(n) { return lib().fmtLength(n); }
@@ -461,7 +462,7 @@
     if (App.live.active) { refuse(); return false; }
     if (!App.state) return false;
     build();
-    if (param != null && !(App.schema[param] && param !== 'blackout' && lib().kindOf(App.schema[param]))) {
+    if (param != null && !(App.schema[param] && !LIVE_ONLY.includes(param) && lib().kindOf(App.schema[param]))) {
       App.toast((label(param) || 'That control') + ' cannot be animated over time.', 'bad'); return false;
     }
     stopPreview(); S = null;
