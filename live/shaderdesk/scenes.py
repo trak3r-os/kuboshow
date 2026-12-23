@@ -283,6 +283,11 @@ class SceneBank:
         self._transition = (self._clock(), fade, previous, interrupted, style) if fade else None
         return scene
 
+    def launch_loose(self, fade, style, previous):
+        """Fade to something that is not a scene of the show (an instant look): no scene is current after it."""
+        self._staged = self._recipe_stage = None
+        self._launch({"name": None, "fade": fade, "transition": style}, None, previous)
+
     def next_index(self, cues):
         """The cue after the current one, wrapping around (the first one if none is running)."""
         return 0 if self._cue_index is None else (self._cue_index + 1) % len(cues)

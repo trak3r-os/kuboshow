@@ -62,6 +62,7 @@ class SessionState:
                 "auto": {"on": auto.on, "unit": auto.unit, "interval": auto.interval},
                 "layers": copy.deepcopy(self._live_layers),
                 "overrides": dict(self._overrides),
+                "play": self._player.session(),
                 "playing": self._playing,
                 "position": round(self._current_position(), 3),
             }
@@ -85,6 +86,7 @@ class SessionState:
             self._shader = shader
             self._live_layers = layers
             self._overrides = overrides
+            self._player.resume(data.get("play"))
             self._scenes.resume(data.get("scene"), data.get("cue"), doc, data.get("auto"))
             self._position = position
             self._playing = data.get("playing") is True

@@ -24,6 +24,7 @@ from launchpad import PadMap, default_config as default_launchpad
 import recorder
 from preview import Preview
 from performance_runtime import PerformanceRuntime
+from show_instant import ShowInstant
 from show_performance import ShowPerformance
 from stage_preview import StagedPreview
 from song_timeline import merge_takes
@@ -75,7 +76,7 @@ def _scene_looks(items):
     return [{k: v for k, v in item.items() if k != "bindings"} for item in items]
 
 
-class Store(SessionState, ShowPerformance):
+class Store(SessionState, ShowPerformance, ShowInstant):
     health = None              # health.Health, attached by desk.py
 
     def __init__(self, data=None, clock=time.monotonic, media=None):
@@ -116,6 +117,7 @@ class Store(SessionState, ShowPerformance):
         self.preview = Preview()
         self.stage_preview = StagedPreview()
         self._scenes = SceneBank(clock, _validate_base)
+        self._init_instant()
         self._tempo = Tempo(clock)
         self._musical = PerformanceRuntime()
         self._arrangement_values = {}
@@ -356,6 +358,7 @@ class Store(SessionState, ShowPerformance):
                 if self._playing:
                     self._anchor = self._clock() - self._position
                 self._overrides = {}
+                self._player.leave()
                 self._scenes.reset()
                 self._live_layers = None
                 self._release_morph()
@@ -434,6 +437,7 @@ class Store(SessionState, ShowPerformance):
             "launchpad": {"leds": self._pads.leds(), "lit": self._pads.lit(), "init": self._pads.init_hex()},
             "network": self._network_state(),
             "recording": self._recording_state(pos),
+            "play": self._play_state(),
             "venues": self._venues.list(),
             "zoneCalibration": self._zone_calibration_state(),
             "mappingTemplates": self._mappings.list(),
@@ -535,6 +539,7 @@ class Store(SessionState, ShowPerformance):
             self._tick_arrangement(position)
             self._tick_event_fallback(position)
             self._tick_cycle()
+            self._tick_play()
             position = self._current_position()
             snap = self._effective(position)
             snap["shader"] = self._shader
@@ -542,6 +547,7 @@ class Store(SessionState, ShowPerformance):
             if self._doc["quality"] != DEFAULT_QUALITY:
                 snap["quality"] = dict(self._doc["quality"])
             snap["outputs"] = self._effective_outputs(render=True)
+            self._play_picture(snap)
             calibration = self._zone_calibration_state()
             if calibration is not None:
                 output = snap["outputs"][calibration["output"]]
@@ -787,6 +793,7 @@ class Store(SessionState, ShowPerformance):
             self._tick_tempo()
             self._tick_arrangement(self._current_position())
             self._tick_cycle()
+            self._tick_play()
             return self._state()
 
     @document_edit(
@@ -806,7 +813,8 @@ class Store(SessionState, ShowPerformance):
                 if k in LIVE_PARAMS:
                     self._set_live(k, v)
                 else:
-                    self._doc["base"][k] = checked(k, v)
+                    if self._player.look is None:       # an instant look never edits the show under it
+                        self._doc["base"][k] = checked(k, v)
                     self._overrides[k] = checked(k, v)
                     self._active_responses.pop(k, None)
                     self._capture(k, checked(k, v))
@@ -1189,7 +1197,9 @@ class Store(SessionState, ShowPerformance):
             self._doc = new_doc
             self._sync_zone_cues(previous_zone_cues)
             self._reconfigure_musical(previous)
-            self._overrides = {}
+            # An instant look is made of overrides: editing the show under it does not take it down.
+            self._overrides = {} if self._player.look is None else {
+                key: value for key, value in self._overrides.items() if not key.startswith("outputs.")}
             self._blackout = blackout
             self._song_key = None
             self._song_lyric = False
@@ -1321,7 +1331,10 @@ class Store(SessionState, ShowPerformance):
         scene = self._scenes.command(cmd, self._doc, self._shader, current)
         if action == "auto":
             self._scenes.auto.restart(self._bar_fraction())
+            if self._scenes.auto.on:
+                self._player.stop_autopilot()       # one pilot at a time
         if scene is not None:
+            self._player.leave()
             self._scenes.auto.restart(self._bar_fraction())     # any launch restarts the interval
             self._musical.clip_play.clear()
             self._shader = scene["shader"]
@@ -1434,6 +1447,7 @@ class Store(SessionState, ShowPerformance):
             if not shader_id:
                 raise ValueError("id must be non-empty")
             self._shader = shader_id
+            self._player.leave()
             return self._state()
 
     @document_edit()
@@ -1667,6 +1681,7 @@ class Store(SessionState, ShowPerformance):
         """A show is never loaded frozen or auto-cycling."""
         self._freeze = False
         self._scenes.auto.stop()
+        self._player.leave()
 
     def _rule_duration(self, rule_id):
         for r in self._doc["triggers"]:
@@ -1720,6 +1735,8 @@ class Store(SessionState, ShowPerformance):
                     self._override_with_revert(rule, {"text": checked("text", value)})
                 elif t == "scene":
                     self._scene_command({"action": "launch", "name": action["name"]})
+                elif t == "play":
+                    self._play_command(action["command"])
                 elif t == "revert":
                     saved = self._revert.pop(rule, None)
                     if saved is not None:

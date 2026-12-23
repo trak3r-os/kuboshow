@@ -19,6 +19,7 @@ import agent_api
 import brand_assets
 import catalog
 import hubctl
+import instant
 import rutas
 import user_images
 import user_shaders
@@ -73,6 +74,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._serve_image_thumbnail(unquote(self.path.removeprefix("/media/thumbs/")))
         elif self.path == "/api/shaders":
             self._serve_shaders()
+        elif self.path == "/api/play":
+            self._send_json(200, instant.catalogue())
         elif self.path == "/api/brand":
             if not self.operator_access.authorized(self.headers):
                 self._send_json(401, {"error": "Unauthorized"})
@@ -692,6 +695,9 @@ def main() -> None:
     parser.add_argument("--project", type=str, default=os.environ.get("KUBOSHOW_SHOW"), help="Name of the project to load")
     parser.add_argument("--resume", action="store_true",
                         help="prefer the session that was running over --project (the rig passes it when it restarts the desk)")
+    parser.add_argument("--autoplay", action="store_true",
+                        help="never start with an empty picture: the autopilot runs if there is no show to carry on "
+                             "with, or if the Play page asks for it (the rig passes it)")
     parser.add_argument("--no-recovery", action="store_true",
                         help="no autosave, and do not restore the last session")
     parser.add_argument("--recording-dir", type=Path, default=os.environ.get("KUBOSHOW_RECORDING_DIR"),
@@ -744,6 +750,8 @@ def main() -> None:
             store.project({'action':'load','name':args.project})
         except ValueError as e:
             parser.error(str(e))
+    if args.autoplay:
+        store.start_up()
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.store = store
     httpd.dual_drm = args.dual_drm

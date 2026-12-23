@@ -33,6 +33,7 @@ EFFECTS = (
     ("solarize", "Solarize"),
     ("hologram", "Hologram"),
     ("strobe", "Strobe"),
+    ("flash", "White Flash"),
 )
 
 KEYS = tuple(key for key, _ in EFFECTS)
@@ -377,6 +378,9 @@ _COLOR = {
     "strobe": """
     // 2.5 flashes per second, below the three per second that can trigger photosensitive seizures.
     result *= 1.0 - fx_strobe * step(5.0, mod(fx_frame, 10.0));
+    """,
+    "flash": """
+    result = mix(result, vec3(1.0), fx_flash);
     """,
 }
 

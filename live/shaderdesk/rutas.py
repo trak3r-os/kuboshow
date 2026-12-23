@@ -163,6 +163,11 @@ def scene(server, payload):
     return server.store.scene(payload)
 
 
+@ruta_post("/api/play")
+def play(server, payload):
+    return server.store.play(payload)
+
+
 @ruta_post("/api/demo")
 def demo(server, payload):
     return server.store.demo(payload.get("name"))

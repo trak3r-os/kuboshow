@@ -517,7 +517,7 @@ def make_build_cmd(args, host, access):
                         ["--token-file", str(access.path)] if access.enabled else [])
         cmd = [args.shader_python, os.path.join(here, "shaderdesk", "desk.py"), "--host", host, "--port", str(DESK_PORT),
                "--mode", args.mode, "--data", os.path.join(os.path.abspath(args.data), "shows"),
-               "--video-data", os.path.abspath(args.data)]
+               "--video-data", os.path.abspath(args.data), "--autoplay"]
         if args.headless:
             cmd.append("--headless")
         elif not screen:
