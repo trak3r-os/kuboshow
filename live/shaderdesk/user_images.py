@@ -17,7 +17,9 @@ from urllib.parse import unquote
 import catalog
 
 MAX_UPLOAD = 25 * 1024 * 1024
-MAX_PIXELS = 40_000_000               # read from the header, before anything is decoded
+# Read from the header, before anything is decoded. A JPEG is decoded at a reduced size; the others whole, and 40
+# megapixels of those take 550 MB, more than a Pi with 1 GB can spare.
+MAX_PIXELS, MAX_WHOLE_PIXELS = 40_000_000, 16_000_000
 MAX_SIDE = 1920
 MAX_IMAGES = 96
 MAX_FILE = 16 * 1024 * 1024           # of a stored picture
@@ -87,8 +89,9 @@ def _open(source, formats=tuple(FORMATS)):
         width, height = image.size
     except Exception:                 # truncated, unknown, or over Pillow's own limit
         raise ValueError("Upload a PNG, JPEG or WebP picture that is not damaged.")
-    if not 0 < width * height <= MAX_PIXELS:
-        raise ValueError("The picture is too large: the limit is %d megapixels." % (MAX_PIXELS // 1_000_000))
+    if not 0 < width * height <= (MAX_PIXELS if image.format == "JPEG" else MAX_WHOLE_PIXELS):
+        raise ValueError("The picture is too large: the limit is %d megapixels, or %d for PNG and WebP. Make it "
+                         "smaller or save it as JPEG." % (MAX_PIXELS // 1_000_000, MAX_WHOLE_PIXELS // 1_000_000))
     return image
 
 
@@ -107,7 +110,8 @@ def convert(source):
             if image.mode.startswith(("I", "F")):
                 picture = image.point(lambda value: value / 256).convert("RGB")     # 16-bit greyscale
             else:
-                picture = image.convert("RGBA" if alpha else "RGB") if image.mode != "RGB" or alpha else image
+                mode = "RGBA" if alpha else "RGB"
+                picture = image if image.mode == mode else image.convert(mode)
             picture.load()
             picture.thumbnail((MAX_SIDE, MAX_SIDE), getattr(Image, "Resampling", Image).LANCZOS)
             if turn is not None:

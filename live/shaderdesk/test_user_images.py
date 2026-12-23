@@ -112,6 +112,13 @@ class Storage(Folder):
             self.upload(picture())
         self.assertEqual(list(self.images.iterdir()), [])                      # no temporary file left behind
 
+    def test_pictures_that_are_decoded_whole_have_a_lower_limit(self):
+        size = (4100, 4000)                       # 16.4 megapixels
+        self.assertEqual(self.stored(self.upload(picture(size, form="JPEG"), "a.jpg")["id"]).size, (1920, 1873))
+        for form in ("PNG", "WEBP"):
+            with self.assertRaisesRegex(ValueError, "16 for PNG and WebP"):
+                self.upload(picture(size, form=form))
+
     def test_delete_takes_uploads_only(self):
         ident = self.upload(picture())["id"]
         self.assertTrue(user_images.delete(ident))

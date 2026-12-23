@@ -4,6 +4,8 @@ import contextlib
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -133,6 +135,13 @@ class Packs(unittest.TestCase):
             self.assertEqual(get(path)[0], 404, path)
         status, _, body = get("/api/escaletas")
         self.assertEqual(json.loads(body)["info"], {"plain.mp4": {"poster": True}})
+
+    def test_asking_for_a_clip_length_first_leaves_every_source_loaded(self):
+        code = ("from video_library import ClipLibrary\nprint(ClipLibrary.seconds('assets/orbita.mp4'))\n"
+                "import decks\nprint('sprite' in decks.SOURCES)")
+        done = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).parent, capture_output=True, text=True)
+        self.assertNotIn("not loaded", done.stdout + done.stderr)
+        self.assertEqual(done.stdout.split()[-1], "True", done.stderr)
 
 
 if __name__ == "__main__":

@@ -44,6 +44,7 @@ class ClipLibrary:
     def seconds(path):
         """Length of a clip in seconds, or None when it cannot be told."""
         try:
+            import decks  # noqa: F401  (first: decks_texture alone leaves the sprite source out)
             import decks_texture
             return decks_texture.sondear_video(str(path), decks_texture.elegir_backend())[3]
         except Exception:        # no decoder, or a file it cannot probe

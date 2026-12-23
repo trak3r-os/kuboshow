@@ -89,7 +89,8 @@ def run_panel_checks(checks, capturas=None):
         page.set_default_timeout(5000)
         errores = []
         page.on("pageerror", lambda error: errores.append(str(error)))
-        page.on("console", lambda message: errores.append(message.text) if message.type == "error" else None)
+        page.on("console", lambda message: errores.append(f"{message.text} {message.location['url']}")
+                if message.type == "error" else None)
         page.goto(url + "/#mesa", wait_until="domcontentloaded")
         for check in checks:
             check(page)
@@ -1409,8 +1410,9 @@ def probar_escenas(page):
 
     page.get_by_role("button", name="Triggers", exact=True).click()
     page.get_by_label("Action type").select_option("scene")
-    with page.expect_response(lambda r: r.url.endswith("/api/triggers")):
-        page.get_by_label("Scene to launch").select_option("Final")
+    page.get_by_label("Scene to launch").select_option("Final")
+    # Not the first answer of /api/triggers: that may be the one to the change of type.
+    page.wait_for_function("JSON.stringify(App.state.show.triggers).includes('Final')")
     base = page.url.split("#")[0].rstrip("/")
     page.request.post(base + "/api/input", data={"source": "audio.beat", "value": 1})
     page.wait_for_function("App.state.scene.current === 'Final'")
