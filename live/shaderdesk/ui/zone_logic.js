@@ -10,6 +10,7 @@
   const MAX_ACTS = 48;
   const MAX_ZONES = 16;
   const SHADER_LIMIT = 4;
+  const MAX_VIDEO = 4;
 
   // ---- ready-made contours (normalised coordinates, canvas aspect = width / height) ----
   const SHAPES = [
@@ -54,6 +55,228 @@
     const box = boundsOf(points);
     return (box.right - box.left) * (box.bottom - box.top);
   };
+
+  // ---- contour geometry ----
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const side = (a, b, c) => {
+    const turn = cross(a, b, c);
+    return Number(turn > 1e-12) - Number(turn < -1e-12);
+  };
+  const intersects = (a, b, c, d) => [0, 1].every(n => Math.max(Math.min(a[n], b[n]), Math.min(c[n], d[n])) <=
+    Math.min(Math.max(a[n], b[n]), Math.max(c[n], d[n]))) &&
+    side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0;
+
+  // A simple contour with distinct points and some area (the server applies the same rules).
+  function valid(points) {
+    if (points.length < 3 || new Set(points.map(point => point.join(','))).size !== points.length) return false;
+    const n = points.length;
+    let area = 0;
+    for (let i = 0; i < n; i++) {
+      const a = points[(i + n - 1) % n], b = points[i], c = points[(i + 1) % n];
+      if (!side(a, b, c) && (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) < 0) return false;
+      for (let j = i + 2; j < (i === 0 ? n - 1 : n); j++) {
+        if (intersects(b, c, points[j], points[(j + 1) % n])) return false;
+      }
+      area += cross(points[0], b, c);
+    }
+    return Math.abs(area) > 1e-12;
+  }
+
+  // The four corners in the order the renderer uses for perspective (top left, top right, bottom right, bottom left
+  // of the content, clockwise on screen), or null if the contour is not a strictly convex quad.
+  function convexQuad(points) {
+    if (points.length !== 4) return null;
+    const box = boundsOf(points);
+    const w = box.right - box.left, h = box.bottom - box.top;
+    if (!(w > 0 && h > 0)) return null;
+    let quad = points;
+    const local = point => [(point[0] - box.left) / w, (point[1] - box.top) / h];
+    if (cross(...quad.slice(0, 3).map(local)) < 0) quad = [quad[0], quad[3], quad[2], quad[1]];
+    const unit = quad.map(local);
+    return unit.every((a, i) => cross(a, unit[(i + 1) % 4], unit[(i + 2) % 4]) > 1e-9) ? quad : null;
+  }
+
+  // Perspective map from the unit square onto a convex quad (Heckbert, as in proyeccion.homografia).
+  function homography(quad) {
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = quad;
+    const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2;
+    const sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+    const den = dx1 * dy2 - dx2 * dy1;
+    const g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den;
+    const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3;
+    const d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
+    return (u, v) => {
+      const w = g * u + h * v + 1;
+      return [(a * u + b * v + x0) / w, (d * u + e * v + y0) / w];
+    };
+  }
+
+  // Cut a convex quad into cols x rows touching quads along its perspective, row by row. Every lattice point is
+  // computed once, so neighbouring tiles share exactly equal coordinates.
+  function splitQuad(points, cols, rows) {
+    const quad = convexQuad(points);
+    if (!quad) return null;
+    const fixed = value => clamp(round(value, 6), 0, 1);
+    const map = homography(quad.map(point => point.map(fixed)));
+    const lattice = Array.from({length: rows + 1}, (_, r) =>
+      Array.from({length: cols + 1}, (_, c) => map(c / cols, r / rows).map(fixed)));
+    const tiles = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      tiles.push([lattice[r][c], lattice[r][c + 1], lattice[r + 1][c + 1], lattice[r + 1][c]].map(p => p.slice()));
+    }
+    return tiles;
+  }
+
+  // At most 4 MP4 acts at once per output (zone_timeline.check_video_capacity).
+  function videoFits(zones) {
+    const events = [];
+    for (const zone of zones) {
+      if (zone.enabled === false || zone.mode === 'mask') continue;
+      (zone.acts || []).forEach((act, i, acts) => {
+        if (act.content !== 'video') return;
+        events.push([act.start, 1], [act.end + (acts[i + 1]?.crossfade || 0), -1]);
+      });
+    }
+    events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    let playing = 0;
+    return events.every(([, change]) => (playing += change) <= MAX_VIDEO);
+  }
+
+  const GRIDS = [[2, 2], [3, 2], [3, 3], [4, 4]];    // columns, rows
+
+  // Replace a convex four-point zone by a grid of zones. 'repeat' keeps the source region in every tile; 'span'
+  // gives each tile its own share of it. Returns {zones, index} or {error}.
+  function splitZone(zones, index, cols, rows, content = 'repeat') {
+    const zone = zones[index];
+    if (!zone) return {error: 'Select a zone first.'};
+    if (![cols, rows].every(n => Number.isInteger(n) && n >= 1) || cols * rows < 2) {
+      return {error: 'Choose whole numbers of columns and rows that make at least 2 tiles.'};
+    }
+    const count = cols * rows, free = MAX_ZONES - zones.length + 1;
+    if (count > free) {
+      return {error: `A ${cols} × ${rows} grid needs ${count} zones, but only ${free} fit ` +
+        `(${MAX_ZONES} zones per output). Use a smaller grid or remove some zones.`};
+    }
+    const points = splitQuad(zone.points, cols, rows);
+    if (!points) return {error: 'Only a convex zone with four points can be split.'};
+    if (!points.every(tile => valid(tile) && convexQuad(tile))) return {error: 'This zone is too small to split like that.'};
+    const source = zone.source || {x: 0, y: 0, w: 1, h: 1};
+    const names = zones.filter((_, i) => i !== index).map(item => item.name);
+    const share = (start, size, i, n) => {
+      const a = clamp(round(start + size * i / n, 6), 0, 1), b = clamp(round(start + size * (i + 1) / n, 6), 0, 1);
+      return [a, Math.min(b - a, 1 - a)];
+    };
+    const tiles = points.map((tile, i) => {
+      const c = i % cols, r = Math.floor(i / cols), suffix = ` ${r + 1}.${c + 1}`;
+      const copy = JSON.parse(JSON.stringify(zone));
+      copy.name = uniqueName(names, zone.name.slice(0, 32 - suffix.length).trim() + suffix);
+      names.push(copy.name);
+      copy.points = tile;
+      if (content === 'span') {
+        const [x, w] = share(source.x, source.w, c, cols), [y, h] = share(source.y, source.h, r, rows);
+        copy.source = {x, y, w, h};
+      }
+      return copy;
+    });
+    const next = [...zones.slice(0, index), ...tiles, ...zones.slice(index + 1)];
+    const shaderZones = next.filter(item => item.mode === 'shader').length;
+    if (shaderZones > SHADER_LIMIT && zone.mode === 'shader') {
+      return {error: `That grid would make ${shaderZones} shader zones; at most ${SHADER_LIMIT} are allowed. ` +
+        'Use a smaller grid or another content.'};
+    }
+    if (!videoFits(next)) {
+      return {error: `That grid would play more than ${MAX_VIDEO} MP4 acts at once. Use a smaller grid or remove the MP4 act.`};
+    }
+    return {zones: next, index};
+  }
+
+  // ---- welded corners ----
+  const WELD_GAP = 1e-5;            // normalised units: well under a tenth of a projector pixel
+  const samePoint = (a, b) => Math.abs(a[0] - b[0]) <= WELD_GAP && Math.abs(a[1] - b[1]) <= WELD_GAP;
+
+  // Corners of the other zones that sit on corner `vertex` of zone `index`.
+  function weldPeers(zones, index, vertex) {
+    const point = zones[index]?.points[vertex];
+    if (!point) return [];
+    return zones.flatMap((zone, at) => at === index ? [] :
+      zone.points.map((other, i) => samePoint(point, other) ? {index: at, vertex: i} : null).filter(Boolean));
+  }
+
+  // New zone list with zone `index` set to `points` and the welded `peers` following its corner `vertex`.
+  // Null if any resulting contour is invalid.
+  function moveCorner(zones, index, points, vertex, peers = []) {
+    const next = zones.slice();
+    next[index] = {...next[index], points};
+    for (const peer of peers) {
+      next[peer.index] = {...next[peer.index],
+        points: next[peer.index].points.map((old, i) => i === peer.vertex ? points[vertex].slice() : old)};
+    }
+    return [index, ...peers.map(peer => peer.index)].every(at => valid(next[at].points)) ? next : null;
+  }
+
+  // ---- ripple ----
+  const RIPPLE_ORDERS = [
+    {id: 'list', label: 'List order'},
+    {id: 'left', label: 'Left to right'},
+    {id: 'centre', label: 'From the centre'},
+  ];
+  const rippleGroup = zones => zones.map((zone, index) => ({zone, index})).filter(({zone}) =>
+    zone.enabled !== false && zone.mode !== 'mask' && (zone.mode === 'pulse' || zone.acts?.length)).map(item => item.index);
+
+  // Step number of each zone in `group`. Zones at about the same position share a step, so a column of tiles, or two
+  // surfaces at equal distance from the centre, light together.
+  function rippleRanks(zones, group, order, aspect) {
+    if (order === 'list') return new Map(group.map((index, rank) => [index, rank]));
+    const middle = index => {
+      const box = boundsOf(zones[index].points);
+      return [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+    };
+    const all = boundsOf(group.flatMap(index => zones[index].points));
+    const cx = (all.left + all.right) / 2, cy = (all.top + all.bottom) / 2;
+    const measured = group.map(index => {
+      const [x, y] = middle(index);
+      return {index, key: order === 'left' ? x : Math.hypot((x - cx) * aspect, y - cy)};
+    }).sort((a, b) => a.key - b.key);
+    const ranks = new Map();
+    let rank = 0, first = measured[0]?.key;
+    for (const item of measured) {
+      if (item.key - first > .02) { rank++; first = item.key; }
+      ranks.set(item.index, rank);
+    }
+    return ranks;
+  }
+
+  // Make the animation chase across the zones, `delay` seconds per step: pulse zones get the first period and a
+  // stepped phase, and each zone's acts move together so their first starts are stepped. Returns {zones} or {error}.
+  function ripple(zones, {order = 'list', delay, duration, aspect = 16 / 9}) {
+    const group = rippleGroup(zones);
+    if (group.length < 2) return {error: 'Ripple needs two or more lit zones with a pulse or acts.'};
+    if (!(delay >= 0 && delay <= 60)) return {error: 'The delay must be from 0 to 60 seconds.'};
+    const ranks = rippleRanks(zones, group, order, aspect);
+    const byRank = group.slice().sort((a, b) => ranks.get(a) - ranks.get(b));
+    const lead = byRank.find(index => zones[index].mode === 'pulse');
+    const timed = byRank.filter(index => zones[index].acts?.length);
+    const base = Math.min(...timed.map(index => zones[index].acts[0].start));
+    const next = zones.slice();
+    for (const index of group) {
+      const zone = {...zones[index]};
+      if (zone.mode === 'pulse') {
+        zone.period = zones[lead].period;
+        const phase = round((1 - (ranks.get(index) * delay / zone.period) % 1) % 1, 6);
+        zone.phase = phase >= 1 ? 0 : phase;
+      }
+      if (zone.acts?.length) {
+        const shift = base + (ranks.get(index) - ranks.get(timed[0])) * delay - zone.acts[0].start;
+        zone.acts = zone.acts.map(act => ({...act, start: round(act.start + shift, 10), end: round(act.end + shift, 10)}));
+        if (zone.acts[zone.acts.length - 1].end > duration + 1e-6) {
+          return {error: `The acts of "${zone.name}" would end after the show. Use a shorter delay or make the show longer.`};
+        }
+      }
+      next[index] = zone;
+    }
+    if (!videoFits(next)) return {error: `That delay would play more than ${MAX_VIDEO} MP4 acts at once. Use another delay.`};
+    return {zones: next};
+  }
 
   // ---- zone list ----
   function uniqueName(names, base, max = 32) {
@@ -240,16 +463,15 @@
     return {...zone, acts:[...acts, act].sort((a,b) => a.start-b.start)};
   }
 
-  // Use only enabled zones already in the requested mode. Keep unrelated surfaces untouched.
-  function distribute(zones, mode) {
-    const group = zones.filter(z => z.enabled && z.mode === mode);
+  // Span the scene across the enabled "Show image" zones. Keep unrelated surfaces untouched.
+  function distribute(zones) {
+    const group = zones.filter(z => z.enabled && z.mode === 'scene');
     if (group.length < 2) return null;
     const box = boundsOf(group.flatMap(z => z.points));
     const dx = box.right - box.left, dy = box.bottom - box.top;
     return zones.map(zone => {
       const index = group.indexOf(zone);
       if (index < 0) return zone;
-      if (mode === 'pulse') return {...zone, period:group[0].period, phase:(1-index/group.length)%1};
       const b = boundsOf(zone.points);
       const x = (b.left-box.left)/dx, y = (b.top-box.top)/dy;
       return {...zone, source:{x, y, w:Math.min(1-x, (b.right-b.left)/dx), h:Math.min(1-y, (b.bottom-b.top)/dy)}};
@@ -259,7 +481,8 @@
   const api = {
     withMedia, distribute,
     SHAPES, PRESETS, SHADER_LIMIT, MAX_ZONES, ZONE_NEON, shapePoints, boundsOf, areaOf, uniqueName, duplicateZone,
-    moveZone, budget, buildAct, dragAct, fitAct, freeSlot,
+    moveZone, budget, buildAct, dragAct, fitAct, freeSlot, valid, convexQuad, homography, splitQuad, splitZone, GRIDS,
+    weldPeers, moveCorner, ripple, rippleGroup, RIPPLE_ORDERS,
   };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.ZoneLogic = api;

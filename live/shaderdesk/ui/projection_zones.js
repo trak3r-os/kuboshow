@@ -14,32 +14,7 @@
   const limit = ZoneLogic.MAX_ZONES;
   const palette = ['#ffad57', '#58a9ff', '#64dfb0', '#ea83ba', '#be9fff'];
   const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
-  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  const side = (a, b, c) => {
-    const turn = cross(a, b, c);
-    return Number(turn > 1e-12) - Number(turn < -1e-12);
-  };
-
-  function intersects(a, b, c, d) {
-    return [0, 1].every(n => Math.max(Math.min(a[n], b[n]), Math.min(c[n], d[n])) <=
-      Math.min(Math.max(a[n], b[n]), Math.max(c[n], d[n]))) &&
-      side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0;
-  }
-
-  function valid(points) {
-    if (points.length < 3 || new Set(points.map(point => point.join(','))).size !== points.length) return false;
-    const n = points.length;
-    let area = 0;
-    for (let i = 0; i < n; i++) {
-      const a = points[(i + n - 1) % n], b = points[i], c = points[(i + 1) % n];
-      if (!side(a, b, c) && (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) < 0) return false;
-      for (let j = i + 2; j < (i === 0 ? n - 1 : n); j++) {
-        if (intersects(b, c, points[j], points[(j + 1) % n])) return false;
-      }
-      area += cross(points[0], b, c);
-    }
-    return Math.abs(area) > 1e-12;
-  }
+  const valid = ZoneLogic.valid;
 
   function inside(point, polygon) {
     let hit = false;
@@ -118,6 +93,9 @@
     .pz-actions .sp{flex:1}
     .pz-shader{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     .pz-shader img{width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#05080d}
+    .pz-weld{display:flex;align-items:center;gap:6px;min-height:var(--touch,44px);color:var(--dim);font-size:12px}
+    .pz-weld input{width:18px;height:18px;accent-color:var(--accent)}
+    .pz-grids{margin:8px 0}
     .pz-budget{margin:10px 0 0;padding:8px 10px;border:1px solid var(--amber);border-radius:8px;color:var(--amber);font-size:12px}
     .pz-budget p{margin:0}
     .pz-budget p+p{margin-top:4px}
@@ -157,6 +135,8 @@
       let active = false, pattern = false, aspect = 16 / 9, pickerOpen = false;
       let timelineOpen = false;
       let chart = null, outputEnabled = true;
+      let weld = true;
+      try { weld = localStorage.getItem('desk.weldCorners') !== '0'; } catch (_) {}
       let savedSignature = '', listSignature = '', keySignature = '', budgetSignature = '', shaderSignature = '';
       let viewWidth = 0, viewHeight = 0;
       const selected = () => zones[selection];
@@ -358,17 +338,66 @@
         focus.textContent = expanded ? 'Exit focus' : 'Expand';
         focus.setAttribute('aria-pressed', String(expanded));
       }
-      const distribute = button('', () => {
-        const next = ZoneLogic.distribute(zones, selected().mode);
+      const distribute = button('Span across all show image zones', () => {
+        const next = ZoneLogic.distribute(zones);
         if (next) commit(next);
       });
+
+      // ---- split into a grid ----
+      const splitContent = el('select', {}, el('option', {value: 'repeat'}, 'Repeat'), el('option', {value: 'span'}, 'Span'));
+      const gridSize = () => el('input', {type: 'number', min: 1, max: limit, step: 1, value: 2});
+      const splitCols = gridSize(), splitRows = gridSize();
+      const splitButtons = [
+        ...ZoneLogic.GRIDS.map(([cols, rows]) => button(`${cols} × ${rows}`, () => split(cols, rows))),
+        button('Split', () => split(splitCols.valueAsNumber, splitRows.valueAsNumber)),
+      ];
+      const splitNote = el('p', {class: 'pj-note'});
+      const splitBox = el('details', {class: 'pz-details'}, el('summary', {}, 'Split into grid'), splitNote,
+        el('div', {class: 'pz-fields'}, field('Content of the tiles', splitContent)),
+        el('div', {class: 'pz-actions pz-grids', role: 'group', 'aria-label': 'Grid presets'}, ...splitButtons.slice(0, -1)),
+        el('div', {class: 'pz-fields'}, field('Columns', splitCols), field('Rows', splitRows), splitButtons.at(-1)));
+      function split(cols, rows) {
+        if (App.live.active || draft || drag || tracing) return;
+        const result = ZoneLogic.splitZone(zones, selection, cols, rows, splitContent.value);
+        if (result.error) return error(result.error);
+        selection = result.index; handle = -1;
+        commit(result.zones);
+        App.toast(`Split into ${cols} × ${rows} tiles. Undo brings the zone back.`);
+      }
+
+      // ---- ripple ----
+      const rippleOrder = el('select', {}, ...ZoneLogic.RIPPLE_ORDERS.map(order => el('option', {value: order.id}, order.label)));
+      const rippleDelay = el('input', {type: 'number', min: 0, max: 60, step: .05, value: .25});
+      const rippleBox = el('details', {class: 'pz-details'}, el('summary', {}, 'Ripple across zones'),
+        el('p', {class: 'pj-note'}, 'Makes the animation chase from one surface to the next: steps the phase of the ' +
+          'lit Pulse zones and the start of the acts. Apply it again after changing the layout.'),
+        el('div', {class: 'pz-fields'}, field('Order', rippleOrder), field('Delay (s)', rippleDelay),
+          button('Apply ripple', () => {
+            if (App.live.active || draft || drag || tracing) return;
+            const result = ZoneLogic.ripple(zones, {order: rippleOrder.value, delay: rippleDelay.valueAsNumber,
+              duration: App.state.show.duration, aspect});
+            if (result.error) return error(result.error);
+            commit(result.zones);
+          })));
       inspector.insertBefore(distribute, keys);
+      inspector.insertBefore(rippleBox, keys);
+      inspector.insertBefore(splitBox, keys);
+
+      // ---- welded corners ----
+      const weldBox = el('input', {type: 'checkbox', checked: weld, onchange: () => {
+        weld = weldBox.checked;
+        try { localStorage.setItem('desk.weldCorners', weld ? '1' : '0'); } catch (_) {}
+      }});
+      const weldToggle = el('label', {class: 'pz-weld',
+        title: 'Corners of other zones that sit on the dragged corner move with it. Hold Alt to move only that one.'},
+        weldBox, 'Weld corners');
       const contour = el('div', {class: 'pz-contour'},
         el('div', {class: 'pz-main'},
           el('div', {class: 'pz-top'}, add, finish, cancel, el('span', {class: 'sp'}), focus, grid),
           picker, emptyNote, photo.bar, status,
           el('div', {class: 'pz-frame'}, canvas), shelf,
-          el('div', {class: 'pz-actions pj-views'}, chartButton, previousChart, nextChart)),
+          el('div', {class: 'pz-actions pj-views'}, chartButton, previousChart, nextChart,
+            el('span', {class: 'sp'}), weldToggle)),
         el('div', {class: 'pz-side'}, list, budgetNote, inspector));
       const timeline = ZoneActs.create({
         playhead,
@@ -604,7 +633,7 @@
         const ordered = zones.map((zone, index) => ({zone, index}));
         ordered.sort((a, b) => Number(a.zone.mode === 'mask') - Number(b.zone.mode === 'mask') ||
           Number(a.index === selection) - Number(b.index === selection));
-        for (const {zone, index} of ordered) paintZone(zone, index, drag?.index === index ? drag.points : zone.points);
+        for (const {zone, index} of ordered) paintZone(zone, index, (drag?.zones || zones)[index].points);
         ctx.globalAlpha = 1;
         ctx.setLineDash([]);
         if (!zones.length && !draft && !photo.loaded) {
@@ -654,11 +683,12 @@
       // ---- pointer ----
       const position = viewport.point;
       const distance = (a, b) => Math.hypot((a[0] - b[0]) * viewWidth, (a[1] - b[1]) * viewHeight);
-      function snap(point, alt, own) {
+      function snap(point, alt, own, peers = []) {
         if (alt) return point;
         let closest = point, radius = 10;
         for (let index = 0; index < zones.length; index++) {
-          if (index === own) continue;
+          // Welded peers move with the grabbed corner, so they cannot hold it at their old position.
+          if (index === own || peers.some(peer => peer.index === index)) continue;
           for (const candidate of zones[index].points) {
             const gap = distance(point, candidate);
             if (gap < radius) { radius = gap; closest = candidate; }
@@ -710,7 +740,8 @@
         const hit = hitPoint(point, touch ? 22 : 12);
         if (hit) {
           selectContour(hit.index, hit.vertex);
-          drag = {kind: 'vertex', index: selection, vertex: handle, id: e.pointerId, points: selected().points};
+          drag = {kind: 'vertex', index: selection, vertex: handle, id: e.pointerId, points: selected().points,
+            peers: ZoneLogic.weldPeers(zones, selection, handle)};
         } else {
           const edge = hitEdge(point, touch ? 16 : 8);
           if (edge && selected().points.length < limit) {
@@ -730,6 +761,7 @@
             drag = {kind: 'move', index: selection, id: e.pointerId, origin: point, base: selected().points, points: selected().points};
           }
         }
+        if (drag) drag.zones = zones.map((zone, index) => index === drag.index ? {...zone, points: drag.points} : zone);
         canvas.setPointerCapture(e.pointerId);
         sync(); paint();
       });
@@ -738,7 +770,7 @@
           draft.hover = snap(position(e), e.altKey, -1);
           paint();
         } else if (drag?.id === e.pointerId) {
-          let points;
+          let points, peers = [];
           if (drag.kind === 'move') {
             const point = position(e);
             const box = ZoneLogic.boundsOf(drag.base);
@@ -746,22 +778,26 @@
             const dy = clamp(point[1] - drag.origin[1], -box.top, 1 - box.bottom);
             points = drag.base.map(([x, y]) => [x + dx, y + dy]);
           } else {
-            const point = snap(position(e), e.altKey, drag.index);
+            if (weld && !e.altKey) peers = drag.peers || [];
+            const point = snap(position(e), e.altKey, drag.index, peers);
             points = drag.points.map((old, i) => i === drag.vertex ? point : old);
           }
-          if (valid(points)) {
+          // Built from the zones as they were, so releasing the weld (Alt) puts the peers back.
+          const next = ZoneLogic.moveCorner(zones, drag.index, points, drag.vertex, peers);
+          if (next) {
             drag.points = points;
+            drag.zones = next;
             drag.moved = true;
-            update(zones.map((zone, index) => index === drag.index ? {...zone, points} : zone));
+            update(next);
             paint();
           }
         }
       });
       canvas.addEventListener('pointerup', e => {
         if (drag?.id !== e.pointerId) return;
-        const points = drag.points, moved = drag.moved || drag.added;
+        const {points, zones: next} = drag, moved = drag.moved || drag.added;
         drag = null;
-        if (moved && points !== selected()?.points) setZone({points});
+        if (moved && points !== selected()?.points) commit(next);
         else { sync(); paint(); }
       });
       canvas.addEventListener('lostpointercapture', () => { if (drag) close(); });
@@ -786,7 +822,10 @@
         const width = projectionWidth || 640, height = projectionHeight || 360;
         const points = zone.points.map(([x, y], index) => index === handle ?
           [clamp(x + direction[0] * step / width), clamp(y + direction[1] * step / height)] : [x, y]);
-        if (valid(points)) setZone({points});
+        // Alt is the quarter-pixel step here, so welded corners still follow a nudge.
+        const next = ZoneLogic.moveCorner(zones, selection, points, handle,
+          weld ? ZoneLogic.weldPeers(zones, selection, handle) : []);
+        if (next) commit(next);
       });
 
       // ---- sync ----
@@ -926,9 +965,16 @@
         outline.el.hidden = zone.mode !== 'outline';
         if (!outline.el.hidden) outline.render(zone.outline);
         source.hidden = zone.mode !== 'scene' && !isShader;
-        distribute.hidden = !['scene','pulse'].includes(zone.mode) || !zone.enabled ||
-          zones.filter(z => z.enabled && z.mode === zone.mode).length < 2;
-        distribute.textContent = zone.mode === 'scene' ? 'Span across all show image zones' : 'Ripple through all pulse zones';
+        distribute.hidden = zone.mode !== 'scene' || !zone.enabled ||
+          zones.filter(z => z.enabled && z.mode === 'scene').length < 2;
+        const chase = ZoneLogic.rippleGroup(zones);
+        rippleBox.hidden = chase.length < 2 || !chase.includes(selection);
+        const splittable = !!ZoneLogic.convexQuad(zone.points);
+        for (const control of splitButtons) control.disabled = !splittable;
+        splitNote.textContent = splittable ?
+          'Replaces this zone with touching tiles that follow its perspective. Repeat shows the whole picture in ' +
+          'every tile; Span continues one picture across them (Show image and Shader).' :
+          'Needs a convex zone with four points.';
         primary.hidden = isMask || zone.mode === 'scene' || isShader;
         secondary.hidden = !['gradient', 'pulse'].includes(zone.mode);
         timing.hidden = zone.mode !== 'pulse';
