@@ -44,6 +44,8 @@ The full usage and installation guide is in the [manual](docs/MANUAL.md).
 
 > All screenshots are real: the output was rendered with Mesa EGL via `--mesa` and the panels were captured with Chromium on a desk with a small "Saturday gala" show loaded and simulated inputs. `python3 live/shaderdesk/tools/docshots.py --out docs/img` regenerates them.
 
+<p align="center"><img src="docs/img/play.png" alt="Play: the picture on the wall, the autopilot, the looks of a mood and the effects" width="880"><br><b>Play.</b> Tap a look, hold an effect, or press Autopilot and leave it running.</p>
+
 <table>
   <tr>
     <td width="50%"><img src="docs/img/create-event.png" alt="Create event: a checklist with the first steps done and the grid of looks open"><br><b>Create event.</b> A checklist takes you from an empty show to a saved project: name it, check the projector, choose where to project, tap a look thumbnail, animate, save.</td>
@@ -115,6 +117,7 @@ The first sixteen of the thirty-two post-processing effects applied to the same 
 - **Launchpad Mini pads.** An 8×8 grid editor in the frontend turns each pad into a momentary or toggle switch, a ± step, a set-value button, a scene launcher, or part of a slider made from a row of pads. The pad LEDs mirror the state (Mini MK3 and older Mini). [Configure it](docs/MANUAL.md#launchpad-pads)
 - **Finding the desk.** The output shows the desk's addresses in a corner panel after boot (and on demand from Devices), and `live/deploy/hotspot.sh` sets up a Wi-Fi hotspot at `10.42.0.1` for venues without a network. The panel also shows the `kshow.local` name and, with the optional `qrcode` package, a QR code; `live/deploy/optimize.sh` tunes the Pi for shows. [Connection banner and hotspot](docs/MANUAL.md#finding-the-desk-connection-banner-and-hotspot)
 - **Links and quick links.** One tap links a source to a control (Bass to Level, Beat to Pulse...), or press Learn and move a knob. Any source can be linked to any numeric parameter, with an editable low-high range.
+- **Play.** The first page: 40 ready looks in five moods, eight more that follow your mapped outlines, effects you hold with a finger, reaction to music and an autopilot that can start by itself when the Pi is switched on. It never edits the show.
 - **Create event checklist.** A guided checklist (name, check the projector, choose where to project, pick looks, animate, save) from an empty show to a saved project; the other panels stay in the rail, and **+ Advanced** adds the rest.
 - **Animate any control.** The Animate dialog turns a control into a timeline track with a style (fade, pulse, wave, steps, random...), a preview and a continuous option. **Ctrl K** searches controls, panels and actions.
 - **Audio presets.** Aurora, 3D pulse, Oscilloscope, Warp Drive, Twister Bands, Bob Pulse, Spectrum Bands, Pulsar Ridges and Pulsar Wormhole react to live audio from the Library. [Set up the input](docs/MANUAL.md#audio-presets)

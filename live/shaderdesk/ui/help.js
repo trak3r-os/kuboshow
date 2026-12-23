@@ -8,7 +8,8 @@
     id: 'general', title: 'Getting started',
     summary: 'Shaderdesk mixes visuals (shaders, video, text, 3D objects) and sends them to your projectors. You run everything from this browser; nothing needs to be touched on the Pi.',
     items: [
-      ['Start here', 'Open Create event (first button on the left) for a guided setup: event name, projector, zones and looks, then save.'],
+      ['Something on the wall now', 'Open Play (first button on the left) and tap a look, or press Autopilot and leave it running.'],
+      ['Build your own show', 'Open Create event for a guided setup: event name, projector, zones and looks, then save.'],
       ['Project name and Save', 'The name of your show is in the top bar, next to Save. It says “Unsaved changes” when the show differs from the last save. Click the name to rename it or save a copy.'],
       ['Autosave', 'The desk keeps a copy of the session, with unsaved changes, and opens it again after a crash or a power cut. A notice says what came back; Save is still what writes your project.'],
       ['Search (Ctrl+K or /)', 'Jump to any panel, find a control by its name, or run an action such as Play, Blackout or Save.'],
@@ -17,7 +18,7 @@
       ['LIVE / BLACKOUT', 'Turns the whole projection black without stopping anything. Press again to go live. Shortcut: B.'],
       ['Freeze', 'Next to it: holds the current picture on every projector while you keep editing. Blackout still works. The output monitor and recordings show the held picture. It is never saved with a show.'],
       ['Health light', 'In the top bar: a tick and OK, a triangle and Check, or a cross and Problem. On a phone it shows only when something needs a look. Press it for the temperature, power supply, disk, memory, frame rate and inputs, with what to do. A message appears only when something other than the frame rate becomes a problem. It is absent when there is nothing to read.'],
-      ['Perform', 'Locks the editing panels in this browser tab so nothing changes by accident during the event. Desk, Scenes, XY Morph, Live Workspace, Clips, Macros and Event stay available.'],
+      ['Perform', 'Locks the editing panels in this browser tab so nothing changes by accident during the event. Play, Desk, Scenes, XY Morph, Live Workspace, Clips, Macros and Event stay available.'],
       ['Running the show from a phone', 'In Perform mode a bar at the bottom has Previous, a large GO that names the next cue, and Play or Pause, on every panel. A second tap right after GO is ignored, so no cue is skipped.'],
       ['Lost connection', 'If the desk stops answering, a red banner appears and the page keeps retrying by itself. Changes made while offline are not applied.'],
       ['Undo', 'Ctrl+Z undoes and Ctrl+Shift+Z redoes, up to 30 steps.'],
@@ -25,6 +26,19 @@
   };
 
   const TOPICS = [
+    { id: 'play', title: 'Play',
+      summary: 'Something spectacular on the wall in one tap: ready looks, effects you hold with a finger, colours that move with the music and an autopilot. It never changes your show.',
+      items: [
+        ['Looks', 'Pick a mood and tap a look: it fades in on every surface you have mapped. A dot marks the mood on the wall. “Your walls” appears when the show has zones: those looks draw around their outlines. “My scenes” has the scenes of your show.'],
+        ['Autopilot', 'Changes the look by itself, with this page closed too. Choose how often and with which mood. Blackout and Freeze make it wait.'],
+        ['Surprise me and Next look', 'Surprise me brings any look, with a turn of colour. Next look follows the row of the mood on the wall.'],
+        ['Hold for effects', 'Flash, strobe, glitch and the rest last as long as your finger stays down. Several fingers combine them. Flash and Strobe stay below three flashes per second, the limit for photosensitive people.'],
+        ['Moves with music', 'With sound coming into the desk, the bass drives light and speed and each beat splits the colours. Without a microphone, tap the beat a few times.'],
+        ['Back to my show', 'Looks sit on top of the show without editing it. This button puts back what was on before the first one. Keep as a scene adds the look on the wall to your show.'],
+        ['When switched on', 'The desk can carry on where it was, or start the autopilot. With no show to carry on with, it always starts the autopilot.'],
+        ['On the phone', 'Use “Add to Home screen” in the menu of the browser to open the desk like an app.'],
+        ['Keys', '1 to 8 the looks, A to K hold the effects, N next, R surprise, P autopilot, T tap the beat.'],
+      ] },
     { id: 'guide', title: 'Guide',
       summary: 'The Create event checklist: name the event, check the projector, choose zones, pick looks, animate (optional), save and perform. Each step has a Next button; done steps fold into one line.',
       items: [

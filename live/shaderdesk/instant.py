@@ -38,7 +38,7 @@ HITS = (
     ("flash", "Flash", "white"),
     ("strobe", "Strobe", "yellow"),
     ("glitch", "Glitch", "red"),
-    ("kaleido", "Kaleidoscope", "violet"),
+    ("kaleido", "Kaleido", "violet"),
     ("swirl", "Swirl", "blue"),
     ("trails", "Trails", "cyan"),
     ("pixels", "Pixels", "green"),
@@ -95,12 +95,12 @@ _CATALOGUE = {
     ),
     "retro": (
         ("Synthwave", "paisaje_synthwave", {}),
-        ("Digital rain", "lluvia_digital", {}),
+        ("Digital rain", "lluvia_digital", {"hue": 0.0}),
         ("Boing ball", "amiga_boing_ball", {}),
         ("Twister", "twister", {}),
         ("Neon cube", "cubo_wireframe_3d", {}),
         ("Copper bars", "copper_bars", {}),
-        ("Open road", "realistic_road_vanishing", {}),
+        ("Rainbow ribbon", "kefrens_bars", {}),
         ("Plasma '92", "plasma_cycle", {}),
     ),
     "organic": (

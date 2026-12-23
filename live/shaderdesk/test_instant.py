@@ -195,6 +195,9 @@ class InTheShow(unittest.TestCase):
         self.play("back")
         self.assertEqual(self.store.snapshot()["outputs"][0]["zones"][0]["mode"], "color")
 
+    def test_a_hit_answers_without_the_whole_state(self):
+        self.assertEqual(set(self.play("hit", id="flash", on=True)), {"play"})
+
     def test_hits_only_touch_the_picture(self):
         self.play("hit", id="kaleido", on=True)
         self.assertEqual(self.store.snapshot()["kaleidoscope"], 1.0)

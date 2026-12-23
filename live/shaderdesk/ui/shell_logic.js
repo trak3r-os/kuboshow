@@ -4,13 +4,13 @@ const ShellLogic = (() => {
   /* The rail follows the job to do. `advanced` groups only appear with "Show advanced panels". Panels that are
      not listed here (a new panel from another file) fall into the last group, so nothing is ever unreachable. */
   const RAIL_GROUPS = [
-    { id: 'start', label: 'Start', panels: ['guide'] },
+    { id: 'start', label: 'Start', panels: ['play', 'guide'] },
     { id: 'build', label: 'Build', panels: ['mesa', 'scenes', 'proj', 'timeline', 'lib'] },
     { id: 'connect', label: 'Connect', panels: ['inputs', 'devices'] },
     { id: 'live', label: 'Live', advanced: true, panels: ['workspace', 'clips', 'morph', 'macros', 'event'] },
     { id: 'advanced', label: 'Advanced', advanced: true, panels: ['layers', 'song', 'tempo', 'arrangement', 'triggers', 'launchpad'] },
   ];
-  const BASIC = ['guide', 'mesa', 'scenes', 'proj', 'timeline', 'inputs', 'lib', 'devices'];
+  const BASIC = ['play', 'guide', 'mesa', 'scenes', 'proj', 'timeline', 'inputs', 'lib', 'devices'];
 
   /* panels: [{id, order}] → [{id, label, advanced, ids:[...]}] (empty groups dropped), in rail order. */
   const railLayout = panels => {

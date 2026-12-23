@@ -13,6 +13,7 @@ from mesa import pbuffer
 from renderer import Renderer
 from show import Store
 import catalog
+import instant
 
 ROOT = Path(__file__).resolve().parents[1]
 W, H = 320, 180
@@ -21,8 +22,12 @@ W, H = 320, 180
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "assets" / "thumbs")
+    parser.add_argument("--looks", action="store_true", help="the pictures of the Play page (look_<id>.jpg) instead of the shaders")
     parser.add_argument("ids", nargs="*")
     args = parser.parse_args()
+    if args.looks:
+        renderizar([look["id"] for look in instant.LOOKS if not args.ids or look["id"] in args.ids], args.output, looks=True)
+        return
     available = sorted(e["id"] for e in catalog.scan(ROOT / "shaders") if catalog.runnable(e))
     if set(args.ids) - set(available):
         parser.error("There are shaders requested outside the executable catalog")
@@ -30,8 +35,9 @@ def main():
     renderizar(args.ids or available, args.output)
 
 
-def renderizar(ids, folder):
-    store = Store()
+def renderizar(ids, folder, looks=False):
+    now = [100.0]
+    store = Store(clock=lambda: now[0])
     store.update({"text": "", "deckA": "neon", "hue": .55, "level": .7, "mix": 0})
     rgba = ctypes.create_string_buffer(W * H * 4)
     with pbuffer(W, H):
@@ -42,7 +48,11 @@ def renderizar(ids, folder):
             for index, ident in enumerate(ids):
                 renderer._decks.liberar()
                 renderer._time = 0
-                store.set_shader(ident)
+                if looks:
+                    store.play({"action": "look", "id": ident})
+                    now[0] += 5             # past the fade from the previous one
+                else:
+                    store.set_shader(ident)
                 origin = 3. * index
                 renderer._last_seconds = origin
                 for frame in range(16):
@@ -56,7 +66,7 @@ def renderizar(ids, folder):
                     raise RuntimeError(f"{ident}: pixel read failure")
                 image = Image.frombytes("RGBA", (W, H), rgba.raw)
                 image = image.transpose(Image.Transpose.FLIP_TOP_BOTTOM).convert("RGB")
-                guardar(image, folder / f"{ident}.jpg")
+                guardar(image, folder / f"{'look_' if looks else ''}{ident}.jpg")
                 print(ident)
         finally:
             renderer._decks.liberar()

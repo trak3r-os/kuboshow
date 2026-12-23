@@ -33,7 +33,8 @@ class ShowInstant:
         """Not an edit of the show: there is nothing to undo."""
         with self._lock:
             self._play_command(cmd)
-            return self._state()
+            # The whole state takes a while to write down, and an effect has to feel immediate.
+            return {"play": self._play_state()} if cmd["action"] == "hit" else self._state()
 
     def _play_command(self, cmd):
         if not isinstance(cmd, dict) or cmd.get("action") not in instant.ACTIONS:

@@ -70,6 +70,7 @@ def servidor(token=None, seed=None, extra=()):
 def panel_checks():
     """Checks that drive one phone-sized page, by part. Each part starts on its own fresh desk."""
     return {
+        "play": (test_play,),
         "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, probar_tempo,
                  test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel),
         "looks": (probar_grabacion, test_animation_dialog, probar_calidad, probar_efectos, probar_selector_de_shaders,
@@ -1237,9 +1238,9 @@ def probar_directo(page):
     with page.expect_response(lambda r: r.url.endswith("/api/transport")):
         page.keyboard.press(" ")
     page.wait_for_function("p => App.state.playing === p", arg=playing)
+    page.keyboard.press("Alt+3")
+    assert page.evaluate("App.current") == "scenes"  # in Perform: Play, Desk, Scenes
     page.keyboard.press("Alt+2")
-    assert page.evaluate("App.current") == "scenes"  # in Perform there is only Desk and Scenes
-    page.keyboard.press("Alt+1")
     assert page.evaluate("App.current") == "mesa"
     direct.click()
     expect(direct).to_have_attribute("aria-pressed", "false")
@@ -1273,7 +1274,7 @@ def probar_shell(browser, url):
     labels = "[...document.querySelectorAll('.rail-group:not([hidden]) .rail-label')].map(e => e.textContent)"
     # --- rail: grouped by the job to do; the advanced groups only in the advanced view; a deep link wins
     page = abrir(desktop)
-    assert page.evaluate("App.current") == "guide"
+    assert page.evaluate("App.current") == "play"
     assert page.evaluate(labels) == ["Start", "Build", "Connect"]
     # Every panel injects its own styles into the page: none may leave a primary button hard to read (WCAG AA is 4.5).
     contrast = page.evaluate("""() => {
@@ -1289,7 +1290,7 @@ def probar_shell(browser, url):
     more.click()
     assert page.evaluate(labels) == ["Start", "Build", "Connect", "Live", "Advanced"]
     expect(more).to_have_text("\u2212 Hide advanced")
-    page.keyboard.press("Alt+2")
+    page.keyboard.press("Alt+3")
     assert page.evaluate("App.current") == "mesa"        # Alt+1..9 follow the rail order
     page.evaluate("App.select('launchpad')")
     assert page.evaluate("(() => { const r = App.panels.find(p => p.id === 'launchpad').btn.getBoundingClientRect(), n = document.getElementById('rail').getBoundingClientRect(); return r.top >= n.top - 1 && r.bottom <= n.bottom + 1 })()")
@@ -2267,6 +2268,65 @@ def probar_acceso(page, url, token):
     page.goto(url + "/#operator=" + token, wait_until="domcontentloaded")
     expect(page.get_by_role("button", name="Operator", exact=True)).to_be_visible()
     assert token not in page.url
+
+
+def test_play(page):
+    """The first page: looks, held effects, autopilot, sliders and the way back, on a phone."""
+    page.evaluate("App.select('play')")
+    root = page.locator("#p-play")
+    play = lambda: page.request.get(page.url.split("#")[0].rstrip("/") + "/api/state").json()["play"]
+    expect(root.locator(".pl-stage img")).to_be_visible()                  # the picture is on without asking
+    before = page.evaluate("JSON.stringify(App.state.show)")
+    root.get_by_role("button", name="Cosmos", exact=True).tap()
+    tiles = root.locator(".pl-tile")
+    expect(tiles).to_have_count(8)
+    page.wait_for_function("""[...document.querySelectorAll('.pl-tile')].every(async tile => {
+        const image = new Image(); image.src = tile.style.backgroundImage.slice(5, -2); await image.decode(); return true; })""")
+    tiles.nth(2).tap()
+    expect(tiles.nth(2)).to_have_attribute("aria-pressed", "true")
+    expect(root.locator(".pl-now b")).to_have_text("Wormhole")
+    assert play()["look"] == "cosmos_3"
+
+    swirl = root.locator("[data-hit=swirl]")
+    swirl.scroll_into_view_if_needed()
+    swirl.dispatch_event("pointerdown", {"pointerId": 1, "button": 0, "bubbles": True})
+    page.wait_for_function("App.state.play.hits.includes('swirl')")
+    page.evaluate("dispatchEvent(new Event('blur'))")                      # the phone goes to another app
+    page.wait_for_function("!App.state.play.hits.length")
+    swirl.focus()
+    page.keyboard.down("Enter")
+    page.wait_for_function("App.state.play.hits.includes('swirl')")
+    page.keyboard.up("Enter")
+    page.wait_for_function("!App.state.play.hits.length")
+
+    root.get_by_label("Speed").fill("100")
+    page.wait_for_function("App.state.values.speed === 3")
+    auto = root.locator(".pl-auto")
+    auto.tap()
+    expect(auto).to_have_attribute("aria-pressed", "true")
+    expect(auto).to_contain_text("Next look in")
+    root.get_by_label("Autopilot changes every").select_option("10")
+    page.wait_for_function("App.state.play.autopilot.seconds === 10 && App.state.play.autopilot.on")
+    auto.tap()
+    expect(auto).to_have_attribute("aria-pressed", "false")
+    root.get_by_role("button", name="Moves with music: on").tap()
+    expect(root.locator(".pl-sound p")).to_have_text("The picture ignores the sound.")
+    root.get_by_role("button", name="Surprise me").tap()
+    page.wait_for_function("App.state.play.look !== 'cosmos_3'")
+    root.get_by_role("button", name="Back to my show").tap()
+    page.wait_for_function("App.state.play.look === null")
+    assert page.evaluate("JSON.stringify(App.state.show)") == before       # none of this edited the show
+
+    page.keyboard.press("1")
+    page.wait_for_function("App.state.play.look === 'cosmos_1'")
+    root.get_by_role("button", name="Keep as a scene").tap()
+    page.get_by_role("button", name="Keep", exact=True).tap()
+    root.get_by_role("button", name="My scenes").tap()
+    expect(tiles).to_have_count(1)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    small = page.evaluate("""[...document.querySelectorAll('#p-play button, #p-play select')].filter(e => e.offsetParent)
+        .map(e => [e.textContent, e.getBoundingClientRect().height]).filter(([, h]) => h < 44)""")
+    assert not small, small
 
 
 def maximo_jpeg(page):

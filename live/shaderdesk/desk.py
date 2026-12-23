@@ -335,11 +335,12 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         except FileNotFoundError:
             self.send_error(500, "Internal Server Error")
 
-    _STATIC = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml"}
+    _STATIC = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
+               ".png": "image/png", ".webmanifest": "application/manifest+json"}
 
     def _serve_static(self, name: str) -> None:
         ext = os.path.splitext(name)[1]
-        if not re.fullmatch(r"[a-z0-9_]+\.(js|css|svg)", name):
+        if not re.fullmatch(r"[a-z0-9_]+\.(js|css|svg|png|webmanifest)", name):
             self.send_error(404, "Not Found")
             return
         try:

@@ -271,6 +271,18 @@ def optimise(path):
     image.save(path, optimize=True)
 
 
+def play(shots, url):
+    """The Play page with a look on and the autopilot running."""
+    post(url, "/api/play", {"action": "autopilot", "on": True, "mood": "cosmos", "seconds": 60})
+    post(url, "/api/play", {"action": "look", "id": "cosmos_3"})
+    shots.page.evaluate("localStorage.setItem('desk.play.mood', 'cosmos')")
+    shots.page.reload()
+    shots.page.wait_for_function("window.App && App.state")
+    shots.select("play", 4000)
+    shots.shot("play.png")
+    post(url, "/api/play", {"action": "back"})
+
+
 def create_event(shots, url):
     """Create event with the first steps done and the looks grid open (taken on a still empty show)."""
     page = shots.page
@@ -389,6 +401,7 @@ def panels(url, out, only):
         print("panels:", page.evaluate("App.panels.map(p => p.id)"))
         post(url, "/api/preview", {"enabled": True})
         if wanted("create-event"):
+            play(shots, url)
             create_event(shots, url)
         configure_event(url)
         page.wait_for_timeout(1500)
