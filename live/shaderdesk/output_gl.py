@@ -282,6 +282,9 @@ void main() {
         if (outCalibrationPattern == 1) {
             // Black: adjusted black level
             chartColor = vec3(0.0);
+        } else if (outCalibrationPattern == 4) {
+            // Internal (transitions): the lit surface with its geometry, masks and blend
+            chartColor = vec3(1.0);
         } else if (outCalibrationPattern == 2) {
             // Gray ramp: puv.x
             chartColor = vec3(puv.x);
@@ -365,6 +368,8 @@ def _calibration_pattern_value(pattern):
         return 2
     elif pattern == "rgb":
         return 3
+    elif pattern == "white":
+        return 4
     return 0
 
 
@@ -594,7 +599,7 @@ class OutputPass:
         calibrating = False
         if out:
             pattern = out.get("calibrationPattern", "off")
-            calibrating = pattern in ("black", "gray", "rgb")
+            calibrating = pattern in ("black", "gray", "rgb", "white")
         self._calibrating = calibrating
 
         # If there is an active calibration card, do not apply post-processing effects

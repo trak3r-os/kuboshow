@@ -42,6 +42,8 @@
       act('Stop and rewind', () => A.transport('stop'), { keywords: 'transport reset' });
       act(s.values.blackout ? 'Blackout off: go live' : 'Blackout: turn the projection black', () => A.set({ blackout: !s.values.blackout }),
         { keywords: 'black dark panic master', hint: 'B' });
+      act(s.values.freeze ? 'Unfreeze the output' : 'Freeze the output', () => A.set({ freeze: !s.values.freeze }),
+        { keywords: 'hold still pause picture' });
       act('Save project', () => A.saveProject(false), { keywords: 'store write' });
       act('Save project as…', () => A.saveProject(true), { keywords: 'rename name copy' });
       if (!perform) {

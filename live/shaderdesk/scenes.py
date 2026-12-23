@@ -5,6 +5,10 @@ _NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 _MAX_SCENES = 64
 _MAX_CUES = 256
 _MAX_NAME_LEN = 64
+# How the fade into a scene looks. The first one is the default and is never stored.
+TRANSITIONS = ("crossfade", "dip", "flash", "wipe-right", "wipe-up", "iris", "glitch", "dissolve")
+_MAX_INTERVAL_SECONDS = 3600
+_MAX_INTERVAL_BARS = 256
 
 
 def scene_name(raw):
@@ -36,6 +40,18 @@ def _validate_fade(raw):
     if not 0 <= raw <= 15:
         raise ValueError("The fade must be between 0 and 15 seconds.")
     return float(raw)
+
+
+def _validate_transition(raw):
+    if not isinstance(raw, str) or raw not in TRANSITIONS:
+        raise ValueError("The transition must be one of: %s." % ", ".join(TRANSITIONS))
+    return raw
+
+
+def _transition_field(raw):
+    """{"transition": style} for a non-default style, else nothing: saved shows stay as they were."""
+    style = _validate_transition(raw)
+    return {} if style == TRANSITIONS[0] else {"transition": style}
 
 
 def _scene_base(raw, validate_base):
@@ -72,6 +88,7 @@ def validate_scenes(raw_scenes, raw_cues, validate_base, validate_binding=None, 
             "shader": _validate_shader(entry.get("shader")),
             "base": _scene_base(entry.get("base"), validate_base),
             "fade": _validate_fade(entry.get("fade", 0)),
+            **_transition_field(entry.get("transition", TRANSITIONS[0])),
         }
         if "layers" in entry:
             if validate_layers is None:
@@ -113,6 +130,62 @@ def _rename_references(doc, old, new):
             marker["scene"] = new
 
 
+class AutoCycle:
+    """Says when the next cue is due. Live state: it is never stored in a show."""
+
+    def __init__(self, clock):
+        self._clock = clock
+        self.on = False
+        self.unit = "seconds"
+        self.interval = 10
+        self._since = 0.0
+        self._bars = 0
+
+    def configure(self, cmd):
+        on, unit = cmd.get("on"), cmd.get("unit", self.unit)
+        interval = cmd.get("interval", self.interval)
+        if type(on) is not bool:
+            raise ValueError("Auto-cycle must be on or off.")
+        if unit not in ("seconds", "bars"):
+            raise ValueError("The auto-cycle unit must be seconds or bars.")
+        if unit == "bars":
+            if (isinstance(interval, bool) or not isinstance(interval, (int, float))
+                    or not 1 <= interval <= _MAX_INTERVAL_BARS or interval != int(interval)):
+                raise ValueError("The auto-cycle interval must be 1 to %d whole bars." % _MAX_INTERVAL_BARS)
+            interval = int(interval)
+        elif (isinstance(interval, bool) or not isinstance(interval, (int, float))
+              or not 1 <= interval <= _MAX_INTERVAL_SECONDS):
+            raise ValueError("The auto-cycle interval must be 1 to %d seconds." % _MAX_INTERVAL_SECONDS)
+        self.on, self.unit, self.interval = on, unit, interval
+
+    def restart(self, bar_fraction=0.0):
+        """Start the interval again. `bar_fraction` is how far into the current bar we are: a
+        bar boundary that is less than half a bar away does not count as a whole bar."""
+        self._since = self._clock()
+        self._bars = -1 if bar_fraction > .5 else 0
+
+    def stop(self):
+        self.on = False
+
+    def count_bars(self, bars):
+        self._bars += bars
+
+    def due(self, clock_running):
+        if not self.on:
+            return False
+        if self.unit == "seconds":
+            return self._clock() - self._since >= self.interval
+        return clock_running and self._bars >= self.interval
+
+    def state(self, clock_running):
+        remaining, waiting = None, self.on and self.unit == "bars" and not clock_running
+        if self.on and not waiting:
+            done = self._clock() - self._since if self.unit == "seconds" else self._bars
+            remaining = round(max(0, self.interval - done), 1)
+        return {"on": self.on, "unit": self.unit, "interval": self.interval,
+                "remaining": remaining, "waiting": waiting}
+
+
 class SceneBank:
     """Position of the rundown and fade clock. The Store protects access."""
 
@@ -121,6 +194,7 @@ class SceneBank:
         self._validate_base = validate_base
         self.revision = 0
         self._stage_token = 0
+        self.auto = AutoCycle(clock)
         self.reset()
 
     def reset(self):
@@ -144,12 +218,14 @@ class SceneBank:
         base = _scene_base(scene.get("base", {}), self._validate_base)
         shader = _validate_shader(scene.get("shader"))
         fade = _validate_fade(scene.get("fade", 0))
+        style = _transition_field(scene.get("transition", TRANSITIONS[0]))
         name = scene_name(scene.get("name"))
         self._recipe_stage = {
             "name": name,
             "base": base,
             "shader": shader,
             "fade": fade,
+            **style,
             **({"layers": scene["layers"]} if "layers" in scene else {}),
         }
         self._stage_token += 1
@@ -158,6 +234,7 @@ class SceneBank:
             "cue": None,
             "shader": shader,
             "fade": fade,
+            **style,
             "revision": self._stage_token,
             "source": "recipe",
         }
@@ -173,13 +250,13 @@ class SceneBank:
     def transition(self):
         if self._transition is None:
             return None
-        started, fade, previous, interrupted = self._transition
+        started, fade, previous, interrupted, style = self._transition
         progress = max(0.0, (self._clock() - started) / fade)
         if progress >= 1:
             self._transition = None
             return None
         return {"id": self.revision, "progress": progress, "from": dict(previous),
-                "interrupted": interrupted}
+                "interrupted": interrupted, "style": style}
 
     def _launch(self, scene, index, previous):
         active = self.transition()
@@ -188,8 +265,13 @@ class SceneBank:
         self._cue_index = index
         self.revision += 1
         fade = scene["fade"]
-        self._transition = (self._clock(), fade, previous, interrupted) if fade else None
+        style = scene.get("transition", TRANSITIONS[0])
+        self._transition = (self._clock(), fade, previous, interrupted, style) if fade else None
         return scene
+
+    def next_index(self, cues):
+        """The cue after the current one, wrapping around (the first one if none is running)."""
+        return 0 if self._cue_index is None else (self._cue_index + 1) % len(cues)
 
     def _reindex(self, cues):
         if self._cue_index is not None and self._cue_index < len(cues):
@@ -235,6 +317,9 @@ class SceneBank:
             if "_layers" in current_values:
                 entry["layers"] = current_values["_layers"]
             index = next((i for i, s in enumerate(scenes) if s["name"] == name), None)
+            # Overwriting a scene without naming a transition keeps the one it had.
+            kept = scenes[index].get("transition", TRANSITIONS[0]) if index is not None else TRANSITIONS[0]
+            entry.update(_transition_field(cmd.get("transition", kept)))
             if index is not None:
                 if "bindings" in scenes[index]:
                     entry["bindings"] = scenes[index]["bindings"]
@@ -245,6 +330,12 @@ class SceneBank:
                 scenes.append(entry)
                 cues.append(name)
             self._staged = None
+            return None
+
+        if action == "auto":
+            if cmd.get("on") is True and not cues:
+                raise ValueError("Add a scene to the cue list before starting auto-cycle.")
+            self.auto.configure(cmd)
             return None
 
         by_name = {s["name"]: s for s in scenes}
@@ -297,6 +388,7 @@ class SceneBank:
                     "cue": index,
                     "shader": scene["shader"],
                     "fade": scene["fade"],
+                    **({"transition": scene["transition"]} if "transition" in scene else {}),
                     "revision": self._stage_token,
                 }
                 return None

@@ -73,6 +73,9 @@ body{
 #bo{min-width:126px;white-space:nowrap;font-weight:750;flex-direction:column;gap:0;line-height:1.15;padding-block:4px}
 #bo .bo-sub{font-size:10px;font-weight:500;letter-spacing:0;opacity:.8}
 
+/* Freeze sits next to blackout; amber while the projectors hold a picture. */
+#frz[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--amber-ink);font-weight:750}
+
 /* project name + Save */
 #proj-bar{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto}
 .proj-name{
@@ -299,6 +302,15 @@ dialog.palette[open]{display:flex}
   #rail .rail-more{position:static;margin:0 0 0 10px;min-width:92px;align-self:center;box-shadow:none}
 }
 
+/* The top bar also carries Freeze: on middle widths the brand makes room for it. */
+@media(max-width:960px){
+  #brand{display:none}
+  #search-btn kbd{display:none}
+}
+@media(max-width:600px){
+  #clock-wrap{display:none}
+}
+
 @media(max-width:560px){
   #brand,#clock-wrap{display:none}
   #proj-save .lbl{display:none}
@@ -308,6 +320,21 @@ dialog.palette[open]{display:flex}
   #bo .bo-main{font-size:11px;letter-spacing:0}
   #bo .bo-verb{display:none}
   #direct{padding-inline:9px;font-size:12px}
+}
+
+/* Narrow top bar: Freeze shrinks to a pause sign so that the project name keeps some room. */
+@media(max-width:900px){
+  #frz{font-size:0;min-width:36px;padding-inline:0}
+  #frz::before{content:"\275a\275a";font-size:12px}
+  #proj-save .lbl{display:none}
+  #proj-save{padding-inline:0;min-width:var(--touch)}
+  #clock-wrap small{display:none}
+  #clock{font-size:12px;min-width:0;white-space:nowrap}
+}
+@media(max-width:420px){
+  #top{gap:5px;padding-inline:8px}
+  #direct{padding-inline:6px}
+  #bo{min-width:76px}
 }
 
 @media(max-width:340px){

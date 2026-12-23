@@ -54,3 +54,24 @@ test('cuePositions and lookSummary', () => {
     { shaderDeck: true, decks: ['Shader', 'Video'] });
   assert.equal(L.lookSummary({ base: { deckA: 'live', deckB: 'object' } }).shaderDeck, false);
 });
+
+test('fadeLabel names a transition style', () => {
+  assert.equal(L.fadeLabel(2, 'wipe-up'), '2 s wipe up');
+  assert.equal(L.fadeLabel(2, 'crossfade'), '2 s fade');
+  assert.equal(L.fadeLabel(0, 'iris'), 'Cut');
+  assert.equal(L.TRANSITIONS[0][0], 'crossfade');
+});
+
+test('transition styles match the server list', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../scenes.py'), 'utf8');
+  const server = source.match(/^TRANSITIONS = \(([^)]*)\)/m)[1].match(/"[^"]+"/g).map(s => s.slice(1, -1));
+  assert.deepEqual(L.TRANSITIONS.map(t => t[0]), server);
+});
+
+test('autoLabel', () => {
+  assert.equal(L.autoLabel({ on: false }), '');
+  assert.equal(L.autoLabel({ on: true, waiting: true }), 'Waiting for the musical clock');
+  assert.equal(L.autoLabel({ on: true, unit: 'seconds', remaining: 3.2 }), 'Next cue in 4 s');
+  assert.equal(L.autoLabel({ on: true, unit: 'bars', remaining: 1 }), 'Next cue in 1 bar');
+  assert.equal(L.autoLabel({ on: true, unit: 'bars', remaining: 2 }), 'Next cue in 2 bars');
+});

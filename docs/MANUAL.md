@@ -127,6 +127,8 @@ It sets the CPU governor to `performance` at every boot, turns off Wi-Fi power s
 
 **Perform** (top bar) locks the editing panels in that tab. Desk, Scenes, XY Morph, Live Workspace, Clips, Macros and Event stay available, so you keep the deck controls, mixer, color and transport. The master blackout stays visible in the top bar: it reads **● LIVE** with "Press to black out" while the output is live, and **■ BLACKOUT** with "Press to go live" while it is dark. Blackout stops nothing, it only blacks out the output.
 
+**Freeze** (next to blackout, and **Freeze output** in the Desk's Global section) holds the current picture on every projector while you keep editing: change shaders, sliders, zones or launch scenes, and nothing moves on the wall until you press it again. The staged preview keeps running. The output monitor and recordings show what the projectors show, the held picture (sound keeps recording). Blackout still works while frozen, and the held picture returns when you release it. If you freeze during a blackout, the first picture after it is the one held. Releasing the freeze cuts to the live output; if a scene is still fading in, the fade starts from the held picture. Like any control, Freeze output can be linked to a pad or input from its **⋯** menu (a note holds the picture while pressed; a Launchpad *Toggle* pad or a trigger can switch it). It is a live switch: it is never saved in a show, and loading a show turns it off.
+
 | Key | What it does |
 | --- | --- |
 | **B** | Blackout on or off. |
@@ -163,7 +165,9 @@ Values that range from 0 to 1 appear from 0 to 100 in the browser; the API and s
 
 ## Scenes and Cues
 
-Set up a look on the Desk, then open **Scenes** and press **Save this look**. It stores what is on the output right now as a scene: the shader, the decks, their parameters and the text and object/image layers. The name is suggested (**Scene name**), and **Fade into it** sets the seconds until the new scene, with the presets Cut, 1 s, 2 s and 5 s or any value from 0 to 15 in **Fade (s)**. A zero value cuts immediately. Blackout has priority over any fade. Saving under an existing name asks before replacing that scene. The scene is added to the cue list unless you untick **Also add to the cue list**.
+Set up a look on the Desk, then open **Scenes** and press **Save this look**. It stores what is on the output right now as a scene: the shader, the decks, their parameters and the text and object/image layers. The name is suggested (**Scene name**), and **Fade into it** sets the seconds until the new scene, with the presets Cut, 1 s, 2 s and 5 s or any value from 0 to 15 in **Fade (s)**. A zero value cuts immediately. Blackout has priority over any fade.
+
+**Transition** chooses how the fade looks: **Crossfade** (default), **Dip to black**, **White flash**, **Wipe right**, **Wipe up**, **Iris**, **Glitch cut** or **Pixel dissolve**. It lasts as long as the fade, so a fade of 0 is a plain cut. When a scene is launched, the picture going out is composed once and held still, and the incoming scene runs live underneath, so the Pi never renders two scenes per frame. Zones, masks, corner and mesh correction and edge blending apply to both (the flash and the glitch only light the mapped surfaces). Wipes and the iris run across the whole canvas, so two projectors share one sweep. Launching again during a transition starts from the mix that was on screen. Saving under an existing name asks before replacing that scene. The scene is added to the cue list unless you untick **Also add to the cue list**.
 
 ![Scenes: scene cards with thumbnails and a cue list marked Live and Next](img/scenes.png)
 
@@ -176,6 +180,8 @@ Each scene card has a **Launch** button and an **Edit** menu:
 - **Delete**: removes the scene.
 
 The **Cue list** is the running order. The cue that is live and the next one are marked, and **Go** launches the next one. **Previous** and **Next** step through the list from Scenes, from the Live Workspace and, in the advanced view, from the Desk. Tap a cue to jump to it, drag its handle (or use the arrows) to reorder, and press **×** to take it off the list without deleting the scene. **Go**, **Previous** and **Next** also work in Perform mode. Save the project (**Save** in the top bar) to keep the scenes and their list. To trigger a cue from MIDI or audio, choose the "launch a scene" action in **Triggers**.
+
+**Auto-cycle** (above the list) keeps launching the next cue and wraps around at the end, each scene with its own fade and transition. Set the interval in seconds (1 to 3600) or in bars (1 to 256). Bars are counted on the musical clock: while it is not running the cycle waits and says so. Launching anything yourself (a card, a cue, Go, a pad, a trigger) restarts the interval. Blackout stops it, and so does loading a show. It runs on the desk, so it carries on if you close the browser. The setting is not saved with the show. Over the API: `POST /api/scene` with `{"action": "auto", "on": true, "unit": "seconds", "interval": 20}`; the state reports it under `scene.auto`. `save` accepts `"transition"`: `crossfade`, `dip`, `flash`, `wipe-right`, `wipe-up`, `iris`, `glitch` or `dissolve`.
 
 The same actions are available over the API: `POST /api/scene` accepts the actions `rename` and `duplicate` with `{"name": ..., "new_name": ...}` alongside the existing ones.
 

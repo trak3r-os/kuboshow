@@ -32,7 +32,7 @@ from scenes import SceneBank
 from tempo import Tempo, validate_tempo
 from timecode import TimecodeFollower
 from binding_response import ResponseBank
-from model import (OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _default_output, _validate_base,
+from model import (LIVE_PARAMS, OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _default_output, _validate_base,
                    _validate_output, checked, output_binding_schema, source_ok, validate)
 from triggers import Triggers
 from venue_profiles import VenueProfiles
@@ -96,6 +96,7 @@ class Store(ShowPerformance):
         self._display = ("screen", None)   # (kind, reason): set by desk.py, see set_display
         self._seen = {}
         self._blackout = False
+        self._freeze = False       # live state like blackout: never saved, off after loading a show
         self._scene_entered_at = clock()
         self._event_loss_at = None
         self._event_fallback_latched = False
@@ -250,6 +251,7 @@ class Store(ShowPerformance):
         if self._morph_position is not None:
             vals.update(interpolate_morph(self._doc["morph"], *self._morph_position))
         vals["blackout"] = self._blackout
+        vals["freeze"] = self._freeze or bool(self._tempo_overrides.get("freeze"))
         return vals
 
     def _effective_outputs(self, *, render=False):
@@ -384,6 +386,7 @@ class Store(ShowPerformance):
     def _state(self):
         pos = self._current_position()
         scene = self._scenes.state()
+        scene["auto"] = self._scenes.auto.state(self._clock_running())
         staged = scene.get("staged")
         staged_revision = staged["revision"] if staged else None
         return {
@@ -511,6 +514,8 @@ class Store(ShowPerformance):
             self._tick_song(position)
             self._tick_arrangement(position)
             self._tick_event_fallback(position)
+            self._tick_cycle()
+            position = self._current_position()
             snap = self._effective(position)
             snap["shader"] = self._shader
             self._add_band_uniforms(snap)
@@ -738,6 +743,7 @@ class Store(ShowPerformance):
         with self._lock:
             doc["outputs"] = self._doc["outputs"]
             self.configure(doc)
+            self._reset_live_show_state()
             self._scene_command({"action": "launch", "index": 0})
             return dict(self._state(), skippedCapture=skipped)
 
@@ -758,11 +764,12 @@ class Store(ShowPerformance):
             self._triggers.tick()
             self._tick_tempo()
             self._tick_arrangement(self._current_position())
+            self._tick_cycle()
             return self._state()
 
     @document_edit(
-        group=lambda _, patch: tuple(sorted(patch.keys() - {"blackout"})),
-        skip=lambda _, patch: isinstance(patch, dict) and not (patch.keys() - {"blackout"}),
+        group=lambda _, patch: tuple(sorted(patch.keys() - LIVE_PARAMS)),
+        skip=lambda _, patch: isinstance(patch, dict) and not (patch.keys() - LIVE_PARAMS),
     )
     def update(self, patch):
         with self._lock:
@@ -774,8 +781,8 @@ class Store(ShowPerformance):
                 # A second launch of the same clip must also restart a one-shot.
                 self._clip_revision += 1
             for k, v in patch.items():
-                if k == "blackout":
-                    self._blackout = v
+                if k in LIVE_PARAMS:
+                    self._set_live(k, v)
                 else:
                     self._doc["base"][k] = checked(k, v)
                     self._overrides[k] = checked(k, v)
@@ -814,6 +821,9 @@ class Store(ShowPerformance):
                     self._active_responses[param] = b
                 else:
                     self._active_responses.pop(param, None)
+                if param == "freeze":      # not an override: it is not part of the show
+                    self._set_live(param, self._bound_value(b, shaped))
+                    continue
                 self._overrides[param] = self._bound_value(b, shaped)
                 self._capture(param, self._overrides[param])
             self._triggers.feed(source, float(value))
@@ -830,6 +840,35 @@ class Store(ShowPerformance):
         global_bindings = [b for b in self._doc.get('bindings', []) if b.get('param') not in params]
         return global_bindings + list(scene_bindings)
 
+    def _set_live(self, param, value):
+        """Blackout and freeze: operator switches that are not part of the show."""
+        if param == "blackout":
+            self._blackout = value
+            if value:
+                self._scenes.auto.stop()
+        else:
+            self._freeze = bool(value)
+
+    def _clock_running(self):
+        return bool(self._tempo.enabled and self._tempo_sources.get("clock.running"))
+
+    def _bar_fraction(self):
+        if not self._tempo.enabled:
+            return 0.0
+        # Same tolerance as Tempo.advance: a launch on the boundary is at the start of the bar.
+        return (self._tempo.musical_position / self._bar_length() + 1e-6) % 1
+
+    def _tick_cycle(self):
+        """Auto-cycle: launch the next cue when it is due. Runs with the renderer, not in the browser."""
+        auto, cues = self._scenes.auto, self._doc["cues"]
+        if not auto.on:
+            return
+        if self._blackout or not cues:
+            auto.stop()
+        elif auto.due(self._clock_running()):
+            if self._scene_command({"action": "launch", "index": self._scenes.next_index(cues)}):
+                self._capture_scene(self._scenes.state()["current"])
+
     @staticmethod
     def _bound_value(binding, value):
         low, high = binding["low"], binding["high"]
@@ -842,6 +881,8 @@ class Store(ShowPerformance):
         if not self._tempo.enabled and not self._tempo_sources:
             return
         beats, bars, sources = self._tempo.advance()
+        if bars > 0 and sources.get("clock.running"):
+            self._scenes.auto.count_bars(bars)
         if beats and self._morph_pending is not None:
             self._morph_position, self._morph_pending = self._morph_pending, None
         self._tempo_overrides = {
@@ -1143,7 +1184,7 @@ class Store(ShowPerformance):
 
     def _capture(self, param, value):
         rec = self._rec
-        if rec is None or not self._playing or param not in PARAMS:
+        if rec is None or not self._playing or param not in PARAMS or param in LIVE_PARAMS:
             return
         if rec["params"] is not None and param not in rec["params"]:
             return
@@ -1256,7 +1297,10 @@ class Store(ShowPerformance):
         elif layers is not None:
             current["_layers"] = copy.deepcopy(layers)
         scene = self._scenes.command(cmd, self._doc, self._shader, current)
+        if action == "auto":
+            self._scenes.auto.restart(self._bar_fraction())
         if scene is not None:
+            self._scenes.auto.restart(self._bar_fraction())     # any launch restarts the interval
             self._musical.clip_play.clear()
             self._shader = scene["shader"]
             self._live_layers = scene.get("layers")
@@ -1270,9 +1314,13 @@ class Store(ShowPerformance):
         return scene is not None
 
     @document_edit(skip=lambda _, cmd: isinstance(cmd, dict)
-                   and cmd.get("action") in ("launch", "next", "previous", "stage", "take", "clear_stage"))
+                   and cmd.get("action") in ("launch", "next", "previous", "stage", "take", "clear_stage", "auto"))
     def scene(self, cmd):
         with self._lock:
+            if isinstance(cmd, dict) and cmd.get("action") == "auto":
+                if cmd.get("on") is True and self._blackout:
+                    raise ValueError("Turn blackout off before starting auto-cycle.")
+                self._tick_tempo()
             ok = self._scene_command(cmd)
             if isinstance(cmd, dict) and cmd.get("action") == "rename":
                 self._triggers.configure(self._doc["triggers"])
@@ -1335,6 +1383,7 @@ class Store(ShowPerformance):
                         raw = json.load(f)
                     self._doc = validate(raw)
                 self._zone_calibration = None
+                self._reset_live_show_state()
                 self._scenes.reset()
                 self._reset_zone_cues()
                 self._reset_musical()
@@ -1572,6 +1621,7 @@ class Store(ShowPerformance):
         self._reset_musical()
         self._live_layers = None
         self._release_morph()
+        self._reset_live_show_state()
         self._scenes.reset()
         self._position = 0.0
         self._playing = False
@@ -1582,6 +1632,11 @@ class Store(ShowPerformance):
         if self._doc["cues"]:
             self._scene_command({"action": "launch", "index": 0})
         return self._state()
+
+    def _reset_live_show_state(self):
+        """A show is never loaded frozen or auto-cycling."""
+        self._freeze = False
+        self._scenes.auto.stop()
 
     def _rule_duration(self, rule_id):
         for r in self._doc["triggers"]:
@@ -1606,8 +1661,8 @@ class Store(ShowPerformance):
                 if t == "set":
                     param = action["param"]
                     value = action["value"]
-                    if param == "blackout":  # not an override: the output stage reads the flag directly
-                        self._blackout = checked(param, value)
+                    if param in LIVE_PARAMS:  # not an override: the output stage reads the flag directly
+                        self._set_live(param, checked(param, value))
                     else:
                         self._override_with_revert(rule, {param: checked(param, value)})
                 elif t == "shader":

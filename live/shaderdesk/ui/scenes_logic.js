@@ -19,7 +19,24 @@ const SceneLogic = (() => {
     return candidate;
   };
 
-  const fadeLabel = (fade) => !fade ? 'Cut' : (Math.round(fade * 10) / 10) + ' s fade';
+  /* Transition styles, in the order of the picker. The first one is the default (see scenes.py). */
+  const TRANSITIONS = [['crossfade', 'Crossfade'], ['dip', 'Dip to black'], ['flash', 'White flash'],
+    ['wipe-right', 'Wipe right'], ['wipe-up', 'Wipe up'], ['iris', 'Iris'], ['glitch', 'Glitch cut'], ['dissolve', 'Pixel dissolve']];
+
+  /* "Cut", "2 s fade", or "2 s wipe up" for a scene with its own transition style. */
+  const fadeLabel = (fade, transition) => {
+    if (!fade) return 'Cut';
+    const style = TRANSITIONS.slice(1).find(t => t[0] === transition);
+    return (Math.round(fade * 10) / 10) + ' s ' + (style ? style[1].toLowerCase() : 'fade');
+  };
+
+  /* Status line of the auto-cycle: what it is waiting for. */
+  const autoLabel = (auto) => {
+    if (!auto || !auto.on) return '';
+    if (auto.waiting) return 'Waiting for the musical clock';
+    const n = Math.ceil(auto.remaining || 0);
+    return auto.unit === 'bars' ? `Next cue in ${n} bar${n === 1 ? '' : 's'}` : `Next cue in ${n} s`;
+  };
 
   /* Move one item; returns a new array (the original is untouched). */
   const move = (list, from, to) => {
@@ -58,6 +75,6 @@ const SceneLogic = (() => {
     return { shaderDeck, decks: decks.map(d => labels[d] || d) };
   };
 
-  return { suggestName, copyName, fadeLabel, move, nextCue, dropIndex, cuePositions, lookSummary };
+  return { TRANSITIONS, autoLabel, suggestName, copyName, fadeLabel, move, nextCue, dropIndex, cuePositions, lookSummary };
 })();
 if (typeof module !== 'undefined') module.exports = SceneLogic;

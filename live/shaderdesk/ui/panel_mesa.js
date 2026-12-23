@@ -762,7 +762,7 @@
       items.push({ text: 'Link to a knob or input…', hint: 'Then move a MIDI knob, fader or input to assign it', run: () => startLearn(key) });
     }
     // Written by the animation agent; it may load after this file, so check every time.
-    if (param.type !== 'text' && App.animate && typeof App.animate.open === 'function') {
+    if (param.type !== 'text' && key !== 'freeze' && App.animate && typeof App.animate.open === 'function') {
       items.push({ text: track ? 'Edit animation…' : 'Animate…', hint: 'Make it move on its own, over time', run: () => App.animate.open(key) });
     }
     const isDefault = param.default === undefined || App.state.values[key] === param.default;

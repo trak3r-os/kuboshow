@@ -18,7 +18,7 @@ from zone_shaders import ZoneShaders, shader_names as zone_shader_names
 from output_gl import FRAGMENTO_SALIDA, FRAGMENTO_SALIDA_WARP, OutputPass  # noqa: F401 (reexportados)
 from output_gl import _recorte_efectivo
 from quality import DEFAULT_QUALITY, Governor
-from scene_gl import SceneFade
+from scene_gl import SURFACE_STYLES, SceneFade
 
 SHADERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shaders")
 
@@ -29,6 +29,7 @@ class Projection:
     bind: Callable[[], None] | None
     output: OutputPass
     fade: SceneFade | None = None
+    hold: SceneFade | None = None          # the picture shown while the output is frozen
 
     def select(self):
         if self.bind is not None:
@@ -78,6 +79,8 @@ class Renderer(Input):
         self._zone_calibration_pass = None
         self._av_capture = None
         self._scene_revision = self._scene_fade_id = 0
+        self._scene_style = "crossfade"
+        self._held = False
         self._output = None
 
     def _ensure_gl(self):
@@ -160,26 +163,24 @@ class Renderer(Input):
         if chart is None and self._zone_calibration_pass is not None:
             self._zone_calibration_pass.release()
             self._zone_calibration_pass = None
-        self._quality(snapshot, start)
+        freeze = bool(snapshot.get("freeze"))
+        blackout = bool(snapshot.get("blackout"))
+        showing_held = freeze and self._held and not blackout
+        if not showing_held:        # a held frame costs next to nothing: it would mislead the governor
+            self._quality(snapshot, start)
         last = getattr(self, "_last_seconds", time)
         self._time += float(snapshot.get("speed", 0.0)) * (time - last)
         self._last_seconds = time
         self._frame = int(frame)
 
-        transition = snapshot.get("sceneTransition")
-        revision = snapshot.get("sceneRevision", 0)
-        if revision != self._scene_revision or transition is not None:
-            snapshot["_sceneCutShader"] = True
-        self._scene_revision = revision
-
-        if transition is None and self._scene_fade_id:
-            for projection in self._projections:
-                projection.fade.release()
-            self._scene_fade_id = 0
-        if transition is not None and not snapshot.get("blackout"):
-            self._draw_transition(snapshot, transition, time)
+        if showing_held:
+            self._draw_held()
         else:
-            self._draw(snapshot, time)
+            self._draw_scene(snapshot, time, thawed=self._held and not freeze)
+            if freeze and not self._held and not blackout:
+                self._hold()
+        if not freeze and self._held:
+            self._drop_hold()
 
         if self._preview is not None and self._preview.enabled:
             self._projections[0].select()
@@ -221,17 +222,62 @@ class Renderer(Input):
         if profile.text_depth != 1 and "depth" in snapshot:
             snapshot["depth"] = max(.02, snapshot["depth"] * profile.text_depth)
 
-    def _draw_transition(self, snapshot, transition, time):
-        if self._scene_fade_id != transition["id"]:
+    def _draw_scene(self, snapshot, time, *, thawed):
+        transition = snapshot.get("sceneTransition")
+        revision = snapshot.get("sceneRevision", 0)
+        # After a freeze the deck's own shader dissolve would start from a stale frame: cut instead.
+        if revision != self._scene_revision or transition is not None or thawed:
+            snapshot["_sceneCutShader"] = True
+        self._scene_revision = revision
+
+        if transition is None and self._scene_fade_id:
+            for projection in self._projections:
+                projection.fade.release()
+            self._scene_fade_id = 0
+        if transition is not None and not snapshot.get("blackout"):
+            self._draw_transition(snapshot, transition, time, thawed)
+        else:
+            self._draw(snapshot, time)
+
+    def _hold(self):
+        """Keeps a copy of what has just been drawn on every output."""
+        for projection in self._projections:
+            projection.select()
+            if projection.hold is None:
+                projection.hold = SceneFade(self._gl, self._width, self._height, self._vao)
+            projection.hold.freeze(lambda: None)
+        self._held = True
+
+    def _draw_held(self):
+        for projection in self._projections:
+            projection.select()
+            self._gl.glViewport(0, 0, self._width, self._height)
+            projection.hold.overlay(1.0)
+
+    def _drop_hold(self):
+        for projection in self._projections:
+            if projection.hold is not None:
+                projection.hold.release()
+        self._held = False
+
+    def _draw_transition(self, snapshot, transition, time, thawed=False):
+        style = transition.get("style", "crossfade")
+        if thawed:
+            # What is on screen is the held picture: the transition starts from it.
+            for projection in self._projections:
+                projection.fade, projection.hold = projection.hold, projection.fade
+        elif self._scene_fade_id != transition["id"]:
             previous = dict(transition["from"], outputs=snapshot.get("outputs"), _sceneCutShader=True,
                             _projection_time=snapshot.get("_projection_time", 0.0), _offline=self._offline)
             if self._governor.profile.text_depth != 1 and "depth" in previous:
                 previous["depth"] = max(.02, previous["depth"] * self._governor.profile.text_depth)
             interrupted = transition.get("interrupted")
-            previous_alpha = 1.0 - interrupted[1] if interrupted and interrupted[0] == self._scene_fade_id else None
-            self._draw(previous, time, freeze=True, alpha=previous_alpha)
-            self._scene_fade_id = transition["id"]
-        self._draw(snapshot, time, alpha=1.0 - transition["progress"])
+            # A launch during a transition starts from the mix that was on screen.
+            on_screen = ((self._scene_style, interrupted[1])
+                         if interrupted and interrupted[0] == self._scene_fade_id else None)
+            self._draw(previous, time, freeze=True, mix=on_screen)
+        self._scene_fade_id, self._scene_style = transition["id"], style
+        self._draw(snapshot, time, mix=(style, transition["progress"]))
 
     def _draw_plan(self, snapshot, freeze):
         """Limit work to this renderer's visible outputs and their sources."""
@@ -260,7 +306,7 @@ class Renderer(Input):
                 needs_scene = True
         return needs_scene, visible
 
-    def _draw(self, snapshot, time, *, freeze=False, alpha=None):
+    def _draw(self, snapshot, time, *, freeze=False, mix=None):
         GL = self._gl
         self._projections[0].select()
         blackout = bool(snapshot.get("blackout", False))
@@ -298,14 +344,15 @@ class Renderer(Input):
 
         for projection in self._projections:
             projection.select()
-            self._draw_projection(projection, snapshot, resultado, modo, freeze, alpha)
+            self._draw_projection(projection, snapshot, resultado, modo, freeze, mix)
 
-    def _draw_projection(self, projection, snapshot, resultado, modo, freeze, alpha):
+    def _draw_projection(self, projection, snapshot, resultado, modo, freeze, mix):
+        """mix = (style, progress) draws the projection's still over the scene."""
         outputs = snapshot.get("outputs", ())
         if projection.bind is not None and (projection.index >= len(outputs)
                                             or not outputs[projection.index]["enabled"]):
             snapshot = dict(snapshot, blackout=True)
-            alpha = None
+            mix = None
         output = projection.output
         if not freeze:
             chart = snapshot.get("_zone_calibration")
@@ -317,9 +364,12 @@ class Renderer(Input):
                 self._zone_calibration_pass.draw(chart["points"], crop)
                 output.finish(dict(snapshot, blackout=True))
                 return
+            if mix is not None and mix[0] in SURFACE_STYLES and not projection.fade.has_surface:
+                projection.fade.surface(lambda: output.draw(
+                    _surface_snapshot(snapshot), resultado, modo, self._frame, projection.index))
             output.draw(snapshot, resultado, modo, self._frame, projection.index)
-            if alpha is not None:
-                projection.fade.overlay(alpha)
+            if mix is not None:
+                projection.fade.transition(*mix, _region(outputs, projection.index))
             output.finish(snapshot)
             return
 
@@ -328,8 +378,8 @@ class Renderer(Input):
 
         def draw_previous():
             output.draw(snapshot, resultado, modo, self._frame, projection.index)
-            if alpha is not None:
-                projection.fade.overlay(alpha)
+            if mix is not None:
+                projection.fade.transition(*mix, _region(outputs, projection.index))
 
         projection.fade.freeze(draw_previous)
 
@@ -380,6 +430,26 @@ class Renderer(Input):
         self._projections[0].select()
         _, _, pixels = self._av_capture.read(self._width, self._height, size)
         return pixels
+
+
+def _region(outputs, index):
+    """Canvas area of an output, chosen as OutputPass.draw chooses the output."""
+    if not outputs:
+        return (0.0, 0.0, 1.0, 1.0)
+    region = outputs[index if 0 <= index < len(outputs) else 0]["region"]
+    return tuple(float(region[key]) for key in "xywh")
+
+
+def _surface_snapshot(snapshot):
+    """The same outputs, lit flat white: geometry, zones, masks and blend without a picture."""
+    outputs = []
+    for output in snapshot.get("outputs") or ():
+        flat = dict(output, calibrationPattern="white", testPattern=False)
+        if flat.get("zones"):
+            flat["zones"] = [zone if zone.get("level", 1) > 0 else dict(zone, enabled=False)
+                             for zone in flat["zones"]]
+        outputs.append(flat)
+    return dict(snapshot, outputs=outputs)
 
 
 @contextmanager

@@ -163,7 +163,7 @@ def _log(msg):
 # Source "neon": the Shadertoy shader of snapshot["shader"]
 # ---------------------------------------------------------------------------
 
-_NO_UNIFORMES = frozenset(("shader", "text", "blackout", "hue", "speed", "level",
+_NO_UNIFORMES = frozenset(("shader", "text", "blackout", "freeze", "hue", "speed", "level",
                            "_sceneCutShader", "sceneRevision", *POST_KEYS))
 
 # Hook for decks_texture (task 2.2: iChannel0..3 and multipass buffers): factory(neon, ident,
