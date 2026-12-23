@@ -290,6 +290,9 @@ def main(argv=None):
     from video_library import ClipLibrary
 
     media = ClipLibrary(args.data) if args.data else None
+    import catalog
+    if args.data and catalog.user_dir() is None:        # a desk export already passes its own
+        catalog.set_user_dir(args.data / "user_shaders")
 
     if args.clean:
         doc = clean_output(doc)

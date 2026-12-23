@@ -153,6 +153,8 @@
         ['Start a show', 'Ready-made shows with scenes and a cue list. Load replaces the open show; you are asked first if it has changes not saved as a project.'],
         ['Projects', 'Save the whole show under a name and load it later. This is where your work is kept. The header Save button does the same.'],
         ['Shaders', 'Search, filter by cost and keep favorites (the star) at the top. Tap a card to put the shader on screen. Cost says how hard it works the Raspberry Pi: Low runs smoothly, High may drop frames. The advanced view adds Deck A and Deck B buttons.'],
+        ['Import shader', 'Paste Shadertoy, GLSL or ISF code, or choose a .glsl/.frag/.fs/.txt file, and give it a title. The desk compiles it and reports errors with the line of your code. Delete removes an import.'],
+        ['Not measured', 'No frame rate has been measured for it on the Pi, so try it before the show. Measured only (on by default) hides such shaders from the built-in set; your imports are always listed.'],
         ['Demos and audio presets', 'Example shows and ready-made sound reactions. Loading one replaces the open show (an audio preset keeps your projector setup). Stage, in the advanced view, prepares it in the preview first.'],
         ['Clips', 'Upload an MP4 from this device (up to 512 MB), pick it, then Mix clip with shader. Video rundowns import a whole planned show.'],
         ['Export / import show', 'A show as a file, to take it to another machine. Importing replaces the open show.'],

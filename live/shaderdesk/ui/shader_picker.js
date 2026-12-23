@@ -90,7 +90,7 @@
     : App.el('div', { class: cls });
 
   App.shaderPicker = () => {
-    let shaders = [], current = null, filter = { query: '', cost: '', only: '', knobs: false }, shown = CHUNK, ranked = [], recent = readList(RECENT_KEY);
+    let shaders = [], unlisted = [], current = null, filter = { query: '', cost: '', only: '', knobs: false }, shown = CHUNK, ranked = [], recent = readList(RECENT_KEY);
     let dialog, search, grid, count, moreBtn, filterBtns = {};
 
     const button = App.el('button', { type: 'button', class: 'desk-shader-btn', 'aria-haspopup': 'dialog', onclick: () => open() });
@@ -98,7 +98,9 @@
       App.el('span', { class: 'desk-shader-label' }, 'Shader'), button);
 
     const isOn = patch => patch.knobs ? filter.knobs : patch.cost !== undefined ? filter.cost === patch.cost : filter.only === patch.only;
-    const byId = id => L.withBuiltin(shaders).find(s => s.id === id) || { id, title: id };
+    // `unlisted`: unmeasured shaders, chosen from the Library only; the button still shows their name.
+    const byId = id => L.withBuiltin(shaders).find(s => s.id === id) || unlisted.find(s => s.id === id) || { id, title: id };
+    const notMeasured = shader => (shader.measured === false ? 'Not measured on the Pi' : '');
 
     function paintButton() {
       const shader = byId(current || 'neon');
@@ -109,7 +111,8 @@
       button.setAttribute('aria-label', 'Shader: ' + label + '. Change shader');
       button.replaceChildren(thumb(shader, 'desk-shader-thumb'),
         App.el('span', { class: 'desk-shader-name' }, label,
-          App.el('span', { class: 'desk-shader-sub' }, shader.builtin ? 'Built-in default' : (shader.author ? 'by ' + shader.author : ''))),
+          App.el('span', { class: 'desk-shader-sub' }, shader.builtin ? 'Built-in default'
+            : [shader.author ? 'by ' + shader.author : '', notMeasured(shader)].filter(Boolean).join(' · '))),
         costChip(shader), App.el('span', { class: 'desk-shader-change', 'aria-hidden': 'true' }, 'Change ›'));
     }
 
@@ -219,7 +222,8 @@
           onclick: () => pick(shader),
         }, thumb(shader, 'desk-pick-thumb'), costChip(shader), favs.has(shader.id) ? App.el('span', { class: 'desk-pick-star', 'aria-hidden': 'true' }, '★') : null,
         App.el('span', { class: 'desk-pick-title' }, shader.title || shader.id,
-          App.el('small', {}, shader.builtin ? 'Built-in default' : (dead ? 'Not runnable' : shader.author || ''), knobBadge(shader)))));
+          App.el('small', {}, shader.builtin ? 'Built-in default'
+            : (dead ? 'Not runnable' : [shader.author, notMeasured(shader)].filter(Boolean).join(' · ')), knobBadge(shader)))));
       }
       if (!ranked.length) grid.replaceChildren(App.el('div', { class: 'desk-pick-empty' },
         shaders.length ? 'No shaders match.' : 'Loading shaders…'));
@@ -243,7 +247,7 @@
     return {
       root,
       open,
-      setShaders(list) { shaders = list || []; current = current || 'neon'; paintButton(); if (dialog && dialog.open) refilter(); },
+      setShaders(list, extra) { shaders = list || []; unlisted = extra || []; current = current || 'neon'; paintButton(); if (dialog && dialog.open) refilter(); },
       render(state) {
         if (state.shader !== current) {
           // Shaders chosen anywhere (Library, scenes, cues) count as recently used too.

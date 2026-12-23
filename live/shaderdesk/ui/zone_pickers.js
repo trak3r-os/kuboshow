@@ -21,6 +21,7 @@
   `);
 
   let shaderList = null;
+  App.on('shaders', () => { shaderList = null; });
   function shaders() {
     if (!shaderList) {
       shaderList = fetch('/api/shaders').then(res => res.json()).then(data =>

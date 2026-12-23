@@ -68,6 +68,12 @@ _DIRECTIVA_RE = re.compile(r'^\s*//!\s*(.*?)\s*$')
 _CANAL_RE = re.compile(r'^iChannel([0-3])\s*=\s*(\S.*)$')
 _CABECERA_RE = re.compile(r'^\s*//\s*(Autor|Licencia|Título)\s*:\s*(\S.*?)\s*$', re.I)
 _INFORME_DRM = 'drm_720p60.json'
+UNMEASURED_FILE = 'unmeasured.json'
+# Imported shaders live in the desk data directory, never next to the repository ones.
+USER_PREFIX = 'user_'
+USER_ID_RE = re.compile(r'user_[a-z0-9_]{1,59}')
+USER_DIR_ENV = 'KUBOSHOW_USER_SHADERS'      # inherited by offline renders
+_user_revisions = {}
 _MANDO_RE = re.compile(r'^\s*//\s*Mando\s*:\s*([1-4])\s*=\s*(\S.*?)\s*$', re.I)
 
 _TIPOS = {'ninguno': 'ninguno', 'none': 'ninguno', 'textura': 'textura', 'texture': 'textura',
@@ -495,6 +501,89 @@ def biblioteca_drm(dir: str, *, dual: bool = False, mode: Optional[str] = None) 
         for entry in entries:
             entry['dual_gpu_ms'] = aprobados[entry['id']]['dual_ms_p95']
     return sorted(entries, key=lambda entry: (entry['title'].casefold(), entry['id']))
+
+
+def unmeasured(dir: str, *, mode: Optional[str] = None) -> List[Dict]:
+    """Shaders listed in unmeasured.json ({"shaders": {id: {"sha256", "gpu_ms", "note"}}}) that the DRM
+    report of the output mode does not mention at all: a measurement, passed or failed, always wins.
+    The file is optional and a broken one lists nothing; the reports are only read."""
+    try:
+        listed = json.loads((Path(dir) / UNMEASURED_FILE).read_text(encoding='utf-8'))['shaders']
+        measured = json.loads(informe_drm(dir, mode).read_text(encoding='utf-8'))['shaders']
+        wanted = {ident: {'sha256': info['sha256'], 'fps_min': None}
+                  for ident, info in listed.items()
+                  if ident not in measured and isinstance(info, dict) and isinstance(info.get('sha256'), str)}
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        print('unmeasured shaders not listed: %s' % error, flush=True)
+        return []
+    entries = scan(dir, verified=wanted)
+    for entry in entries:
+        info = listed[entry['id']]
+        ms = info.get('gpu_ms')
+        note = info.get('note')
+        entry['measured'] = False
+        entry['gpu_ms'] = ms if type(ms) in (int, float) and 0 < ms < 1e6 else None
+        entry['note'] = note[:200] if isinstance(note, str) else ''
+    return sorted(entries, key=lambda entry: (entry['title'].casefold(), entry['id']))
+
+
+# ---------------------------------------------------------------------------
+# Imported shaders (see shader_import.py and user_shaders.py)
+# ---------------------------------------------------------------------------
+
+def set_user_dir(path) -> None:
+    if path is None:
+        os.environ.pop(USER_DIR_ENV, None)
+    else:
+        os.environ[USER_DIR_ENV] = str(Path(path).absolute())
+
+
+def user_dir() -> Optional[Path]:
+    path = os.environ.get(USER_DIR_ENV)
+    return Path(path) if path else None
+
+
+def revision(ident: str) -> int:
+    """Changes when an imported shader is replaced, so the renderer compiles it again."""
+    return _user_revisions.get(ident, 0)
+
+
+def touch(ident: str) -> None:
+    _user_revisions[ident] = revision(ident) + 1
+
+
+def user_library(only: Optional[str] = None) -> List[Dict]:
+    """Imported shaders (all of them, or the one called `only`). Unreadable files and links are skipped."""
+    folder = user_dir()
+    if folder is None:
+        return []
+    ids = set()
+    try:
+        for path in ([folder / (only + '.glsl')] if only else folder.glob(USER_PREFIX + '*.glsl')):
+            if USER_ID_RE.fullmatch(path.stem) and not path.is_symlink() and path.is_file():
+                try:
+                    path.read_text(encoding='utf-8')
+                    ids.add(path.stem)
+                except (OSError, UnicodeError) as error:
+                    print('imported shader skipped: %s' % error, flush=True)
+        entries = scan(str(folder), shader_ids=ids) if ids else []
+    except OSError:
+        return []
+    for entry in entries:
+        entry['measured'] = False
+        entry['user'] = True
+    return sorted(entries, key=lambda entry: (entry['title'].casefold(), entry['id']))
+
+
+def find_entry(dir: str, shader_id: str) -> Optional[Dict]:
+    """Catalogue entry of any shader that can be chosen by id: imported or in `dir`."""
+    if USER_ID_RE.fullmatch(shader_id):
+        entry = next(iter(user_library(only=shader_id)), None)
+        if entry is not None:
+            return entry
+    return next(iter(scan(dir, shader_ids={shader_id})), None)
 
 
 def runnable(entry: Dict) -> bool:

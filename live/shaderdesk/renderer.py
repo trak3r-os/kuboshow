@@ -74,6 +74,7 @@ class Renderer(Input):
         self._av_output = getattr(store, "av_output", None)
         self._banner = getattr(store, "banner", None)
         self._netinfo = getattr(store, "netinfo", None)
+        self._compiler = getattr(store, "shader_compiler", None)
         self._banner_pass = None
         self._zone_calibration_pass = None
         self._av_capture = None
@@ -152,6 +153,8 @@ class Renderer(Input):
     def render(self, frame, time):
         if not self._initialized:
             return
+        if self._compiler is not None and self._compiler.pending:
+            self._compiler.service(self._gl)        # an imported shader waits for its compile check
         start = perf_counter()
         snapshot = self.store.snapshot()
         if self._offline:

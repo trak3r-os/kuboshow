@@ -198,6 +198,7 @@ class Neon(DeckSource):
         self._id = None            # id of the shader actually on screen
         self._pedido = None
         self._fallido = None       # last id that did not compile (not retried)
+        self._rev = self._fallido_rev = 0       # catalog.revision of those two ids
         self._error = None
         self._previo = None        # texture with the last frame of the previous shader
         self._fundido_t0 = None
@@ -208,7 +209,12 @@ class Neon(DeckSource):
 
     # --- carga ---
     def _cargar(self, ident):
-        """GLSL source of the id: shaders/<id>.glsl and, if not present, <raiz>/<id>.glsl (e.g. neon)."""
+        """GLSL source of the id: an imported shader, else shaders/<id>.glsl, else <raiz>/<id>.glsl (e.g. neon)."""
+        if catalog.USER_ID_RE.fullmatch(ident) and catalog.user_dir() is not None:
+            try:
+                return catalog.load_source(catalog.user_dir(), ident)
+            except FileNotFoundError:
+                pass
         try:
             return catalog.load_source(SHADERS_DIR, ident)
         except FileNotFoundError:
@@ -257,10 +263,11 @@ class Neon(DeckSource):
     # --- shader change ---
     def _cambiar(self, ident, ctx):
         gl = self.gl
+        revision = catalog.revision(ident)
         try:
             plan, nuevo = self._plan_nuevo(ident, self._cargar(ident))
         except Exception as e:
-            self._fallido = ident
+            self._fallido, self._fallido_rev = ident, revision
             self._error = "shader %s: %s" % (ident, e)
             _log(self._error)
             if self._prog is None:
@@ -275,6 +282,7 @@ class Neon(DeckSource):
         self._prog = nuevo
         self._locs = {}
         self._id = ident
+        self._rev = revision
         self._fallido = None
         self._error = None
         if viejo is not None:
@@ -314,12 +322,13 @@ class Neon(DeckSource):
             self._fundido_t0 = None
         pedido = str(params.get("shader", "neon"))
         self._pedido = pedido
+        revision = catalog.revision(pedido)         # an imported shader can be replaced under the same id
         if self._prog is None and self._fallido is None:
             self._cambiar(pedido, ctx)
-        elif pedido == self._id:
+        elif pedido == self._id and revision == self._rev:
             self._error = None
             self._fallido = None
-        elif pedido != self._fallido:
+        elif pedido != self._fallido or revision != self._fallido_rev:
             self._cambiar(pedido, ctx)
         if self._prog is None:
             self._arrancar_con_respaldo()

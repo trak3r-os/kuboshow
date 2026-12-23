@@ -98,6 +98,7 @@
       let lastActiveSig = '';
       let busy = false;
       let refreshedAt = -Infinity;
+      App.on('shaders', () => { refreshedAt = -Infinity; });
 
       async function loadOptions(url, list, options) {
         try {

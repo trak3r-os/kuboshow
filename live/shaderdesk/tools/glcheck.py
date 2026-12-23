@@ -8,6 +8,7 @@ Usage (from live/shaderdesk):
 Checks, with the SAME code used by the show (decks.compilar_programa):
   - the output fragment shader + A/B composition (output_gl.FRAGMENTO_SALIDA),
   - the own sources: grid, marker and the neon fade pass,
+  - the sample imports of test_shader_import.py, converted by shader_import,
   - neon.glsl and shaders/*.glsl wrapped in the Shadertoy preamble of decks.py; those that use
     iChannel* or `//!` directives (textures, video, buffers) are compiled pass by pass with the
     preamble of channels from decks_texture.py (the same used by the show).
@@ -85,6 +86,12 @@ def main():
             compilar_canales(nombre, fuente, obligatorio)
         else:
             compilar(nombre, vs, decks._PREAMBULO_SHADERTOY + fuente + "\n", obligatorio)
+
+    print("imported samples (shader_import)")
+    import shader_import
+    from test_shader_import import SAMPLES
+    for nombre, fuente in SAMPLES.items():
+        compilar("import " + nombre, vs, decks._PREAMBULO_SHADERTOY + shader_import.convert(fuente, nombre).source + "\n")
 
     print("shaders Shadertoy")
     pedidos = [a for a in sys.argv[1:] if not a.startswith("-")]
