@@ -1202,6 +1202,15 @@ def probar_shell(browser, url):
     page = abrir(desktop)
     assert page.evaluate("App.current") == "guide"
     assert page.evaluate(labels) == ["Start", "Build", "Connect"]
+    # Every panel injects its own styles into the page: none may leave a primary button hard to read (WCAG AA is 4.5).
+    contrast = page.evaluate("""() => {
+      const light = colour => colour.match(/[\\d.]+/g).slice(0, 3)
+        .map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+        .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+      return [...document.querySelectorAll('.btn.pri:not(:disabled)')].map(button => {
+        const style = getComputedStyle(button), [low, high] = [style.color, style.backgroundColor].map(light).sort((a, b) => a - b);
+        return [button.textContent, (high + .05) / (low + .05)]; }); }""")
+    assert len(contrast) > 10 and all(ratio >= 4.5 for _, ratio in contrast), contrast
     more = page.locator(".rail-more")
     assert re.fullmatch(r"\+ Advanced \(\d+\)", more.inner_text()), more.inner_text()
     more.click()

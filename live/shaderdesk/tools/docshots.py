@@ -404,8 +404,7 @@ def panels(url, out, only):
             shots.resize(DESKTOP["height"])
         if wanted("library"):
             shots.select("lib", 1500)
-            page.evaluate("""() => { const heading = [...document.querySelectorAll('#lib h2, #lib h3, [data-panel=lib] h3')]
-                .find(node => /shaders/i.test(node.textContent)); if (heading) heading.scrollIntoView({block: 'start'}); }""")
+            page.locator("#p-lib").get_by_role("region", name="Projects").evaluate("e => e.scrollIntoView({block: 'start'})")
             page.wait_for_timeout(1500)
             shots.shot("library.png")
         if wanted("inputs"):

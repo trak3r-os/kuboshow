@@ -375,7 +375,7 @@
     .morph-badge-3 { bottom: 8px; right: 8px; }
     .morph-badge-active {
       background: var(--accent, #4aa3ff);
-      color: #fff;
+      color: #04211b;
       box-shadow: 0 0 10px var(--accent, #4aa3ff);
     }
     .morph-readout { margin: 0; font-size: 0.85rem; color: var(--muted, #888); font-variant-numeric: tabular-nums; }
@@ -415,8 +415,8 @@
       background: var(--bg-deep, #101820);
       color: inherit;
     }
-    .morph-panel .btn { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border, #2a2f38); background: var(--card-bg, #1a2028); color: inherit; cursor: pointer; }
-    .btn.pri { background: var(--accent, #4aa3ff); color: #fff; border-color: transparent; }
+    .morph-panel .btn { padding: 6px 10px; border-radius: 6px; }
+    .morph-panel .btn:not(.pri) { border-color: var(--border, #2a2f38); background: var(--card-bg, #1a2028); color: inherit; }
     .morph-panel .btn:hover { filter: brightness(1.1); }
   `);
 

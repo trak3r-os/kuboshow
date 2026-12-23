@@ -49,7 +49,7 @@
     .tempo-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--line); align-self: center; transition: background .1s; }
     .tempo-dot.tick { background: var(--accent); box-shadow: 0 0 16px var(--accent); }
     .tempo-tap { width: 100%; max-width: 460px; min-height: 104px; font-size: 26px; font-weight: 700; letter-spacing: .02em; border-radius: 16px; touch-action: manipulation; user-select: none; color: var(--amber-ink); }
-    .tempo-tap:active { transform: scale(.985); background: color-mix(in srgb, var(--accent) 25%, var(--panel2)); }
+    .tempo-tap:active { transform: scale(.985); filter: brightness(1.12); }
     .tempo-line { font-size: 13px; color: var(--dim); max-width: 460px; line-height: 1.45; }
     .tempo-line small { display: block; margin-top: 4px; font: 12px var(--mono); }
     .tempo-sec { font-weight: 700; margin: 0 0 4px; }

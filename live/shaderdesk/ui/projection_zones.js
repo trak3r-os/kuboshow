@@ -7,7 +7,7 @@
     pulse: ['Pulse', 'Breathes between two colours.'],
     outline: ['Outline', 'Only the edge glows, with animated looks.'],
     shader: ['Shader', 'A moving generative pattern inside the surface.'],
-    scene: ['Show image', 'Shows part of the main show picture here.'],
+    scene: ['Main picture', 'Shows part of the main show picture here.'],
     mask: ['Mask', 'Keeps the surface dark, like a hole in the light.'],
   };
   const shaderLimit = ZoneLogic.SHADER_LIMIT;
@@ -377,7 +377,7 @@
         focus.textContent = expanded ? 'Exit focus' : 'Expand';
         focus.setAttribute('aria-pressed', String(expanded));
       }
-      const distribute = button('Span across all show image zones', () => {
+      const distribute = button('Span across all Main picture zones', () => {
         const next = ZoneLogic.distribute(zones);
         if (next) commit(next);
       });
@@ -1233,7 +1233,7 @@
         for (const control of splitButtons) control.disabled = !splittable;
         splitNote.textContent = splittable ?
           'Replaces this zone with tiles that follow its perspective, touching or a gap apart. Repeat shows the whole ' +
-          'picture in every tile; Span continues one picture across them (Show image and Shader).' :
+          'picture in every tile; Span continues one picture across them (Main picture and Shader).' :
           'Needs a convex zone with four points.';
         primary.hidden = isMask || zone.mode === 'scene' || isShader || !!media;
         secondary.hidden = !['gradient', 'pulse'].includes(zone.mode) || !!media;

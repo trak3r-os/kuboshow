@@ -575,7 +575,7 @@
   const defaultShader = items => SHADER_PICKS.find(id => items.some(item => item.id === id)) ||
     (items.find(item => item.cost === 'low') || items[0])?.id || 'neon';
 
-  // Span the scene across the enabled "Show image" zones. Keep unrelated surfaces untouched.
+  // Span the scene across the enabled "Main picture" zones. Keep unrelated surfaces untouched.
   function distribute(zones) {
     const group = zones.filter(z => z.enabled && z.mode === 'scene');
     if (group.length < 2) return null;

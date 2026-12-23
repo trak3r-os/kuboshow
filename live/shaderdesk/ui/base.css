@@ -364,7 +364,6 @@ dialog.palette[open]{display:flex}
 #live-bar .lb-prev{font-size:30px}
 #live-bar .lb-go,.lb-none{flex:1;min-width:0}
 #live-bar .lb-go{overflow:hidden}
-#live-bar .lb-go:enabled{background:var(--accent);color:#04201b;border-color:var(--accent-d)}
 .lb-kicker{font-size:22px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
 .lb-name{font-size:15px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb-name:empty{display:none}
