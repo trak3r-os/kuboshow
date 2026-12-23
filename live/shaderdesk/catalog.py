@@ -469,6 +469,8 @@ def scan(dir: str, assets_dir: Optional[str] = None, *, shader_ids=None, verifie
         })
         if verified is not None:
             entries[-1]['drm_fps'] = result['fps_min']
+            if result.get('dual_ms_p95') is not None:
+                entries[-1]['test_ms'] = result['dual_ms_p95']      # per-shader GPU time, for the Pi estimate
     return entries
 
 

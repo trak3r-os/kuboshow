@@ -104,10 +104,11 @@
     const liveGroup = App.el('div', { class: 'cue-group' },
       App.el('span', { class: 'cue-group-label' }, 'Live'),
       prev, next, liveStatus);
+    const cost = App.cost.badge();          // how the staged scene will run on the Pi; never blocks Take
     // Stage/Take is an operator workflow; the basic view keeps only Previous/Next.
     const stagedGroup = App.el('div', { class: 'cue-group advanced' },
       App.el('span', { class: 'cue-group-label' }, 'Staged'),
-      stageNext, take, clear, stagedStatus);
+      stageNext, take, cost, clear, stagedStatus);
 
     const root = App.el('div', { class: 'cue-bar' }, liveGroup, stagedGroup);
 
@@ -185,6 +186,7 @@
       const queued = state.musical?.pending.find(item => item.kind === 'take' || item.kind === 'scene');
       if (queued) stagedLabel += ' · Queued for ' + App.music.location(queued.at, state);
       if (stagedStatus.textContent !== stagedLabel) stagedStatus.textContent = stagedLabel;
+      App.cost.paint(cost, staged && staged.source !== 'recipe' ? App.cost.scenes(state).get(staged.name) : null);
     }
 
     return { root, render };
@@ -343,6 +345,7 @@
     }
     thumb.append(App.el('span', { class: 'sc-live' }, 'Live'));
     const where = App.el('span', { class: 'chip' });
+    const cost = App.cost.badge();
     const launch = button('Launch', () => command('launch', { name }),
       { class: 'btn pri sc-launch', 'aria-label': 'Launch ' + name, 'aria-pressed': 'false' });
     const stage = button('Stage', () => command('stage', { name }), { class: 'btn advanced', 'aria-label': 'Stage scene ' + name });
@@ -359,9 +362,9 @@
       App.el('div', { class: 'sc-body' },
         App.el('div', { class: 'sc-title' }, name),
         App.el('div', { class: 'sc-meta' },
-          App.el('span', { class: 'chip', title: fade ? `Comes in over ${fade} s` : 'Switches immediately' }, SceneLogic.fadeLabel(fade, transition)), where),
+          App.el('span', { class: 'chip', title: fade ? `Comes in over ${fade} s` : 'Switches immediately' }, SceneLogic.fadeLabel(fade, transition)), where, cost),
         App.el('div', { class: 'sc-acts' }, launch, stage), more));
-    return { card, launch, where };
+    return { card, launch, where, cost };
   }
 
   async function renameScene(name) {
@@ -490,7 +493,9 @@
     drawCues(cues);
 
     // live state, updated in place
+    const estimates = App.cost.scenes(state);
     for (const [name, c] of cards) {
+      App.cost.paint(c.cost, estimates.get(name));
       const on = name === current;
       c.card.classList.toggle('on', on);
       if (c.launch.getAttribute('aria-pressed') !== String(on)) c.launch.setAttribute('aria-pressed', String(on));

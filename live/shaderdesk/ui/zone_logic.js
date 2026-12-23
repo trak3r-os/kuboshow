@@ -340,10 +340,12 @@
     if (heavy.length) {
       notes.push('A large lightning or echo outline with a big halo is over budget on the Pi (about 47 ms). Reduce the halo or use Chase or Solid.');
     }
-    if (used >= 2 && outlines.length >= 4) {
+    const crowded = used >= 2 && outlines.length >= 4;
+    if (crowded) {
       notes.push('2 or more shader zones plus 4 outlines is about 43 ms on the Pi, over budget. Expect a lower frame rate.');
     }
-    return {level: notes.length ? 'warn' : 'ok', notes, shaderZones: used, shaderLimit: SHADER_LIMIT};
+    return {level: notes.length ? 'warn' : 'ok', notes, shaderZones: used, shaderLimit: SHADER_LIMIT,
+      over: heavy.length > 0 || crowded};        // over the 40 ms frame, not just a remark
   }
 
   // ---- acts ----
