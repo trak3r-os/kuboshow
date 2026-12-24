@@ -212,6 +212,17 @@ def launchpad_config(server, payload):
 ruta_post("/api/pads")(launchpad.pads_route)
 
 
+@ruta_post("/api/amiga")
+def amiga(server, payload):
+    """The connection and live control of the Amiga; {"action": "show"} edits what the open show asks of it."""
+    if isinstance(payload, dict) and payload.get("action") == "show":
+        return server.store.set_amiga(payload.get("config"))
+    link = getattr(server.store, "amiga", None)
+    if link is None:
+        raise HttpError(503, "The Amiga link is not available on this desk.")
+    return link.command(payload)
+
+
 @ruta_post("/api/banner")
 def banner(server, payload):
     visible = payload.get("visible")

@@ -125,6 +125,9 @@ def _rename_references(doc, old, new):
             table[new] = table.pop(old)
     if event.get("fallback") == old:
         event["fallback"] = new
+    amiga = (doc.get("amiga") or {}).get("scenes")
+    if amiga and old in amiga:
+        amiga[new] = amiga.pop(old)
     for marker in (doc.get("song") or {}).get("markers") or []:
         if marker.get("scene") == old:
             marker["scene"] = new
@@ -370,6 +373,9 @@ class SceneBank:
                     raise ValueError("Maximum number of scenes or cues reached.")
                 scenes.append(dict(copy.deepcopy(by_name[name]), name=new_name))
                 cues.append(new_name)
+                amiga = (doc.get("amiga") or {}).get("scenes")
+                if amiga and name in amiga:
+                    amiga[new_name] = copy.deepcopy(amiga[name])
                 return None
             by_name[name]["name"] = new_name
             doc["cues"] = [new_name if cue == name else cue for cue in cues]
@@ -390,6 +396,7 @@ class SceneBank:
                 raise ValueError("The specified scene does not exist.")
             scenes.remove(by_name[name])
             doc["cues"] = [cue for cue in cues if cue != name]
+            (doc.get("amiga") or {}).get("scenes", {}).pop(name, None)
             if self._current == name:
                 self.reset()
             else:

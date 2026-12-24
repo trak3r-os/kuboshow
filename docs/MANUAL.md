@@ -191,7 +191,7 @@ The desk opens on **Play**. **Create event** is the checklist described in the q
 
 ![Search palette open with a query](img/search.png)
 
-- **Left bar.** Panels are grouped by job: **Start** (Play, Create event), **Build** (Desk, Scenes, Projection, Timeline, Library) and **Connect** (Launchpad, Inputs, Devices). **+ Advanced (N)** at the end of the bar adds two groups, **Live** (Live Workspace, Clips, XY Morph, Macros, Event) and **Advanced** (Layers, Song, Tempo, Arrangement, Triggers), and the extra controls inside the basic panels. **− Hide advanced** goes back. The browser remembers the choice. On a phone the bar sits at the bottom and slides sideways.
+- **Left bar.** Panels are grouped by job: **Start** (Play, Create event), **Build** (Desk, Scenes, Projection, Timeline, Library) and **Connect** (Launchpad, Inputs, Devices, Amiga). **+ Advanced (N)** at the end of the bar adds two groups, **Live** (Live Workspace, Clips, XY Morph, Macros, Event) and **Advanced** (Layers, Song, Tempo, Arrangement, Triggers), and the extra controls inside the basic panels. **− Hide advanced** goes back. The browser remembers the choice. On a phone the bar sits at the bottom and slides sideways.
 - **What the advanced view adds inside the basic panels.** Desk: the Live/Staged cue bar, tap tempo, zone cues, **Output tools** (record or stream, export video, performance), and the Channels, Color, Margin, Crop and Projection sections. Scenes and Library: the **Stage** buttons (Library shader cards also get **Deck A** and **Deck B**). Inputs: **Fine tune** on each link and the Sound bands. Devices: the GPIO, Art-Net, sACN and analog-knob cards and each card's **More options**. Projection: Mapping templates, Color calibration, Deformation mesh and Venue profiles, plus **Cues and output monitor** in the zone Animate tab.
 - **Health light.** Next to the connection dot: a tick and **OK**, a triangle and **Check**, or a cross and **Problem** (on narrower screens only the shape, and on a phone only when something needs a look). Press it for every reading with its value and what to do; **Esc** closes it. The desk samples every 5 seconds: processor temperature (check from 70 °C, problem from 80 °C), under-voltage and throttling (now: problem, or check for the soft temperature limit; earlier since boot: check), free disk space, including a recording folder on another filesystem (check under 1 GB, problem under 200 MB), free memory (check under 120 MB, problem under 60 MB), frame rate against 25 fps (check when it stays under 22.5, problem under 15), and the inputs: problem if they are switched on but the hub is not running, check if Sound is on and no sound data has arrived for 10 seconds. A quiet MIDI controller is normal and is not reported. A message pops up only when a reading becomes a problem, at most once every 3 minutes per reading. Readings the machine does not have (a PC without a temperature sensor) are left out.
 - **Appearance.** The palette button next to **?** changes the style, density and font of the desk, see [Appearance](#appearance-styles-density-and-fonts).
@@ -249,6 +249,26 @@ Open **XY Morph** to capture up to four looks. Choose a saved scene or capture t
 Open **Layers** to compose up to six sources from bottom to top. Each layer has its own opacity, blend mode, effects and source controls. Select **Camera / video clip** for a live input or enter the filename of an imported clip. **Particles** reacts to incoming audio bands. For an alpha or luminance mask, choose a layer below the current one. An enabled layer at zero opacity can still supply a mask.
 
 **Stage preview** opens the draft in the Desk for **Take**. **Apply to program** updates the active saved scene or the show's default composition. Save the program as a scene to reuse a composition after Take. The scene keeps its layer stack and participates in cue fades, recording, offline export and projection mapping. Remove all layers and apply to switch back to the A/B decks.
+
+## Amiga
+
+The **Amiga** panel (**Connect**) plays an Amiga, real or emulated, that runs **DemoConfig**, a program with live demoscene effects and a small server on port 6800. Control goes over the network; the picture goes over a cable.
+
+**Connect.** Start DemoConfig on the Amiga, type its address (its own IP, not the one of the Raspberry Pi that emulates it) and tick **Connected**. The address is saved in `<data>/amiga.json` and the desk connects by itself the next time. If `DemoConfig.cfg` has a `token`, type it as the password.
+
+**Play it.** Choose an effect, move its controls, change the speed, pause it, or let it change by itself every few seconds. **Text** is what the scrollers write: up to 127 letters of the western European alphabets.
+
+**Link a control.** Choose a source (sound, beat, MIDI knob, slow wave) next to a control and set where it starts and ends. The link works in every effect that has a control with that name, and at most ten moves per second are sent. Links are saved with the show.
+
+**With each scene.** Each scene can bring an effect and a text; **Use what is on** keeps the effect, controls, speed and text as they are on the Amiga at that moment. They are sent when the scene is launched, also by the auto-cycle, a trigger or a Launchpad pad. A trigger can play an effect directly, too.
+
+**Its picture in the show.** Plug the HDMI output of the Amiga into a USB capture device on the Pi and restart the desk: it becomes the video `captura0` (see `live/CAPTURA.md`). The picture in the panel is only a still.
+
+**If the Amiga freezes or goes away** the show goes on. The panel says so, the desk keeps trying, and the last effect you asked for plays when the Amiga is back. Knob moves made meanwhile are forgotten.
+
+The panel does not start or close DemoConfig, nor run other programs on the Amiga. Other tools can use `GET /api/amiga` and `POST /api/amiga` with `{"action":"cue","effect":"plasma","text":"HELLO","speed":100,"params":{"zoom":5}}`, `pause`, `resume`, `next` or `previous`. To rehearse without an Amiga, run `python3 live/shaderdesk/tools/fake_amiga.py` and connect to `127.0.0.1`.
+
+Status: tested with that simulated Amiga, the unit tests and Chromium. It has **not** been tried with a real one yet.
 
 ## Launchpad pads
 

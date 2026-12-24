@@ -23,6 +23,7 @@ import instant
 import rutas
 import user_images
 import user_shaders
+from amiga import AmigaLink
 from av_output import AVOutput
 from netinfo import Banner, NetInfo
 from export_jobs import ExportJobs
@@ -81,6 +82,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
                 self._send_json(401, {"error": "Unauthorized"})
                 return
             self._send_json(200, brand_assets.listing())
+        elif self.path == "/api/amiga" or self.path.partition("?")[0] == "/api/amiga/screen.bmp":
+            self._serve_amiga()
         elif self.path == "/api/agent":
             self._send_json(200, agent_api.catalog())
         elif self.path == "/mcp":
@@ -363,6 +366,28 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             return
         self.send_response(200)
         self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(image)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(image)
+
+    def _serve_amiga(self) -> None:
+        if not self.operator_access.authorized(self.headers):
+            self._send_json(401, {"error": "Unauthorized"})
+            return
+        link = self.server.store.amiga
+        if link is None:
+            self._send_json(503, {"error": "The Amiga link is not available on this desk."})
+            return
+        if self.path == "/api/amiga":
+            self._send_json(200, link.status())
+            return
+        image = link.screen()
+        if image is None:
+            self._send_json(404, {"error": "The Amiga sent no picture"})
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/bmp")
         self.send_header("Content-Length", str(len(image)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -743,6 +768,8 @@ def main() -> None:
     store.av_output = AVOutput(args.recording_dir or data_dir / "recordings",
                                create_directory=args.recording_dir is None)
     store.exports = ExportJobs(store.av_output, store.songs)
+    store.amiga = AmigaLink(str(data_dir / "amiga.json"))
+    store.amiga.start()             # only if it was left switched on
     if not args.no_recovery:
         store.recovery = Recovery(data_dir / "recovery", store, log=lambda text: print("recovery: " + text, flush=True))
     restored = store.recovery is not None and store.recovery.boot(args.project, fallback=args.resume)
@@ -801,6 +828,7 @@ def main() -> None:
             store.recovery.close(clean=bool(asked_to_stop) or not isinstance(sys.exc_info()[1], Exception))
         store.health.stop()             # before the hub goes down: that is not a fault
         store.av_output.close()
+        store.amiga.stop()
         mgr.stop()
         store.preview.close()
         store.stage_preview.close()

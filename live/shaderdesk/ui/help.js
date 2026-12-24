@@ -201,6 +201,16 @@
         ['Rehearsal', 'Makes up sound and knob movement so you can try links and rules with no hardware.'],
         ['Show the address', 'The button in Connection puts the QR and the addresses on the projector for 30 seconds so the crew can open the desk.'],
       ] },
+    { id: 'amiga', title: 'Amiga',
+      summary: 'Play an Amiga that runs DemoConfig: its effects, its controls and its scrolling text.',
+      items: [
+        ['Connect', 'Start DemoConfig on the Amiga and type its address. The desk keeps trying by itself: if the Amiga freezes or is switched off, the show goes on and the last effect you asked for plays when it is back.'],
+        ['Controls', 'Move them by hand, or link them to the sound, the beat or a knob. A link works in every effect that has a control with that name.'],
+        ['Text', 'What the scrollers write, up to 127 letters. The Amiga has no emoji or other symbols outside western European alphabets.'],
+        ['With each scene', 'Choose the effect or the text that comes with a scene, or press Use what is on to keep everything as it is now. Triggers can play an effect, too.'],
+        ['Its picture in the show', 'Plug the HDMI of the Amiga into a USB capture device on this Pi: it becomes the video captura0. The picture in this panel is only a still.'],
+        ['What it cannot do', 'It does not start or close DemoConfig, nor run other programs on the Amiga.'],
+      ] },
     { id: 'inputs', title: 'Inputs',
       summary: 'A source (a knob, the sound, the beat, a slow wave) moves a control.',
       items: [

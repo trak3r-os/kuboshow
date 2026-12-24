@@ -81,6 +81,9 @@ class Triggers:
             return {"type": "image", "name": name}
         if t == "scene":
             return {"type": "scene", "name": scene_name(action.get("name"))}
+        if t == "amiga":
+            from amiga import effect_name
+            return {"type": "amiga", "effect": effect_name(action.get("effect"))}
         if t == "text":
             value = action.get("value")
             if not isinstance(value, str) or len(value) > 64:

@@ -37,6 +37,7 @@ from binding_response import ResponseBank
 from model import (LIVE_PARAMS, OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _default_output, _validate_base, compact_show,
                    _validate_output, checked, output_binding_schema, source_ok, validate)
 from triggers import Triggers
+from amiga import validate_show as validate_amiga
 from venue_profiles import VenueProfiles
 from zone_cues import validate_zone_cues
 from mapping_templates import apply_mapping, capture_mapping
@@ -132,6 +133,7 @@ class Store(SessionState, ShowPerformance, ShowInstant):
                             scene=lambda: self._scenes.state()["current"],
                             play=self._play_state)
         self._installer = None
+        self.amiga = None          # AmigaLink, set by desk.py: an Amiga that follows the scenes and the inputs
         self._response_bank = ResponseBank()
         self._active_responses = {}
         self._revert = {}
@@ -857,6 +859,7 @@ class Store(SessionState, ShowPerformance, ShowInstant):
                     continue
                 self._overrides[param] = self._bound_value(b, shaped)
                 self._capture(param, self._overrides[param])
+            self._feed_amiga(source, float(value))
             self._triggers.feed(source, float(value))
             self._pads.feed(source, float(value), event.get("launchpad", True))
             return {"ok": True}
@@ -938,6 +941,7 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             if (source == "clock.beat" and beats) or (source == "clock.bar" and bars):
                 last = 1.
             if last != value:
+                self._feed_amiga(source, value)
                 self._triggers.feed(source, value)
         self._advance_musical(bool(sources.get("clock.running")))
 
@@ -1347,7 +1351,28 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             self._response_bank.clear()
             self._revert.clear()
             self._scene_entered_at = self._clock()
+            cue = (self._doc.get("amiga") or {}).get("scenes", {}).get(scene["name"])
+            if cue and self.amiga is not None:
+                self.amiga.cue(cue)
         return scene is not None
+
+    def _feed_amiga(self, source, value):
+        links = (self._doc.get("amiga") or {}).get("links")
+        if links and self.amiga is not None:
+            self.amiga.feed(links, source, value)
+
+    @document_edit()
+    def set_amiga(self, config):
+        """What the show asks of the Amiga: a cue per scene, and links from the inputs to its controls."""
+        with self._lock:
+            config = validate_amiga(config, source_ok)
+            names = {scene["name"] for scene in self._doc["scenes"]}
+            config["scenes"] = {name: cue for name, cue in config["scenes"].items() if name in names}
+            if config["scenes"] or config["links"]:
+                self._doc["amiga"] = config
+            else:
+                self._doc.pop("amiga", None)
+            return self._state()
 
     @document_edit(skip=lambda _, cmd: isinstance(cmd, dict)
                    and cmd.get("action") in ("launch", "next", "previous", "stage", "take", "clear_stage", "auto"))
@@ -1739,6 +1764,9 @@ class Store(SessionState, ShowPerformance, ShowInstant):
                     self._override_with_revert(rule, {"text": checked("text", value)})
                 elif t == "scene":
                     self._scene_command({"action": "launch", "name": action["name"]})
+                elif t == "amiga":
+                    if self.amiga is not None:
+                        self.amiga.cue({"effect": action["effect"]})
                 elif t == "play":
                     self._play_command(action["command"])
                 elif t == "revert":

@@ -569,7 +569,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers", "launchpad", "performance", "projectionCues", "projectionCueHold"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers", "launchpad", "performance", "projectionCues", "projectionCueHold", "amiga"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -654,6 +654,11 @@ def validate(doc):
         lambda raw: validate_layers(raw, checked),
     )
 
+    amiga = None
+    if "amiga" in doc:
+        from amiga import validate_show as validate_amiga
+        amiga = validate_amiga(doc["amiga"], source_ok)
+
     installation = None
     if "installation" in doc:
         from installation import validate_config as validate_installation
@@ -695,4 +700,5 @@ def validate(doc):
         "tempo": validate_tempo(doc.get("tempo", {})),
         "quality": validate_quality(doc.get("quality", {})),
         **({"installation": installation} if installation is not None else {}),
+        **({"amiga": amiga} if amiga and (amiga["scenes"] or amiga["links"]) else {}),
     }

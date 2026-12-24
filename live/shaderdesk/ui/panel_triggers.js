@@ -91,10 +91,11 @@
     { t: 'layer', l: 'show or hide a deck' },
     { t: 'object', l: 'change the 3D object' },
     { t: 'image', l: 'change the image' },
-    { t: 'text', l: 'show a text' }
+    { t: 'text', l: 'show a text' },
+    { t: 'amiga', l: 'play an effect on the Amiga' }
   ];
   const actKey = a => (a.type === 'set' && a.param === 'blackout' ? 'blackout' : a.type);
-  const REAL_TYPES = ['set', 'shader', 'layer', 'object', 'image', 'text', 'scene'];
+  const REAL_TYPES = ['set', 'shader', 'layer', 'object', 'image', 'text', 'scene', 'amiga'];
   /* Sources always offered, even when nothing is sending yet. */
   const COMMON_SOURCES = ['audio.beat', 'audio.bass', 'audio.mid', 'audio.high', 'clock.beat', 'clock.bar', 'lfo.1', 'midi.note.1.36'];
 
@@ -156,6 +157,7 @@
     else if (action.type === 'object') action.name = String(a.name || '');
     else if (action.type === 'image' || action.type === 'scene') action.name = String(a.name || '');
     else if (action.type === 'text') action.value = String(a.value == null ? '' : a.value).slice(0, 64);
+    else if (action.type === 'amiga') action.effect = String(a.effect || '');
     return {
       id: String(r.id || nextId()).slice(0, 32),
       name: String(r.name == null ? '' : r.name).slice(0, 48),
@@ -192,6 +194,7 @@
       case 'scene': return 'launch the scene “' + (a.name || '—') + '”';
       case 'image': return 'show the image ' + (a.name || '—');
       case 'text': return 'show the text “' + (a.value || '') + '”';
+      case 'amiga': return 'play ' + (a.effect || '—') + ' on the Amiga';
       default: return a.type;
     }
   }
@@ -431,14 +434,29 @@
         scene.value = a.name;
         scene.addEventListener('change', () => { a.name = scene.value; refreshSummary(); markDirty(); });
         actBody.append(scene);
+      } else if (a.type === 'amiga') {
+        const names = App.amigaEffects().slice();
+        if (a.effect && !names.includes(a.effect)) names.unshift(a.effect);
+        const s = selectOf(names.map(n => [n, n]), a.effect, 'Amiga effect');
+        s.addEventListener('change', () => { a.effect = s.value; refreshSummary(); markDirty(); });
+        actBody.append(s);
       } else if (a.type === 'text') {
         const t = App.el('input', { class: P + '-inp', type: 'text', maxlength: 64, value: a.value, placeholder: 'text to show', 'aria-label': 'Text to show', style: { width: '220px' } });
         t.addEventListener('input', () => { a.value = t.value.slice(0, 64); refreshSummary(); markDirty(); });
         actBody.append(t);
       }
     }
-    function onActSel() {
+    async function onActSel() {
       const t = actSel.value; const old = r.action;
+      if (t === 'amiga') {
+        const names = await App.loadAmigaEffects();
+        if (actSel.value !== t) return;                  // changed again while the list was coming
+        if (!names.length) {
+          actSel.value = actKey(old);
+          App.toast('Connect the Amiga first (Amiga panel), then pick its effect here', 'bad');
+          return;
+        }
+      }
       const na = { type: t === 'blackout' ? 'set' : t };
       if (t === 'blackout') { na.param = 'blackout'; na.value = true; }
       else if (t === 'set') { na.param = old.param && old.param !== 'blackout' ? old.param : (schema.hue ? 'hue' : Object.keys(schema)[0] || 'hue'); na.value = old.param === 'blackout' ? undefined : old.value; }
@@ -455,6 +473,7 @@
         }
         na.name = scenes[0].name;
       } else if (t === 'text') na.value = old.value || '';
+      else if (t === 'amiga') na.effect = App.amigaEffects()[0];
       if (t === 'set') {
         const sp = schema[na.param];
         if (sp && sp.type === 'number') na.value = clamp(num(na.value, sp.default), sp.min, sp.max);
