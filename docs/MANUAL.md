@@ -268,7 +268,7 @@ The **Amiga** panel (**Connect**) plays an Amiga, real or emulated, that runs **
 
 The panel does not start or close DemoConfig, nor run other programs on the Amiga. Other tools can use `GET /api/amiga` and `POST /api/amiga` with `{"action":"cue","effect":"plasma","text":"HELLO","speed":100,"params":{"zoom":5}}`, `pause`, `resume`, `next` or `previous`. To rehearse without an Amiga, run `python3 live/shaderdesk/tools/fake_amiga.py` and connect to `127.0.0.1`.
 
-Status: tested with that simulated Amiga, the unit tests and Chromium. On 2026-12-24 it was also tried from a PC with DemoConfig on an emulated A4000 (Pi4000): text, controls, speed, pause, picture, a control linked to a simulated sound and two scene launches. It has **not** been tried from the Raspberry Pi of the show, nor with the picture through a capture device.
+Status: tested with that simulated Amiga, the unit tests and Chromium. On 2026-12-24 it was also tried from a PC with DemoConfig on an emulated A4000 (Pi4000): text, controls, speed, pause, picture, a control linked to a simulated sound and two scene launches. From the Raspberry Pi of the show, over Wi-Fi, effects, text and picture were tried too (an effect is on in about half a second). It has **not** been tried with the picture through a capture device, nor with a real MIDI controller or sound moving its controls.
 
 ## Launchpad pads
 
