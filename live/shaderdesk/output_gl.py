@@ -622,6 +622,7 @@ class OutputPass:
         self._program, self._uniform_cache = None, {}
         self._usar_variante(False)
         self._text_last = None
+        self._text_ink = None           # box of the drawn letters in the title texture, see _title_box
         self._text_size = (512, 32)
         self._text_tex_id = self._build_text_texture()
         self.variant = False            # the kind of output of the last draw, for rehearsal.py
@@ -669,12 +670,35 @@ class OutputPass:
             draw.text((4, 4), safe, fill=255, font=font)
         else:
             draw.text((4, 4), safe, fill=255)
+        ink = img.getbbox()             # (left, top, right, bottom) in pixels from the top
+        self._text_ink = ink and (ink[0] / width, 1 - ink[3] / height, ink[2] / width, 1 - ink[1] / height)
         data = img.transpose(Image.FLIP_TOP_BOTTOM).tobytes()
         GL = self._gl
         GL.glBindTexture(GL.GL_TEXTURE_2D, self._text_tex_id)
         GL.glTexSubImage2D(GL.GL_TEXTURE_2D, 0, 0, 0, width, height,
                            GL.GL_RED, GL.GL_UNSIGNED_BYTE, data)
         GL.glBindTexture(GL.GL_TEXTURE_2D, 0)
+
+    def _title_box(self, snapshot):
+        """(left, bottom, width, height) of the title texture, as fractions of the picture, y upwards.
+
+        At the default position and size it is where it has always been. Elsewhere `titleX` is the left margin,
+        `titleY` moves it up by (titleY - 0.05) of the picture, and the letters are kept on screen."""
+        tex_w, tex_h = self._text_size
+        margin = 0.05 * self._width
+        x, y, scale = (float(snapshot.get(key, default))
+                       for key, default in (("titleX", 0.05), ("titleY", 0.05), ("titleScale", 1.0)))
+        wide = min(tex_w, 0.85 * self._width - margin) * scale
+        width = wide / self._width
+        height = wide * tex_h / tex_w / self._height
+        left, bottom = margin / self._width + (x - 0.05), y - 0.05
+        if (x, y, scale) != (0.05, 0.05, 1.0) and self._text_ink:
+            ink_left, ink_bottom, ink_right, ink_top = self._text_ink
+            if 1 - ink_right * width >= -ink_left * width:      # else it is wider than the picture
+                left = min(max(left, -ink_left * width), 1 - ink_right * width)
+            if 1 - ink_top * height >= -ink_bottom * height:
+                bottom = min(max(bottom, -ink_bottom * height), 1 - ink_top * height)
+        return left, bottom, width, height
 
     def _loc(self, name: str):
         if name in self._uniform_cache:
@@ -1099,16 +1123,9 @@ class OutputPass:
         GL.glActiveTexture(GL.GL_TEXTURE0)
         GL.glBindTexture(GL.GL_TEXTURE_2D, self._text_tex_id)
         GL.glUniform1i(self._loc("titleTex"), 0)
-        tex_w, tex_h = self._text_size
-        margin = 0.05 * self._width
-        tex_w_prop = min(tex_w, 0.85 * self._width - margin)
-        tex_h_prop = tex_w_prop * tex_h / tex_w
-        uv_min_x = margin / self._width
-        uv_max_x = uv_min_x + tex_w_prop / self._width
-        uv_min_y = 0.0
-        uv_max_y = tex_h_prop / self._height
-        GL.glUniform2f(self._loc("titleUvMin"), uv_min_x, uv_min_y)
-        GL.glUniform2f(self._loc("titleUvMax"), uv_max_x, uv_max_y)
+        left, bottom, wide, high = self._title_box(snapshot)
+        GL.glUniform2f(self._loc("titleUvMin"), left, bottom)
+        GL.glUniform2f(self._loc("titleUvMax"), left + wide, bottom + high)
 
         if zones:
             self._stroke_frame = snapshot, out

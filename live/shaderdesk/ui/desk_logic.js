@@ -13,7 +13,6 @@
     'Image and video': ['texture', 'live'],
     'Sprite': ['sprite'],
     'Transformation': ['object', 'text'],
-    'Title': ['text'],
   };
   const SOURCE_LABELS = {
     neon: 'Shader', texture: 'Image', object: '3D object', text: '3D text', grid: 'Grid', live: 'Video',
@@ -51,6 +50,7 @@
     if (CORE.includes(group)) return { tier: CORE.indexOf(group), used: true, hint: '', advanced };
     if (group === 'Post-processing') return { tier: 50, used: true, hint: 'Effects on the final image', advanced };
     if (OUTPUT_TUNING.includes(group)) return { tier: 90, used: false, hint: 'Output adjustment — usually set once per venue', advanced };
+    if (group === 'Title') return { tier: 80, used: false, hint: 'Where the small title in the corner sits', advanced };
     if (!wanted) return { tier: 60, used: true, hint: '', advanced };
     const by = [];
     for (const source of wanted) for (const name of used[source] || []) if (!by.includes(name)) by.push(name);
