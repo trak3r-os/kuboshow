@@ -259,6 +259,8 @@ class Recovery:
 
     def tick(self, force=False):
         """Write the session if it changed. Returns True when it wrote."""
+        if getattr(self._store, "walk", None) is not None:
+            return False            # what stands still for a walk is not the session to restore
         with self._io:
             now = self._clock()
             if self._attempt and now - self._started >= STABLE:

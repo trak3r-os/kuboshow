@@ -79,6 +79,10 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._serve_shaders()
         elif self.path == "/api/play":
             self._send_json(200, instant.catalogue())
+        elif self.path == "/api/prepare":
+            self._send_json(200, self.server.store.prepare_report())
+        elif self.path.partition("?")[0].startswith("/media/scene/"):
+            self._serve_scene_picture(self.path.partition("?")[0].removeprefix("/media/scene/"))
         elif self.path == "/api/brand":
             if not self.operator_access.authorized(self.headers):
                 self._send_json(401, {"error": "Unauthorized"})
@@ -513,6 +517,20 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         self.send_header("Content-Type", "image/jpeg")
         self.send_header("Content-Length", str(len(image)))
         self.send_header("Cache-Control", "public, max-age=3600")
+        self.end_headers()
+        self.wfile.write(image)
+
+    def _serve_scene_picture(self, name: str) -> None:
+        """The picture kept of a scene; its address carries a version, so a browser may keep it."""
+        show_id, _, key = name.partition("/")
+        image = self.server.store.pictures.read(show_id, key.removesuffix(".jpg"))
+        if image is None:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(image)))
+        self.send_header("Cache-Control", "private, max-age=31536000")
         self.end_headers()
         self.wfile.write(image)
 

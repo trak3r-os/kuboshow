@@ -89,6 +89,9 @@ class ZoneShaders:
             textures[key] = deck.renderizar(dict(base, shader=name, _contours=seen), local, wall_clock, shader_frame, vao).tex_a
         return textures
 
+    def decks(self):
+        return list(self._decks.values())
+
     def release(self):
         for deck in self._decks.values():
             deck.liberar()

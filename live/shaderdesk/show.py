@@ -26,6 +26,7 @@ from preview import Preview
 from performance_runtime import PerformanceRuntime
 from show_instant import ShowInstant
 from show_performance import ShowPerformance
+from prepare import HAND_SOURCES, ShowPrepare
 from stage_preview import StagedPreview
 from song_timeline import merge_takes
 from quality import DEFAULT_QUALITY, validate_quality
@@ -78,7 +79,7 @@ def _scene_looks(items):
     return [{k: v for k, v in item.items() if k != "bindings"} for item in items]
 
 
-class Store(SessionState, ShowPerformance, ShowInstant):
+class Store(SessionState, ShowPerformance, ShowInstant, ShowPrepare):
     health = None              # health.Health, attached by desk.py
 
     def __init__(self, data=None, clock=time.monotonic, media=None):
@@ -147,6 +148,7 @@ class Store(SessionState, ShowPerformance, ShowInstant):
         self._pads.configure(self._doc.get("launchpad", default_launchpad()))
         self._song_key = None
         self._song_lyric = False
+        self._init_prepare()
 
     def _sync_triggers(self):
         self._sync_installation()
@@ -449,6 +451,7 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             "installation": self._installer.state() if self._installer is not None else None,
             "recovery": self.recovery.status() if self.recovery is not None else None,
             "health": self.health.snapshot if self.health else None,
+            **self._prepare_state(),
         }
 
     def _trigger_state(self):
@@ -544,7 +547,11 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             self._tick_event_fallback(position)
             self._tick_cycle()
             self._tick_play()
-            position = self._current_position()
+            return self._picture_of(self._current_position())
+
+    def _picture_of(self, position):
+        """What snapshot() draws at this position, without advancing anything (prepare.py draws stops with it)."""
+        with self._lock:
             snap = self._effective(position)
             snap["shader"] = self._shader
             self._add_band_uniforms(snap)
@@ -794,7 +801,8 @@ class Store(SessionState, ShowPerformance, ShowInstant):
 
     def state(self):
         with self._lock:
-            self._triggers.tick()
+            if self.walk is None:       # a revert of a trigger would be lost while nothing is applied
+                self._triggers.tick()
             self._tick_tempo()
             self._tick_arrangement(self._current_position())
             self._tick_cycle()
@@ -839,6 +847,8 @@ class Store(SessionState, ShowPerformance, ShowInstant):
                 raise ValueError("value must be normalized between 0 and 1")
             if not (value == value and value != float('inf') and value != float('-inf')):
                 raise ValueError("value must be finite")
+            if self.walk is not None and source.startswith(HAND_SOURCES):
+                self.walk_stop("A controller was used.")        # a hand on a controller wins
             self._tick_tempo()
             if source == "audio.bpm":
                 self._tempo.audio(float(value))
@@ -846,6 +856,8 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             self._seen[source] = (float(value), self._clock())
             if len(self._seen) > 256:
                 self._seen.pop(next(iter(self._seen)))
+            if self.walk is not None:       # getting the show ready: a sensor moves and launches nothing
+                return {"ok": True}
             for b in self._input_bindings():
                 if b["source"] != source:
                     continue
@@ -1363,6 +1375,8 @@ class Store(SessionState, ShowPerformance, ShowInstant):
         return scene is not None
 
     def _feed_amiga(self, source, value):
+        if self.walk is not None:
+            return
         links = (self._doc.get("amiga") or {}).get("links")
         if links and self.amiga is not None:
             self.amiga.feed(links, source, value)
@@ -1790,6 +1804,8 @@ class Store(SessionState, ShowPerformance, ShowInstant):
 
     def _run_action(self, action):
         with self._lock:
+            if self.walk is not None:       # triggers stand still while the show is being got ready
+                return
             try:
                 rule = action.get("rule")
                 t = action.get("type")
