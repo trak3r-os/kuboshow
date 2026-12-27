@@ -29,7 +29,7 @@ THEMES = (
     ("water", "Water", "water agua sea ocean rain",
      r"water|ocean|\bsea\b|seascape|underwater|rain\b|raindrop|ripple|lluvia", (),
      ("Turbulent Marble Swirl", "Marea De Mercurio", "Waves Fluid Patterns", "Fl_ow", "Bump Light",
-      "Vortices behind a cylinder"),
+      "Vortices behind a cylinder", "Splash"),
      ("Matrix rain < 200 char", "[SH17A] Matrix rain", "Gold Noise Rain Gradatio", "Lluvia Digital",
       "Watercolor Random Brush", "Watercolor Sine Rotate", "rainbow baby", "Rainbow Draw - 180 chars")),
     ("space", "Space", "space stars galaxy planet cosmos",

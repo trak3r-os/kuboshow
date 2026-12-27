@@ -3,6 +3,7 @@
 import argparse
 import ctypes
 import io
+import math
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -55,6 +56,8 @@ def renderizar(ids, folder, looks=False):
                     store.set_shader(ident)
                 origin = 3. * index
                 renderer._last_seconds = origin
+                if (instant.touches(ident) if looks else "iTouch" in catalog.load_source(str(ROOT / "shaders"), ident)):
+                    origin = draw_with_two_fingers(store, renderer, now, origin)
                 for frame in range(16):
                     renderer.render(frame, origin + frame / 25)
                 renderer.render(62, origin + 2.5)
@@ -70,6 +73,20 @@ def renderizar(ids, folder, looks=False):
                 print(ident)
         finally:
             renderer._decks.liberar()
+
+
+def draw_with_two_fingers(store, renderer, now, origin):
+    """A shader for the /touch page is pictured while two phones draw on it: alone it is mostly night."""
+    store.touch.message({"clear": True})
+    for step in range(45):
+        t = step / 45
+        # "b" presses first: a shader that only reads the mouse follows that finger, near the middle.
+        for who, hue, x, y in (("b", .45, .5 + .24 * math.cos(t * 6.6), .6 + .2 * math.sin(t * 6.6)),
+                               ("a", .93, .1 + .8 * t, .28 + .14 * math.sin(t * 10))):
+            store.touch.message({"who": who, "hue": hue, "points": [{"id": 0, "x": x, "y": y, "down": True}]})
+        now[0] += 1 / 25
+        renderer.render(step, origin + step / 25)
+    return origin + 45 / 25
 
 
 def guardar(image, target):

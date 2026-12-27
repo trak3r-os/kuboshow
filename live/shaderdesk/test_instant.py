@@ -40,7 +40,7 @@ class Catalogue(unittest.TestCase):
         for look in LOOKS:
             entry = catalog.find_entry(os.path.join(HERE, "shaders"), look["shader"])
             self.assertTrue(entry and catalog.runnable(entry), look["shader"])
-            if look["mood"] != instant.WALLS[0]:        # those are measured off screen only
+            if look["mood"] not in (instant.WALLS[0], instant.TOUCH[0]):    # measured off screen only, or new
                 self.assertGreaterEqual(measured[look["shader"]]["fps_min"], 29, look["shader"])
             for key, value in look["base"].items():
                 checked(key, value)

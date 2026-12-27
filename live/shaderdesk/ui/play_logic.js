@@ -31,7 +31,7 @@ const PlayLogic = (() => {
     : catalogue.looks.filter(l => l.mood === mood)
       .map(l => ({ key: l.id, name: l.name, thumb: 'look_' + l.id, on: state.play.look === l.id, look: l.id }));
 
-  const moodName = (catalogue, id) => id === 'all' ? 'all moods' : (catalogue.moods.find(m => m.id === id) || {}).label || id;
+  const moodName = (catalogue, id) => id === 'all' ? 'all moods' : id === 'touch' ? 'Touch the wall' : (catalogue.moods.find(m => m.id === id) || {}).label || id;
 
   /* What is on the wall, in words. */
   const nowPlaying = (catalogue, state) => {

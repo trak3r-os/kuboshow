@@ -33,6 +33,9 @@ LOOKS_PER_MOOD = 8
 # Looks that draw around the outlines of the zones: only the web offers them, and only when the show has zones.
 WALLS = ("walls", "Your walls", "yellow")
 
+# Looks that answer to fingers on the /touch page: that page offers them, Play has no tab for them.
+TOUCH = ("touch", "Touch", "cyan")
+
 # id, label, pad colour: eight, one per pad of a row
 HITS = (
     ("flash", "Flash", "white"),
@@ -123,6 +126,14 @@ _CATALOGUE = {
         ("Topography", "facade_topography", {}),
         ("Bricks", "facade_bricks", {}),
     ),
+    "touch": (
+        ("Light Paint", "light_paint", {}),
+        ("Splash", "splash", {}),
+        ("Sparkler", "sparkler", {}),
+        ("Ripple rings", "concentric_wobble_mouse", {}),
+        ("Whirls", "swirly_radial_mobius", {}),
+        ("Spiral", "wacky_spiral_hsb_distanc", {}),
+    ),
 }
 LOOKS = tuple({"id": "%s_%d" % (mood, n), "name": name, "mood": mood, "shader": shader, "base": base}
               for mood, rows in _CATALOGUE.items() for n, (name, shader, base) in enumerate(rows, 1))
@@ -133,6 +144,11 @@ SECONDS = (5, 600)          # how often the autopilot may change the look
 HIT_TAIL = 0.35             # s a hit takes to fade after its release
 HIT_MAX = 15.0              # s: the release of a phone that went away, or of an unplugged pad, never arrives
 AUTO_TRANSITIONS = ("crossfade", "dissolve", "iris", "wipe-right", "wipe-up", "glitch", "crossfade")
+
+
+def touches(ident):
+    """Whether a look is one of those for the /touch page."""
+    return ident in _BY_ID and _BY_ID[ident]["mood"] == TOUCH[0]
 
 
 def catalogue():

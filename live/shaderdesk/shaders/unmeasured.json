@@ -124,6 +124,21 @@
    "sha256": "4d5ce643eb1dee6b77c36dba16486ba18f4fbc71d306529f69dd1953ebef73c7",
    "gpu_ms": 6.0,
    "note": "Pi 4 GPU, offscreen 640x360"
+  },
+  "light_paint": {
+   "sha256": "1f31705f5911da0e7928920d0cd6d13010f03d8bee0fb0602860d71be3c0b390",
+   "gpu_ms": null,
+   "note": "not measured on the Pi yet"
+  },
+  "splash": {
+   "sha256": "6a1d41629380f7f37faea64b9b674df40d59e7231f1e4186d448fbdaaebcebf9",
+   "gpu_ms": null,
+   "note": "not measured on the Pi yet"
+  },
+  "sparkler": {
+   "sha256": "2331860735a98560beac16309bda097d6f48ee5792b62069282509e37f6dcfaa",
+   "gpu_ms": null,
+   "note": "not measured on the Pi yet"
   }
  }
 }
