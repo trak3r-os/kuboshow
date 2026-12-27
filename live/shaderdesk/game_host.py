@@ -71,9 +71,12 @@ class GameHost:
             self._time = self._field_checked = self.clock()
             self.game = GAMES[name](self)
             self._idle_since = None
-            for player in list(self.players.values()):
+            placed = []
+            for player in sorted(self.players.values(), key=lambda p: p.number):
                 player.points = 0
-                self._place(player)
+                self.game.assign(player, placed)
+                if self.clock() - player.seen < AWAY:
+                    placed.append(player)
             self.game.attract = not self.playing()
             self.game.reset()
         return self.status()

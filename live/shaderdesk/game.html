@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <title>Play on the wall &middot; KuboShow</title>
+  <link rel="stylesheet" href="/ui/game.css">
+</head>
+<body>
+  <header>
+    <div id="access-actions"></div>
+  </header>
+
+  <main id="join" class="screen">
+    <h1 data-say="heading">Play on the wall</h1>
+    <p data-say="lead">Your phone is the controller. Watch the building.</p>
+    <button id="go" type="button" data-say="play">Play</button>
+  </main>
+
+  <main id="wait" class="screen" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <h1 id="wait-title"></h1>
+    <p id="wait-note"></p>
+  </main>
+
+  <main id="play" class="screen" hidden>
+    <div id="who">
+      <p id="game-name"></p>
+      <h1 id="colour"></h1>
+      <p id="side"></p>
+      <p id="score" aria-live="polite"></p>
+    </div>
+    <div id="pad">
+      <div id="track" aria-hidden="true"><div id="knob"></div></div>
+      <button id="hit" type="button" hidden></button>
+      <p id="hint"></p>
+    </div>
+  </main>
+
+  <p id="lost" role="alert" data-say="lost" hidden>No connection. Stay on the wall's Wi-Fi.</p>
+
+  <script src="/ui/operator_access.js"></script>
+  <script src="/ui/game_logic.js"></script>
+  <script src="/ui/game_phone.js"></script>
+</body>
+</html>
