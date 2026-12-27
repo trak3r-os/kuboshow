@@ -119,7 +119,7 @@ def test_get_ready(page):
 def panel_checks():
     """Checks that drive one phone-sized page, by part. Each part starts on its own fresh desk."""
     return {
-        "play": (test_play, test_running_a_show),
+        "play": (test_play, test_running_a_show, test_creatures),
         "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, test_overlay_card,
                  probar_tempo,
                  test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel, test_get_ready),
@@ -3025,6 +3025,61 @@ def test_running_a_show(page):
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.evaluate("App.select('mesa')")
+
+
+def test_creatures(page):
+    """A guest draws a fish on a phone, the operator lets it in from Play, and Stop gives the wall back."""
+    base = page.url.split("#")[0].rstrip("/")
+    state = lambda: page.request.get(base + "/api/state").json()
+    before = page.evaluate("JSON.stringify(App.state.show)")
+    page.evaluate("App.select('play')")
+    card = page.locator("#p-play .pl-draw")
+    card.locator("[data-world=aquarium]").tap()
+    expect(card.locator("[data-world=aquarium]")).to_have_attribute("aria-pressed", "true")
+
+    context = page.context.browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                               has_touch=True, locale="es-ES")
+    phone = context.new_page()
+    phone.set_default_timeout(5000)
+    errors = []
+    phone.on("pageerror", lambda error: errors.append(str(error)))
+    phone.goto(base + "/draw")
+    phone.locator("#bodies [data-kind=fish]").tap()
+    board = phone.locator("#board")
+    pixel = lambda x, y: phone.evaluate("([x, y]) => [...document.getElementById('board').getContext('2d')"
+                                        ".getImageData(x, y, 1, 1).data.slice(0, 3)]", [x, y])
+    fin = pixel(262, 112)
+    phone.locator('#colours [data-colour="#ff4757"]').tap()
+    phone.locator("#tools [data-tool=fill]").tap()
+    box = board.bounding_box()
+    board.tap(position={"x": 240 / 512 * box["width"], "y": 190 / 512 * box["height"]})
+    phone.wait_for_function("document.getElementById('board').getContext('2d').getImageData(240, 190, 1, 1).data[1] < 120")
+    assert pixel(262, 112) == fin, "the bucket fills the body, not the fin next to it"
+    fits = phone.evaluate("document.getElementById('send').getBoundingClientRect().bottom <= innerHeight"
+                          " && document.documentElement.scrollHeight <= innerHeight")
+    assert fits, "the whole drawing screen fits on a phone"
+    phone.locator("#send").tap()
+    expect(phone.locator("#done")).to_be_visible()
+    expect(phone.locator("#jump")).to_be_hidden()                          # still waiting for a yes
+
+    expect(card.locator(".cr-wait")).to_be_visible()
+    card.locator(".cr-yes").tap()
+    page.wait_for_function("App.state.creatures.wall === 1")
+    expect(phone.locator("#jump")).to_be_visible()
+    phone.locator("#jump").tap()
+    card.locator(".cr-clear").tap()
+    page.wait_for_function("App.state.creatures.wall === 0")
+    page.locator("#toasts").get_by_role("button", name="Undo").tap()
+    page.wait_for_function("App.state.creatures.wall === 1")
+    small = page.evaluate("""[...document.querySelectorAll('.pl-draw button, .pl-draw label')].filter(e => e.offsetParent)
+        .map(e => [e.textContent, e.getBoundingClientRect().height]).filter(([, h]) => h < 44)""")
+    assert not small, small
+    card.locator(".cr-stop").tap()
+    page.wait_for_function("!App.state.creatures.on")
+    assert page.evaluate("JSON.stringify(App.state.show)") == before and not state()["creatures"]["on"]
+    card.locator(".cr-clear").tap()
+    context.close()
+    assert not errors, errors
 
 
 def maximo_jpeg(page):

@@ -81,7 +81,7 @@
         if (inside && !seen[j] && allow(j) && like(j)) { seen[j] = 1; found.push(j); }
       }
     }
-    let edge = found;
+    let edge = found.slice();               // a copy: found grows while it is walked
     for (let pass = 0; pass < 3; pass++) {
       const next = [];
       for (const i of edge) {
