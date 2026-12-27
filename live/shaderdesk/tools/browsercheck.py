@@ -3,6 +3,7 @@
 import argparse
 import io
 import json
+import math
 import os
 import re
 import socket
@@ -78,7 +79,10 @@ def panel_checks():
                   probar_enlaces_de_salida, probar_calibracion_de_salida),
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
                   test_zone_presets, test_zone_projection_cues, test_zone_chart, test_zone_frames, test_zone_morph,
-                  test_zone_frame_times, test_zone_canvas_editing, test_zone_media_cards, test_create_event),
+                  test_zone_frame_times, test_zone_canvas_editing, test_zone_drawing_and_fingers, test_zone_move_all,
+                  test_zone_same_content, test_zone_box,
+                  test_zone_media_cards,
+                  test_create_event),
     }
 
 
@@ -265,7 +269,6 @@ def test_projection_zones(page):
     level = page.locator(".pz-root").get_by_label("Level", exact=True)
     level.fill("40")  # 0..1 fields show 0..100
     level.press("Tab")
-    page.get_by_role("button", name="Add zone").click()
     draw("Draw mask", [(0.35, 0.5), (0.45, 0.5), (0.45, 0.6), (0.35, 0.6)])
     page.wait_for_function("""() => {
       const zones = App.state.show.outputs[0].zones || [];
@@ -300,18 +303,18 @@ def test_projection_zones(page):
     hold.fill("40")
     hold.dispatch_event("change")
     page.wait_for_function("App.state.show.outputs[0].zones[0].outline?.hold === .4")
-    # Duplicate, reorder, hide and remove (with confirmation).
+    # Duplicate, reorder, hide and delete (at once; the notice undoes it).
     page.get_by_role("button", name="Duplicate", exact=True).click()
     page.wait_for_function("App.state.show.outputs[0].zones.length === 3 && App.state.show.outputs[0].zones[1].name === 'Gable copy'")
     page.get_by_role("button", name="Move zone later").click()
     page.wait_for_function("App.state.show.outputs[0].zones[2].name === 'Gable copy'")
     page.get_by_role("button", name="Hide zone Gable copy").click()
     page.wait_for_function("App.state.show.outputs[0].zones[2].enabled === false")
-    page.get_by_role("button", name="Remove zone", exact=True).click()
-    page.get_by_role("dialog").get_by_role("button", name="Cancel").click()
-    assert page.evaluate("App.state.show.outputs[0].zones.length") == 3
-    page.get_by_role("button", name="Remove zone", exact=True).click()
-    page.get_by_role("dialog").get_by_role("button", name="Remove zone").click()
+    page.locator(".pz-root").get_by_role("button", name="Delete", exact=True).click()
+    page.wait_for_function("App.state.show.outputs[0].zones.length === 2")
+    page.locator("#toasts").get_by_role("button", name="Undo").click()
+    page.wait_for_function("App.state.show.outputs[0].zones.length === 3")
+    page.locator(".pz-root").get_by_role("button", name="Delete", exact=True).click()
     page.wait_for_function("App.state.show.outputs[0].zones.length === 2")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert page.request.post(url + "/api/configure", data=previous).ok
@@ -364,11 +367,9 @@ def test_zone_morph(page):
       .filter(node => node.offsetParent && node.getBoundingClientRect().height < 43.5).map(node => node.outerHTML.slice(0, 90))""")
     assert not short, short
 
-    page.get_by_role("button", name="＋ Add zone").click()
     page.get_by_role("button", name="Living wall").click()
     page.get_by_role("option", name="Facade Rain").click()
     until("z.length === 4 && z[0].shader === 'facade_rain' && z[0].points[2].join() === '1,1'")
-    page.get_by_role("button", name="＋ Add zone").click()
     page.get_by_role("group", name="Zone shape").get_by_role("button", name="Living wall").click()
     page.get_by_role("option", name="Facade Relief").click()
     until("z.length === 4 && z[0].shader === 'facade_relief'")          # one wall: it changes, no second one
@@ -829,6 +830,210 @@ def test_zone_frame_times(page):
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 
+def test_zone_drawing_and_fingers(page):
+    """Undo while drawing takes back the last point only; two fingers and a quick swipe never move a zone."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    square = [[.3, .3], [.7, .3], [.7, .7], [.3, .7]]
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        {"name": "Window", "mode": "color", "points": square}]}]}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    canvas = page.get_by_label("Projector contour editor")
+    root = page.locator(".pz-root")
+    zones = lambda: page.evaluate("App.state.show.outputs[0].zones")
+    cdp = page.context.new_cdp_session(page)
+
+    def touch(kind, *points):
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i}
+                                                                            for i, (x, y) in enumerate(points)]})
+
+    def at(x, y):
+        box = canvas.bounding_box()
+        return box["x"] + x * box["width"], box["y"] + y * box["height"]
+
+    # Drawing: the Undo button and Ctrl+Z take back a point, and the finished zone stays.
+    canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+    page.get_by_role("button", name="Draw zone").click()
+    canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+    remove = root.get_by_role("button", name="Remove last point")
+    expect(remove).to_be_disabled()
+    expect(root.get_by_role("button", name="Undo", exact=True)).to_be_hidden()
+    for point in ((.05, .05), (.2, .05), (.2, .2)):
+        page.touchscreen.tap(*at(*point))
+    close = page.get_by_role("button", name="Close contour")
+    expect(close).to_be_enabled()
+    remove.click()
+    expect(close).to_be_disabled()
+    for _ in range(4):
+        page.keyboard.press("Control+z")
+    expect(remove).to_be_disabled()
+    page.wait_for_timeout(300)
+    assert [z["name"] for z in zones()] == ["Window"] and zones()[0]["points"] == square, zones()
+    page.get_by_role("button", name="Cancel", exact=True).click()
+
+    # Two fingers zoom the view; neither moves the zone, not even the one that already had moved it.
+    canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+    first, second = at(.45, .5), at(.55, .5)
+    touch("touchStart", first)
+    touch("touchMove", (first[0] - 20, first[1]))
+    touch("touchStart", (first[0] - 20, first[1]), second)
+    for step in range(1, 7):
+        touch("touchMove", (first[0] - 20 - 8 * step, first[1]), (second[0] + 8 * step, second[1]))
+        page.wait_for_timeout(20)
+    touch("touchEnd")
+    expect(page.get_by_role("button", name="Reset zoom")).not_to_have_text("100%")
+    page.wait_for_timeout(500)
+    assert zones()[0]["points"] == square, zones()
+    page.get_by_role("button", name="Reset zoom").click()
+
+    # A quick swipe up over the zone scrolls the page and leaves the zone where it was.
+    canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+    top = canvas.bounding_box()["y"]
+    start = at(.5, .65)
+    touch("touchStart", start)
+    for step in range(1, 9):
+        touch("touchMove", (start[0], start[1] - 25 * step))
+        page.wait_for_timeout(16)
+    touch("touchEnd")
+    page.wait_for_timeout(600)
+    assert zones()[0]["points"] == square, zones()
+    assert canvas.bounding_box()["y"] < top - 50, "the swipe did not scroll the page"
+    # A finger that moves it on purpose still does.
+    canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+    start = at(.5, .5)
+    touch("touchStart", start)
+    page.wait_for_timeout(200)
+    for step in range(1, 7):
+        touch("touchMove", (start[0], start[1] + 5 * step))
+        page.wait_for_timeout(40)
+    touch("touchEnd")
+    page.wait_for_function("y => App.state.show.outputs[0].zones[0].points[0][1] > y + .05", arg=square[0][1])
+    # Under the canvas and on the keyboard: copy and delete at once, with the way back in the notice.
+    count = lambda n: page.wait_for_function("n => App.state.show.outputs[0].zones.length === n", arg=n)
+    expect(canvas).to_be_visible()
+    page.keyboard.press("Control+d")
+    count(2)
+    page.keyboard.press("Delete")
+    count(1)
+    page.locator("#toasts").get_by_role("button", name="Undo").click()
+    count(2)
+    root.get_by_role("button", name="Delete", exact=True).click()
+    count(1)
+    name = page.get_by_label("Name", exact=True)                  # typing in a field deletes text, not zones
+    name.click()
+    page.keyboard.press("Backspace")
+    page.wait_for_timeout(300)
+    assert len(zones()) == 1
+    root.get_by_role("button", name="What it shows").click()
+    expect(root.get_by_role("heading", name="What it shows")).to_be_in_viewport()
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_move_all(page):
+    """Move all, from the Zones view and from the notice in the projector layout; the background stays."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    full = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    square = [[.3, .3], [.7, .3], [.7, .7], [.3, .7]]
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        {"name": "Wall", "mode": "color", "points": full}, {"name": "Window", "mode": "color", "points": square}]}]}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    root = page.locator(".pz-root")
+    left = lambda: page.evaluate("App.state.show.outputs[0].zones[1].points[0][0]")
+    root.get_by_role("button", name="Move all", exact=True).click()
+    pad = root.get_by_role("group", name="Move all zones")
+    pad.get_by_role("button", name="Right", exact=True).click()
+    page.wait_for_function("Math.abs(App.state.show.outputs[0].zones[1].points[0][0] - .302) < 1e-6")
+    assert page.evaluate("App.state.show.outputs[0].zones[0].points") == full
+    root.get_by_role("button", name="Undo", exact=True).click()
+    page.wait_for_function("App.state.show.outputs[0].zones[1].points[0][0] === .3")
+    root.get_by_role("button", name="Done moving").click()
+    expect(pad).to_be_hidden()
+    page.get_by_role("button", name="Projector layout", exact=True).click()
+    notice = page.locator(".pj-zoned")
+    expect(notice).to_contain_text("do not move them")
+    notice.get_by_role("button", name="Move all zones").click()
+    expect(pad).to_be_visible()
+    pad.get_by_role("button", name="Small steps").click()
+    pad.get_by_role("button", name="Left", exact=True).click()
+    page.wait_for_function("Math.abs(App.state.show.outputs[0].zones[1].points[0][0] - .285) < 1e-6")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    assert left() < .3
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_box(page):
+    """A many-point shape shows a box: its corner resizes it and "Edit points" brings the dots back."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    round_window = [[round(.4 + .1 * math.cos(i * math.pi / 6), 4), round(.4 + .15 * math.sin(i * math.pi / 6), 4)]
+                    for i in range(12)]
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        {"name": "Round window", "mode": "color", "points": round_window}]}]}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    canvas = page.get_by_label("Projector contour editor")
+    root = page.locator(".pz-root")
+    zones = lambda: page.evaluate("App.state.show.outputs[0].zones")
+    edit = root.get_by_role("button", name="Edit points", exact=True)
+    expect(edit).to_be_visible()
+
+    def drag(from_x, from_y, dx, dy):
+        canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+        box = canvas.bounding_box()
+        page.mouse.move(box["x"] + from_x * box["width"], box["y"] + from_y * box["height"])
+        page.mouse.down()
+        page.mouse.move(box["x"] + (from_x + dx) * box["width"], box["y"] + (from_y + dy) * box["height"], steps=5)
+        page.mouse.up()
+
+    drag(.5, .55, .2, .1)                                                    # the corner of its box
+    page.wait_for_function("Math.max(...App.state.show.outputs[0].zones[0].points.map(p => p[0])) > .68")
+    points = zones()[0]["points"]
+    assert len(points) == 12 and abs(min(p[0] for p in points) - .3) < .002 and abs(min(p[1] for p in points) - .25) < .002
+    assert abs(max(p[1] for p in points) - .65) < .02
+    root.get_by_role("button", name="Undo", exact=True).click()
+    page.wait_for_function("Math.max(...App.state.show.outputs[0].zones[0].points.map(p => p[0])) < .51")
+    edit.click()
+    drag(.5, .4, .1, 0)                                                      # one dot, on the right
+    page.wait_for_function("App.state.show.outputs[0].zones[0].points[0][0] > .57")
+    assert zones()[0]["points"][3] == round_window[3]
+    root.get_by_role("button", name="Done with points", exact=True).click()
+    expect(edit).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_same_content(page):
+    """One press gives the other windows, or every surface, what the selected zone shows, and Undo takes it back."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    zone = lambda name, x, color: {"name": name, "mode": "color", "color": color,
+                                   "points": [[x, .3], [x + .18, .3], [x + .18, .7], [x, .7]]}
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        zone("Window 1", .05, "#ff0000"), zone("Window 2", .3, "#00ff00"), zone("Door", .55, "#0000ff"),
+        zone("Window 3", .77, "#00ff00")]}]}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    root = page.locator(".pz-root")
+    colours = lambda: page.evaluate("App.state.show.outputs[0].zones.map(z => z.color)")
+    root.get_by_role("button", name="Use this on all windows", exact=True).click()
+    page.wait_for_function("App.state.show.outputs[0].zones[3].color === '#ff0000'")
+    assert colours() == ["#ff0000", "#ff0000", "#0000ff", "#ff0000"]
+    notice = page.locator(".toast").filter(has_text="2 zones now show")
+    notice.get_by_role("button", name="Undo").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[3].color === '#00ff00'")
+    root.get_by_role("button", name="Use this on all zones", exact=True).click()
+    page.wait_for_function("App.state.show.outputs[0].zones[2].color === '#ff0000'")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
 def test_zone_canvas_editing(page):
     """Finger and mouse on the zone canvas: a drag moves, a press on the line adds a dot, Undo is at hand, split with gaps."""
     url = page.url.split("#", 1)[0].rstrip("/")
@@ -938,9 +1143,8 @@ def test_zone_canvas_editing(page):
     notice = page.locator("#toasts .toast").filter(has_text="Split into 4 × 2")
     notice.get_by_role("button", name="Undo").click()
     until("z.length === 2")
-    # Removing a zone offers the same.
-    page.get_by_role("button", name="Remove zone", exact=True).click()
-    page.get_by_role("dialog").get_by_role("button", name="Remove zone").click()
+    # Deleting a zone offers the same.
+    root.get_by_role("button", name="Delete", exact=True).click()
     until("z.length === 1")
     page.locator("#toasts").get_by_role("button", name="Undo").click()
     until("z.length === 2")

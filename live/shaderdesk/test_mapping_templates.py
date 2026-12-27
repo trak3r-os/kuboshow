@@ -58,6 +58,24 @@ class MappingTemplatesTest(unittest.TestCase):
             self.assertEqual(applied["show"]["duration"], 12)
             self.assertEqual(store.history({"action": "undo"})["show"], before)
 
+    def test_enable_switches_the_shapes_of_a_saved_facade_on(self):
+        store = Store()
+        full = [[0, 0], [1, 0], [1, 1], [0, 1]]
+        store.configure({"outputs": [{"zones": [surface("Wall", full), surface("Window 1"),
+                                                surface("Door", SHIFTED, mode="mask", enabled=False)]}]})
+        store.venue({"action": "save-mapping", "name": "Facade"})
+        store.configure({"outputs": [{"zones": []}]})
+        plain = store.venue({"action": "apply-mapping", "name": "Facade"})["show"]["outputs"][0]["zones"]
+        self.assertEqual([zone["enabled"] for zone in plain], [False, False, False])     # the panel leaves them off
+        # Again from Create event: nothing was lit, so the matched shapes come on too; the mask stays as saved.
+        lit = store.venue({"action": "apply-mapping", "name": "Facade", "enable": True})["show"]["outputs"][0]["zones"]
+        self.assertEqual([zone["enabled"] for zone in lit], [True, True, False])
+        # Over a show that is ready, the background goes underneath and a zone hidden on purpose stays hidden.
+        store.configure({"outputs": [{"zones": [surface("Mine", SHIFTED), surface("Window 1", enabled=False)]}]})
+        zones = store.venue({"action": "apply-mapping", "name": "Facade", "enable": True})["show"]["outputs"][0]["zones"]
+        self.assertEqual([zone["name"] for zone in zones], ["Wall", "Mine", "Window 1", "Door"])
+        self.assertEqual([zone["enabled"] for zone in zones], [True, True, False, False])
+
     def test_mapping_keeps_legacy_profiles_and_output_bindings(self):
         store = Store()
         store.configure({"duration": 5, "outputs": [{"zones": [surface("Wall", SHIFTED, acts=[ACT])]},

@@ -296,6 +296,14 @@ class StoreTest(unittest.TestCase):
         self.facade("adjust", index=0, corners=[[.05, .05], [0, 0], [0, 0], [0, 0]])
         self.assertGreater(self.zones()[1]["points"][0][0], before[0][0])
 
+    def test_adjust_takes_the_morph_shapes_along(self):
+        square = [[.2, .2], [.4, .2], [.4, .4], [.2, .4]]
+        zones = [{"name": "Window", "points": square,
+                  "morph": {"shapes": [{"name": "Star", "points": [[.3, .2], [.4, .4], [.2, .4]]}]}}]
+        moved, _ = facade_kits.adjust(zones, {"dx": .1})
+        self.assertAlmostEqual(moved[0]["morph"]["shapes"][0]["points"][0][0], .4)
+        self.assertEqual(zones[0]["morph"]["shapes"][0]["points"][0], [.3, .2])
+
     def test_adjust_clamps_and_refuses(self):
         self.apply(count=7)
         start = self.zones()

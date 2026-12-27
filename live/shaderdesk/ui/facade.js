@@ -30,8 +30,6 @@
   let chartQueue = Promise.resolve();
   let shownStep = null;
   let missed = null;           // a tap where nothing could be traced
-  let corner = null;           // corner mode of the last step: 0..3, or null to move everything
-  let stepSize = 'fine';
   let facadeName = 'My facade';
 
   function read(key) { try { return sessionStorage.getItem(key); } catch (_) { return null; } }
@@ -300,11 +298,13 @@
   function applyKit(id) {
     if (id === state.applied && !state.stale) return say(kitName(id) + ' is already on the wall.', true);
     working('Fitting the look to your wall\u2026', async () => {
-      await sender.idle();
+      await moves.idle();
+      await refresh();
+      const replaced = state.applied ? 0 : zonesOnDesk();
       if (!await post('/api/facade', L.applyBody(id, state.surfaces))) return;
       // Repeat the line-up made so far, so another look lands in the same place.
       let repeated = 0;
-      const gesture = newGesture();
+      const gesture = moves.newGesture();
       if (state.surfaces.length) {
         for (const nudge of state.tuned) {
           if (!await post('/api/facade', L.adjustBody(nudge, gesture))) break;
@@ -313,68 +313,25 @@
       }
       await refresh();
       dispatch({type: 'applied', kit: id, steps: repeated ? 2 : 1});
+      if (replaced) say('It replaced ' + counted(replaced) + '. Undo brings them back.', true);
     });
   }
+  // What the first look would take the place of: zones drawn on the desk or left by another day.
+  const zonesOnDesk = () => ((desk && desk.show.outputs[0] && desk.show.outputs[0].zones) || []).length;
+  const counted = n => (n === 1 ? 'the 1 zone' : 'the ' + n + ' zones');
 
   // ---- line it up ----
-  let gestures = 0, hold = null;
-  const newGesture = () => 'facade-' + Date.now().toString(36) + '-' + (++gestures);
-  const sender = L.createSender({
-    now: () => performance.now(),
-    wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
-    async send(nudge, gesture) {
-      if (!await post('/api/facade', L.adjustBody(nudge, gesture))) { stopHold(); return false; }
-      say();
-      dispatch({type: 'nudged', nudge, gesture});
-      return true;
-    },
-  });
-  function stopHold() {
-    if (!hold) return;
-    clearTimeout(hold.timer);
-    hold = null;
-  }
-  function press(name) {
-    stopHold();
-    const nudge = L.nudge(name, stepSize, corner);
-    if (!nudge) return;
-    const gesture = newGesture();
-    sender.push(nudge, gesture);
-    const again = () => { sender.push(nudge, gesture); hold.timer = setTimeout(again, 110); };
-    hold = {timer: setTimeout(again, 400)};
-  }
-  function padButton(name, symbol, label, attrs = {}) {
-    return el('button', {type: 'button', class: 'btn', 'aria-label': label, ...attrs,
-      onpointerdown: event => {
-        if (event.button) return;
-        event.preventDefault();
-        event.currentTarget.setPointerCapture(event.pointerId);
-        press(name);
-      },
-      onpointerup: stopHold, onpointercancel: stopHold, onlostpointercapture: stopHold,
-      oncontextmenu: event => event.preventDefault(),
-      onclick: event => { if (!event.detail) { press(name); stopHold(); } },      // keyboard and screen readers
-    }, symbol, el('small', {'aria-hidden': 'true'}, label));
-  }
-  function pad() {
-    const whole = corner === null;
-    const blank = () => el('span');
-    const size = button(stepSize === 'fine' ? 'Small steps' : 'Big steps', () => {
-      stepSize = stepSize === 'fine' ? 'big' : 'fine';
-      render();
-    }, 'size' + (stepSize === 'big' ? ' on' : ''), {'aria-pressed': String(stepSize === 'big')});
-    return el('div', {class: 'pad'},
-      whole ? padButton('left-turn', '\u21ba', 'Turn left') : blank(), padButton('up', '\u25b2', 'Up'),
-      whole ? padButton('right-turn', '\u21bb', 'Turn right') : blank(),
-      padButton('left', '\u25c0', 'Left'), size, padButton('right', '\u25b6', 'Right'),
-      whole ? padButton('smaller', '\u2212', 'Smaller') : blank(), padButton('down', '\u25bc', 'Down'),
-      whole ? padButton('bigger', '+', 'Bigger') : blank());
-  }
+  const moves = FacadePad.create({el, redraw: () => render(), async send(nudge, gesture) {
+    if (!await post('/api/facade', L.adjustBody(nudge, gesture))) return false;
+    say();
+    dispatch({type: 'nudged', nudge, gesture});
+    return true;
+  }});
 
   async function undo() {
     working('Taking it back\u2026', async () => {
-      stopHold();
-      await sender.idle();
+      moves.stop();
+      await moves.idle();
       await refresh();
       const entry = state.undo[state.undo.length - 1];
       if (!entry) return;
@@ -388,7 +345,7 @@
     const name = facadeName.trim();
     if (!name) return say('Give this facade a name first.');
     working('Saving\u2026', async () => {
-      await sender.idle();
+      await moves.idle();
       const reply = await post('/api/facade', L.saveBody(name));
       if (reply) dispatch({type: 'saved', name: reply.saved || name});
     });
@@ -513,6 +470,8 @@
           : state.stale ? on + ' is on the wall, fitted to the shapes you had before.'
             : on + ' is on the wall. It changes by itself every 20 seconds.',
         content: [
+          !state.applied && zonesOnDesk() > 0 && warning('A look replaces ' + counted(zonesOnDesk()) + ' on the wall',
+            el('p', {}, 'They are on the desk now, drawn there or set up before. Undo brings them back.')),
           el('div', {class: 'kits'}, (kits || []).map(kit => {
             const paint = el('span', {class: 'paint'});
             paint.style.background = L.cardPaint(kit.colors);
@@ -552,16 +511,7 @@
         title: 'Line it up',
         wall: on + ' is on the wall. Look at the building and press until it fits.',
         content: [
-          !state.surfaces.length ? el('p', {}, 'There are no shapes to move: the whole wall is lit.') : [
-            el('div', {class: 'seg', role: 'group', 'aria-label': 'What to move'},
-              button('Everything', () => { corner = null; render(); }, corner === null ? 'on' : '', {'aria-pressed': String(corner === null)}),
-              button('One corner', () => { corner = 0; render(); }, corner !== null ? 'on' : '', {'aria-pressed': String(corner !== null)})),
-            corner !== null && el('div', {class: 'corners', role: 'group', 'aria-label': 'Which corner'},
-              [[0, '\u2196 Top left'], [1, 'Top right \u2197'], [3, '\u2199 Bottom left'], [2, 'Bottom right \u2198']].map(([i, text]) =>
-                button(text, () => { corner = i; render(); }, corner === i ? 'on' : '', {'aria-pressed': String(corner === i)}))),
-            pad(),
-            el('p', {class: 'hint'}, 'Keep a button pressed to move further.'),
-          ],
+          !state.surfaces.length ? el('p', {}, 'There are no shapes to move: the whole wall is lit.') : moves.controls(),
           el('label', {class: 'field', for: 'name'}, 'Name of this facade'), name,
         ],
         undo: true,
@@ -587,7 +537,7 @@
     $('bar').replaceChildren(...[canUndo && button('\u21b6 Undo', undo, 'undo'), screen.main].filter(Boolean));
   }
   function render() {
-    stopHold();
+    moves.stop();
     $('loupe').hidden = true;
     const step = state.step, number = L.stepNumber(step);
     screen = screens[step]();
@@ -655,11 +605,11 @@
     history.pushState({facade: true}, '');
     if (!busy) dispatch({type: 'back'});
   });
-  addEventListener('pagehide', () => { stopHold(); chartOffNow(); });
+  addEventListener('pagehide', () => { moves.stop(); chartOffNow(); });
   addEventListener('pageshow', event => { if (event.persisted) syncChart(); });
-  addEventListener('blur', stopHold);
+  addEventListener('blur', moves.stop);
   document.addEventListener('visibilitychange', async () => {
-    stopHold();
+    moves.stop();
     if (!document.hidden && screen && await refresh() && !busy && (state.step === 'light' || state.step === 'photo')) render();
   });
   let width = innerWidth;
