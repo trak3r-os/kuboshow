@@ -26,7 +26,7 @@ RUTAS_POST = {}
 # Posts that leave the picture alone: they do not stop the walk that gets the show ready (prepare.py).
 WALK_GOES_ON = {"prepare", "preview", "input_", "banner", "hub", "midi_clock", "link", "timecode", "amiga",
                 "av_output", "exports_submit", "pads_route", "triggers", "launchpad_config", "import_shader",
-                "image_delete", "brand_delete"}
+                "image_delete", "brand_delete", "touch"}
 
 
 def ruta_post(ruta):
@@ -55,6 +55,11 @@ def ejecutar(funcion, server, payload):
 def update(server, payload):
     server.store.update(payload)
     return server.store.state()
+
+
+@ruta_post("/api/touch")
+def touch(server, payload):
+    return server.store.touch.message(payload)          # about 20 a second from each phone: never the state
 
 
 @ruta_post("/api/morph")

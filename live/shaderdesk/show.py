@@ -34,6 +34,7 @@ from recovery import SessionState
 from scene_files import MissingFiles
 from scenes import SceneBank
 from tempo import Tempo, validate_tempo
+from touch import TouchBoard
 from timecode import TimecodeFollower
 from binding_response import ResponseBank
 from overlay import ShowOverlay
@@ -122,6 +123,7 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay, ShowPrepare
         self._morph_position = self._morph_pending = None
         self._live_layers = None
         self.preview = Preview()
+        self.touch = TouchBoard(clock)        # fingers on phones: live only, never saved
         self.stage_preview = StagedPreview()
         self._scenes = SceneBank(clock, _validate_base)
         self._init_instant()
