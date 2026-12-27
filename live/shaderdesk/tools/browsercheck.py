@@ -119,7 +119,7 @@ def test_get_ready(page):
 def panel_checks():
     """Checks that drive one phone-sized page, by part. Each part starts on its own fresh desk."""
     return {
-        "play": (test_play, test_running_a_show, test_touch_pad),
+        "play": (test_play, test_running_a_show, test_touch_pad, test_wall_games),
         "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, test_overlay_card,
                  probar_tempo,
                  test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel, test_get_ready),
@@ -2990,6 +2990,48 @@ def test_touch_pad(page):
     other.close()
     page.goto(base + "/#play")
     page.wait_for_function("typeof App !== 'undefined' && App.state")
+
+
+def test_wall_games(page):
+    """A game from the Play page, a second phone at /game playing it, and Blackout taking the wall back."""
+    page.evaluate("App.select('play')")
+    card = page.locator(".pl-games")
+    card.scroll_into_view_if_needed()
+    before = page.evaluate("JSON.stringify([App.state.show, App.state.history])")
+    card.get_by_role("button", name="Building Pong").tap()
+    card.get_by_role("button", name="Start game").tap()
+    page.wait_for_function("App.state.game.on && App.state.game.game === 'pong'")
+    expect(page.locator(".pl-now b")).to_have_text("Building Pong")
+    context = page.context.browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                               has_touch=True, locale="es-ES")
+    phone = context.new_page()
+    errors = []
+    phone.on("pageerror", lambda error: errors.append(str(error)))
+    phone.goto(page.url.split("#")[0].rstrip("/") + "/game")
+    phone.get_by_role("button", name="Jugar").tap()
+    expect(phone.locator("#colour")).to_have_text("TURQUESA")
+    expect(phone.locator("#side")).to_contain_text("Equipo izquierdo")
+    page.wait_for_function("App.state.game.players === 1")
+    box = phone.locator("#pad").bounding_box()
+    phone.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    phone.mouse.down()
+    phone.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] - 4, steps=5)
+    phone.mouse.up()
+    expect(phone.locator("#pad")).to_have_attribute("style", re.compile(r"--at:\s*1"))
+    assert phone.evaluate("[document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight]") == [390, 844]
+    card.get_by_role("button", name="Whack the Window").tap()
+    expect(phone.get_by_role("button", name="¡TOCA!")).to_be_visible()
+    card.get_by_role("button", name="Stop game").tap()
+    expect(phone.locator("#wait-title")).to_have_text("Esperando la partida")
+    card.get_by_role("button", name="Start game").tap()
+    page.wait_for_function("App.state.game.on")
+    page.locator("#bo").tap()
+    page.wait_for_function("!App.state.game.on && App.state.game.ended === 'Blackout'")
+    page.locator("#bo").tap()
+    page.wait_for_function("!App.state.values.blackout")
+    assert page.evaluate("JSON.stringify([App.state.show, App.state.history])") == before
+    assert not errors, errors
+    context.close()
 
 
 def test_running_a_show(page):

@@ -57,6 +57,19 @@ Any other shader that reads the mouse (`iMouse`, about 90 in the library) answer
 
 Over HTTP: `POST /api/touch {"who": "ab12", "hue": 0.9, "points": [{"id": 0, "x": 0.5, "y": 0.5, "down": true}]}` with x, y from 0 to 1 from the top left, about 20 times a second while a finger is down (a silent finger is released after 1 s); `{"clear": true}` wipes. `GET /api/touch` says whether the wall answers. The frame rate of the three new shaders on the Pi has not been measured yet.
 
+## Games on the wall
+
+The building is the screen and phones are the controllers, after Project Blinkenlights (Berlin, 2001). On **Play**, in **Games on the wall**, choose a game and press **Start game**. **Stop game** brings back exactly what was on the wall; Blackout, launching a scene or a look, or picking another effect does the same. Freeze pauses the game. The games never change your show, and the autopilot and auto-cycle wait while one is on.
+
+- **The windows are your projection zones.** Every zone that is switched on and is not a mask is a window of the game; masks stay dark. A zone around other zones (the whole wall) is left out, and one that reaches to the bottom of the picture (a door) is only scenery. With fewer than three windows the game draws a building of its own.
+- **Window Breaker.** Each window takes one to three hits, fewer the more windows there are; it cracks and goes dark. When all are dark the building lights up again and the next level is faster. Up to six paddles, one per colour; more phones share them. Five balls; from four colours there are two balls at once.
+- **Building Pong.** Left against right. A team's paddle is where its phones are on average, so a crowd plays together. First to seven. A side without players is played by the desk, so one person can play alone.
+- **Whack the Window.** A window lights in a team's colour and the first phone of that team to tap gets it. A tap with nothing lit locks that phone for a moment. Rounds of 45 seconds.
+- **Joining.** With nobody playing, the game plays itself and shows a QR code and the address of `/game`; it goes back to that 30 seconds after the last player leaves. Phones must be on the same Wi-Fi as the desk. They tap **Play** once and get a colour; the page is in Spanish or English by the phone's language and takes its place back after the phone has slept. Up to 24 phones.
+- **Who may play.** With [operator access](#operator-access-on-the-lan) switched on, a phone needs the operator token like any other page that changes something.
+
+Over HTTP the operator uses `POST /api/game/control` with `{"action": "start", "game": "breaker" | "pong" | "whack"}`, `{"action": "stop"}` or `{"action": "speed", "speed": "slow" | "normal" | "fast"}`. Phones only use `/api/game/join`, `/api/game/input` and `/api/game/leave`.
+
 ## Booting on the Raspberry Pi
 
 Copy the `live/` folder to the Pi. Boot Raspberry Pi OS Lite with KMS enabled and the projector on. From a local session on the Pi's console, with access to the DRM device, run the following inside `live/`.
@@ -1047,6 +1060,7 @@ python3 live/shaderdesk/tools/glrender.py                                     # 
 cd live/shaderdesk && python3 tools/gldecks.py --solo b,c,d,e                 # decks A/B and mix
 cd live/shaderdesk && python3 tools/globject.py && python3 tools/glchannels.py && python3 tools/gltext.py   # 3D object, channels, and 3D text
 cd live/shaderdesk && LIBGL_ALWAYS_SOFTWARE=1 python3 tools/glproyeccion.py     # homography, keystone, and deformation mesh
+cd live/shaderdesk && python3 tools/glgame.py                                   # wall games: windows on their zones, Stop and Blackout
 cd live/shaderdesk && python3 -m unittest discover -q                         # all tests without GPU
 ```
 
