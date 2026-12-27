@@ -215,6 +215,7 @@ class Renderer(Input):
         snapshot = self.store.snapshot()
         if self._offline:
             snapshot["_offline"] = True
+        self._add_touch(snapshot)
         chart = snapshot.get("_zone_calibration")
         if chart is None and self._zone_calibration_pass is not None:
             self._zone_calibration_pass.release()
@@ -243,6 +244,20 @@ class Renderer(Input):
         self._rendered = True
         self._chart = chart
 
+    def _add_touch(self, snapshot):
+        """The fingers on the phones (touch.py), once per frame; nothing while nobody has ever touched."""
+        board = getattr(self.store, "touch", None)
+        fingers = board.frame() if board is not None else None
+        if fingers is None:
+            return
+        outputs = snapshot.get("outputs") or ()
+        if outputs:
+            index = self._projections[0].index
+            out = outputs[index if 0 <= index < len(outputs) else 0]
+            if not out.get("zones"):        # zones are placed on the output picture itself
+                fingers = fingers.through(_recorte_efectivo(out["crop"], snapshot), _region(outputs, index))
+        snapshot["_touch"] = fingers
+
     # --- the walk that gets the show ready (prepare.py) ---
     def _take_cover(self):
         """Keeps what has just been drawn: it stays on the outputs while the stops are drawn under it."""
@@ -258,6 +273,9 @@ class Renderer(Input):
         """A stop of the walk goes through the same framebuffer as the show, so that it builds the same programs,
         and is covered before the frame is shown."""
         snapshot = job["snapshot"]
+        board = getattr(self.store, "touch", None)
+        if board is not None and (untouched := board.quiet()) is not None:
+            snapshot["_touch"] = untouched      # scene pictures are taken without fingers on them
         depth = self._governor.profile.text_depth
         if depth != 1 and "depth" in snapshot:
             snapshot["depth"] = max(.02, snapshot["depth"] * depth)
@@ -373,7 +391,8 @@ class Renderer(Input):
                 projection.fade, projection.hold = projection.hold, projection.fade
         elif self._scene_fade_id != transition["id"]:
             previous = dict(transition["from"], outputs=snapshot.get("outputs"), _sceneCutShader=True,
-                            _projection_time=snapshot.get("_projection_time", 0.0), _offline=self._offline)
+                            _projection_time=snapshot.get("_projection_time", 0.0), _offline=self._offline,
+                            _touch=snapshot.get("_touch"))
             if self._governor.profile.text_depth != 1 and "depth" in previous:
                 previous["depth"] = max(.02, previous["depth"] * self._governor.profile.text_depth)
             interrupted = transition.get("interrupted")

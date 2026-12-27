@@ -1632,6 +1632,8 @@ class Plan:
         self._enlazados = []
         self._campo = (contour_field.ContourField(gl)
                        if any(p.contornos is not None for p in self.pasada.values()) else None)
+        self._drawn_by_fingers = any("iTouch" in p.codigo for p in self.pasada.values())     # see touch.py
+        self._wiped = 0
 
     # --- compilation ---
     def compilar(self):
@@ -1853,6 +1855,18 @@ class Plan:
             seg = ahora.tm_hour * 3600 + ahora.tm_min * 60 + ahora.tm_sec
             gl.glUniform4f(l, float(ahora.tm_year), float(ahora.tm_mon - 1), float(ahora.tm_mday), float(seg))
 
+    def _wipe(self, touch):
+        """"Clear" on the /touch page: the buffers of a shader that keeps what fingers drew start again at zero."""
+        if touch is None or touch.wipe == self._wiped:
+            return
+        self._wiped = touch.wipe
+        gl = self.gl
+        gl.glClearColor(0.0, 0.0, 0.0, 0.0)
+        for buffer in self.buffers.values():
+            for fbo in buffer.fbo:
+                gl.glBindFramebuffer(_k(gl, "GL_FRAMEBUFFER"), fbo)
+                gl.glClear(_k(gl, "GL_COLOR_BUFFER_BIT"))
+
     # --- interface with decks.Neon ---
     def pasadas(self, ctx, neon):
         """Runs buffers A..D (in order) and prepares the frame of the final pass."""
@@ -1873,6 +1887,8 @@ class Plan:
                 except RuntimeError as e:
                     hay_buffers = True
                     self._avisar("contours: %s" % e)
+            if self._drawn_by_fingers:
+                self._wipe(ctx.params.get("_touch"))
             for nombre in self.orden:
                 if nombre == "imagen":
                     continue

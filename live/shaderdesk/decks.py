@@ -82,6 +82,7 @@ import sys
 import traceback
 
 import catalog
+import touch
 from decks_gl import (
     _borrar, _entero, _fijar_viewport, _texto, compilar_programa, compilar_shader, crear_fbo, crear_textura,
 )
@@ -361,6 +362,9 @@ class Neon(DeckSource):
         gl.glUniform1f(loc("level"), ctx.level)
         gl.glUniform1f(loc("speed"), ctx.speed)
         gl.glUniform1i(loc("blackout"), 1 if params.get("blackout") else 0)
+        fingers = params.get("_touch")          # None until somebody touches: then nothing is uploaded
+        if fingers is not None:
+            touch.upload(gl, loc, fingers, ctx.ancho, ctx.alto)
         for nombre, valor in params.items():
             if nombre in _NO_UNIFORMES:
                 continue

@@ -69,6 +69,8 @@ class ZoneShaders:
             self._decks.pop(name).liberar()
         base = {key: value for key, value in params.items() if not key.startswith("_")}
         base.update(deckA="neon", deckB="object", mix=0.0, blend="normal")
+        if "_touch" in params:      # every zone's shader sees the fingers where they are on the output picture
+            base["_touch"] = params["_touch"]
         textures = {}
         for key in names:
             size = (width, height)
