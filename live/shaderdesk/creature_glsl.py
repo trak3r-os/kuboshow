@@ -257,7 +257,7 @@ vec3 back(vec2 p) {
         float deep = smoothstep(sand, 1.0, y);
         vec3 s = mix(vec3(0.5, 0.47, 0.4), vec3(0.22, 0.2, 0.25), deep);
         s *= 0.9 + 0.1 * sin(y * 190.0 + sin(p.x * 21.0) * 2.5 + noise(p * 40.0) * 3.0);
-        s += (noise(p * 150.0) - 0.5) * 0.13 + smoothstep(0.78, 0.92, noise(p * 75.0 + 7.0)) * 0.12;
+        s += (noise(p * 90.0) - 0.5) * 0.06 + (noise(p * 14.0 + 7.0) - 0.5) * 0.1;
         s = mix(s, vec3(0.02, 0.2, 0.4), 0.28 * (1.0 - deep));
         c = mix(c, s, fill(sand - y));
     }

@@ -23,6 +23,7 @@ from renderer import Renderer
 from show import Store
 
 W, H = 800, 600
+FRAMES = 120
 DARK = """void mainImage(out vec4 c, in vec2 p) {
     vec2 u = p / iResolution.xy; c = vec4(.3 * u.x, .1, .3 * u.y, 1.); }"""
 WINDOWS = [[[.12, .22], [.30, .22], [.30, .52], [.12, .52]], [[.42, .22], [.60, .22], [.60, .52], [.42, .52]],
@@ -110,6 +111,7 @@ def checks(save):
     with tempfile.TemporaryDirectory() as data:
         wall = Wall(data)
         tank = wall.tank
+        wall.store.output({"action": "set", "index": 0, "patch": {"testPattern": False, "zones": []}})
         wall.run(.3, .04)
         wall.draw(0)
         before = wall.grab()
@@ -171,50 +173,41 @@ def checks(save):
         wall.run(1.5)
         assert wall.renderer._creatures is None, "released"
         wall.draw(0)
-        assert brightness(wall.grab()) > 5
-        fresh = Wall(data)
-        fresh.time = wall.time - .04
-        fresh.draw()
-        wall.draw(0)
+        assert wall.grab() == before, "stop gives back exactly the picture that was there"
         print("GL creatures: OK")
 
 
 def cost():
     """Milliseconds of a frame on this machine (the Pi is many times slower: see the notes)."""
+    with tempfile.TemporaryDirectory() as data:
+        wall = Wall(data)
+        wall.draw()
+        _frames(wall, "no creatures: the show alone")
     for count in (0, 8, 32):
         for world in ("aquarium", "night", "jungle", "top"):
-            with tempfile.TemporaryDirectory() as data:
+            with tempfile.TemporaryDirectory() as data, patch.object(creatures.Tank, "own", lambda self: []):
                 wall = Wall(data)
-                if count == 0:
-                    with patch.object(creatures.Tank, "own", lambda self: []):
-                        _time(wall, world, count)
-                else:
-                    wall.tank.command({"action": "auto", "on": True})
-                    if count == 32:
-                        wall.add(32)
-                    else:
-                        _time(wall, world, 7)           # ours
-                        continue
-                    _time(wall, world, count)
+                wall.tank.command({"action": "auto", "on": True})
+                wall.add(count)
+                wall.tank.command({"action": "start", "world": world})
+                wall.run(3)
+                sim = wall.renderer._creatures.sim
+                assert len(sim.actors) == count
+                _frames(wall, "%-9s %2d creatures" % (world, count))
+                begin = time.perf_counter()
+                for _ in range(FRAMES):
+                    sim.step(1 / 30, world, sim.aspect, sim.windows)
+                    sim.bodies()
+                print("%24s of which moving them %4.2f ms" % ("", (time.perf_counter() - begin) * 1000 / FRAMES))
 
 
-def _time(wall, world, count):
-    wall.tank.command({"action": "start", "world": world})
-    wall.run(3)
+def _frames(wall, label):
     GL.glFinish()
-    frames = 120
     start = time.perf_counter()
-    for _ in range(frames):
+    for _ in range(FRAMES):
         wall.draw(1 / 30, check=False)
         GL.glFinish()
-    spent = (time.perf_counter() - start) * 1000 / frames
-    sim = wall.renderer._creatures.sim
-    begin = time.perf_counter()
-    for _ in range(frames):
-        sim.step(1 / 30, world)
-        sim.bodies()
-    think = (time.perf_counter() - begin) * 1000 / frames
-    print("%-9s %2d creatures: %5.2f ms a frame, of which moving them %4.2f ms" % (world, len(sim.actors), spent, think))
+    print("%s: %5.2f ms a frame" % (label, (time.perf_counter() - start) * 1000 / FRAMES))
 
 
 def main():
