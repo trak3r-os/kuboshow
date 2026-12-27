@@ -18,6 +18,7 @@
   const HOLD_MS = 500;                     // a long press on the line adds a dot on a touch screen
   const FLICK = .6;                        // px per ms: a finger starting up or down faster than this is scrolling
   const TAP_SLOP = 12;                     // px a finger may move and still be a tap
+  const BOXED = 8;                         // from this many points a zone shows a box to resize, not its dots
 
   function inside(point, polygon) {
     let hit = false;
@@ -158,6 +159,7 @@
       const error = message => App.toast(message, 'bad');
       const coarse = () => window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
       let zones = [], selection = 0, handle = -1, draft = null, drag = null;
+      let dots = -1;                     // the many-point zone whose dots are shown after "Edit points"
       let holdFrame = 0, notice = null;
       let active = false, pattern = false, aspect = 16 / 9;
       let timelineOpen = false;
@@ -167,6 +169,9 @@
       let savedSignature = '', listSignature = '', keySignature = '', budgetSignature = '', shaderSignature = '';
       let viewWidth = 0, viewHeight = 0;
       const selected = () => zones[selection];
+      // Arches, circles and other many-point shapes show a box until their points are asked for.
+      const boxed = index => !!zones[index] && zones[index].points.length >= BOXED &&
+        !(index === selection && (dots === index || chart?.zone === index));
 
       const canvas = el('canvas', {class: 'pz-canvas', tabIndex: 0, 'aria-label': 'Projector contour editor'});
       const ctx = canvas.getContext('2d');
@@ -378,6 +383,7 @@
         const a = points[index], b = points[(index + 1) % points.length];
         points.splice(index + 1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
         handle = index + 1;
+        dots = selection;
         setZone({points});
       });
       function removeDot() {
@@ -399,6 +405,11 @@
       down.setAttribute('aria-label', 'Move zone later');
       const duplicate = button('Duplicate', duplicateZone);
       const remove = button('Delete', removeZone, 'bad');
+      const dotsButton = button('Edit points', () => {
+        dots = dots === selection ? -1 : selection;
+        handle = -1;
+        sync(); paint();
+      });
       const contentButton = button('What it shows', () => {
         setFocus(false);
         shows.scrollIntoView({block: 'start', behavior: 'smooth'});
@@ -558,7 +569,8 @@
         weldBox, 'Weld corners');
       const history = App.historyControls();                  // under the canvas, or by the tabs in Animate
       const bar = el('div', {class: 'pz-bar', role: 'group', 'aria-label': 'Selected zone'},
-        history.root, unpoint, finish, cancel, duplicate, remove, contentButton, moveButton);
+        history.root, unpoint, finish, cancel, duplicate, remove, contentButton, dotsButton,
+        moveButton);
       const contour = el('div', {class: 'pz-contour'},
         el('div', {class: 'pz-main'},
           el('div', {class: 'pz-frame'}, canvas), bar, move.panel, status, picker, emptyNote, photo.bar,
@@ -676,7 +688,7 @@
         if (!zone || busy()) return;
         const next = zones.filter((_, index) => index !== selection);
         selection = Math.max(0, Math.min(selection, next.length - 1));
-        handle = -1;
+        handle = dots = -1;
         commit(next);
         offerUndo(`Deleted “${zone.name}”.`);
       }
@@ -802,7 +814,7 @@
         const mode = draft.mode;
         const next = [...zones, newZone(draft.points, mode)];
         draft = null;
-        selection = zones.length;
+        selection = dots = zones.length;                          // what was just drawn keeps its dots
         handle = -1;
         commit(next);
       }
@@ -954,7 +966,9 @@
         const zone = selected();
         if (zone?.morph && !drag) paintMorph(zone);
         const big = coarse();
-        (drag?.points || zone?.points || []).forEach(([x, y], i) => {
+        const box = boxed(selection) && ZoneLogic.boundsOf(drag?.points || zone.points);
+        if (box) paintBox(box, big);
+        (box ? [] : drag?.points || zone?.points || []).forEach(([x, y], i) => {
           ctx.beginPath();
           const numbered = chart?.zone === selection;
           const radius = numbered ? (i === handle ? 11 : 9) : (big ? (i === handle ? 11 : 9) : (i === handle ? 6 : 4.5));
@@ -982,6 +996,28 @@
             ctx.fillStyle = i === 0 ? '#ffffff' : '#8fc5ff'; ctx.fill();
           });
         }
+      }
+      // Where the handle of a box sits, in pixels: its lower right corner, kept whole inside the picture.
+      const boxHandle = (box, big = coarse()) => {
+        const radius = big ? 12 : 8;
+        return {radius, x: Math.min(box.right * viewWidth, viewWidth - radius), y: Math.min(box.bottom * viewHeight, viewHeight - radius)};
+      };
+      function paintBox(box, big) {                           // a dashed box and the handle that resizes it
+        const {x, y, radius} = boxHandle(box, big), arrow = radius * .5;
+        ctx.save();
+        ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#8fc5ff';
+        ctx.strokeRect(box.left * viewWidth, box.top * viewHeight, (box.right - box.left) * viewWidth,
+          (box.bottom - box.top) * viewHeight);
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#f3f7fd'; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#111827'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - arrow, y - arrow); ctx.lineTo(x + arrow, y + arrow);
+        for (const side of [-1, 1]) {
+          ctx.moveTo(x + side * arrow, y); ctx.lineTo(x + side * arrow, y + side * arrow); ctx.lineTo(x, y + side * arrow);
+        }
+        ctx.stroke();
+        ctx.restore();
       }
       function paintMorph(zone) {                             // the shapes the outline will turn into
         ctx.save();
@@ -1043,7 +1079,7 @@
         const held = own && inside(point, own.points), middle = top >= 0 && inMiddle(point, zones[top].points);
         for (const index of order) {
           // From inside the selected zone, only a zone lying over it there offers its corners.
-          if (!zones[index] || (index !== selection && (middle || (held && index !== top)))) continue;
+          if (!zones[index] || boxed(index) || (index !== selection && (middle || (held && index !== top)))) continue;
           const points = zones[index].points, within = inside(point, points);
           if (within && inMiddle(point, points)) continue;
           let vertex = -1, nearest = radius;
@@ -1097,9 +1133,15 @@
         const point = position(e), touch = e.pointerType === 'touch';
         tap = null;
         if (tracing || draft) return onRelease(e, () => place(point, e.altKey, touch));
-        const hit = hitPoint(point, touch ? 22 : 12);
+        const box = boxed(selection) && ZoneLogic.boundsOf(selected().points);
+        const corner = box && boxHandle(box, touch);
+        const sizing = box && distance(point, [corner.x / viewWidth, corner.y / viewHeight]) < (touch ? 22 : 12);
+        const hit = !sizing && hitPoint(point, touch ? 22 : 12);
         const slop = touch ? 8 : 4;                                // movement below this is a press, not a drag
-        if (hit) {
+        if (sizing) {
+          drag = {kind: 'size', index: selection, id: e.pointerId, origin: point, base: selected().points,
+            points: selected().points};
+        } else if (hit) {
           // A first tap on another zone only selects it.
           if (hit.index !== selection && touch) return onRelease(e, () => { selectContour(hit.index, -1); sync(); paint(); });
           selectContour(hit.index, hit.vertex);
@@ -1107,7 +1149,7 @@
             peers: ZoneLogic.weldPeers(zones, selection, handle)};
         } else {
           let index = topZoneAt(point);
-          const near = selected() && hitEdge(point, touch ? 16 : 8);
+          const near = selected() && !boxed(selection) && hitEdge(point, touch ? 16 : 8);
           // Just off the line of the selected zone is still on it, unless that is clearly on another zone.
           const edge = near && (index < 0 || near.gap < slop || inside(point, selected().points)) ? near : null;
           if (edge) index = selection;
@@ -1140,6 +1182,7 @@
           const points = withDot(press.edge);
           if (points) {                                              // the finger now holds the new dot
             handle = press.edge.edge + 1;
+            dots = selection;
             Object.assign(press, {kind: 'vertex', vertex: handle, points, added: true, peers: [],
               zones: zones.map((zone, index) => index === press.index ? {...zone, points} : zone)});
           }
@@ -1166,7 +1209,11 @@
             cancelAnimationFrame(holdFrame);
           }
           let points, peers = [];
-          if (drag.kind === 'move') {
+          if (drag.kind === 'size') {
+            const point = position(e);
+            points = ZoneLogic.resizeBox(drag.base, point[0] - drag.origin[0], point[1] - drag.origin[1],
+              [24 / viewWidth, 24 / viewHeight]);
+          } else if (drag.kind === 'move') {
             const point = position(e);
             const box = ZoneLogic.boundsOf(drag.base);
             const dx = clamp(point[0] - drag.origin[0], -box.left, 1 - box.right);
@@ -1188,9 +1235,9 @@
           }
         }
       });
-      // Keep the page still while a finger holds a dot or drags a zone.
-      canvas.addEventListener('touchstart', e => { if (drag?.kind === 'vertex') e.preventDefault(); }, {passive: false});
-      canvas.addEventListener('touchmove', e => { if (drag && (drag.active || drag.kind === 'vertex')) e.preventDefault(); }, {passive: false});
+      // Keep the page still while a finger holds a dot or a box handle, or drags a zone.
+      canvas.addEventListener('touchstart', e => { if (drag && drag.kind !== 'move') e.preventDefault(); }, {passive: false});
+      canvas.addEventListener('touchmove', e => { if (drag && (drag.active || drag.kind !== 'move')) e.preventDefault(); }, {passive: false});
       canvas.addEventListener('pointercancel', () => { tap = null; });
       canvas.addEventListener('pointerup', e => {
         if (tap?.id === e.pointerId) {
@@ -1204,7 +1251,7 @@
         drag = null;
         cancelAnimationFrame(holdFrame);
         const dotted = !moved && edge && !touch ? withDot(edge) : null;      // a mouse click on the line
-        if (dotted) { handle = edge.edge + 1; setZone({points: dotted}); }
+        if (dotted) { handle = edge.edge + 1; dots = selection; setZone({points: dotted}); }
         else if (moved && points !== selected()?.points) commit(next, gesture);
         else { sync(); paint(); }
       });
@@ -1224,6 +1271,7 @@
         if (!zone || draft) return;
         if (e.key === '[' || e.key === ']') {
           const n = zone.points.length;
+          dots = selection;
           handle = handle < 0 ? 0 : (handle + (e.key === ']' ? 1 : n - 1)) % n;
           sync(); paint();
           return;
@@ -1301,6 +1349,7 @@
       }
 
       function sync() {
+        if (dots !== selection) dots = -1;
         if (!active) return;
         const zone = selected();
         contour.hidden = timelineOpen;
@@ -1326,6 +1375,8 @@
         const movable = ZoneMove.movable(zones);
         if (draft || tracing || timelineOpen || !movable || App.live.active) move.show(false);
         duplicate.hidden = remove.hidden = contentButton.hidden = !zone || !!draft || !!tracing || move.open;
+        dotsButton.hidden = duplicate.hidden || zone.points.length < BOXED || chart?.zone === selection;
+        dotsButton.textContent = dots === selection ? 'Done with points' : 'Edit points';
         duplicate.disabled = zones.length >= limit;
         moveButton.hidden = !movable || !!draft || !!tracing;
         moveButton.textContent = move.open ? 'Done moving' : 'Move all';
@@ -1355,6 +1406,8 @@
           draft ? 'Tap along the surface to place points. Tap the first (white) point or press Close contour to finish.' :
           framing ? 'Photograph the entire outer border. End the border to restore the output.' :
           chart ? 'Vertex 1 is the contour origin. The arrow on the projector marks the first edge.' :
+          boxed(selection) ? 'Drag the shape to move it, and the round handle at its corner to resize it. ' +
+            'Edit points shows its dots.' :
           (zone ? 'Drag the white dots onto the surface corners. Drag the zone to move it (or use the arrow keys). ' +
             (coarse() ? 'Press and hold the line to add a dot.' : 'Click the line to add a dot.') :
             'Pick a shape below, or draw your own.');

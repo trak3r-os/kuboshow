@@ -252,6 +252,16 @@
     return [index, ...peers.map(peer => peer.index)].every(at => valid(next[at].points)) ? next : null;
   }
 
+  // The shape stretched by dragging the lower right corner of its box by (dx, dy): the upper left corner stays, it
+  // does not get smaller than `min` [width, height] nor leave the picture.
+  function resizeBox(points, dx, dy, min = [.01, .01]) {
+    const box = boundsOf(points);
+    const scale = (size, delta, least, room) => (size ? clamp(size + delta, Math.min(least, size), room) / size : 1);
+    const sx = scale(box.right - box.left, dx, min[0], 1 - box.left);
+    const sy = scale(box.bottom - box.top, dy, min[1], 1 - box.top);
+    return points.map(([x, y]) => [Math.min(1, box.left + (x - box.left) * sx), Math.min(1, box.top + (y - box.top) * sy)]);
+  }
+
   // ---- ripple ----
   const RIPPLE_ORDERS = [
     {id: 'list', label: 'List order'},
@@ -664,7 +674,7 @@
     videoFits,
     SHAPES, PRESETS, SHADER_LIMIT, SHADER_FULL, MAX_ZONES, ZONE_NEON, shapePoints, boundsOf, areaOf, uniqueName, duplicateZone,
     moveZone, kindOf, alike, useOn, budget, buildAct, dragAct, fitAct, freeSlot, valid, convexQuad, homography, splitQuad, splitZone, GRIDS,
-    weldPeers, moveCorner, ripple, rippleGroup, rippleRanks, RIPPLE_ORDERS,
+    weldPeers, moveCorner, resizeBox, ripple, rippleGroup, rippleRanks, RIPPLE_ORDERS,
   };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.ZoneLogic = api;

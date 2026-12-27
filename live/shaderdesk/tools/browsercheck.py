@@ -3,6 +3,7 @@
 import argparse
 import io
 import json
+import math
 import os
 import re
 import socket
@@ -79,7 +80,7 @@ def panel_checks():
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
                   test_zone_presets, test_zone_projection_cues, test_zone_chart, test_zone_frames, test_zone_morph,
                   test_zone_frame_times, test_zone_canvas_editing, test_zone_drawing_and_fingers, test_zone_move_all,
-                  test_zone_same_content,
+                  test_zone_same_content, test_zone_box,
                   test_zone_media_cards,
                   test_create_event),
     }
@@ -962,6 +963,48 @@ def test_zone_move_all(page):
     page.wait_for_function("Math.abs(App.state.show.outputs[0].zones[1].points[0][0] - .285) < 1e-6")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert left() < .3
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_box(page):
+    """A many-point shape shows a box: its corner resizes it and "Edit points" brings the dots back."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    round_window = [[round(.4 + .1 * math.cos(i * math.pi / 6), 4), round(.4 + .15 * math.sin(i * math.pi / 6), 4)]
+                    for i in range(12)]
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        {"name": "Round window", "mode": "color", "points": round_window}]}]}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    canvas = page.get_by_label("Projector contour editor")
+    root = page.locator(".pz-root")
+    zones = lambda: page.evaluate("App.state.show.outputs[0].zones")
+    edit = root.get_by_role("button", name="Edit points", exact=True)
+    expect(edit).to_be_visible()
+
+    def drag(from_x, from_y, dx, dy):
+        canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+        box = canvas.bounding_box()
+        page.mouse.move(box["x"] + from_x * box["width"], box["y"] + from_y * box["height"])
+        page.mouse.down()
+        page.mouse.move(box["x"] + (from_x + dx) * box["width"], box["y"] + (from_y + dy) * box["height"], steps=5)
+        page.mouse.up()
+
+    drag(.5, .55, .2, .1)                                                    # the corner of its box
+    page.wait_for_function("Math.max(...App.state.show.outputs[0].zones[0].points.map(p => p[0])) > .68")
+    points = zones()[0]["points"]
+    assert len(points) == 12 and abs(min(p[0] for p in points) - .3) < .002 and abs(min(p[1] for p in points) - .25) < .002
+    assert abs(max(p[1] for p in points) - .65) < .02
+    root.get_by_role("button", name="Undo", exact=True).click()
+    page.wait_for_function("Math.max(...App.state.show.outputs[0].zones[0].points.map(p => p[0])) < .51")
+    edit.click()
+    drag(.5, .4, .1, 0)                                                      # one dot, on the right
+    page.wait_for_function("App.state.show.outputs[0].zones[0].points[0][0] > .57")
+    assert zones()[0]["points"][3] == round_window[3]
+    root.get_by_role("button", name="Done with points", exact=True).click()
+    expect(edit).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 

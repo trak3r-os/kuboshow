@@ -443,3 +443,13 @@ test('the same content goes to the windows, or to every surface, within what a p
   assert.deepEqual([videos.done, videos.kept.timed, videos.kept.video], [3, 1, 1]);
   assert.deepEqual(videos.zones[2].acts, many[0].acts);
 });
+
+test('a box resizes a shape from its upper left corner, within the picture', () => {
+  const diamond = [[.3, .2], [.4, .3], [.3, .4], [.2, .3]];
+  const wide = L.resizeBox(diamond, .2, -.1);
+  assert.deepEqual(L.boundsOf(wide).left, .2);
+  assert.ok(Math.abs(L.boundsOf(wide).right - .6) < 1e-9 && Math.abs(L.boundsOf(wide).bottom - .3) < 1e-9);
+  assert.equal(L.boundsOf(L.resizeBox(diamond, 5, 5)).right, 1);
+  const tiny = L.boundsOf(L.resizeBox(diamond, -5, -5, [.05, .05]));
+  assert.ok(Math.abs(tiny.right - tiny.left - .05) < 1e-9 && L.valid(L.resizeBox(diamond, -5, -5, [.05, .05])));
+});
