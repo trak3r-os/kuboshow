@@ -470,6 +470,10 @@ uniform float zoneLevel;
 uniform sampler2D pictureTex;
 uniform vec4 pictureShape;    // aspect of the zone, width and height of the picture, opacity
 uniform vec4 pictureMotion;   // its centre, and the cosine and sine of its turn
+// The overlay (text and logo) is drawn with this program too; the pictures of the acts leave these false.
+uniform bool pictureCut;      // nothing outside the picture, and only the part of the texture inside pictureSpan
+uniform vec2 pictureSpan;     // a long text is cut into several textures: from x up to, not including, y
+uniform bool pictureByContent; // the overlap mask follows the content, as it does for the scene without zones
 out vec4 fragColor;
 
 void main() {
@@ -478,18 +482,34 @@ void main() {
     if (csize.x <= 0.0 || csize.y <= 0.0) discard;
     vec2 cuv = (su - outCrop.xz) / csize;
     if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0 || !insideZone(su)) discard;
-    vec3 hp = vec3(dot(outHx, vec3(su, 1.0)), dot(outHy, vec3(su, 1.0)), dot(outHw, vec3(su, 1.0)));
+#ifdef WARP
+    vec2 from = warpInverso(cuv);
+#else
+    vec2 from = su;
+#endif
+    vec3 hp = vec3(dot(outHx, vec3(from, 1.0)), dot(outHy, vec3(from, 1.0)), dot(outHw, vec3(from, 1.0)));
     if (abs(hp.z) < 1e-8) discard;
     vec2 p = hp.xy / hp.z;
+    if (pictureCut && (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0)) discard;
     p = zoneMorphs ? 1.0 - abs(mod(p, 2.0) - 1.0) : clamp(p, 0.0, 1.0);
     vec2 q = (p - pictureMotion.xy) * vec2(pictureShape.x, 1.0);
     q = mat2(pictureMotion.z, pictureMotion.w, -pictureMotion.w, pictureMotion.z) * q;
     vec2 uv = q / pictureShape.yz + .5;
     if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) discard;
+    if (pictureCut && (uv.x < pictureSpan.x || uv.x >= pictureSpan.y)) discard;
     vec4 image = texture(pictureTex, vec2(uv.x, 1.0 - uv.y));
-    fragColor = vec4(calibrarColor(image.rgb, cuv, blendMask(cuv)) * zoneLevel, image.a * pictureShape.w);
+    if (pictureCut && image.a <= 0.0) discard;                  // most of a block of text is nothing
+    vec2 lit = pictureByContent ? p : cuv;
+    fragColor = vec4(calibrarColor(image.rgb, lit, blendMask(lit)) * zoneLevel, image.a * pictureShape.w);
 }
 """
+
+# The same for the overlay on an output with a deformation mesh and no zones.
+_OVERLAY_WARP_FRAGMENT = _PICTURE_FRAGMENT.replace(
+    "precision highp float;\n",
+    "precision highp float;\n#define WARP\n#define WARP_LUT_W %d.0\n#define WARP_LUT_H %d.0\n"
+    % (proyeccion.WARP_LUT_W, proyeccion.WARP_LUT_H), 1
+).replace("uniform bool zoneMorphs;\n", _SALIDA_WARP_LUT + "uniform bool zoneMorphs;\n", 1)
 
 
 def _picture_corners(shape, motion):
@@ -614,6 +634,7 @@ class OutputPass:
         self._contours = {}             # {zone index: (key, _Contour)}
         self._stroke = None             # [program, uniforms cache], compiled on first use
         self._picture = None            # the same, for the pictures of the acts
+        self._overlay_warp = None       # and for the overlay over a deformation mesh
         self._stroke_frame = None       # (snapshot, output) being drawn
         self._fans = False              # whether the program in use can draw a zone as triangles
         self._stroke_ready = False      # its calibration is already in the stroke program
@@ -879,6 +900,92 @@ class OutputPass:
             GL.glDisable(GL.GL_BLEND)
             self._program, self._uniform_cache = previous
             GL.glUseProgram(self._program)
+
+    def prepare_overlay(self):
+        """Compile now, when a text or logo is being set up, not at the moment it is first shown."""
+        self._picture_program()
+
+    def draw_overlay(self, snapshot, output_index, quads):
+        """Blend the text and logo over the finished picture of an output, following its crop and geometry.
+
+        quads: (texture, centre x, centre y, width, height, opacity, lo, hi) in fractions of the canvas, y downwards;
+        lo..hi is the part of the texture to draw, across."""
+        GL = self._gl
+        outputs = snapshot.get("outputs") or []
+        out = outputs[output_index if 0 <= output_index < len(outputs) else 0] if outputs else None
+        region = out["region"] if out else {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}
+        crop = _recorte_efectivo(out["crop"] if out else None, snapshot)
+        wide, high = 1.0 - crop[0] - crop[1], 1.0 - crop[2] - crop[3]
+        if wide <= 0 or high <= 0:
+            return
+        zones = out.get("zones") if out else None
+        warp = out.get("warp") if out else None
+        bent = bool(not zones and self._lut is not None and proyeccion.warp_activo(warp) and MODO_WARP == "lut")
+        inverse = (proyeccion.IDENTIDAD if zones or not out else
+                   proyeccion.homografia_inversa(out["corners"] or [[0.0, 0.0]] * 4,
+                                                 float(snapshot.get("keystone", 0.0))))
+        forward = proyeccion.invertir(inverse)
+        grow = max((math.hypot(x, y) for x, y in warp["points"]), default=0.0) if bent else 0.0
+        if not bent:                    # the screen's own coordinates go straight in: undo the crop first
+            inverse = [(a / wide, b / high, c - a * crop[0] / wide - b * crop[2] / high) for a, b, c in inverse]
+        if bent:
+            if self._overlay_warp is None:
+                self._overlay_warp = [decks.compilar_programa(GL, decks.VERTICE_PANTALLA, _OVERLAY_WARP_FRAGMENT), {}]
+            program = self._overlay_warp
+        else:
+            program = self._picture_program()
+        previous = self._program, self._uniform_cache
+        self._program, self._uniform_cache = program
+        try:
+            GL.glUseProgram(self._program)
+            GL.glBindVertexArray(self._vao)
+            GL.glUniform3f(self._loc("iResolution"), float(self._width), float(self._height), 1.0)
+            self._calibration(snapshot, out)
+            GL.glUniform1i(self._loc("zonePointCount"), 0)
+            GL.glUniform1i(self._loc("zoneMorphs"), 0)
+            GL.glUniform1f(self._loc("zoneLevel"), 1.0)
+            GL.glUniform1i(self._loc("pictureCut"), 1)
+            GL.glUniform1i(self._loc("pictureByContent"), 0 if zones else 1)
+            for uniform, row in zip(("outHx", "outHy", "outHw"), inverse):
+                GL.glUniform3f(self._loc(uniform), *(float(v) for v in row))
+            if bent:
+                GL.glActiveTexture(GL.GL_TEXTURE4)
+                GL.glBindTexture(GL.GL_TEXTURE_2D, self._lut.texture)
+                GL.glUniform1i(self._loc("outWarpLut"), 4)
+            aspect = wide * self._width / (high * self._height)
+            GL.glEnable(GL.GL_SCISSOR_TEST)
+            GL.glEnable(GL.GL_BLEND)
+            GL.glBlendFuncSeparate(GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA, GL.GL_ZERO, GL.GL_ONE)
+            for texture, cx, cy, w, h, opacity, lo, hi in quads:
+                cx, cy = (cx - region["x"]) / region["w"], (cy - region["y"]) / region["h"]
+                w, h = w / region["w"], h / region["h"]
+                left, right = max(0.0, cx - w / 2), min(1.0, cx + w / 2)
+                top, bottom = max(0.0, cy - h / 2), min(1.0, cy + h / 2)
+                if left >= right or top >= bottom:
+                    continue
+                corners = [proyeccion.aplicar(forward, x, y) for x in (left, right) for y in (top, bottom)]
+                xs = [crop[0] + wide * x for x, _ in corners]
+                ys = [crop[2] + high * y for _, y in corners]
+                x0, y0, x1, y1 = self._box(min(xs) - grow, min(ys) - grow, max(xs) + grow, max(ys) + grow, 1)
+                if x0 >= x1 or y0 >= y1:
+                    continue
+                GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
+                GL.glUniform4f(self._loc("pictureShape"), aspect, w * aspect, h, opacity)
+                GL.glUniform4f(self._loc("pictureMotion"), cx, cy, 1.0, 0.0)
+                GL.glUniform2f(self._loc("pictureSpan"), lo, hi)
+                GL.glActiveTexture(GL.GL_TEXTURE6)
+                GL.glBindTexture(GL.GL_TEXTURE_2D, texture)
+                GL.glUniform1i(self._loc("pictureTex"), 6)
+                GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+        finally:
+            GL.glUniform1i(self._loc("pictureCut"), 0)          # the program also draws the pictures of the acts
+            GL.glUniform1i(self._loc("pictureByContent"), 0)
+            GL.glDisable(GL.GL_BLEND)
+            GL.glDisable(GL.GL_SCISSOR_TEST)
+            GL.glActiveTexture(GL.GL_TEXTURE0)
+            self._program, self._uniform_cache = previous
+            GL.glUseProgram(0)
+            GL.glBindVertexArray(0)
 
     def _draw_frame_full(self, index, contour, frame, clock, tail, head):
         """A frame drawn by the output pass program itself, so that trail effects reach it."""
@@ -1175,6 +1282,9 @@ class OutputPass:
         if self._picture is not None:
             GL.glDeleteProgram(self._picture[0])
             self._picture = None
+        if self._overlay_warp is not None:
+            GL.glDeleteProgram(self._overlay_warp[0])
+            self._overlay_warp = None
         if self._post is not None:
             self._post.release()
             self._post = None

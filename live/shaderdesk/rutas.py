@@ -112,6 +112,11 @@ def input_(server, payload):
     return {"ok": True, "applied": applied, "rejected": len(events) - applied}
 
 
+@ruta_post("/api/overlay")
+def overlay(server, payload):
+    return server.store.overlay(payload)
+
+
 @ruta_post("/api/history")
 def history(server, payload):
     return server.store.history(payload)
