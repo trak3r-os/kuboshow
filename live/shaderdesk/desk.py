@@ -51,6 +51,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._operator_state()
         elif self.path == "/":
             self._serve_html()
+        elif self.path.partition("?")[0] == "/facade":
+            self._serve_html("facade.html")
         elif self.path.partition("?")[0] == "/preview.jpg":
             self._serve_preview()
         elif self.path.partition("?")[0] == "/staged-preview.jpg":
@@ -325,8 +327,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         audio = self.server.hubctl.config["audio"]["enabled"]
         self._send_json(200, dict(output.status(), audioAvailable=audio))
 
-    def _serve_html(self) -> None:
-        html_path = os.path.join(os.path.dirname(__file__), "desk.html")
+    def _serve_html(self, name: str = "desk.html") -> None:
+        html_path = os.path.join(os.path.dirname(__file__), name)
         try:
             with open(html_path, "rb") as f:
                 html = f.read()

@@ -38,6 +38,7 @@ from model import (LIVE_PARAMS, OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _de
                    _validate_output, checked, output_binding_schema, source_ok, validate)
 from triggers import Triggers
 from amiga import validate_show as validate_amiga
+import facade_kits
 from venue_profiles import VenueProfiles
 from zone_cues import validate_zone_cues
 from mapping_templates import apply_mapping, capture_mapping
@@ -555,7 +556,8 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             if calibration is not None:
                 output = snap["outputs"][calibration["output"]]
                 zone = calibration["zone"]
-                points = ([[0, 0], [1, 0], [1, 1], [0, 1]] if zone == "frame" else output["zones"][zone]["points"])
+                points = ([[0, 0], [1, 0], [1, 1], [0, 1]] if zone in ("frame", "markers")
+                          else output["zones"][zone]["points"])
                 snap["_zone_calibration"] = {**calibration, "points": points}
             for output in snap["outputs"]:
                 for zone in output.get("zones", ()):
@@ -1554,6 +1556,59 @@ class Store(SessionState, ShowPerformance, ShowInstant):
                 return self._state()
             raise ValueError("Unknown venue action")
 
+    @document_edit(group=lambda _, cmd: _gesture(cmd),
+                   skip=lambda _, cmd: isinstance(cmd, dict) and cmd.get("action") in ("kits", "save"))
+    def facade(self, cmd):
+        """Looks fitted to the traced surfaces of a facade, and nudging all of them at once (facade_kits)."""
+        with self._lock:
+            if not isinstance(cmd, dict):
+                raise ValueError("cmd must be a dict")
+            action = cmd.get("action")
+            if action == "kits":
+                return {"kits": facade_kits.catalogue()}
+            if action == "save":
+                name = cmd.get("name")
+                self.venue({"action": "save-mapping", "name": name})
+                return {"saved": name.strip(), "mappings": self._mappings.list()}
+            if action not in ("apply", "adjust"):
+                raise ValueError("The facade action must be kits, apply, adjust or save.")
+            index = cmd.get("index", 0)
+            if type(index) is not int or not 0 <= index < len(self._doc["outputs"]):
+                raise ValueError("Select a valid output.")
+            # The corner pin of each position of the zones, so that undo and redo also bring back their pin.
+            pins = self.__dict__.setdefault("_facade_pins", {})
+            size = self._performance or {}
+            aspect = size.get("projectionWidth", 16) / size.get("projectionHeight", 9)
+            if action == "adjust":
+                output = self._doc["outputs"][index]
+                before = output.get("zones", [])
+                zones, pin = facade_kits.adjust(before, cmd, pins.get((index, facade_kits.shape_key(before))), aspect)
+                self._doc["outputs"][index] = _validate_output(dict(output, zones=zones), index)
+                key = index, facade_kits.shape_key(self._doc["outputs"][index]["zones"])
+                pins.pop(key, None)
+                pins[key] = pin
+                while len(pins) > 300:
+                    del pins[next(iter(pins))]
+                return {"zones": len(zones)}
+            zones, scenes = facade_kits.build(cmd.get("kit"), cmd.get("surfaces"), aspect)
+            self._doc = validate(facade_kits.new_show(self._doc, index, zones, scenes))
+            pins.pop((index, facade_kits.shape_key(self._doc["outputs"][index]["zones"])), None)
+            self._reset_zone_cues()
+            self._reset_musical()
+            self._live_layers = None
+            self._release_morph()
+            self._reset_live_show_state()
+            self._scenes.reset()
+            self._blackout = False
+            self._sync_triggers()
+            self.transport({"action": "stop"})      # from the start, and playing: zones move with the playhead
+            self.transport({"action": "play"})
+            self._scene_command({"action": "launch", "index": 0})
+            self._scene_command({"action": "auto", "on": True, "unit": "seconds",
+                                 "interval": facade_kits.INTERVAL})
+            return {"zones": len(zones), "scenes": [scene["name"] for scene in self._doc["scenes"]],
+                    "cues": list(self._doc["cues"])}
+
     def _zone_calibration_state(self):
         selection = self._zone_calibration
         if selection is None:
@@ -1563,7 +1618,8 @@ class Store(SessionState, ShowPerformance, ShowInstant):
         if output_index < len(outputs):
             output = outputs[output_index]
             zones = output.get("zones", ())
-            matches = zone_index == "frame" or (zone_index < len(zones) and zones[zone_index]["name"] == name)
+            matches = zone_index in ("frame", "markers") or (
+                zone_index < len(zones) and zones[zone_index]["name"] == name)
             if output["enabled"] and output["name"] == output_name and matches:
                 return {"output": output_index, "zone": zone_index, "name": name}
         self._zone_calibration = None
@@ -1579,8 +1635,9 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             raise ValueError("Select a valid output for the zone chart")
         output = outputs[index]
         zones = output.get("zones", ())
-        if output["enabled"] and zone == "frame":
-            self._zone_calibration = (index, zone, output["name"], "Photo frame")
+        if output["enabled"] and zone in ("frame", "markers"):
+            label = "Photo frame" if zone == "frame" else "Marker chart"
+            self._zone_calibration = (index, zone, output["name"], label)
             return
         if not output["enabled"] or type(zone) is not int or not 0 <= zone < len(zones):
             raise ValueError("Select a zone on an enabled output")

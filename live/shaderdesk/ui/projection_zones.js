@@ -104,6 +104,7 @@
     .pz-sub{font-size:var(--t10);letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 6px}
     .pz-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
     .pz-actions .sp{flex:1}
+    .pz-facade{display:inline-block;padding:10px 0;color:var(--accent);font-weight:700}
     .pz-shader{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     .pz-shader img{width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-xs);background:#05080d}
     .pz-weld{display:flex;align-items:center;gap:6px;min-height:var(--touch,44px);color:var(--dim);font-size:var(--t12)}
@@ -520,7 +521,10 @@
       const contour = el('div', {class: 'pz-contour'},
         el('div', {class: 'pz-main'},
           el('div', {class: 'pz-top'}, add, finish, cancel, el('span', {class: 'sp'}), focus, grid),
-          picker, emptyNote, photo.bar, status,
+          picker, emptyNote, photo.bar,
+          el('p', {class: 'pj-note'}, el('a', {href: '/facade', target: '_blank', rel: 'noopener', class: 'pz-facade'},
+            'Set up a facade from your phone'), ': marks on the wall, one photo, and the windows and doors are found.'),
+          status,
           el('div', {class: 'pz-frame'}, canvas), shelf,
           el('div', {class: 'pz-actions pj-views'}, chartButton, previousChart, nextChart,
             el('span', {class: 'sp'}), weldToggle)),

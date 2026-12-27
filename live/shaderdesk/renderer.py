@@ -374,7 +374,7 @@ class Renderer(Input):
                     from zone_calibration_gl import ZoneCalibrationPass
                     self._zone_calibration_pass = ZoneCalibrationPass(self._gl, self._width, self._height, self._vao)
                 crop = _recorte_efectivo(outputs[projection.index]["crop"], snapshot)
-                self._zone_calibration_pass.draw(chart["points"], crop)
+                self._zone_calibration_pass.draw(chart["points"], crop, chart["zone"] == "markers")
                 output.finish(dict(snapshot, blackout=True))
                 return
             if mix is not None and mix[0] in SURFACE_STYLES and not projection.fade.has_surface:

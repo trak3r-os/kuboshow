@@ -1,4 +1,5 @@
-"""Project one contour with numbered vertices and the first-edge direction."""
+"""Project one contour with numbered vertices and the first-edge direction, or the
+four-marker chart that the facade setup finds again in a phone photo."""
 
 from math import hypot
 
@@ -11,6 +12,11 @@ from decks_glsl import VERTICE_PANTALLA
 _CONTOUR = (82, 226, 255, 255)
 _FIRST = (255, 174, 81, 255)
 _BLACK = (0, 0, 0, 255)
+_WHITE = (255, 255, 255, 255)
+
+# Same geometry as FacadeDetect.MARKERS in ui/facade_detect.js: centres TL TR BR BL.
+MARKERS = ((.1, .13), (.9, .13), (.9, .87), (.1, .87))
+MARKER_SIZE = .16   # of the picture height
 
 _FRAGMENT = """#version 300 es
 precision highp float;
@@ -68,6 +74,20 @@ def chart_pixels(points, width, height):
     return image.tobytes()
 
 
+def marker_pixels(width, height):
+    """A white, evenly lit field with a QR-style finder pattern (1:1:3:1:1) near each corner."""
+    image = Image.new("RGBA", (width, height), _WHITE)
+    draw = ImageDraw.Draw(image)
+    side = MARKER_SIZE * height
+    for u, v in MARKERS:
+        left, top = u * width - side / 2, v * height - side / 2
+        for inset, colour in ((0, _BLACK), (1, _WHITE), (2, _BLACK)):
+            first, last = inset * side / 7, (7 - inset) * side / 7
+            draw.rectangle((round(left + first), round(top + first),
+                            round(left + last) - 1, round(top + last) - 1), fill=colour)
+    return image.tobytes()
+
+
 class ZoneCalibrationPass:
     def __init__(self, gl, width, height, vao):
         self.gl = gl
@@ -80,14 +100,15 @@ class ZoneCalibrationPass:
         self.texture = crear_textura(gl, width, height)
         self.points = None
 
-    def draw(self, points, crop):
+    def draw(self, points, crop, markers=False):
         gl = self.gl
-        key = tuple(map(tuple, points))
+        key = "markers" if markers else tuple(map(tuple, points))
         gl.glActiveTexture(gl.GL_TEXTURE0)
         gl.glBindTexture(gl.GL_TEXTURE_2D, self.texture)
         try:
             if key != self.points:
-                data = chart_pixels(points, self.width, self.height)
+                data = (marker_pixels(self.width, self.height) if markers
+                        else chart_pixels(points, self.width, self.height))
                 gl.glTexSubImage2D(gl.GL_TEXTURE_2D, 0, 0, 0, self.width, self.height,
                                    gl.GL_RGBA, gl.GL_UNSIGNED_BYTE, data)
                 self.points = key

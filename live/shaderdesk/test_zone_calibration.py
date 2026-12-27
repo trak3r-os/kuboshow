@@ -1,6 +1,7 @@
 import unittest
 
 from show import Store
+from zone_calibration_gl import MARKERS, MARKER_SIZE, chart_pixels, marker_pixels
 
 FIRST = [[.1, .2], [.4, .2], [.4, .5], [.1, .5]]
 SECOND = [[.6, .2], [.9, .2], [.9, .5], [.6, .5]]
@@ -28,6 +29,41 @@ class ZoneCalibrationTest(unittest.TestCase):
         store.output({"action": "set", "index": 0, "patch": {"enabled": False}})
         with self.assertRaises(ValueError):
             store.output({"action": "calibrate", "index": 0, "zone": "frame"})
+
+    def test_marker_chart_is_shown_and_cleared_like_the_frame(self):
+        store = Store()
+        before = store.state()
+        store.output({"action": "calibrate", "index": 0, "zone": "markers"})
+        state = store.state()
+        self.assertEqual(state["zoneCalibration"], {"output": 0, "zone": "markers", "name": "Marker chart"})
+        self.assertEqual(state["show"], before["show"])
+        self.assertEqual(state["history"], before["history"])
+        self.assertEqual(store.snapshot()["_zone_calibration"]["zone"], "markers")
+        store.output({"action": "calibrate", "zone": None})
+        self.assertNotIn("_zone_calibration", store.snapshot())
+        store.output({"action": "set", "index": 0, "patch": {"enabled": False}})
+        with self.assertRaises(ValueError):
+            store.output({"action": "calibrate", "index": 0, "zone": "markers"})
+
+    def test_marker_pixels_are_finder_patterns_on_white(self):
+        for width, height in ((800, 600), (1280, 720)):
+            data = marker_pixels(width, height)
+            self.assertEqual(len(data), width * height * 4)
+            module = MARKER_SIZE * height / 7
+
+            def grey(x, y):
+                return data[(int(y) * width + int(x)) * 4]
+
+            self.assertEqual((grey(0, 0), grey(width / 2, height / 2)), (255, 255))
+            for u, v in MARKERS:
+                x, y = u * width, v * height
+                # Outwards from the centre: black 3x3, white ring, black ring, quiet zone.
+                for step, value in ((0, 0), (1, 0), (2, 255), (3, 0), (4, 255)):
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1)):
+                        self.assertEqual(grey(x + dx * step * module, y + dy * step * module), value,
+                                         (width, u, v, step, dx, dy))
+        # The numbered chart is as before: black background.
+        self.assertEqual(chart_pixels(FIRST, 320, 180)[:4], bytes((0, 0, 0, 255)))
 
     def test_chart_is_transient_and_tracks_vertex_edits(self):
         store = configure_store()

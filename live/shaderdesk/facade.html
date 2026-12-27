@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <title>Set up a facade &middot; KuboShow</title>
+  <link rel="stylesheet" href="/ui/facade.css">
+</head>
+<body>
+  <header>
+    <button id="back" type="button" class="btn quiet">&#8249; Back</button>
+    <a id="desk" class="btn quiet" href="/">&#8249; Desk</a>
+    <p id="count"></p>
+    <div id="access-actions"></div>
+  </header>
+  <nav id="dots" aria-label="Steps"></nav>
+  <main id="view">
+    <h1 id="title" tabindex="-1">Set up a facade</h1>
+    <p id="wall" role="status"></p>
+    <div id="content"><p>Connecting to the desk&hellip;</p></div>
+  </main>
+  <footer>
+    <p id="note" role="alert" hidden></p>
+    <div id="bar"></div>
+  </footer>
+  <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+  <input id="gallery" type="file" accept="image/*" hidden>
+  <canvas id="loupe" width="240" height="240" hidden></canvas>
+  <script src="/ui/operator_access.js"></script>
+  <script src="/ui/zone_logic.js"></script>
+  <script src="/ui/photo_map.js"></script>
+  <script src="/ui/facade_detect.js"></script>
+  <script src="/ui/facade_logic.js"></script>
+  <script src="/ui/facade.js"></script>
+</body>
+</html>

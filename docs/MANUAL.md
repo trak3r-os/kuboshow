@@ -715,6 +715,27 @@ The photo stays in memory in the current tab. Switching outputs, removing the ph
 
 **Find surfaces** does step 3 for the whole photo: it looks for the areas that stand out from the wall (windows, doors, signs), traces each one and adds them as zones in one **Undo** step, skipping surfaces that already have a zone. It uses the same **Tolerance**. Even light works best; delete what you do not want and trace the rest by hand.
 
+#### Set up a facade from your phone
+
+For projecting on a building without drawing anything by hand. It takes about two minutes, one person, standing in the street.
+
+**What you need:** the projector switched on and pointed at the building, the desk running, and a phone on the same network. On the phone open `http://PI-IP:8090/facade`, or follow **Set up a facade from your phone** in **Create event** or **Projection → Zones**. With operator access on, the phone asks for the token once. It works best after dark, or at least out of direct light. The page uses the first output, and each step says what the wall is showing.
+
+1. **Light the wall.** Press the button. The projector turns the whole picture white with a square mark near each corner. If the desk is blacked out, the page says so and offers **Turn it on**.
+2. **Take the photo.** Stand where all four marks fit, hold the phone level and take one picture (or use one from the gallery). Standing a little to one side is fine. The photo is straightened to what the projector sees and never leaves the phone.
+3. **Check the shapes.** Windows, doors, round windows and signs are found and coloured by kind. The marks are off by now. Tap a shape to say what it is or to **Delete** it; tap a window that is missing to add it (**Put a box there** if its edge is not clear). Up to 14 shapes.
+4. **Choose a look.** Tap a card: it is fitted to your shapes and put on the wall at once, and changes by itself every 20 seconds. Try as many as you like. A look replaces the scenes and cues of the open show; **Undo** brings them back.
+5. **Line it up.** Look at the building and move the picture until it sits on the real windows: arrows, **Turn**, **Smaller** and **Bigger**, in **Small steps** or **Big steps**, or **One corner** to pull a single corner. Keep a button pressed to move further; **Undo** takes back the whole press. Then give the facade a name and press **Save this facade**. It is saved as a mapping template: another day, press **Apply "name"** in **Create event → Choose where to project**.
+
+**Back** goes one step back without losing the others, and the bars at the top jump to any step already done. Trying another look keeps the lining up; a new photo starts it afresh. The page also keeps its place if the phone reloads it after the camera.
+
+**If the marks are not found:**
+
+- Step back until all four fit in the photo, with a little wall around them.
+- Keep street lamps, headlights and lit windows out of the picture, and hold the phone level and still.
+- Check that the projector is focused and that the marks fall on wall, not on glass or into the sky.
+- Or press **Tap the corners by hand** and drag the four dots onto the middle of the marks; a magnifier shows what is under your finger.
+
 #### Living wall
 
 In **Add zone**, **Living wall** fills the picture behind the other zones with a shader that knows where they are. Draw the windows, doors and signs first (or use **Find surfaces**), then choose one of the twelve:

@@ -1,0 +1,105 @@
+/* The phone page at /facade: one column, dark, big targets, for one thumb in the street. */
+:root{--bg:#07090d;--panel:#141b24;--line:#34465c;--text:#f4f7fa;--dim:#b4c0cd;--accent:#2ee6c5;--accent-ink:#04201b;
+  --amber:#ffb347;--bad:#ff8a94;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column;max-width:520px;margin:0 auto;-webkit-tap-highlight-color:transparent}
+header,#dots,main,footer{width:100%;padding-left:14px;padding-right:14px}
+h1{font-size:26px;line-height:1.15;margin:8px 0 10px;outline:none}
+h2{font-size:17px;margin:0 0 6px}
+p{margin:0 0 10px}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin-bottom:6px}
+button,input,.btn{font:inherit;color:inherit}
+
+header{display:flex;align-items:center;gap:8px;min-height:52px;padding-top:env(safe-area-inset-top,0)}
+header #count{margin:0 auto 0 4px;color:var(--dim);font-size:14px}
+#dots{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#dots button{height:48px;margin:-14px 0;border:0;background:none;padding:0;cursor:pointer}
+#dots button::after{content:'';display:block;height:5px;border-radius:3px;background:var(--line)}
+#dots button.done::after{background:#12806c}
+#dots button.here::after{background:var(--accent)}
+#dots button:disabled{cursor:default}
+main{flex:1;padding-top:14px;padding-bottom:12px}
+#wall{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);font-weight:600}
+#wall::before{content:'';flex:none;width:14px;height:14px;margin-top:4px;border-radius:3px;background:var(--accent)}
+.hint{color:var(--dim)}
+.warn{padding:12px;border:2px solid var(--amber);border-radius:12px;margin-bottom:12px}
+.warn h2{color:var(--amber)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:48px;
+  padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-weight:600;
+  text-decoration:none;text-align:center;cursor:pointer;touch-action:manipulation}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.quiet{background:none;border-color:transparent;color:var(--dim);padding:8px 10px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:19px;font-weight:700}
+.btn.wide{width:100%;margin-bottom:8px}
+.btn.on{border-color:var(--accent);background:#102923;color:var(--accent)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+footer{position:sticky;bottom:0;background:var(--bg);padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid #1d2938;z-index:2}
+#bar{display:flex;gap:8px}
+#bar .pri{flex:1;min-height:58px}
+#bar .undo{min-height:58px}
+#note{color:var(--bad);font-weight:600}
+#note.ok{color:var(--accent)}
+
+/* the chart and the tips of step 2 */
+.sketch{display:block;width:100%;max-width:300px;margin:4px auto 14px;border-radius:8px}
+.spinner{width:52px;height:52px;margin:30px auto 14px;border-radius:50%;border:6px solid var(--line);
+  border-top-color:var(--accent);animation:spin 1s linear infinite}
+.busy{text-align:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* pictures with shapes or dots on them */
+.picture{display:block;margin:0 auto 10px;border-radius:8px;background:#000}
+.picture.dots{touch-action:none}
+.picture.shapes{touch-action:manipulation}
+#loupe{position:fixed;width:120px;height:120px;border-radius:50%;border:3px solid var(--text);background:#000;
+  pointer-events:none;z-index:5;transform:translate(-50%,-50%);box-shadow:0 4px 18px #000}
+.roles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.roles .btn{flex-direction:column;gap:4px;min-height:52px;padding:4px 2px;font-size:14px;line-height:1.1}
+.swatch{flex:none;width:28px;height:6px;border-radius:3px}
+.sheet{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px}
+.danger{border-color:#6a2a33;color:var(--bad)}
+
+/* looks */
+.kits{display:grid;gap:10px}
+.kit{display:block;width:100%;padding:0;border:3px solid transparent;border-radius:16px;overflow:hidden;background:var(--panel);
+  text-align:left;cursor:pointer;touch-action:manipulation}
+.kit .paint{display:block;height:44px}
+.kit .words{display:block;padding:10px 12px 12px}
+.kit b{display:block;font-size:19px}
+.kit small{display:block;color:var(--dim);font-size:14px}
+.kit.on{border-color:var(--accent)}
+.kit.on b::after{content:' \2713 on the wall';color:var(--accent);font-size:14px;font-weight:600}
+.kit:disabled{opacity:.6;cursor:default}
+
+/* line it up */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.corners{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:340px;margin:0 auto 14px}
+.pad button{min-height:68px;font-size:26px;line-height:1;flex-direction:column;gap:3px;padding:4px;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+.pad button small{font-size:12px;font-weight:600;color:var(--dim)}
+.pad button.size{font-size:15px;line-height:1.2}
+.pad button:active:not(:disabled){background:#102923;border-color:var(--accent)}
+label.field{display:block;font-weight:600;margin-bottom:4px}
+input[type=text],input[type=password]{width:100%;min-height:52px;padding:8px 12px;border:1px solid var(--line);
+  border-radius:12px;background:#0a0f15;font-size:18px}
+
+/* operator access (ui/operator_access.js) */
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);width:min(360px,92vw)}
+dialog::backdrop{background:#000c}
+dialog label{display:block}
+dialog input{margin-top:6px}
+.dlg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+
+@media(min-height:760px){.kit .paint{height:60px}}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+}

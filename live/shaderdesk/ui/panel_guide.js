@@ -32,6 +32,9 @@
 .p-guide{max-width:880px}
 .p-guide h1{font-size:var(--t20);margin:0 0 6px}
 .p-guide .gd-lead{color:var(--dim);line-height:1.5;margin:0 0 10px}
+.p-guide .gd-facade{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 14px}
+.p-guide .gd-facade a{text-decoration:none;display:inline-flex;align-items:center}
+.p-guide .gd-facade span{flex:1 1 240px;color:var(--dim);line-height:1.45;overflow-wrap:anywhere}
 .p-guide .wz-progress{font-weight:600;margin:0 0 14px}
 .p-guide ol.wz-steps{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:10px}
 .wz-step{border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--panel2);overflow:hidden}
@@ -82,6 +85,7 @@
   const steps = [];            // step definitions, in registration order
   const refs = {};             // step id -> { li, head, num, badge, sum, body, fields, lock, foot, next }
   let progressEl = null;
+  let phoneNote = null;        // where the phone finds the facade page
   let openId;                  // undefined until the first render, then a step id or null (all collapsed)
   let prevProg = null;         // progress of the previous render, to notice a step becoming done
   let lastOpen;
@@ -188,9 +192,12 @@
         list.append(r.li);
         try { def.build(r.fields); } catch (e) { console.error('wizard step ' + def.id + ': ' + (e && e.stack || e)); }
       });
+      phoneNote = E('span', {});
       root.append(
         E('h1', {}, 'Create an event'),
         E('p', { class: 'gd-lead' }, 'Five steps, plus an optional animation, take you from an empty show to a saved project you can perform. The other panels stay in the rail if you want finer control.'),
+        E('p', { class: 'gd-facade' },
+          E('a', { class: 'btn wz-big', href: '/facade', target: '_blank', rel: 'noopener' }, 'Set up a facade from your phone'), phoneNote),
         progressEl, list,
         E('div', { class: 'wz-restart' },
           E('button', { id: 'wz-restart', type: 'button', class: 'btn sm', title: 'Forget the "looks right", "no zones" and "skip" confirmations kept in this browser',
@@ -202,6 +209,11 @@
             E('strong', {}, 'To move values: '),
             'the values from 0 to 1 are displayed from 0 to 100. With the mouse over a field or slider, the wheel moves it by a step and Shift + wheel, a fine step. Ctrl+Z undoes.')));
     },
-    render(state) { App.wizard.render(state); },
+    render(state) {
+      const url = state.network && state.network.urls[0];
+      App.wizard.text(phoneNote, 'Projecting on a building? One photo from the street finds the windows and doors and fits a look to them.'
+        + (url ? ' On the phone, open ' + url.url + '/facade' : ''));
+      App.wizard.render(state);
+    },
   });
 })();

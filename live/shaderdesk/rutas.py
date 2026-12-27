@@ -190,6 +190,11 @@ def venue(server, payload):
     return server.store.venue(payload)
 
 
+@ruta_post("/api/facade")
+def facade(server, payload):
+    return server.store.facade(payload)
+
+
 @ruta_post("/api/escaletas")
 def escaletas(server, payload):
     return server.store.import_video_project(payload.get("id"))
