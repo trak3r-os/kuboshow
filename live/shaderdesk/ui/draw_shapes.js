@@ -154,10 +154,11 @@ const CreatureShapes = (() => {
       g.strokeStyle = INK; g.lineWidth = Math.max(8, r * .16); g.beginPath();
       g.moveTo(x - r / 2, y - r * .12); g.quadraticCurveTo(x, y + r * .42, x + r / 2, y - r * .12); g.stroke();
     } else if (type === 'teeth' || type === 'fangs') {
-      g.beginPath(); g.moveTo(x - r / 2, y - r * .16); g.lineTo(x + r / 2, y - r * .16);
-      g.bezierCurveTo(x + r * .46, y + r * .52, x - r * .46, y + r * .52, x - r / 2, y - r * .16); g.closePath();
-      g.fillStyle = '#7a1f3d'; g.fill();
-      g.save(); g.clip();
+      const lips = new Path2D();       // a path of its own: the tongue and teeth replace the canvas's current one
+      lips.moveTo(x - r / 2, y - r * .16); lips.lineTo(x + r / 2, y - r * .16);
+      lips.bezierCurveTo(x + r * .46, y + r * .52, x - r * .46, y + r * .52, x - r / 2, y - r * .16); lips.closePath();
+      g.fillStyle = '#7a1f3d'; g.fill(lips);
+      g.save(); g.clip(lips);
       circle(g, x, y + r * .42, r * .26, '#ff6f91');
       g.fillStyle = '#fff';
       if (type === 'teeth') g.fillRect(x - r * .4, y - r * .2, r * .8, r * .2);
@@ -166,7 +167,7 @@ const CreatureShapes = (() => {
         g.lineTo(x + side * r * .24, y + r * .16); g.fill();
       }
       g.restore();
-      g.strokeStyle = INK; g.lineWidth = Math.max(7, r * .11); g.stroke();
+      g.strokeStyle = INK; g.lineWidth = Math.max(7, r * .11); g.stroke(lips);
     } else if (type === 'oh') {
       g.beginPath(); g.ellipse(x, y + r * .08, r * .2, r * .27, 0, 0, 7); g.fillStyle = '#7a1f3d'; g.fill();
       g.strokeStyle = INK; g.lineWidth = Math.max(7, r * .11); g.stroke();

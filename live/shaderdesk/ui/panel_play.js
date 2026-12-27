@@ -245,7 +245,7 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
 
     root.replaceChildren(
       E('div', { class: 'pl-main' }, refs.stage, App.overlayButtons('pl-onscreen'), go, E('section', { class: 'pl-looks grid' }, refs.tabs, refs.tiles)),
-      E('div', { class: 'pl-side' }, fx, tune, options));
+      E('div', { class: 'pl-side' }, fx, tune, options, App.creaturesCard?.()));
   }
 
   async function keep() {

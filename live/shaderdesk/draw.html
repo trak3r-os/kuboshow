@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1030">
+  <title>Draw a creature &middot; KuboShow</title>
+  <link rel="stylesheet" href="/ui/draw.css">
+</head>
+<body>
+  <!-- 1. choose a body -->
+  <section id="pick">
+    <h1 data-word="title"></h1>
+    <p data-word="pick"></p>
+    <div id="bodies"></div>
+  </section>
+
+  <!-- 2. paint it -->
+  <section id="paint" hidden>
+    <header>
+      <button id="back" type="button" class="icon"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+      <canvas id="preview" width="208" height="128"></canvas>
+      <button id="undo" type="button" class="icon"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg></button>
+    </header>
+    <div id="stage"><canvas id="board" width="512" height="512"></canvas><p id="hint" data-word="strokeHint"></p></div>
+    <div id="palette">
+      <div id="colours"></div>
+      <div id="tray" hidden><div id="stickers"></div><p data-word="hint"></p></div>
+    </div>
+    <div id="tools"></div>
+    <p id="note" role="alert" hidden></p>
+    <button id="send" type="button" class="big"></button>
+  </section>
+
+  <!-- 3. it is on the wall -->
+  <section id="done" hidden>
+    <h1 id="done-title" role="status"></h1>
+    <p id="done-note"></p>
+    <canvas id="tank" width="720" height="560"></canvas>
+    <button id="jump" type="button" class="big" data-word="jump"></button>
+    <button id="another" type="button" class="big quiet" data-word="another"></button>
+  </section>
+
+  <dialog id="access">
+    <form method="dialog" id="access-form">
+      <h2 data-word="code"></h2>
+      <p data-word="codeNote"></p>
+      <input id="code" type="password" autocomplete="current-password" required>
+      <p id="code-note" role="alert"></p>
+      <button type="submit" class="big" data-word="enter"></button>
+    </form>
+  </dialog>
+
+  <canvas id="flyer" width="512" height="512" hidden></canvas>
+  <script src="/ui/draw_shapes.js"></script>
+  <script src="/ui/draw_logic.js"></script>
+  <script src="/ui/draw.js"></script>
+</body>
+</html>
