@@ -6,6 +6,7 @@ import re
 
 import brand_assets
 import catalog
+import creatures_http
 import launchpad
 import shader_import
 import user_images
@@ -48,6 +49,9 @@ def ejecutar(funcion, server, payload):
         return 400, {"error": str(e)}
     except Exception:
         return 500, {"error": "internal error"}
+    tank = getattr(store, "creatures", None)
+    if tank is not None and creatures_http.launches(funcion.__name__, payload):
+        tank.launched()                                 # launching something always wins over the creatures' world
     return 200, resultado
 
 
@@ -250,6 +254,19 @@ def amiga(server, payload):
     if link is None:
         raise HttpError(503, "The Amiga link is not available on this desk.")
     return link.command(payload)
+
+
+@ruta_post("/api/creatures")
+def creatures(server, payload):
+    """The operator's "Drawings" card (creatures.py lists the actions)."""
+    tank = getattr(server.store, "creatures", None)
+    if tank is None:
+        raise HttpError(503, "Drawings are not available on this desk.")
+    summary = tank.command(payload)
+    game = getattr(server.store, "game", None)
+    if game is not None and payload.get("action") == "start":
+        game.stop("The creatures were put on the wall")
+    return summary
 
 
 @ruta_post("/api/banner")

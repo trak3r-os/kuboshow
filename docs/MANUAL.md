@@ -47,7 +47,7 @@ The row of looks below the pad answers to touch and goes on the wall with one ta
 - **Sparkler**: sparks fly from the finger.
 - **Ripple rings**, **Whirls**, **Spiral**: patterns that follow the first finger.
 
-After 20 s without a finger, a "ghost" draws slow curves in Light Paint, Splash and Sparkler, so the scene also works on its own. When the picture on the wall does not answer to touch, the page says so and offers one that does.
+After 20 s without a finger, a "ghost" draws slow curves in Light Paint, Splash and Sparkler, so the scene also works on its own. When the picture on the wall does not answer to touch, or a game or a creatures' world hides it, the page says so and offers one that does.
 
 Any other shader that reads the mouse (`iMouse`, about 90 in the library) answers too, also in a scene, a layer or a zone of your own show. Touching is live only: it is not an edit, not saved, and nothing changes until somebody touches.
 
@@ -59,7 +59,7 @@ Over HTTP: `POST /api/touch {"who": "ab12", "hue": 0.9, "points": [{"id": 0, "x"
 
 ## Games on the wall
 
-The building is the screen and phones are the controllers, after Project Blinkenlights (Berlin, 2001). On **Play**, in **Games on the wall**, choose a game and press **Start game**. **Stop game** brings back exactly what was on the wall; Blackout, launching a scene or a look, or picking another effect does the same. Freeze pauses the game. The games never change your show, and the autopilot and auto-cycle wait while one is on.
+The building is the screen and phones are the controllers, after Project Blinkenlights (Berlin, 2001). On **Play**, in **Games on the wall**, choose a game and press **Start game**. **Stop game** brings back exactly what was on the wall; Blackout, launching a scene or a look, or picking another effect does the same. Freeze pauses the game. The games never change your show, and the autopilot and auto-cycle wait while one is on. Games and [creatures](#creatures-the-audience-draws-what-is-on-the-wall) take turns: starting one stops the other, and the drawings are kept for the next time.
 
 - **The windows are your projection zones.** Every zone that is switched on and is not a mask is a window of the game; masks stay dark. A zone around other zones (the whole wall) is left out, and one that reaches to the bottom of the picture (a door) is only scenery. With fewer than three windows the game draws a building of its own.
 - **Window Breaker.** Each window takes one to three hits, fewer the more windows there are; it cracks and goes dark. When all are dark the building lights up again and the next level is faster. Up to six paddles, one per colour; more phones share them. Five balls; from four colours there are two balls at once.
@@ -69,6 +69,19 @@ The building is the screen and phones are the controllers, after Project Blinken
 - **Who may play.** With [operator access](#operator-access-on-the-lan) switched on, a phone needs the operator token like any other page that changes something.
 
 Over HTTP the operator uses `POST /api/game/control` with `{"action": "start", "game": "breaker" | "pong" | "whack"}`, `{"action": "stop"}` or `{"action": "speed", "speed": "slow" | "normal" | "fast"}`. Phones only use `/api/game/join`, `/api/game/input` and `/api/game/leave`.
+
+## Creatures: the audience draws what is on the wall
+
+Guests open `/draw` on their phones (the wall shows the address and a QR code now and then), pick a fish, butterfly, bird, jellyfish, monster, rocket or a blank page, paint it with a finger, stick on eyes and a mouth, and press **Send it to the wall**. There it swims, flaps, pulses or hops, and the phone gets a **Make it jump** button. The phone page speaks Spanish or English, following the phone.
+
+On **Play**, the **Drawings** card runs it:
+
+- **Start with** Aquarium, Night sky, Jungle or **Over the wall** (the creatures on top of whatever is being shown). Seven creatures of our own keep the wall company while nobody draws, and leave as guests arrive.
+- A new drawing waits on the card with its picture: **Show** or **No**. **Show drawings at once** skips the question; leave it off with an audience you do not know.
+- **Clear the wall** takes every drawing away (**Undo** in the notice brings them back). **Keep these drawings** saves them on the desk; otherwise a restart forgets them. Nothing about who drew them is stored.
+- **Stop the creatures** gives back exactly what was on the wall. Launching a scene or a look, opening a project or picking a shader also stops a world (**Over the wall** stays). Blackout hides the creatures until it is lifted.
+
+The creatures see the zones of the show: they swim round windows and rest on them, and masked parts stay dark. A phone can send one drawing every 15 seconds and have three on the wall; the wall holds 32. A guest is on the same network as the desk and, as with everything else here, is only kept out of the other pages by operator access (below). With it enabled, `/draw` asks for the access code, and that code also opens the desk: give it only to people you would let operate.
 
 ## Booting on the Raspberry Pi
 

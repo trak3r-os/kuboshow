@@ -155,6 +155,9 @@ def control(server, payload):
     action = payload.get("action")
     if action == "start":
         host.start(payload.get("game"), payload.get("speed"))
+        tank = getattr(server.store, "creatures", None)
+        if tank is not None:
+            tank.command({"action": "stop"})        # one at a time on the wall: the last one started
     elif action == "stop":
         host.stop()
     elif action == "speed":

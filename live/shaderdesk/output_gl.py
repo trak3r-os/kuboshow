@@ -905,11 +905,12 @@ class OutputPass:
         """Compile now, when a text or logo is being set up, not at the moment it is first shown."""
         self._picture_program()
 
-    def draw_overlay(self, snapshot, output_index, quads):
+    def draw_overlay(self, snapshot, output_index, quads, premultiplied=False):
         """Blend the text and logo over the finished picture of an output, following its crop and geometry.
 
         quads: (texture, centre x, centre y, width, height, opacity, lo, hi) in fractions of the canvas, y downwards;
-        lo..hi is the part of the texture to draw, across."""
+        lo..hi is the part of the texture to draw, across.
+        premultiplied: the textures already carry their opacity in their colours (the creatures)."""
         GL = self._gl
         outputs = snapshot.get("outputs") or []
         out = outputs[output_index if 0 <= output_index < len(outputs) else 0] if outputs else None
@@ -955,7 +956,8 @@ class OutputPass:
             aspect = wide * self._width / (high * self._height)
             GL.glEnable(GL.GL_SCISSOR_TEST)
             GL.glEnable(GL.GL_BLEND)
-            GL.glBlendFuncSeparate(GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA, GL.GL_ZERO, GL.GL_ONE)
+            GL.glBlendFuncSeparate(GL.GL_ONE if premultiplied else GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA,
+                                   GL.GL_ZERO, GL.GL_ONE)
             for texture, cx, cy, w, h, opacity, lo, hi in quads:
                 cx, cy = (cx - region["x"]) / region["w"], (cy - region["y"]) / region["h"]
                 w, h = w / region["w"], h / region["h"]
@@ -970,6 +972,8 @@ class OutputPass:
                 if x0 >= x1 or y0 >= y1:
                     continue
                 GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
+                if premultiplied:
+                    GL.glUniform1f(self._loc("zoneLevel"), opacity)
                 GL.glUniform4f(self._loc("pictureShape"), aspect, w * aspect, h, opacity)
                 GL.glUniform4f(self._loc("pictureMotion"), cx, cy, 1.0, 0.0)
                 GL.glUniform2f(self._loc("pictureSpan"), lo, hi)

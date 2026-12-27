@@ -150,9 +150,15 @@ class ShowInstant:
             shaders = [zone["shader"] for zone in zones if zone["mode"] == "shader" and zone.get("shader")]
             if not zones or any(zone["mode"] == "scene" for zone in zones):
                 shaders += _scene_shaders(picture)
+            answers = any(map(shader_answers, shaders))
+            game, tank = self.game, self.creatures
+            hidden = ("Games on the wall" if game is not None and game.on else
+                      "Drawings" if tank is not None and tank.on and tank.world != "top" else None)
+            if hidden:                  # they cover the picture; a look put on from the page takes their place
+                name, look, answers = hidden, None, False
             size = self._performance or {}
             width, height = size.get("projectionWidth"), size.get("projectionHeight")
-            return {"name": name, "look": look, "answers": any(map(shader_answers, shaders)),
+            return {"name": name, "look": look, "answers": answers,
                     "dark": bool(picture.get("blackout")), "frozen": bool(picture.get("freeze")),
                     "aspect": width / height if width and height else 16 / 9,
                     "looks": [{"id": row["id"], "name": row["name"]} for row in instant.LOOKS
