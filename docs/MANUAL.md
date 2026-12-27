@@ -221,7 +221,7 @@ Values that range from 0 to 1 appear from 0 to 100 in the browser; the API and s
 - **Text:** write up to 200 characters, on several lines, and press **Show on the wall**. Drag it on the picture to place it. Choose a look (Bold, Caption bar, Poster, Elegant, Neon, Pixel), a colour and a size. **Run across like a ticker** makes it run from right to left at the speed you set.
 - **Logo:** upload a PNG or SVG (JPEG and WebP work too) or tap one you uploaded before. It appears in the top right corner; drag it and set its size. The browser turns an SVG into a PNG before sending it.
 - **Show and hide** fade in about a third of a second, and **Hide text** / **Hide logo** appear next to the buttons for one-tap use. **Blackout** hides both; **Freeze** holds the picture underneath while text and logo can still be changed.
-- **Shows and scenes:** both are saved with the show. A scene saved from now on also keeps them, shown or hidden, so two scenes and **Next** bring a text in and take it out. Scenes saved before leave them as they are.
+- **Shows and scenes:** both are saved with the show. A scene saved while the show has a text or logo also keeps it, shown or hidden, so two scenes and **Next** bring it in and take it out: write it, save a scene with it hidden, show it, save another. Scenes saved before there was a text or logo leave it as it is.
 
 The staged preview does not draw them. Emoji are not drawn.
 

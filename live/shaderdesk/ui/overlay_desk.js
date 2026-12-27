@@ -171,7 +171,7 @@
         E('div', { class: 'ov-grid', role: 'group', 'aria-label': 'Look' }, ref.looks),
         E('div', { class: 'ov-colours', role: 'group', 'aria-label': 'Colour' }, ref.colours, ref.custom),
         ref.size.row, ref.scroll, ref.speed.row, ref.cornerRow,
-        E('p', { class: 'ov-hint' }, 'Scenes you save from now on keep the text and logo, shown or hidden. Older scenes leave them as they are.'),
+        E('p', { class: 'ov-hint' }, 'A scene saved now keeps the text and logo, shown or hidden. Scenes saved before there was one leave it as it is.'),
         ref.removeText);
     }
 
