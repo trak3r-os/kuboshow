@@ -141,6 +141,7 @@ class AutoCycle:
         self.on = False
         self.unit = "seconds"
         self.interval = 10
+        self.interrupted = None     # why a running auto-cycle was stopped ("look", "blackout"): it can be resumed
         self._since = 0.0
         self._bars = 0
 
@@ -160,6 +161,7 @@ class AutoCycle:
               or not 1 <= interval <= _MAX_INTERVAL_SECONDS):
             raise ValueError("The auto-cycle interval must be 1 to %d seconds." % _MAX_INTERVAL_SECONDS)
         self.on, self.unit, self.interval = on, unit, interval
+        self.interrupted = None
 
     def restart(self, bar_fraction=0.0):
         """Start the interval again. `bar_fraction` is how far into the current bar we are: a
@@ -169,6 +171,12 @@ class AutoCycle:
 
     def stop(self):
         self.on = False
+        self.interrupted = None
+
+    def interrupt(self, why):
+        """Something else took the wall: stop, and remember that it was running."""
+        if self.on:
+            self.on, self.interrupted = False, why
 
     def count_bars(self, bars):
         self._bars += bars
@@ -186,7 +194,7 @@ class AutoCycle:
             done = self._clock() - self._since if self.unit == "seconds" else self._bars
             remaining = round(max(0, self.interval - done), 1)
         return {"on": self.on, "unit": self.unit, "interval": self.interval,
-                "remaining": remaining, "waiting": waiting}
+                "remaining": remaining, "waiting": waiting, "interrupted": self.interrupted}
 
 
 class SceneBank:
@@ -371,8 +379,10 @@ class SceneBank:
             if action == "duplicate":
                 if len(scenes) >= _MAX_SCENES or len(cues) >= _MAX_CUES:
                     raise ValueError("Maximum number of scenes or cues reached.")
-                scenes.append(dict(copy.deepcopy(by_name[name]), name=new_name))
-                cues.append(new_name)
+                # The copy goes right after the original, in the scenes and in the cue list.
+                scenes.insert(scenes.index(by_name[name]) + 1, dict(copy.deepcopy(by_name[name]), name=new_name))
+                cues.insert(cues.index(name) + 1 if name in cues else len(cues), new_name)
+                self._reindex(cues)
                 amiga = (doc.get("amiga") or {}).get("scenes")
                 if amiga and name in amiga:
                     amiga[new_name] = copy.deepcopy(amiga[name])
@@ -384,6 +394,22 @@ class SceneBank:
             self._staged = None
             self._recipe_stage = None
             _rename_references(doc, name, new_name)
+            return None
+        if action == "fade":        # how each of these scenes comes in, without launching or saving them again
+            wanted = cmd.get("scenes")
+            if not isinstance(wanted, dict) or not wanted:
+                raise ValueError("Choose the scenes to change.")
+            changes = []
+            for name, how in wanted.items():
+                if name not in by_name or not isinstance(how, dict):
+                    raise ValueError("The specified scene does not exist.")
+                changes.append((by_name[name], _validate_fade(how.get("fade")),
+                                _transition_field(how.get("transition", TRANSITIONS[0]))))
+            for scene, fade, style in changes:
+                scene["fade"] = fade
+                scene.pop("transition", None)
+                scene.update(style)
+            self._staged = None
             return None
         if action == "set_cues":
             doc["cues"] = _validate_cues(cmd.get("cues"), by_name)
