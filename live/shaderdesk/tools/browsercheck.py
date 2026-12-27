@@ -73,7 +73,8 @@ def panel_checks():
         "play": (test_play,),
         "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, probar_tempo,
                  test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel),
-        "looks": (probar_grabacion, test_animation_dialog, probar_calidad, probar_efectos, probar_selector_de_shaders,
+        "looks": (probar_grabacion, test_animation_dialog, probar_calidad, probar_efectos, test_effect_tiles,
+                  probar_selector_de_shaders,
                   probar_secciones_y_menu_de_control, probar_nombres_de_mandos, probar_historial_y_biblioteca,
                   probar_enlaces_de_salida, probar_calibracion_de_salida),
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
@@ -2016,6 +2017,7 @@ def probar_calidad(page):
 
 
 def probar_efectos(page):
+    abrir_grupo(page, "Post-processing")          # the full list waits behind the effect tiles
     control = page.get_by_role("slider", name="Vignette")
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
         control.press("End")
@@ -2023,6 +2025,70 @@ def probar_efectos(page):
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
         control.press("Home")
     assert estado(page)["values"]["vignette"] == 0
+
+
+def test_effect_tiles(page):
+    """The effect tiles of the Desk: one tap on and off, strength kept, to the beat, all off with one undo, a reset
+    that also stops what moves the control, and the decks saying when layers draw instead."""
+    previous = estado(page)["show"]
+    page.get_by_role("button", name="Desk", exact=True).click()
+    glow = page.locator("[data-fx=glow]")
+    glow.tap()
+    expect(glow).to_have_attribute("aria-pressed", "true")
+    page.wait_for_function("App.state.values.bloom === 0.8")
+    strength = page.get_by_role("slider", name="Glow strength")
+    strength.fill("50")
+    page.wait_for_function("App.state.values.bloom === 0.5")
+    glow.tap()
+    page.wait_for_function("App.state.values.bloom === 0")
+    expect(glow).to_have_attribute("aria-pressed", "false")
+    glow.tap()                                              # back at the strength used last
+    page.wait_for_function("App.state.values.bloom === 0.5")
+    # a value changed somewhere else shows on its tile
+    page.evaluate("App.set({swirl: 0.3})")
+    expect(page.locator("[data-fx=swirl]")).to_have_attribute("aria-pressed", "true")
+    beat = page.get_by_role("button", name="Glow to the beat")
+    beat.tap()
+    page.wait_for_function("App.state.show.bindings.some(b => b.param === 'bloom' && b.source.startsWith('lfo.'))")
+    expect(beat).to_have_attribute("aria-pressed", "true")
+    link = next(b for b in estado(page)["show"]["bindings"] if b["param"] == "bloom")
+    assert link["low"] == 0.5 and link["high"] < 0.1, link
+    abrir_grupo(page, "Post-processing")
+    row = page.locator('[data-key="bloom"]')
+    expect(row.locator(".chip")).to_contain_text("On the beat")
+    page.locator("#label-bloom").dblclick()                 # reset to default also ends the oscillator
+    page.wait_for_function("!App.state.show.bindings.length && App.state.values.bloom === 0")
+    page.wait_for_timeout(400)
+    assert estado(page)["values"]["bloom"] == 0
+    page.locator(".toast-act").click()                      # one undo brings back both
+    page.wait_for_function("App.state.show.bindings.length === 1 && App.state.show.base.bloom === 0.5")
+    page.evaluate("document.querySelectorAll('#toasts > *').forEach(toast => toast.remove())")
+    page.get_by_role("button", name="All off").tap()
+    page.wait_for_function("!App.state.values.bloom && !App.state.values.swirl && !App.state.show.bindings.length")
+    page.locator(".toast-act").click()
+    page.wait_for_function("App.state.values.swirl === 0.3 && App.state.show.bindings.length === 1")
+    glow.tap()                                              # off takes the oscillator with it
+    page.wait_for_function("!App.state.show.bindings.length && App.state.values.bloom === 0")
+    page.get_by_role("button", name="All off").tap()
+    expect(page.get_by_role("button", name="All off")).to_be_hidden()
+    page.locator('details[data-group="Post-processing"] summary').click()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert page.locator("[data-fx]").evaluate_all("list => list.every(e => e.getBoundingClientRect().height >= 44)")
+    page.wait_for_function("[...document.querySelectorAll('[data-fx] img')].every(i => i.naturalWidth === 160)")
+    # layers draw the picture: the decks say so, with the way to the panel
+    layer = {"id": "l1", "name": "One", "source": "neon", "enabled": True, "opacity": 1, "blend": "normal",
+             "mask": None, "params": {}}
+    api = page.url.split("#")[0].rstrip("/")
+    assert page.request.post(api + "/api/layers", data={"action": "apply", "layers": [layer]}).ok
+    note = page.locator(".layers-note")
+    expect(note).to_contain_text("Layers are drawing the picture")
+    expect(page.locator('[data-key="deckA"] select')).to_be_disabled()
+    note.get_by_role("button", name="Open Layers").tap()
+    assert page.evaluate("App.current") == "layers"
+    assert page.request.post(api + "/api/configure", data=previous).ok
+    page.get_by_role("button", name="Desk", exact=True).click()
+    expect(note).to_be_hidden()
+    expect(page.locator('[data-key="deckA"] select')).to_be_enabled()
 
 
 def probar_selector_de_shaders(page):
@@ -2087,10 +2153,10 @@ def probar_secciones_y_menu_de_control(page):
     # What drives a control is shown on its row.
     page.evaluate("""(async () => { const d = App.show(); d.bindings = [{source: 'audio.bass', param: 'level', low: 0, high: 1}];
       d.tracks = [{param: 'speed', keys: [{t: 0, value: 0, curve: 'linear'}, {t: 1, value: 2, curve: 'linear'}]}]; await App.configure(d); })()""")
-    expect(page.locator('[data-key="level"]')).to_contain_text("Linked to audio.bass")
+    expect(page.locator('[data-key="level"]')).to_contain_text("Follows the sound: Bass")
     expect(page.locator('[data-key="speed"]')).to_contain_text("timeline")
-    page.get_by_role("button", name="Unlink Level from audio.bass").click()
-    expect(page.locator('[data-key="level"]')).not_to_contain_text("Linked to")
+    page.get_by_role("button", name="Stop moving Level").click()
+    expect(page.locator('[data-key="level"]')).not_to_contain_text("Follows")
     assert page.request.post(page.url.split("#")[0].rstrip("/") + "/api/configure", data=previous).ok
     expect(page.locator('[data-key="speed"]')).not_to_contain_text("timeline")
 
@@ -2118,6 +2184,7 @@ def probar_nombres_de_mandos(page):
 
 
 def probar_historial_y_biblioteca(page):
+    abrir_grupo(page, "Post-processing")
     value = estado(page)["values"]["vignette"]
     control = page.get_by_role("slider", name="Vignette")
     with page.expect_response(lambda r: r.url.endswith("/api/update")):

@@ -49,7 +49,8 @@
     const wanted = GROUP_SOURCES[group];
     const advanced = ADVANCED.includes(group);
     if (CORE.includes(group)) return { tier: CORE.indexOf(group), used: true, hint: '', advanced };
-    if (group === 'Post-processing') return { tier: 50, used: true, hint: 'Effects on the final image', advanced };
+    // The tiles at the top show the useful ones; the full list waits until it is asked for.
+    if (group === 'Post-processing') return { tier: 50, used: false, hint: 'All effects, one slider each', advanced };
     if (OUTPUT_TUNING.includes(group)) return { tier: 90, used: false, hint: 'Output adjustment — usually set once per venue', advanced };
     if (!wanted) return { tier: 60, used: true, hint: '', advanced };
     const by = [];

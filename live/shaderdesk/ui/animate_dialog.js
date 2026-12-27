@@ -4,6 +4,7 @@
                                        opts: {preset, from: 'start'|'playhead', length: seconds}
      App.animate.presets               array of preset ids (see AnimPresets.PRESETS for labels)
      App.animate.close()
+     App.animate.lfo(doc, wave, beats)  the oscillator source ('lfo.N') to link to, added to the tempo of `doc`
    The pure maths lives in anim_presets.js (global AnimPresets). Apply writes the track with ONE App.configure call. */
 (() => {
   const lib = () => window.AnimPresets;
@@ -397,7 +398,8 @@
       el('p', { class: 'an-hint' }, 'The control keeps swinging by itself, in time with the tempo clock. Nothing is added to the timeline; it is saved with the show.'),
       el('div', { class: 'an-fields' }, field('Shape', wave), field('Speed', beats), field('Low', a), field('High', b)),
       el('p', { class: 'an-hint an-lfo-info' }),
-      bound ? el('p', { class: 'an-note' }, 'This control is already driven by ' + bound.source + '. Starting this replaces that.') : null,
+      bound ? el('p', { class: 'an-note' }, 'This control already moves (' +
+        EffectLogic.linkName(App.state, bound.source, InputsLogic.describe).short.toLowerCase() + '). Starting this replaces that.') : null,
       el('div', { class: 'an-sec' }, el('div', { class: 'an-lab' }, 'Preview (two cycles)'), el('canvas', { class: 'an-prev', role: 'img', 'aria-label': 'Preview of the oscillation' })),
       el('p', { class: 'an-note an-err', hidden: true, role: 'alert' }),
       el('p', { class: 'an-hint' }, (tempo.enabled ? '' : 'The tempo clock is off; it will be switched on. ') + 'Tempo: ' + Math.round(bpm) + ' BPM, so one cycle is ' + seconds(S.lfoBeats * 60 / bpm) + '.'),
@@ -428,22 +430,28 @@
     close();
   }
 
-  async function applyLfo() {
-    const t0 = JSON.parse(JSON.stringify(App.state.show.tempo || { enabled: false, mode: 'manual', bpm: 120, lfos: [], timecode: { enabled: false, offset: 0 } }));
-    let lfos = t0.lfos || [], lfo = lfos.find(l => l.wave === S.lfoWave && l.beats === S.lfoBeats);
+  /* The oscillator of that shape and speed as a link source ('lfo.N'), taken from `doc` (a copy of the show) or added
+     to it; the tempo clock is switched on. null when the four are taken. */
+  function oscillator(doc, wave, beats) {
+    const tempo = doc.tempo || (doc.tempo = { enabled: false, mode: 'manual', bpm: 120, lfos: [], timecode: { enabled: false, offset: 0 } });
+    const lfos = tempo.lfos || [];
+    let lfo = lfos.find(l => l.wave === wave && l.beats === beats);
     if (!lfo) {
       const id = [1, 2, 3, 4].find(n => !lfos.some(l => l.id === n));
-      if (!id) { App.toast('All four oscillators are in use. Change one in Tempo first.', 'bad'); return; }
-      lfo = { id, wave: S.lfoWave, beats: S.lfoBeats }; lfos = lfos.concat([lfo]);
+      if (!id) { App.toast('All four oscillators are in use. Change one in Tempo first.', 'bad'); return null; }
+      lfo = { id, wave, beats }; tempo.lfos = lfos.concat([lfo]);
     }
+    tempo.enabled = true;
+    return 'lfo.' + lfo.id;
+  }
+
+  async function applyLfo() {
+    const doc = App.show(), source = oscillator(doc, S.lfoWave, S.lfoBeats);
+    if (!source) return;
+    doc.bindings = (doc.bindings || []).filter(b => b.param !== S.param).concat([{ source, param: S.param, low: S.a, high: S.b }]);
     const btn = body.querySelector('.an-apply'); btn.disabled = true;
-    if (!t0.enabled || lfos.length !== (t0.lfos || []).length) {
-      const ok = await App.post('/api/tempo', { action: 'configure', tempo: Object.assign(t0, { enabled: true, lfos }) });
-      if (!ok) { btn.disabled = false; return; }
-    }
-    const res = await App.bind('lfo.' + lfo.id, S.param, S.a, S.b);
-    if (!res) { btn.disabled = false; return; }
-    App.toast(label(S.param) + ': ' + S.lfoWave + ' oscillator, ' + (S.lfoBeats === 1 ? 'every beat' : 'every ' + S.lfoBeats + ' beats'));
+    if (!await App.configure(doc)) { btn.disabled = false; return; }      // one undo step
+    App.toast(label(S.param) + (S.lfoBeats === 1 ? ' now jumps on every beat' : ' now moves by itself, every ' + S.lfoBeats + ' beats'));
     close();
   }
 
@@ -477,6 +485,7 @@
 
   App.animate = {
     open, close,
+    lfo: oscillator,
     get presets() { return window.AnimPresets ? window.AnimPresets.PRESETS.map(p => p.id) : []; },
     get isOpen() { return !!(dlg && dlg.open); },
   };
