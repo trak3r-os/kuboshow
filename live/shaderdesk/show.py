@@ -1352,6 +1352,10 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             self._active_responses = {}
             self._response_bank.clear()
             self._revert.clear()
+            # The LFOs of the scene left behind would last one more frame when the timeline or auto-cycle
+            # launches: a picture nobody asked for, and on the Pi one more program to build.
+            self._tempo_overrides = {b["param"]: self._bound_value(b, self._tempo_sources[b["source"]])
+                                     for b in self._input_bindings() if b["source"] in self._tempo_sources}
             self._scene_entered_at = self._clock()
             cue = (self._doc.get("amiga") or {}).get("scenes", {}).get(scene["name"])
             if cue and self.amiga is not None:
