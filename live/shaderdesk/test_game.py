@@ -137,6 +137,43 @@ class PongTest(unittest.TestCase):
         self.assertLess(max(host.game.goals), 7)
 
 
+class WhackTest(unittest.TestCase):
+    def test_the_first_tap_of_the_team_gets_the_window_and_hammering_does_not_pay(self):
+        store, host, clock = desk()
+        host.start("whack")
+        one, other = host.join(None), host.join(None)
+        game = host.game
+        self.assertNotEqual(one.group, other.group)
+        run(host, clock, 2.6)
+        while one.group not in game.targets:
+            run(host, clock, .1)
+        host.input(one.pid, taps=1)
+        self.assertEqual((game.points[one.group], game.points[other.group]), (1, 0))
+        host.input(one.pid, taps=2)                     # nothing lit: locked for a moment
+        self.assertGreater(one.locked, game.clock)
+        while one.group not in game.targets:
+            run(host, clock, .05)
+        if game.clock < one.locked:
+            host.input(one.pid, taps=3)
+            self.assertEqual(game.points[one.group], 1)
+
+    def test_a_round_ends_with_a_winner_and_a_new_one_starts(self):
+        store, host, clock = desk()
+        host.start("whack")
+        player = host.join(None)
+        count, phases = [0], set()
+
+        def play():
+            count[0] += 1
+            host.input(player.pid, taps=count[0] // 30)
+            phases.add(host.game.phase)
+
+        run(host, clock, 60, play)
+        self.assertEqual(phases, {"ready", "play", "win"})
+        self.assertLess(host.game.since, 20)
+        self.assertGreater(player.points, 0)
+
+
 class HostTest(unittest.TestCase):
     def test_nothing_runs_and_nothing_is_drawn_without_a_game(self):
         store, host, clock = desk()

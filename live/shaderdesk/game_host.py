@@ -15,8 +15,9 @@ import game_font
 from game_breaker import Breaker
 from game_pong import Pong
 from game_scene import Scene
+from game_whack import Whack
 
-GAMES = {game.NAME: game for game in (Breaker, Pong)}
+GAMES = {game.NAME: game for game in (Breaker, Pong, Whack)}
 STEP = 1 / 120
 SPEEDS = {"slow": .75, "normal": 1.0, "fast": 1.4}
 MAX_PLAYERS = 24
@@ -32,7 +33,7 @@ class Player:
         self.seen = self.at = now
         self.target = self.value = .5
         self.velocity = 0.0
-        self.taps = None
+        self.taps = 0
         self.buzz = self.points = 0
         self.locked = 0.0
         self.tokens = 40.0
@@ -134,7 +135,7 @@ class GameHost:
                 self._place(player)
             elif now - player.seen >= AWAY:
                 self._place(player)         # back from sleep: the sides may have changed meanwhile
-            player.seen = now
+            player.seen, player.taps = now, 0
             self._arrive()
             return player
 
@@ -172,7 +173,7 @@ class GameHost:
                 player.velocity = max(-3.0, min(3.0, (value - player.target) / dt)) if .005 < dt < .25 else 0.0
                 player.target, player.at = value, now
             if taps is not None:
-                if player.taps is not None and taps > player.taps and self.on:
+                if taps > player.taps and self.on:
                     self.game.tap(player)
                 player.taps = taps
             return player
