@@ -301,6 +301,8 @@
     if (id === state.applied && !state.stale) return say(kitName(id) + ' is already on the wall.', true);
     working('Fitting the look to your wall\u2026', async () => {
       await sender.idle();
+      await refresh();
+      const replaced = state.applied ? 0 : zonesOnDesk();
       if (!await post('/api/facade', L.applyBody(id, state.surfaces))) return;
       // Repeat the line-up made so far, so another look lands in the same place.
       let repeated = 0;
@@ -313,8 +315,12 @@
       }
       await refresh();
       dispatch({type: 'applied', kit: id, steps: repeated ? 2 : 1});
+      if (replaced) say('It replaced ' + counted(replaced) + '. Undo brings them back.', true);
     });
   }
+  // What the first look would take the place of: zones drawn on the desk or left by another day.
+  const zonesOnDesk = () => ((desk && desk.show.outputs[0] && desk.show.outputs[0].zones) || []).length;
+  const counted = n => (n === 1 ? 'the 1 zone' : 'the ' + n + ' zones');
 
   // ---- line it up ----
   let gestures = 0, hold = null;
@@ -513,6 +519,8 @@
           : state.stale ? on + ' is on the wall, fitted to the shapes you had before.'
             : on + ' is on the wall. It changes by itself every 20 seconds.',
         content: [
+          !state.applied && zonesOnDesk() > 0 && warning('A look replaces ' + counted(zonesOnDesk()) + ' on the wall',
+            el('p', {}, 'They are on the desk now, drawn there or set up before. Undo brings them back.')),
           el('div', {class: 'kits'}, (kits || []).map(kit => {
             const paint = el('span', {class: 'paint'});
             paint.style.background = L.cardPaint(kit.colors);
