@@ -219,7 +219,9 @@
       function livingWall() {
         const follows = id => shaders.find(item => item.id === id)?.follows_contours;
         const wall = () => zones.findIndex(zone => zone.mode === 'shader' && follows(zone.shader) && ZoneLogic.areaOf(zone.points) > .9);
+        const before = zones;                              // "Go back" must also take away a wall that was not there
         ZonePickers.shaderGallery({title: 'Choose a living wall', current: zones[wall()]?.shader, only: item => item.follows_contours,
+          onRevert: () => { selection = 0; commit(before); },
           onPick: shader => {
             if (App.live.active || draft || drag) return;
             const at = wall();

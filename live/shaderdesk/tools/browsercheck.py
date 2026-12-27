@@ -288,10 +288,18 @@ def test_projection_zones(page):
       return zone.mode === 'shader' && /^[\\w-]+$/.test(zone.shader);
     }""")
     page.get_by_role("button", name="Choose shader").click()
-    gallery = page.get_by_role("dialog")
-    expect(gallery.get_by_role("option").first).to_be_visible()
-    gallery.get_by_role("option").nth(1).click()
-    page.wait_for_function("App.state.show.outputs[0].zones[0].shader !== ''")
+    gallery = page.locator("dialog.desk-pick")
+    was = page.evaluate("App.state.show.outputs[0].zones[0].shader")
+    other = gallery.locator(f'.desk-pick-card:not([data-id="{was}"])').first
+    other.click()
+    page.wait_for_function("was => App.state.show.outputs[0].zones[0].shader !== was", arg=was)
+    expect(gallery).to_be_visible()                                     # it stays open to try the next one
+    gallery.get_by_role("button", name="Go back").click()
+    page.wait_for_function("was => App.state.show.outputs[0].zones[0].shader === was", arg=was)
+    page.get_by_role("button", name="Choose shader").click()
+    gallery.locator(f'.desk-pick-card:not([data-id="{was}"])').first.click()
+    gallery.get_by_role("button", name="Keep").click()
+    page.wait_for_function("was => App.state.show.outputs[0].zones[0].shader !== was", arg=was)
     content.get_by_role("button", name="Outline").click()
     page.wait_for_function("App.state.show.outputs[0].zones[0].outline?.style === 'chase'")
     outline = page.locator(".pz-inspector")
@@ -367,12 +375,21 @@ def test_zone_morph(page):
 
     page.get_by_role("button", name="＋ Add zone").click()
     page.get_by_role("button", name="Living wall").click()
-    page.get_by_role("option", name="Facade Rain").click()
+    chooser = page.locator("dialog.desk-pick")
+    chooser.get_by_role("button", name="Facade Rain", exact=True).click()
     until("z.length === 4 && z[0].shader === 'facade_rain' && z[0].points[2].join() === '1,1'")
+    chooser.get_by_role("button", name="Go back").click()                  # the wall that was not there goes again
+    until("z.length === 3")
+    page.get_by_role("button", name="＋ Add zone").click()
+    page.get_by_role("button", name="Living wall").click()
+    chooser.get_by_role("button", name="Facade Rain", exact=True).click()
+    chooser.get_by_role("button", name="Keep").click()
+    until("z.length === 4")
     page.get_by_role("button", name="＋ Add zone").click()
     page.get_by_role("group", name="Zone shape").get_by_role("button", name="Living wall").click()
-    page.get_by_role("option", name="Facade Relief").click()
+    chooser.get_by_role("button", name="Facade Relief", exact=True).click()
     until("z.length === 4 && z[0].shader === 'facade_relief'")          # one wall: it changes, no second one
+    chooser.get_by_role("button", name="Keep").click()
     expect(page.locator(".pz-shader")).to_contain_text("Reacts to the outlines")
     page.wait_for_function("App.state.render && !App.state.render.error")
     press("＋ Morph the outline")
@@ -2092,30 +2109,65 @@ def test_effect_tiles(page):
 
 
 def probar_selector_de_shaders(page):
-    """The Desk's shader picker: thumbnails grid, search, keyboard, recent first."""
-    page.get_by_role("button", name="Change shader").click()
+    """The shader chooser: a tap puts a shader on and it stays open; Keep, Go back, themes, search and favourites."""
+    page.evaluate("['desk.shader.filter', 'desk.shader.recent', 'kuboshow.lib.favs'].forEach(k => localStorage.removeItem(k))")
+    initial = estado(page)["shader"]
     dialog = page.locator("dialog.desk-pick")
-    expect(dialog).to_be_visible()
     search = dialog.get_by_label("Find a shader")
-    expect(search).to_be_focused()
-    page.wait_for_function("document.querySelectorAll('.desk-pick-card').length >= 24")
-    assert dialog.locator(".desk-pick-card .chip").count() > 5  # cost badges
-    search.fill("cintas de luz")
-    card = dialog.get_by_role("button", name="Cintas De Luz")
-    expect(card).to_have_count(1)
-    page.keyboard.press("ArrowDown")
-    expect(card).to_be_focused()
-    with page.expect_response(lambda r: r.url.endswith("/api/shader")):
-        page.keyboard.press("Enter")
-    expect(dialog).to_be_hidden()
-    assert estado(page)["shader"] == "cintas_de_luz"
-    expect(page.get_by_role("button", name="Shader: Cintas De Luz")).to_be_visible()
-    # Reopened: the shader just used comes first, and Esc closes without changing anything.
+    back = dialog.get_by_role("button", name="Go back")
+    keep = dialog.get_by_role("button", name="Keep")
+    card = lambda name: dialog.get_by_role("button", name=name, exact=True)
+    shader = lambda name: page.wait_for_function("id => App.state.shader === id", arg=name)
     page.get_by_role("button", name="Change shader").click()
-    assert page.evaluate("document.querySelector('.desk-pick-card').getAttribute('aria-label')").startswith("Cintas De Luz")
+    expect(dialog).to_be_visible()
+    expect(search).not_to_be_focused()                                  # a phone keyboard would hide the shaders
+    page.wait_for_function("document.querySelectorAll('.desk-pick-card').length >= 24")
+    expect(dialog.get_by_role("img", name="What the wall shows")).to_be_visible()
+    expect(back).to_be_disabled()
+    # Words that nobody wrote in a shader's name still find it.
+    for word in ("snow", "christmas", "fire", "water"):
+        search.fill(word)
+        expect(dialog.locator(".desk-pick-count")).to_contain_text("shaders")
+        assert dialog.locator(".desk-pick-card").count() >= 4, word
+    search.fill("cintas de luz")
+    expect(dialog.locator(".desk-pick-card")).to_have_count(1)
+    card("Cintas De Luz").tap()
+    shader("cintas_de_luz")
+    expect(dialog).to_be_visible()
+    expect(card("Cintas De Luz")).to_have_attribute("aria-current", "true")
+    back.tap()
+    expect(dialog).to_be_hidden()
+    shader(initial)
+    # The search is remembered; the shader just tried comes right after the one that is on.
+    page.get_by_role("button", name="Change shader").click()
+    expect(search).to_have_value("cintas de luz")
+    dialog.get_by_role("button", name="Show all").tap()
+    expect(dialog.locator(".desk-pick-card").nth(1)).to_have_attribute("data-id", "cintas_de_luz")
+    dialog.get_by_role("button", name="Water", exact=True).tap()
+    ids = dialog.locator(".desk-pick-card").evaluate_all("cards => cards.map(c => c.dataset.id)")
+    assert ids and page.evaluate("ids => ids.every(id => ShaderTags.themes.find(t => t.id === 'water').shaders.includes(id))", ids)
+    tried = ids[0] if ids[0] != initial else ids[1]
+    dialog.locator(f'.desk-pick-card[data-id="{tried}"]').tap()
+    shader(tried)
+    dialog.locator(".desk-pick-now button").tap()                        # the star of the one that is on
+    keep.tap()
+    expect(dialog).to_be_hidden()
+    assert estado(page)["shader"] == tried
+    page.locator("#toasts").get_by_role("button", name="Go back").tap()
+    shader(initial)
+    page.get_by_role("button", name="Change shader").click()
+    dialog.get_by_role("button", name="Water", exact=True).tap()          # off again
+    dialog.get_by_role("button", name="★ Favorites").tap()
+    expect(dialog.locator(".desk-pick-card")).to_have_count(1)
+    expect(dialog.locator(".desk-pick-card")).to_have_attribute("data-id", tried)
+    assert page.evaluate("document.querySelector('dialog.desk-pick').scrollWidth <= window.innerWidth")
+    short = page.evaluate("""() => [...document.querySelectorAll('dialog.desk-pick :is(button,input)')]
+      .filter(node => node.offsetParent && node.getBoundingClientRect().height < 43.5).map(node => node.outerHTML.slice(0, 90))""")
+    assert not short, short
+    dialog.get_by_role("button", name="★ Favorites").tap()
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
-    assert estado(page)["shader"] == "cintas_de_luz"
+    assert estado(page)["shader"] == initial
 
 
 def probar_secciones_y_menu_de_control(page):

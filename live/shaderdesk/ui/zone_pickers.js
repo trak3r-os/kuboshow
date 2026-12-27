@@ -1,4 +1,4 @@
-// Dialogs shared by the zone editors: searchable shader and clip galleries (confirmations use App.confirm).
+// Dialogs shared by the zone editors: shader chooser, clip and picture galleries (confirmations use App.confirm).
 (() => {
   'use strict';
 
@@ -20,22 +20,14 @@
     .pz-gal button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
     .pz-gal img,.pz-gal .pz-nothumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-xs);background:#05080d}
     .pz-gal .pz-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .pz-gal .pz-heavy{color:var(--amber)}
     .pz-gal .pz-item{display:grid;gap:4px;align-content:start;min-width:0}
     .pz-gal .pz-item>.btn{min-height:var(--touch,44px)}
     .pz-gal.pz-pictures img{object-fit:contain}
     .pz-dlg-actions>.mu{margin-right:auto}
   `);
 
-  let shaderList = null;
-  App.on('shaders', () => { shaderList = null; });
-  function shaders() {
-    if (!shaderList) {
-      shaderList = fetch('/api/shaders').then(res => res.json()).then(data =>
-        [...(data.shaders || []), ...(data.unmeasured || []).filter(item => item.follows_contours)].filter(item => /^[\w-]{1,64}$/.test(item.id))).catch(() => { shaderList = null; return []; });
-    }
-    return shaderList;
-  }
+  // The shader list and the chooser are the Desk's (shader_picker.js).
+  const shaders = () => App.shaderBrowser.load();
 
   function dialog(...children) {
     const el = App.el('dialog', {class: 'dlg pz-dlg'}, ...children);
@@ -45,38 +37,8 @@
     return el;
   }
 
-  // Opens the gallery; onPick(id) runs when a shader is chosen.
-  // `only(item)` limits what it offers.
-  function shaderGallery({current, onPick, title = 'Choose a shader', only = () => true}) {
-    const PAGE = 36;
-    let items = [], shown = PAGE, query = '';
-    const search = App.el('input', {type: 'search', placeholder: 'Search shaders', 'aria-label': 'Search shaders',
-      oninput: () => { query = search.value.trim().toLowerCase(); shown = PAGE; paint(); }});
-    const grid = App.el('div', {class: 'pz-gal', role: 'listbox', 'aria-label': 'Shaders'});
-    const more = App.el('button', {type: 'button', class: 'btn sm', onclick: () => { shown += PAGE; paint(); }}, 'Show more');
-    const box = dialog(App.el('h3', {}, title), search, grid,
-      App.el('div', {class: 'pz-dlg-actions'}, more, App.el('button', {type: 'button', class: 'btn sm', onclick: () => box.close()}, 'Close')));
-    box.setAttribute('aria-label', title);
-    function paint() {
-      const found = items.filter(item => !query || (item.title + ' ' + item.id + ' ' + (item.author || '')).toLowerCase().includes(query));
-      grid.replaceChildren(...found.slice(0, shown).map(item => {
-        const heavy = item.cost && item.cost !== 'low';
-        const card = App.el('button', {type: 'button', role: 'option', class: item.id === current ? 'on' : '',
-          'aria-selected': String(item.id === current), title: item.title || item.id,
-          onclick: () => { onPick(item.id); box.close(); }},
-        item.thumbnail ? App.el('img', {src: item.thumbnail, alt: '', loading: 'lazy'}) : App.el('span', {class: 'pz-nothumb'}),
-        App.el('span', {class: 'pz-name'}, item.title || item.id),
-        heavy ? App.el('span', {class: 'pz-heavy'}, 'Heavy: slows the Pi') : '');
-        return card;
-      }));
-      if (!found.length) grid.replaceChildren(App.el('p', {}, 'No shaders match.'));
-      more.hidden = found.length <= shown;
-    }
-    box.showModal();
-    shaders().then(list => { items = list.filter(only); paint(); });
-    search.focus();
-    return box;
-  }
+  // Opens the chooser; onPick(id) runs at every try, onRevert() undoes them all. `only(item)` limits what it offers.
+  function shaderGallery(options) { return App.shaderBrowser.open(options); }
 
   // The clip gallery in a dialog; onPick(name, item) runs when the choice is confirmed.
   function clipGallery({current, onPick, title = 'Choose a clip'}) {
