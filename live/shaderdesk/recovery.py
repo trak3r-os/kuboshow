@@ -19,6 +19,7 @@ import time
 from history import document_edit
 from layers import validate_layers
 from model import checked, validate
+from overlay import validate_overlay
 
 FORMAT = 1
 INTERVAL = 2.0          # s between looks at the session
@@ -38,12 +39,46 @@ class SessionState:
 
     recovery = None         # Recovery, attached by desk.py
     _saved_text = None      # the show as it was last saved or opened; None: not known to be saved
+    _moved = {}             # {key: [the document's value, what a scene launch wrote over it]}; replaced, never edited
 
     def _show_text(self):
         return _dump(self._doc)
 
+    def _launch_base(self, values):
+        """Put the look of a launched scene into the document. Moving through a show is not an edit: remember what
+        the document held, so that saving compares against that."""
+        base, moved = self._doc["base"], dict(self._moved)
+        for key, value in values.items():
+            old = base.get(key)
+            if old == value:
+                continue
+            before = moved[key][0] if key in moved and moved[key][1] == old else old
+            moved.pop(key, None)
+            if before != value:
+                moved[key] = [before, value]
+        base.update(values)
+        self._moved = moved
+
+    def _moved_before(self):
+        """{key: value} of what only launching scenes changed in the document."""
+        base = self._doc["base"]
+        return {key: before for key, (before, after) in self._moved.items() if base.get(key) == after}
+
+    def _edit_text(self):
+        """The document without what launching scenes changed: what "unsaved" is judged by."""
+        before, overlay = self._moved_before(), self._overlay_before()
+        if not before and overlay is None:
+            return self._show_text()
+        doc = dict(self._doc, base={**self._doc["base"], **before})
+        if overlay is not None:
+            doc["overlay"] = overlay[0]
+            if overlay[0] is None:
+                del doc["overlay"]
+        return _dump(doc)
+
     def _mark_saved(self):
         """The show on screen was just saved or opened: no edits to lose, nothing left to say about a restored one."""
+        self._moved, self._overlay_moved = {}, None
         self._saved_text = self._show_text()
         if self.recovery is not None:
             self.recovery.dismiss()
@@ -55,7 +90,9 @@ class SessionState:
             scene, auto = self._scenes.state(), self._scenes.auto
             return text, {
                 "name": self._doc["name"],
-                "unsaved": text != self._saved_text,
+                "unsaved": self._edit_text() != self._saved_text,
+                "moved": self._moved,
+                "movedOverlay": self._overlay_moved,
                 "shader": self._shader,
                 "scene": scene["current"],
                 "cue": scene["cue"],
@@ -82,7 +119,15 @@ class SessionState:
             overrides = {key: checked(key, value) for key, value in data.get("overrides", {}).items()
                          if key not in ("blackout", "freeze")}
             position = min(max(0.0, float(data.get("position", 0.0))), doc["duration"])
+            moved = {key: [checked(key, before), checked(key, after)]
+                     for key, (before, after) in data.get("moved", {}).items() if key in doc["base"]}
+            overlay = data.get("movedOverlay")
+            if overlay is not None:
+                overlay = tuple(None if item is None else validate_overlay(item) for item in overlay)
+                if len(overlay) != 2:
+                    raise ValueError("invalid movedOverlay")
             self._open_document(doc)
+            self._moved, self._overlay_moved = moved, overlay
             self._shader = shader
             self._live_layers = layers
             self._overrides = overrides
@@ -91,7 +136,7 @@ class SessionState:
             self._position = position
             self._playing = data.get("playing") is True
             self._anchor = self._clock() - position
-            self._saved_text = None if data.get("unsaved", True) else self._show_text()
+            self._saved_text = None if data.get("unsaved", True) else self._edit_text()
             return self._state()
 
     @document_edit()

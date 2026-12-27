@@ -30,6 +30,7 @@ from stage_preview import StagedPreview
 from song_timeline import merge_takes
 from quality import DEFAULT_QUALITY, validate_quality
 from recovery import SessionState
+from scene_files import MissingFiles
 from scenes import SceneBank
 from tempo import Tempo, validate_tempo
 from timecode import TimecodeFollower
@@ -112,6 +113,8 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay):
         self._blackout = False
         self._freeze = False       # live state like blackout: never saved, off after loading a show
         self._scene_entered_at = clock()
+        self._held = None
+        self._missing = MissingFiles(clock, media)
         self._event_loss_at = None
         self._event_fallback_latched = False
         self._shader = "neon"
@@ -402,6 +405,20 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay):
             names.append(name)
         return sorted(names)
 
+    def _missing_files(self):
+        return self._missing.of(self._doc["scenes"])
+
+    def _held_state(self):
+        """The launched scene that keeps timeline tracks and timed events from moving their controls, if any.
+        Play, pause-and-play, stop and seek let go by themselves (they replace the overrides)."""
+        if self._held is None or self._held[1] is not self._overrides:
+            return None
+        animated = {track["param"] for track in self._doc["tracks"]}
+        if not self._held[2]:       # the lyrics and effects beside a timeline's own scene are not news
+            animated |= set(self._arrangement_values)
+        params = sorted(animated & self._overrides.keys())
+        return {"scene": self._held[0], "params": params} if params else None
+
     def _state(self):
         pos = self._current_position()
         scene = self._scenes.state()
@@ -432,6 +449,11 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay):
             "preview": self.preview.status(),
             "stagedPreview": self.stage_preview.status(staged_revision),
             "scene": scene,
+            "held": self._held_state(),
+            "moved": {key: None if value == PARAMS[key]["default"] and key in ("vmode", "vfade") else value
+                      for key, value in self._moved_before().items()},
+            "movedOverlay": self._overlay_before(),
+            "missing": self._missing_files(),
             "morph": self.morph_state(),
             "activeLayers": copy.deepcopy(self._layer_stack() or []),
             "overlayBoxes": self._overlay_boxes,
@@ -823,6 +845,8 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay):
                     self._set_live(k, v)
                 else:
                     if self._player.look is None:       # an instant look never edits the show under it
+                        if k in self._moved and self._doc["base"].get(k) != checked(k, v):
+                            self._moved = {key: was for key, was in self._moved.items() if key != k}
                         self._doc["base"][k] = checked(k, v)
                     self._overrides[k] = checked(k, v)
                     self._active_responses.pop(k, None)
@@ -885,7 +909,7 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay):
         if param == "blackout":
             self._blackout = value
             if value:
-                self._scenes.auto.stop()
+                self._scenes.auto.interrupt("blackout")
         else:
             self._freeze = bool(value)
 
@@ -1065,6 +1089,12 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay):
                 self._song_key = None
                 self._song_lyric = False
                 return self._state()
+            elif action == "resume":      # let the timeline move again what a launched scene is holding
+                held = self._held_state()
+                if held:
+                    for key in held["params"]:
+                        del self._overrides[key]
+                    self._held = None
             elif action == "pause":
                 self._position = self._current_position()
                 self._playing = False
@@ -1351,9 +1381,10 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay):
             self._shader = scene["shader"]
             self._live_layers = scene.get("layers")
             self._release_morph()
-            self._doc["base"].update(scene["base"])
+            self._launch_base(scene["base"])
             self._overrides = dict(scene["base"])
             self._overlay_scene(scene)
+            self._held = (scene["name"], self._overrides, False)      # name, its values, launched by the timeline
             self._active_responses = {}
             self._response_bank.clear()
             self._revert.clear()
@@ -1459,6 +1490,7 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay):
     def _open_document(self, doc):
         """Replace the show on screen; whatever was live in the previous one is dropped."""
         self._doc = doc
+        self._moved, self._overlay_moved = {}, None
         self._zone_calibration = None
         self._reset_live_show_state()
         self._scenes.reset()
@@ -1750,6 +1782,7 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay):
 
     def _load_show(self, raw):
         self._doc = validate(raw)
+        self._moved, self._overlay_moved = {}, None
         self._reset_zone_cues()
         self._projection_seek += 1
         self._zone_calibration = None

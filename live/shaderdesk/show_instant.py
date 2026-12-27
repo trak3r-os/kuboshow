@@ -40,6 +40,8 @@ class ShowInstant:
         if not isinstance(cmd, dict) or cmd.get("action") not in instant.ACTIONS:
             raise ValueError("unknown play action")
         action, player = cmd["action"], self._player
+        if action in ("look", "next", "surprise"):     # a look chosen by hand keeps the wall until told otherwise
+            self._scenes.auto.interrupt("look")
         if action == "look":
             self._launch_look(cmd.get("id"))
         elif action == "next":
@@ -52,7 +54,7 @@ class ShowInstant:
             if player.autopilot(cmd):
                 self._launch_look(player.random_look(player.auto_mood), vary=True)
             if player.auto_on:
-                self._scenes.auto.stop()        # one pilot at a time
+                self._scenes.auto.interrupt("look")        # one pilot at a time
         elif action == "music":
             player.music = instant._switch(cmd, player.music)
         elif action == "tap":

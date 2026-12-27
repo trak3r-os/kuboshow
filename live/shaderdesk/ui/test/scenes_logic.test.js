@@ -45,6 +45,7 @@ test('cueSteps: where Previous and Go lead, null when there is nowhere to go', (
   assert.deepEqual(L.cueSteps(0, 3), { next: 1, previous: null });
   assert.deepEqual(L.cueSteps(2, 3), { next: null, previous: 1 });
   assert.deepEqual(L.cueSteps(null, 0), { next: null, previous: null });
+  assert.deepEqual(L.cueSteps(null, 3, 1), { next: 2, previous: 1 });      // a look took the wall from cue 2
 });
 
 test('dropIndex counts rows above the pointer, ignoring the dragged one', () => {

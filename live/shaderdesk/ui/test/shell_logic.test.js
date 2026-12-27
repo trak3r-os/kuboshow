@@ -50,6 +50,13 @@ test('fingerprint ignores blackout but sees real edits', () => {
   assert.equal(S.fingerprint(null), '');
 });
 
+test('fingerprint ignores what only launching scenes changed', () => {
+  const saved = { name: 'A', base: { hue: 0.5, mix: 0 } };
+  const launched = { name: 'A', base: { hue: 0.9, mix: 0, vmode: 'pingpong' } };
+  assert.equal(S.fingerprint(launched, { hue: 0.5, vmode: null }), S.fingerprint(saved, {}));
+  assert.notEqual(S.fingerprint(launched, { hue: 0.5 }), S.fingerprint(saved));     // vmode is then an edit
+});
+
 test('digest is stable and sensitive', () => {
   assert.equal(S.digest('abc'), S.digest('abc'));
   assert.notEqual(S.digest('abc'), S.digest('abd'));
@@ -82,4 +89,13 @@ test('search needs every word, ignores case and accents, and falls back to subse
   assert.equal(S.search(items, 'zzz').length, 0);
   assert.equal(S.search(items, '').length, 3);
   assert.equal(S.search(items, '', 2).length, 2);
+});
+
+test('fingerprint: the text and logo that a launched scene brought are not an edit', () => {
+  const before = { base: {}, overlay: { text: { text: 'Hi', shown: false } } };
+  const after = { base: {}, overlay: { text: { text: 'Hi', shown: true } } };
+  const F = S.fingerprint;
+  assert.equal(F(after, {}, [before.overlay]), F(before, {}, null));
+  assert.notEqual(F(after, {}, null), F(before, {}, null));
+  assert.equal(F(after, {}, [null]), F({ base: {} }, {}, null));
 });

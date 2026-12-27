@@ -71,7 +71,7 @@ def servidor(token=None, seed=None, extra=()):
 def panel_checks():
     """Checks that drive one phone-sized page, by part. Each part starts on its own fresh desk."""
     return {
-        "play": (test_play,),
+        "play": (test_play, test_running_a_show),
         "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, test_overlay_card,
                  probar_tempo,
                  test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel),
@@ -1819,11 +1819,13 @@ def probar_escenas(page):
     page.wait_for_function("App.state.scene.current === 'Final'")
     panel.get_by_role("button", name="Launch Input", exact=True).click()
     page.wait_for_function("App.state.scene.current === 'Input'")
-    page.get_by_role("button", name="Next cue").click()
+    bar = page.locator("#live-bar")
+    expect(panel.get_by_role("button", name="Next cue")).to_be_hidden()     # on a phone, one Previous and Next: the bar
+    bar.locator(".lb-go").click()
     page.wait_for_function("App.state.scene.current === 'Final'")
     page.get_by_role("button", name="Perform mode").click()
     expect(label).to_be_hidden()
-    panel.get_by_role("button", name="Previous cue").click()     # the phone's live bar has one too
+    bar.get_by_role("button", name="Previous cue").click()
     page.wait_for_function("App.state.scene.current === 'Input'")
     page.get_by_role("button", name="Perform mode").click()
 
@@ -1909,6 +1911,9 @@ def test_live_bar(page):
     expect(go).to_be_disabled()
     expect(go).to_contain_text("End of the list")
 
+    expect(bar.locator(".lb-play")).to_be_hidden()         # nothing in this show moves by itself: no Play
+    tracks = "async keys => { const show = App.show(); show.tracks = keys; await App.configure(show); }"
+    page.evaluate(tracks, [{"param": "hue", "keys": [{"t": 0, "value": .5, "curve": "hold"}]}])
     bar.get_by_role("button", name="Play show").click()
     page.wait_for_function("App.state.playing")
     bar.get_by_role("button", name="Pause show").click()
@@ -1937,6 +1942,7 @@ def test_live_bar(page):
     expect(bar.get_by_role("button", name="Play show")).to_be_visible()
     perform.click()
     expect(bar).to_be_hidden()
+    page.evaluate(tracks, [])
     page.evaluate(scene, {"action": "set_cues", "cues": before})
     page.evaluate("App.select('mesa')")
 
@@ -2824,6 +2830,153 @@ def test_play(page):
     small = page.evaluate("""[...document.querySelectorAll('#p-play button, #p-play select')].filter(e => e.offsetParent)
         .map(e => [e.textContent, e.getBoundingClientRect().height]).filter(([, h]) => h < 44)""")
     assert not small, small
+
+
+def test_running_a_show(page):
+    """A show run from a phone: what counts as an edit, who is changing the picture, the remote and one place to open."""
+    scene = "cmd => App.post('/api/scene', cmd)"
+    clear = "() => document.querySelectorAll('#toasts > *').forEach(toast => toast.remove())"
+    chip, bar, root = page.locator("#live-chip"), page.locator("#live-bar"), page.locator("#p-play")
+    status = page.locator("#proj-name .pn-status")
+    page.evaluate("async () => { for (const s of App.state.show.scenes) await App.post('/api/scene', {action: 'delete', name: s.name}); }")
+    for name, hue in (("Intro", .1), ("Verse", .5), ("Outro", .9)):
+        page.evaluate("hue => App.post('/api/update', {hue})", hue)
+        page.evaluate(scene, {"action": "save", "name": name, "fade": 1})
+    page.evaluate("App.post('/api/update', {deckA: 'live', clip: 'nav_copos.mp4'})")
+    page.evaluate(scene, {"action": "save", "name": "Snow", "fade": 1})
+    page.evaluate("App.post('/api/update', {deckA: 'neon', clip: ''})")
+    page.evaluate(scene, {"action": "set_cues", "cues": ["Verse", "Intro", "Outro", "Snow"]})
+    page.evaluate("App.project('save', 'Friday')")
+    page.evaluate("async () => { await App.post('/api/update', {level: .5}); await App.project('save', 'Saturday'); }")
+    page.evaluate("App.project('load', 'Friday')")
+    page.evaluate(clear)
+
+    # Play: the show's scenes first, in cue order, with what is missing; the bar is the one way to the next scene
+    page.evaluate("App.select('play')")
+    tiles = root.locator(".pl-tile")
+    expect(root.locator(".pl-tabs button").first).to_have_text("My scenes")
+    expect(tiles.locator(".pl-name")).to_have_text(["Verse", "Intro", "Outro", "Snow"])
+    expect(tiles.nth(3).locator(".pl-miss")).to_have_text("⚠ Missing nav_copos.mp4")
+    expect(bar).to_be_visible()
+    expect(root.get_by_role("button", name="Next scene ›")).to_be_hidden()
+    expect(chip).to_be_hidden()
+    bar.locator(".lb-go").tap()
+    page.wait_for_function("App.state.scene.current === 'Verse'")
+    tiles.nth(2).tap()
+    page.wait_for_function("App.state.scene.current === 'Outro'")
+    page.wait_for_timeout(700)
+    expect(status).to_have_text("All changes saved")       # moving through the show is not an edit
+    page.evaluate("App.set({level: .3})")
+    expect(status).to_have_text("Unsaved changes")
+
+    # Auto from the bar; a look chosen by hand keeps the wall, and the chip offers to carry on
+    bar.get_by_role("button", name="Start auto, every 10 s").tap()
+    expect(chip).to_contain_text("Auto · next in")
+    root.get_by_role("button", name="Party", exact=True).tap()
+    tiles.nth(1).tap()
+    expect(chip).to_contain_text("Auto stopped by your look")
+    assert page.evaluate("!App.state.scene.auto.on && !!App.state.play.look")
+    page.wait_for_timeout(700)
+    chip.get_by_role("button", name="Resume").tap()
+    expect(chip).to_contain_text("Auto · next in")
+    page.wait_for_timeout(700)
+    chip.get_by_role("button", name="Stop").tap()
+    expect(chip).to_be_hidden()
+
+    # A clicker steps the scenes, but not from a text box; panels open at their top; Perform stays after a reload
+    page.evaluate("document.activeElement.blur()")
+    page.evaluate(scene, {"action": "launch", "index": 0})
+    page.keyboard.press("PageDown")
+    page.wait_for_function("App.state.scene.cue === 1")
+    page.wait_for_timeout(400)
+    page.keyboard.press("ArrowLeft")
+    page.wait_for_function("App.state.scene.cue === 0")
+    page.locator("#main").evaluate("m => m.scrollTop = m.scrollHeight")
+    page.evaluate("App.select('scenes')")
+    assert page.locator("#main").evaluate("m => m.scrollTop") == 0
+    name = page.locator("#p-scenes").get_by_label("Scene name")
+    name.focus()
+    page.keyboard.press("PageDown")
+    page.wait_for_timeout(400)
+    assert page.evaluate("App.state.scene.cue") == 0
+    page.get_by_role("button", name="Perform mode", exact=True).tap()
+    page.reload()
+    page.wait_for_function("App.state && App.live.active")
+    page.get_by_role("button", name="Perform mode", exact=True).tap()
+    page.evaluate(clear)
+
+    # Scenes: the cue list first; edit where the scene is; move a cue with one choice
+    page.evaluate("App.select('scenes')")
+    panel = page.locator("#p-scenes")
+    top = lambda label: panel.locator(f'section[aria-label="{label}"]').bounding_box()["y"]
+    assert top("Cue list") < top("Scenes") < top("Save this look")
+    card = panel.locator(".sc-card[data-scene='Intro']")
+    expect(panel.locator(".sc-card[data-scene='Snow'] .sc-miss")).to_contain_text("nav_copos.mp4")
+    current = page.evaluate("App.state.scene.current")
+    card.locator("summary").tap()
+    card.get_by_role("button", name="Fade and transition of Intro").tap()
+    dialog = page.locator("dialog[open]")
+    dialog.get_by_role("button", name="Fade 5 s").tap()
+    dialog.get_by_label("Use for all scenes").check()
+    dialog.get_by_role("button", name="Apply").tap()
+    page.wait_for_function("App.state.show.scenes.every(s => s.fade === 5)")
+    assert page.evaluate("App.state.scene.current") == current
+    page.locator(".toast").get_by_role("button", name="Undo").tap()
+    page.wait_for_function("App.state.show.scenes.every(s => s.fade === 1)")
+    page.evaluate(clear)
+    panel.get_by_role("button", name="Move cue 4 to another place").tap()
+    page.locator("dialog[open] select").select_option("1")
+    page.locator("dialog[open]").get_by_role("button", name="Move", exact=True).tap()
+    page.wait_for_function("App.state.show.cues.join() === 'Verse,Snow,Intro,Outro'")
+
+    # The show's name is the one place to open: it warns about unsaved changes and lands on Play
+    page.locator("#proj-name").tap()
+    menu = page.locator("dialog.show-menu")
+    expect(menu.locator("li [aria-current=true]")).to_contain_text("Friday")
+    menu.get_by_role("button", name="Saturday").tap()
+    page.get_by_role("button", name="Open anyway").tap()
+    expect(page.locator("#proj-name .pn-name")).to_have_text("Saturday")
+    assert page.evaluate("App.current") == "play"
+    expect(root.locator(".pl-tabs button[aria-pressed=true]")).to_have_text("My scenes")
+    page.evaluate(clear)
+
+    # A timeline: the chip says it, a scene launched by hand holds it, and the Timeline page says what runs the show
+    page.evaluate("""async () => { const show = App.show();
+        show.duration = 900; show.performance = {events: [{id: 'e1', name: 'Later', beat: 600, scene: 'Intro'}]};
+        await App.configure(show); }""")
+    page.evaluate("App.select('timeline')")
+    expect(page.locator("#p-timeline .tl-other h3")).to_have_text("This show runs on 1 timed event")
+    expect(page.locator("#p-timeline").get_by_role("button", name="Open Arrangement")).to_be_visible()
+    bar_play = "App.transport('play')"
+    page.evaluate(bar_play)
+    expect(chip).to_contain_text("next scene in")
+    page.evaluate("""async () => { const show = App.show();
+        show.tracks = [{param: 'hue', keys: [{t: 0, value: .25, curve: 'hold'}]}];
+        await App.configure(show); await App.post('/api/scene', {action: 'launch', name: 'Outro'}); }""")
+    expect(chip).to_contain_text("Held by scene Outro")
+    page.wait_for_timeout(700)
+    chip.get_by_role("button", name="Resume animation").tap()
+    page.wait_for_function("App.state.values.hue === .25 && !App.state.held")
+    page.wait_for_timeout(700)
+    chip.get_by_role("button", name="Pause").tap()
+    page.wait_for_function("!App.state.playing")
+
+    # A laptop has no bar: the page's own button goes to the next scene
+    page.set_viewport_size({"width": 1366, "height": 768})
+    page.evaluate("App.select('play')")
+    expect(bar).to_be_hidden()
+    before = page.evaluate("App.state.scene.cue")
+    root.get_by_role("button", name="Next scene ›").click()
+    page.wait_for_function("before => App.state.scene.cue === before + 1", arg=before)
+    main = page.locator("#main").bounding_box()
+    page.evaluate(scene, {"action": "auto", "on": True, "interval": 60})
+    expect(chip).to_be_visible()                           # the chip floats over the panel without moving it
+    assert page.locator("#main").bounding_box() == main and main["width"] > 1000
+    assert chip.bounding_box()["y"] > main["y"] + main["height"] / 2
+    page.evaluate(scene, {"action": "auto", "on": False})
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.evaluate("App.select('mesa')")
 
 
 def maximo_jpeg(page):

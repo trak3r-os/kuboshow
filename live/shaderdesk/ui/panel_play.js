@@ -37,10 +37,16 @@
 .pl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(10px*var(--sp))}
 .pl-tile{position:relative;aspect-ratio:16/10;padding:0;border:2px solid var(--line);border-radius:var(--r);overflow:hidden;
   background:var(--panel2) center/cover;color:#fff;font:inherit;cursor:pointer;transition:transform .08s}
-.pl-tile span{position:absolute;inset:auto 0 0 0;padding:18px 8px 6px;font-size:var(--t13);font-weight:600;line-height:1.15;text-align:left;
+.pl-tile .pl-name{position:absolute;inset:auto 0 0 0;padding:18px 8px 6px;font-size:var(--t13);font-weight:600;line-height:1.15;text-align:left;
   background:linear-gradient(transparent,#000d);text-shadow:0 1px 3px #000}
 .pl-tile:active{transform:scale(.96)}
 .pl-tile[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 2px var(--c),0 0 22px -4px var(--c)}
+.pl-tile .pl-num{position:absolute;top:6px;left:6px;display:none;font:700 var(--t12) var(--mono);min-width:22px;padding:1px 6px;border-radius:var(--r-xs);background:#000b;color:#fff;font-style:normal}
+@media(hover:none){.pl-tile .pl-num{display:block}}
+.pl-tile .pl-miss{position:absolute;inset:0 0 auto 0;padding:4px 6px;background:var(--amber);color:var(--amber-ink);font-size:var(--t11);
+  font-weight:700;line-height:1.15;text-align:left;text-shadow:none;overflow-wrap:anywhere;max-height:62%;overflow:hidden}
+.pl-tile:has(.pl-miss) :is(.pl-num,kbd){top:auto;bottom:30px}
+.pl-go.two{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .pl-tile kbd{position:absolute;top:6px;left:6px;font:600 var(--t11) var(--mono);padding:1px 6px;border-radius:var(--r-xs);background:#000a;color:#dde}
 .pl-head{display:flex;align-items:baseline;gap:calc(10px*var(--sp));margin:0 0 8px}
 .pl-head h2{margin:0;color:var(--text);font-size:var(--t15);letter-spacing:0;text-transform:none}
@@ -73,6 +79,7 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
   .pl-main{display:contents}
   .pl-stage{order:0}.pl-go{order:1}.pl-looks{order:2}.pl-fx{order:3}.pl-tune{order:4}.pl-options{order:5}
 }
+@media(max-height:500px) and (max-width:1000px){.pl-stage{aspect-ratio:auto;height:45dvh}}
 @media(max-width:760px){
   .p-play{gap:calc(10px*var(--sp))}
   .pl-stage{aspect-ratio:auto;height:max(110px,20dvh)}
@@ -82,7 +89,7 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
   .pl-go .btn{min-height:calc(54px*(.4 + .6*var(--sp)));font-size:var(--t14);padding-inline:8px}
   .pl-tiles{gap:6px}
   .pl-tile{aspect-ratio:1/1;border-radius:var(--r-sm)}
-  .pl-tile span{font-size:var(--t11);padding:14px 5px 4px}
+  .pl-tile .pl-name{font-size:var(--t11);padding:14px 5px 4px}
   .pl-hits{gap:6px}
   .pl-hits .btn{min-height:calc(50px*(.4 + .6*var(--sp)));font-size:var(--t12)}
   .pl-fx.card{padding:10px 12px}
@@ -91,6 +98,11 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
 `);
 
   let catalogue = null, refs = null, mood = recall(MOOD_KEY) || 'party', shownTabs = '', shownTiles = '', version = 0, asked = false;
+  let ownFirst = true;                    // a show with scenes opens on them
+  const phone = matchMedia(LiveLogic.PHONE);
+  const sceneSteps = state => mood === L.SCENES && state.show.cues.length > 0;
+  App.on('opened', () => { ownFirst = true; });
+  phone.addEventListener('change', () => render(App.state));
   const send = command => App.post('/api/play', command);
   const button = (cls, attrs, ...kids) => E('button', { type: 'button', class: 'btn ' + cls, ...attrs }, ...kids);
   const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
@@ -144,12 +156,15 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
   }
   function choose(id) { mood = id; store(MOOD_KEY, id); render(App.state); }
   function drawTiles(state) {
-    const tiles = L.tiles(catalogue, state, mood), key = tiles.map(t => t.key).join('\n');
+    const tiles = L.tiles(catalogue, state, mood), key = tiles.map(t => [t.key, t.cue, t.missing].join()).join('\n');
     if (key !== shownTiles) {
       shownTiles = key;
-      refs.tiles.replaceChildren(...tiles.map((tile, i) => E('button', { type: 'button', class: 'pl-tile', title: tile.name,
+      refs.tiles.replaceChildren(...tiles.map((tile, i) => E('button', { type: 'button', class: 'pl-tile',
+        title: tile.name + (tile.missing ? ' — missing: ' + tile.missing.join(', ') : ''),
         style: { backgroundImage: `url("/assets/thumbs/${encodeURIComponent(tile.thumb)}.jpg")` }, onclick: () => press(tile) },
-      i < 8 && E('kbd', { 'aria-hidden': 'true' }, String(i + 1)), E('span', {}, tile.name))));
+      tile.cue && E('i', { class: 'pl-num', 'aria-hidden': 'true' }, String(tile.cue)),
+      i < 8 && E('kbd', { 'aria-hidden': 'true' }, String(i + 1)), E('span', { class: 'pl-name' }, tile.name),
+      tile.missing && E('span', { class: 'pl-miss' }, '⚠ Missing ' + tile.missing.join(', ')))));
     }
     tiles.forEach((tile, i) => attr(refs.tiles.children[i], 'aria-pressed', String(tile.on)));
   }
@@ -191,9 +206,10 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
     refs.autoTitle = E('span', {}); refs.autoNote = E('small', {}); refs.progress = E('i', {});
     refs.auto = button('pri pl-auto', { 'aria-pressed': 'false', title: 'The desk changes the look by itself, even with this page closed (P)',
       onclick: () => send({ action: 'autopilot', on: !App.state.play.autopilot.on }) }, refs.autoTitle, refs.autoNote, refs.progress);
-    const go = E('div', { class: 'pl-go' }, refs.auto,
-      button('', { title: 'A look you did not expect (R)', onclick: () => send({ action: 'surprise' }) }, 'Surprise me'),
-      button('', { title: 'The next look of this mood (N)', onclick: () => send({ action: 'next' }) }, 'Next look'));
+    // In "My scenes" the next one is the next scene; on a phone that is GO in the bar below, so no second button.
+    refs.next = button('cue-step', { onclick: () => sceneSteps(App.state) ? App.cueStep('next') : send({ action: 'next' }) }, 'Next look');
+    const go = refs.go = E('div', { class: 'pl-go' }, refs.auto,
+      button('', { title: 'A look you did not expect (R)', onclick: () => send({ action: 'surprise' }) }, 'Surprise me'), refs.next);
 
     refs.tabs = E('div', { class: 'pl-tabs', role: 'group', 'aria-label': 'Moods' });
     refs.tiles = E('div', { class: 'pl-tiles' });
@@ -241,7 +257,16 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
 
   function render(state) {
     if (!refs || !state || !state.play) return;
+    if (ownFirst) {
+      ownFirst = false;
+      if ((state.show.scenes || []).length && !state.play.look) mood = L.SCENES;
+    }
     drawPicture(state); drawTabs(state); drawTiles(state);
+    const steps = sceneSteps(state);
+    refs.next.hidden = steps && phone.matches;
+    refs.go.classList.toggle('two', refs.next.hidden);
+    text(refs.next, steps ? 'Next scene ›' : 'Next look');
+    attr(refs.next, 'title', steps ? 'The next scene of the cue list (N, →)' : 'The next look of this mood (N)');
     const now = L.nowPlaying(catalogue, state), auto = L.autopilot(catalogue, state), { play } = state;
     text(refs.title, now.title); text(refs.note, now.note);
     refs.back.hidden = !play.canGoBack; refs.keep.hidden = !play.look;
@@ -265,6 +290,7 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
     e.preventDefault();
     if (key.hit !== undefined) hold(catalogue.hits[key.hit].id, true);
     else if (key.tile !== undefined) refs.tiles.children[key.tile]?.click();
+    else if (key.action === 'next') refs.next.click();
     else send(key);
   });
   document.addEventListener('keyup', e => {

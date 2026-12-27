@@ -740,7 +740,8 @@
     const binding = EffectLogic.linkFor(state, key);
     const track = (state.show.tracks || []).find(t => t.param === key);
     const name = binding && EffectLogic.linkName(state, binding.source, InputsLogic.describe);
-    const sig = (binding ? binding.source + name.short : '') + '|' + (track ? (state.playing ? 'play' : 'stop') : '') + '|' + displayLabel(key);
+    const held = track && state.held?.params.includes(key) ? state.held.scene : '';
+    const sig = (binding ? binding.source + name.short : '') + '|' + (track ? (state.playing ? 'play' : 'stop') + held : '') + '|' + displayLabel(key);
     if (control.dataset.driven !== sig) {
       control.dataset.driven = sig;
       const label = displayLabel(key);
@@ -757,7 +758,7 @@
       }
       if (track) {
         chips.push(App.el('span', { class: 'chip warn', title: 'A timeline track moves ' + label + ' while the show plays. Edit it in Timeline.' },
-          state.playing ? '▦ Moving with the timeline' : '▦ Animated by the timeline'));
+          held ? '▦ Held by scene ' + held : state.playing ? '▦ Moving with the timeline' : '▦ Animated by the timeline'));
       }
       control._state.replaceChildren(...chips);
       const more = control._more;

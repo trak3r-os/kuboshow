@@ -358,18 +358,18 @@ dialog.palette[open]{display:flex}
   .proj-name{padding-inline:7px}
 }
 
-/* Live bar (ui/live_bar.js): Previous, GO and Play above the rail while performing on a phone, upright or lying down.
+/* Live bar (ui/live_bar.js): Previous, GO, Auto and Play above the rail on a phone (body.has-bar), upright or lying down.
    It is a row of the grid, so it never covers the panel. Notices stack above it (--dock: its top from the bottom). */
 #live-bar{display:none}
 @media(max-width:760px),(max-height:500px) and (max-width:1000px){
-  body.is-direct #app{grid-template-rows:var(--top-h) minmax(0,1fr) auto}
-  body.is-direct #live-bar{
+  body.has-bar #app{grid-template-rows:var(--top-h) minmax(0,1fr) auto}
+  body.has-bar #live-bar{
     display:flex;grid-column:2;grid-row:3;align-items:stretch;gap:8px;min-width:0;
     padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) 8px;
     border-top:1px solid var(--line);background:var(--bg2);
   }
-  body.is-direct #rail{grid-row:2/4}
-  body.is-direct #toasts{bottom:calc(var(--dock,150px) + 8px);max-height:calc(100dvh - var(--top-h) - var(--dock,150px) - 16px)}
+  body.has-bar #rail{grid-row:2/4}
+  body.has-bar #toasts{bottom:calc(var(--dock,150px) + 8px);max-height:calc(100dvh - var(--top-h) - var(--dock,150px) - 16px)}
 }
 #live-bar .btn{min-width:60px;min-height:calc(64px*(.4 + .6*var(--sp)));flex-direction:column;gap:0;line-height:1.2;touch-action:manipulation}
 #live-bar .lb-prev{font-size:calc(30px*var(--fs))}
@@ -391,9 +391,9 @@ dialog.palette[open]{display:flex}
 }
 
 @media(max-width:760px){
-  body.is-direct #app{grid-template-rows:var(--top-h) minmax(0,1fr) auto auto}
-  body.is-direct #live-bar{grid-column:1;padding-bottom:6px}
-  body.is-direct #rail{grid-row:4}
+  body.has-bar #app{grid-template-rows:var(--top-h) minmax(0,1fr) auto auto}
+  body.has-bar #live-bar{grid-column:1;padding-bottom:6px}
+  body.has-bar #rail{grid-row:4}
 }
 
 /* While performing, a success notice never takes a tap meant for what is under it; an action inside it still does. */

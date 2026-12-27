@@ -19,10 +19,10 @@
   /* ---------- project bar ---------- */
   const bar = $('proj-bar'), nameBtn = $('proj-name'), saveBtn = $('proj-save');
   const nameEl = nameBtn.querySelector('.pn-name'), statusEl = nameBtn.querySelector('.pn-status');
-  const STORE = 'desk.savedshow';
+  const STORE = 'desk.savedshow2';
   let baseline = null, shownStatus = '', shownKept = false, shownName = null, lastCheck = 0, busy = false;
 
-  const digestOf = show => S.digest(S.fingerprint(show));
+  const digestOf = state => S.digest(S.fingerprint(state.show, state.moved, state.movedOverlay));
   const remember = (name, digest) => { try { localStorage.setItem(STORE, JSON.stringify({ name, digest })); } catch (_) {} };
   const recall = name => {
     try { const v = JSON.parse(localStorage.getItem(STORE) || 'null'); return v && v.name === name ? v.digest : null; } catch (_) { return null; }
@@ -30,16 +30,16 @@
   /* After a save or a load the document on screen is the one on disk: that is the new "no unsaved changes" point. */
   const mark = state => {
     if (!state || !state.show) return;
-    baseline = digestOf(state.show);
+    baseline = digestOf(state);
     if (state.show.name && state.show.name !== 'Untitled') remember(state.show.name, baseline);
     lastCheck = 0; paint(state);
   };
 
   function paint(state) {
-    const show = state.show, current = digestOf(show);
+    const show = state.show, current = digestOf(state);
     const status = S.saveStatus({ name: show.name, projects: state.projects, baseline, current });
     const name = show.name && show.name !== 'Untitled' ? show.name : 'Untitled';
-    if (name !== shownName) { shownName = name; nameEl.textContent = name; nameBtn.title = name + ' — click to rename and save'; }
+    if (name !== shownName) { shownName = name; nameEl.textContent = name; nameBtn.title = name + ' — open another show or save under a new name'; }
     const kept = !!(state.recovery && state.recovery.savedAt && !state.recovery.error);
     if (status === shownStatus && kept === shownKept) return;
     shownStatus = status; shownKept = kept;
@@ -53,7 +53,7 @@
     if (baseline === null) {                       // first state of this page
       const stored = recall(state.show.name);
       // Not saved from this browser: the desk knows if the session it keeps has edits; otherwise it is what was loaded.
-      baseline = stored !== null ? stored : state.recovery && state.recovery.unsaved ? '' : digestOf(state.show);
+      baseline = stored !== null ? stored : state.recovery && state.recovery.unsaved ? '' : digestOf(state);
     }
     const now = performance.now();
     if (now - lastCheck < 500 && shownStatus) return;   // a show document is stringified at most twice a second
@@ -66,6 +66,7 @@
   A.project = async (action, name) => {
     const result = await project(action, name);
     if (result && (action === 'save' || action === 'load')) mark(result);
+    if (result && action === 'load') A.emit('opened', result);
     return result;
   };
 
@@ -91,8 +92,16 @@
     } finally { busy = false; }
   }
   saveBtn.addEventListener('click', () => save(false));
-  nameBtn.addEventListener('click', () => save(true));
+  nameBtn.addEventListener('click', () => A.showMenu());
   A.saveProject = save;
+
+  /* Every panel opens at its top: the scroll position of one says nothing about the next. */
+  const select = A.select;
+  A.select = id => {
+    const from = A.current;
+    select(id);
+    if (A.current !== from) $('main').scrollTop = 0;
+  };
   A.markSaved = state => { if (state) mark(state); };
   A.projectStatus = () => shownStatus;
 })();

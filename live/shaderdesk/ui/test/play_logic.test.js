@@ -14,7 +14,7 @@ const state = (play = {}, show = {}) => ({
 test('walls and scenes are offered only when the show has them', () => {
   assert.deepEqual(P.moods(catalogue, state()).map(m => m.id), ['party']);
   const full = state({}, { outputs: [{ zones: [{ enabled: false }, {}] }], scenes: [{ name: 'Mine', shader: 'neon' }] });
-  assert.deepEqual(P.moods(catalogue, full).map(m => m.id), ['party', 'walls', 'scenes']);
+  assert.deepEqual(P.moods(catalogue, full).map(m => m.id), ['scenes', 'party', 'walls']);     // the show's own come first
   assert.deepEqual(P.moods(catalogue, state({}, { outputs: [{ zones: [{ enabled: false }] }] })).map(m => m.id), ['party']);
 });
 
@@ -22,6 +22,13 @@ test('tiles say which one is on', () => {
   const s = state({ look: 'party_1' }, { scenes: [{ name: 'Mine', shader: 'neon' }] });
   assert.deepEqual(P.tiles(catalogue, s, 'party'), [{ key: 'party_1', name: 'Disco', thumb: 'look_party_1', on: true, look: 'party_1' }]);
   assert.deepEqual(P.tiles(catalogue, s, 'scenes').map(t => [t.scene, t.thumb, t.on]), [['Mine', 'neon', false]]);
+});
+
+test('the scenes of a show come in cue order, with their number and what they miss', () => {
+  const s = state({}, { scenes: [{ name: 'A', shader: 'x' }, { name: 'B', shader: 'y' }, { name: 'C', shader: 'z' }], cues: ['C', 'A', 'C'] });
+  s.missing = { A: ['snow.mp4'] };
+  assert.deepEqual(P.tiles(catalogue, s, 'scenes').map(t => [t.scene, t.cue, t.missing]),
+    [['C', 1, null], ['A', 2, ['snow.mp4']], ['B', null, null]]);
 });
 
 test('now playing follows blackout, look, scene and show', () => {

@@ -99,7 +99,8 @@ class SceneRenameDuplicateTest(unittest.TestCase):
     def test_duplicate_copies_look_and_appends_cue(self):
         self.store.scene({"action": "duplicate", "name": "A", "new_name": "A copy"})
         show = self.store.state()["show"]
-        self.assertEqual(show["cues"], ["A", "B", "A copy"])
+        self.assertEqual(show["cues"], ["A", "A copy", "B"])        # right after the original
+        self.assertEqual([s["name"] for s in show["scenes"]][:2], ["A", "A copy"])
         copy_ = next(s for s in show["scenes"] if s["name"] == "A copy")
         original = next(s for s in show["scenes"] if s["name"] == "A")
         self.assertEqual({**copy_, "name": "A"}, original)

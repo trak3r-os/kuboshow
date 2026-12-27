@@ -230,6 +230,7 @@ class ShowPerformance:
             scene = event["scene"]
             if scene and any(item["name"] == scene for item in self._doc["scenes"]):
                 self._scene_command({"action": "launch", "name": scene})
+                self._held = (*self._held[:2], True)
             if event["pad"]:
                 try:
                     pad = self._pad(event["pad"])

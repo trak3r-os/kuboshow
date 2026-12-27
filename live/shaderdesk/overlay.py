@@ -109,6 +109,7 @@ class ShowOverlay:
     """The part of the Store that holds the overlay."""
 
     _overlay_boxes = None
+    _overlay_moved = None       # (the document's overlay, what a scene launch put in its place), or None
 
     @document_edit(group=_group)
     def overlay(self, command):
@@ -127,5 +128,18 @@ class ShowOverlay:
             self._overlay_boxes = boxes
 
     def _overlay_scene(self, scene):
-        if "overlay" in scene:
-            self._doc["overlay"] = scene_applied(self._doc.get("overlay"), scene["overlay"])
+        """The text and logo of a launched scene. Not an edit, like the values in _launch_base()."""
+        if "overlay" not in scene:
+            return
+        old = self._doc.get("overlay")
+        new = scene_applied(old, scene["overlay"])
+        if new != old:
+            moved = self._overlay_moved
+            before = moved[0] if moved and moved[1] == old else old
+            self._overlay_moved = None if before == new else (before, new)
+        self._doc["overlay"] = new
+
+    def _overlay_before(self):
+        """(the overlay without what only launching scenes changed,), or None when nothing did."""
+        moved = self._overlay_moved
+        return (moved[0],) if moved and moved[1] == self._doc.get("overlay") else None

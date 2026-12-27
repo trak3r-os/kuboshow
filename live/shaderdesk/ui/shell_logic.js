@@ -43,14 +43,18 @@ const ShellLogic = (() => {
     return 'Give it a name without / or \\ characters.';
   };
 
-  /* A fingerprint of the show document that ignores what is not saved with a project (blackout). */
-  const fingerprint = show => {
+  /* A fingerprint of the show document that ignores what is not saved with a project (blackout) and what only moving
+     through the show changed: `moved` is state.moved, the values the document had before scenes were launched over
+     it (null: it had none), and `overlay` is state.movedOverlay, [the text and logo it had before] or null. */
+  const fingerprint = (show, moved, overlay) => {
     if (!show || typeof show !== 'object') return '';
     const copy = Object.assign({}, show);
     delete copy.blackout;
-    if (copy.base && typeof copy.base === 'object' && 'blackout' in copy.base) {
-      copy.base = Object.assign({}, copy.base);
-      delete copy.base.blackout;
+    if (overlay) { copy.overlay = overlay[0]; if (!overlay[0]) delete copy.overlay; }
+    if (copy.base && typeof copy.base === 'object') {
+      const base = Object.assign({}, copy.base, moved);
+      delete base.blackout;
+      copy.base = Object.fromEntries(Object.keys(base).sort().filter(key => base[key] !== null).map(key => [key, base[key]]));
     }
     return JSON.stringify(copy);
   };
