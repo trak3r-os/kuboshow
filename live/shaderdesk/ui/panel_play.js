@@ -152,6 +152,7 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
       i < 8 && E('kbd', { 'aria-hidden': 'true' }, String(i + 1)), E('span', {}, tile.name))));
     }
     tiles.forEach((tile, i) => attr(refs.tiles.children[i], 'aria-pressed', String(tile.on)));
+    tiles.forEach((tile, i) => App.prepare?.tile(refs.tiles.children[i], tile));      // a scene's own picture (prepare.js)
   }
 
   /* ---- the picture: on by default here, because the projector may be off or in another room ---- */

@@ -512,6 +512,7 @@
     const estimates = App.cost.scenes(state);
     for (const [name, c] of cards) {
       App.cost.paint(c.cost, estimates.get(name));
+      App.prepare?.picture(c.card.firstChild, name);      // the picture of the scene itself (prepare.js)
       const on = name === current;
       c.card.classList.toggle('on', on);
       if (c.launch.getAttribute('aria-pressed') !== String(on)) c.launch.setAttribute('aria-pressed', String(on));

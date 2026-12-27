@@ -58,6 +58,7 @@
         E('div', { class: 'wz-row' }, input, save),
         note,
         E('div', { class: 'wz-row' }, perform));
+      if (App.prepare) body.append(App.prepare.card());      // prepare.js: the walk before the audience arrives
 
       const doSave = async () => {
         if (App.live.active) return;
