@@ -367,6 +367,60 @@
     return {zones: next, index: target};
   }
 
+  // ---- the same content on other zones ----
+  const KINDS = {Window: 'windows', Door: 'doors', 'Round window': 'round windows', Sign: 'signs', Pillar: 'pillars',
+    Ledge: 'ledges'};
+
+  // What a zone is by its name ("Window 3", a tile of a split, "Lamp 2"), or null for a name that says nothing.
+  function kindOf(name) {
+    const tile = /^(.*) \d+\.\d+( copy( \d+)?)*$/.exec(name);
+    if (tile) return {key: 'tile ' + tile[1], label: 'tiles'};
+    const base = name.replace(/( copy( \d+)?)+$/, '').replace(/ \d+$/, '');
+    if (['Zone', 'Surface', 'Mask'].includes(base)) return null;
+    return {key: base, label: KINDS[base] || `“${base}” zones`};
+  }
+
+  // The zones that could show what zone `index` shows: every lit surface, and those of its kind among them. A mask
+  // stays dark and a full-picture background keeps its own.
+  function alike(zones, index) {
+    const background = zone => areaOf(zone.points) > .9;
+    const source = zones[index];
+    if (!source || source.mode === 'mask' || background(source)) return {kind: null, same: [], all: []};
+    const all = zones.map((_, i) => i).filter(i => i !== index && zones[i].mode !== 'mask' && !background(zones[i]));
+    const kind = kindOf(source.name);
+    return {kind, all, same: kind ? all.filter(i => kindOf(zones[i].name)?.key === kind.key) : []};
+  }
+
+  // Give the `targets` what zone `from` shows: content, colours, brightness and a whole-show clip or picture, not the
+  // shape, name, frame or timeline. Returns the new list, how many changed and how many kept theirs, and why.
+  function useOn(zones, from, targets, duration) {
+    const source = zones[from];
+    const media = fullMedia(source, duration) || soleMedia(source);
+    const copy = value => JSON.parse(JSON.stringify(value));
+    const kept = {shader: 0, video: 0, timed: 0};
+    let next = zones.slice(), done = 0;
+    let shaders = zones.filter(zone => zone.mode === 'shader').length;
+    for (const index of targets) {
+      const zone = next[index];
+      if (media && zone.acts?.length && !fullMedia(zone, duration) && !soleMedia(zone)) { kept.timed++; continue; }
+      const changed = {...zone};
+      for (const key of ['mode', 'color', 'color2', 'shader', 'level', 'period', 'outline', 'feather']) {
+        if (source[key] === undefined) delete changed[key];
+        else changed[key] = copy(source[key]);
+      }
+      if (media) changed.acts = copy(source.acts);                    // with their times, fit and fades
+      else if (fullMedia(zone, duration)) changed.acts = [];          // a whole-show clip would hide the new content
+      if (changed.mode === 'shader' && zone.mode !== 'shader' && shaders >= SHADER_LIMIT) { kept.shader++; continue; }
+      const trial = next.slice();
+      trial[index] = changed;
+      if (!videoFits(trial)) { kept.video++; continue; }
+      shaders += (changed.mode === 'shader') - (zone.mode === 'shader');
+      next = trial;
+      done++;
+    }
+    return {zones: next, done, kept};
+  }
+
   // ---- zone budget (from the manual: "Zone budget on the Pi"; only data the UI already has) ----
   const HEAVY_OUTLINE = new Set(['lightning', 'echo']);
 
@@ -609,7 +663,7 @@
     withMedia, distribute, fullMedia, soleMedia, swapMedia, setMedia, stretchMedia, stretchOutputs, mediaShowLength, mediaLabel, defaultShader,
     videoFits,
     SHAPES, PRESETS, SHADER_LIMIT, SHADER_FULL, MAX_ZONES, ZONE_NEON, shapePoints, boundsOf, areaOf, uniqueName, duplicateZone,
-    moveZone, budget, buildAct, dragAct, fitAct, freeSlot, valid, convexQuad, homography, splitQuad, splitZone, GRIDS,
+    moveZone, kindOf, alike, useOn, budget, buildAct, dragAct, fitAct, freeSlot, valid, convexQuad, homography, splitQuad, splitZone, GRIDS,
     weldPeers, moveCorner, ripple, rippleGroup, rippleRanks, RIPPLE_ORDERS,
   };
   if (typeof module !== 'undefined') module.exports = api;

@@ -414,3 +414,32 @@ test('quick fades act on a whole-show clip itself, and a clip can be swapped at 
   assert.deepEqual(swapped.acts.map(a => [a.name, a.content, a.media, a.start, a.end]),
     [['Wall', 'image', 'wall', 2.5, 20], ['Wall', 'image', 'wall', 30, 40]]);
 });
+
+test('the same content goes to the windows, or to every surface, within what a projector can do', () => {
+  const at = x => [[x, .2], [x + .05, .2], [x + .05, .3], [x, .3]];
+  const zone = (name, x, extra = {}) => ({name, mode: 'color', color: '#ffffff', color2: '#000000', shader: '',
+    points: at(x), level: 1, period: 2, ...extra});
+  const zones = [zone('Wall', 0, {points: [[0, 0], [1, 0], [1, 1], [0, 1]]}), zone('Window 1', .1), zone('Window 2', .2),
+    zone('Door', .3), zone('Mask 1', .4, {mode: 'mask'}), zone('Window 3', .5)];
+  assert.deepEqual(L.alike(zones, 1), {kind: {key: 'Window', label: 'windows'}, same: [2, 5], all: [2, 3, 5]});
+  assert.deepEqual(L.alike(zones, 0).all, []);
+  assert.equal(L.kindOf('Zone 4'), null);
+  assert.deepEqual(L.kindOf('Zone 1 2.3'), {key: 'tile Zone 1', label: 'tiles'});
+  zones[1] = {...zones[1], mode: 'gradient', color: '#ff0000', level: .5};
+  const same = L.useOn(zones, 1, [2, 5], 60);
+  assert.deepEqual([same.done, same.zones[5].mode, same.zones[5].color, same.zones[5].level], [2, 'gradient', '#ff0000', .5]);
+  assert.deepEqual(same.zones[5].points, zones[5].points);
+  assert.equal(same.zones[3], zones[3]);
+  // Four shader zones: the ones that do not fit keep what they had.
+  const many = Array.from({length: 6}, (_, i) => zone('Window ' + i, i / 10));
+  many[0] = {...many[0], mode: 'shader', shader: 'plasma'};
+  const shaders = L.useOn(many, 0, [1, 2, 3, 4, 5], 60);
+  assert.deepEqual([shaders.done, shaders.kept.shader, shaders.zones.filter(z => z.mode === 'shader').length], [3, 2, 4]);
+  // A clip for the whole show: four at once, and a zone with its own timeline is left alone.
+  const clip = {content: 'video', media: 'waves.mp4', label: 'waves'};
+  many[0] = L.setMedia(zone('Window 0', 0), clip, 60);
+  many[1] = {...many[1], acts: [{content: 'solid', start: 1, end: 2}]};
+  const videos = L.useOn(many, 0, [1, 2, 3, 4, 5], 60);
+  assert.deepEqual([videos.done, videos.kept.timed, videos.kept.video], [3, 1, 1]);
+  assert.deepEqual(videos.zones[2].acts, many[0].acts);
+});

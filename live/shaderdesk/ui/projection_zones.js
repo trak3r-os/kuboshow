@@ -111,6 +111,8 @@
     .pz-sub{font-size:var(--t10);letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 6px}
     .pz-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
     .pz-actions .sp{flex:1}
+    .pz-reuse{margin-bottom:6px}
+    .pz-reuse .btn{flex:1 1 auto}
     .pz-facade{display:inline-block;padding:10px 0;color:var(--accent);font-weight:700}
     .pz-shader{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     .pz-shader img{width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-xs);background:#05080d}
@@ -410,7 +412,26 @@
         sync();
         if (move.open) canvas.scrollIntoView({block: 'start', behavior: 'smooth'});
       }
-      const shows = el('div', {}, el('h3', {class: 'pz-sub'}, 'What it shows'), cardRow, quota);
+      // One press gives the other surfaces what this one shows.
+      const onKind = button('', () => useOn('same'));
+      const onAll = button('Use this on all zones', () => useOn('all'));
+      const reuse = el('div', {class: 'pz-actions pz-reuse'}, onKind, onAll);
+      function useOn(group) {
+        if (busy() || !selected()) return;
+        const targets = ZoneLogic.alike(zones, selection)[group];
+        const {zones: next, done, kept} = ZoneLogic.useOn(zones, selection, targets, App.state.show.duration);
+        const count = n => (n === 1 ? '1 zone' : n + ' zones');
+        const stayed = (n, because) => n && `${count(n)} kept what ${n === 1 ? 'it' : 'they'} had: ${because}.`;
+        const why = [
+          stayed(kept.shader, `only ${shaderLimit} zones can run a shader at once`),
+          stayed(kept.video, 'only 4 videos can play at once'),
+          stayed(kept.timed, `${kept.timed === 1 ? 'it has' : 'they have'} a timeline of ${kept.timed === 1 ? 'its' : 'their'} own`),
+        ].filter(Boolean).join(' ');
+        if (!done) return error(why || 'No zone to change.');
+        commit(next);
+        offerUndo(`${count(done)} now ${done === 1 ? 'shows' : 'show'} the same as “${selected().name}”.` + (why ? ' ' + why : ''));
+      }
+      const shows = el('div', {}, el('h3', {class: 'pz-sub'}, 'What it shows'), reuse, cardRow, quota);
       const inspector = el('div', {class: 'pz-inspector'},
         el('div', {class: 'pz-fields'}, field('Name', name), field('Enabled', on)),
         el('div', {class: 'pz-actions'}, up, down),
@@ -1375,6 +1396,11 @@
         quota.textContent = shaderZones >= shaderLimit && zone.mode !== 'shader' ? ZoneLogic.SHADER_FULL :
           shaderZones ? `Shader zones in use: ${shaderZones} of ${shaderLimit}.` : '';
         maskNote.hidden = !isMask;
+        const group = ZoneLogic.alike(zones, selection);
+        onKind.hidden = !group.same.length;
+        if (group.same.length) onKind.textContent = 'Use this on all ' + group.kind.label;
+        onAll.hidden = group.all.length === group.same.length;
+        reuse.hidden = !group.all.length;
         shaderField.hidden = !isShader;
         if (isShader) {
           const info = shaders.find(item => item.id === zone.shader);

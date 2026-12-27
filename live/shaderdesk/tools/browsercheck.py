@@ -79,6 +79,7 @@ def panel_checks():
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
                   test_zone_presets, test_zone_projection_cues, test_zone_chart, test_zone_frames, test_zone_morph,
                   test_zone_frame_times, test_zone_canvas_editing, test_zone_drawing_and_fingers, test_zone_move_all,
+                  test_zone_same_content,
                   test_zone_media_cards,
                   test_create_event),
     }
@@ -961,6 +962,32 @@ def test_zone_move_all(page):
     page.wait_for_function("Math.abs(App.state.show.outputs[0].zones[1].points[0][0] - .285) < 1e-6")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert left() < .3
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_same_content(page):
+    """One press gives the other windows, or every surface, what the selected zone shows, and Undo takes it back."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    zone = lambda name, x, color: {"name": name, "mode": "color", "color": color,
+                                   "points": [[x, .3], [x + .18, .3], [x + .18, .7], [x, .7]]}
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        zone("Window 1", .05, "#ff0000"), zone("Window 2", .3, "#00ff00"), zone("Door", .55, "#0000ff"),
+        zone("Window 3", .77, "#00ff00")]}]}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    root = page.locator(".pz-root")
+    colours = lambda: page.evaluate("App.state.show.outputs[0].zones.map(z => z.color)")
+    root.get_by_role("button", name="Use this on all windows", exact=True).click()
+    page.wait_for_function("App.state.show.outputs[0].zones[3].color === '#ff0000'")
+    assert colours() == ["#ff0000", "#ff0000", "#0000ff", "#ff0000"]
+    notice = page.locator(".toast").filter(has_text="2 zones now show")
+    notice.get_by_role("button", name="Undo").click()
+    page.wait_for_function("App.state.show.outputs[0].zones[3].color === '#00ff00'")
+    root.get_by_role("button", name="Use this on all zones", exact=True).click()
+    page.wait_for_function("App.state.show.outputs[0].zones[2].color === '#ff0000'")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 
