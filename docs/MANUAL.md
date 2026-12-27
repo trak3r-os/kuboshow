@@ -36,6 +36,27 @@ Keys: **1**–**8** looks, **A S D F G H J K** hold the effects, **N** next, **R
 
 The 40 looks of the five moods use shaders measured at 29 fps or more on a Pi 4 at 800x600. Over HTTP: `GET /api/play` lists looks, moods and effects, and `POST /api/play` takes the commands described at the top of `live/shaderdesk/instant.py`, for example `{"action": "look", "id": "cosmos_3"}`.
 
+## Touch the wall: paint with light from a phone
+
+Tap **Touch the wall** on the picture in Play, or open `http://<desk>:<port>/touch` on a phone (with operator access on, the same token as the rest of the desk). The dark pad has the shape of the picture: up to eight fingers, from several phones at once, each phone in its own colour (tap the dot to change it). **Clear** wipes what is painted, for everybody. A phone on its side gets a bigger pad.
+
+The row of looks below the pad answers to touch and goes on the wall with one tap (**Undo** puts back what was there):
+
+- **Light Paint**: strokes of coloured light that glow, drift upwards and are gone in about 8 s.
+- **Splash**: ripples and wakes on a lit pool.
+- **Sparkler**: sparks fly from the finger.
+- **Ripple rings**, **Whirls**, **Spiral**: patterns that follow the first finger.
+
+After 20 s without a finger, a "ghost" draws slow curves in Light Paint, Splash and Sparkler, so the scene also works on its own. When the picture on the wall does not answer to touch, the page says so and offers one that does.
+
+Any other shader that reads the mouse (`iMouse`, about 90 in the library) answers too, also in a scene, a layer or a zone of your own show. Touching is live only: it is not an edit, not saved, and nothing changes until somebody touches.
+
+**Where a finger lands.** The pad is the whole output picture. A zone shows the whole picture (or the zone's own shader) stretched into its shape, so the mark appears at the same relative place inside each zone, not at the same place of the wall. Without zones it lands where you point, also with output margins (keystone and mesh corrections are ignored).
+
+**For shader writers.** `iMouse` has Shadertoy's meaning and follows the finger that has been down longest. For all of them, declare `uniform vec4 iTouch[8];` (x, y in pixels from the bottom left, pressure 0..1, hue of that phone) and, for unbroken strokes, `uniform vec2 iTouchFrom[8];` (where each was on the frame before). Buffers of a shader that uses `iTouch` are emptied by **Clear**.
+
+Over HTTP: `POST /api/touch {"who": "ab12", "hue": 0.9, "points": [{"id": 0, "x": 0.5, "y": 0.5, "down": true}]}` with x, y from 0 to 1 from the top left, about 20 times a second while a finger is down (a silent finger is released after 1 s); `{"clear": true}` wipes. `GET /api/touch` says whether the wall answers. The frame rate of the three new shaders on the Pi has not been measured yet.
+
 ## Booting on the Raspberry Pi
 
 Copy the `live/` folder to the Pi. Boot Raspberry Pi OS Lite with KMS enabled and the projector on. From a local session on the Pi's console, with access to the DRM device, run the following inside `live/`.
