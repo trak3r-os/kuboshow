@@ -9,7 +9,9 @@
   const EPS = 1e-9;
   const MAX_ACTS = 48;
   const MAX_ZONES = 16;
-  const SHADER_LIMIT = 4;
+  const SHADER_LIMIT = 4;          // zones of one output, whether or not they run the same shader
+  const SHADER_FULL = `${SHADER_LIMIT} zones already run a shader, the most one projector can do, ` +
+    'even with the same shader.';
   const MAX_VIDEO = 4;
 
   // ---- ready-made contours (normalised coordinates, canvas aspect = width / height) ----
@@ -606,7 +608,7 @@
   const api = {
     withMedia, distribute, fullMedia, soleMedia, swapMedia, setMedia, stretchMedia, stretchOutputs, mediaShowLength, mediaLabel, defaultShader,
     videoFits,
-    SHAPES, PRESETS, SHADER_LIMIT, MAX_ZONES, ZONE_NEON, shapePoints, boundsOf, areaOf, uniqueName, duplicateZone,
+    SHAPES, PRESETS, SHADER_LIMIT, SHADER_FULL, MAX_ZONES, ZONE_NEON, shapePoints, boundsOf, areaOf, uniqueName, duplicateZone,
     moveZone, budget, buildAct, dragAct, fitAct, freeSlot, valid, convexQuad, homography, splitQuad, splitZone, GRIDS,
     weldPeers, moveCorner, ripple, rippleGroup, rippleRanks, RIPPLE_ORDERS,
   };

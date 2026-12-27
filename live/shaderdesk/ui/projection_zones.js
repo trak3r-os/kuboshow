@@ -228,7 +228,7 @@
             if (App.live.active || draft || drag) return;
             const at = wall();
             if (at < 0 && zones.length >= limit) return error('Zone limit reached.');
-            if (at < 0 && zones.filter(zone => zone.mode === 'shader').length >= shaderLimit) return error('All shader slots are in use.');
+            if (at < 0 && zones.filter(zone => zone.mode === 'shader').length >= shaderLimit) return error(ZoneLogic.SHADER_FULL);
             pickerOpen = false; handle = -1;
             selection = Math.max(at, 0);
             commit(at >= 0 ? zones.map((zone, index) => index === at ? {...zone, shader} : zone) :
@@ -586,7 +586,7 @@
           ZoneLogic.withMedia(next[index], item, playhead(), duration);
         if (zone.error) return error(zone.error);
         next[index] = zone;
-        if (next.filter(z => z.mode === 'shader').length > shaderLimit) return error('All shader slots are in use.');
+        if (next.filter(z => z.mode === 'shader').length > shaderLimit) return error(ZoneLogic.SHADER_FULL);
         if (item.content === 'video' && !ZoneLogic.videoFits(next)) return error('This output already plays 4 videos at once.');
         const whole = item.content !== 'shader' && !!ZoneLogic.fullMedia(zone, duration);
         const show = App.state.show, output = outputIndex;
@@ -1328,7 +1328,8 @@
           card.disabled = value === 'shader' && zone.mode !== 'shader' && shaderZones >= shaderLimit;
         }
         mediaCard.render(media);
-        quota.textContent = shaderZones ? `Shader zones in use: ${shaderZones} of ${shaderLimit}.` : '';
+        quota.textContent = shaderZones >= shaderLimit && zone.mode !== 'shader' ? ZoneLogic.SHADER_FULL :
+          shaderZones ? `Shader zones in use: ${shaderZones} of ${shaderLimit}.` : '';
         maskNote.hidden = !isMask;
         shaderField.hidden = !isShader;
         if (isShader) {

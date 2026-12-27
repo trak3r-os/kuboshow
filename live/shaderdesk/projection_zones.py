@@ -141,7 +141,7 @@ def validate_zones(zones):
         except ValueError as error:
             raise ValueError(f"Projection zone {index + 1}: {error}") from error
     if sum(zone["mode"] == "shader" for zone in result) > MAX_SHADER_ZONES:
-        raise ValueError(f"At most {MAX_SHADER_ZONES} zones can run a shader")
+        raise ValueError(f"At most {MAX_SHADER_ZONES} zones can run a shader, even the same one")
     check_video_capacity(result)
     return result
 
