@@ -63,7 +63,10 @@ class GameHost:
         if state["blackout"] or state["freeze"]:
             raise ValueError("Turn Blackout off first." if state["blackout"] else "Turn Hold off first.")
         zones = self.source.zones()
-        game_font.atlas()           # the letters are made here, by the request, not while a frame is waiting
+        game_font.atlas()           # the letters and the QR are made here, by the request, not while a frame waits
+        url = self.source.url()
+        if url:
+            self.source.qr(url)
         with self.lock:
             if speed is not None:
                 self.set_speed(speed)

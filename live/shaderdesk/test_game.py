@@ -176,6 +176,43 @@ class WhackTest(unittest.TestCase):
         self.assertGreater(player.points, 0)
 
 
+class DoorTest(unittest.TestCase):
+    """The HTTP door of the phones, through the desk's real handler."""
+
+    def test_guests_play_and_the_operator_access_applies_to_them_too(self):
+        import http.client
+        import threading
+        from http.server import ThreadingHTTPServer
+        import desk as desk_module
+        from operator_access import Access
+        store, host, clock = desk()
+        host.start("breaker")
+        server = ThreadingHTTPServer(("127.0.0.1", 0), desk_module.Handler)
+        server.store = store
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            link = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+
+            def call(path, body, **headers):
+                link.request("POST", path, body, {"Content-Type": "application/json", **headers})
+                reply = link.getresponse()
+                return reply.status, json.loads(reply.read())
+
+            status, me = call("/api/game/join", "{}")
+            self.assertEqual((status, me["on"]), (200, True))
+            self.assertEqual(call("/api/game/input", json.dumps({"id": me["id"], "p": .2}))[0], 200)
+            self.assertEqual(call("/api/game/input", "x" * 300)[0], 400)
+            self.assertEqual(call("/api/game/join", "{}", Origin="http://elsewhere.example")[0], 403)
+            self.assertEqual(call("/api/game/nothing", "{}")[0], 404)
+            server.access = Access("a" * 32)
+            self.assertEqual(call("/api/game/join", "{}")[0], 401)
+            self.assertEqual(call("/api/game/control", '{"action": "stop"}')[0], 401)
+            self.assertTrue(host.on)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
 class HostTest(unittest.TestCase):
     def test_nothing_runs_and_nothing_is_drawn_without_a_game(self):
         store, host, clock = desk()
@@ -232,6 +269,21 @@ class HostTest(unittest.TestCase):
             clock.t += .1
             store.snapshot()
         self.assertTrue(host.on, host.reason)
+
+    def test_stopping_gives_the_autopilot_its_whole_time_again(self):
+        store, host, clock = desk()
+        store.play({"action": "autopilot", "on": True, "seconds": 20})
+        store.snapshot()
+        look = store.state()["play"]["look"]
+        host.start("pong")
+        for _ in range(300):
+            clock.t += .1
+            store.snapshot()
+        host.stop()
+        for _ in range(150):
+            clock.t += .1
+            store.snapshot()
+        self.assertEqual(store.state()["play"]["look"], look)
 
     def test_phones_leave_no_trace_in_the_show(self):
         store, host, clock = desk()

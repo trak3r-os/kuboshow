@@ -2,11 +2,17 @@
 
 game_gl.py draws it with two small programs; nothing here touches GL, so the games can be tested without it.
 An item is 16 numbers, four vec4s of the shader: (a) place, (b) radius, glow, kind, solid, (c) colour, (d) uv."""
+from functools import lru_cache
+
 import game_font
+from banner_qr import qr_matrix
 
 CAPSULE, GLYPH, QR, PANEL, HALO = 0, 1, 2, 3, 4
 BURST_SPARKS = 40
 MAX_ITEMS, MAX_BURSTS = 360, 24
+
+
+code = lru_cache(maxsize=2)(qr_matrix)      # the QR of an address takes a moment: made once
 
 
 def rgb(value):

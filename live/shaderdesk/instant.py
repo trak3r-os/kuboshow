@@ -230,6 +230,10 @@ class InstantPlayer:
         """The picture is dark or frozen: the time of the look does not run."""
         self._since = max(self._since, self._clock() - self._auto["seconds"] + 2)
 
+    def wait(self):
+        """Something else has the wall (a game): the look gets its whole time again afterwards."""
+        self._since = self._clock()
+
     def due(self):
         return self._auto["on"] and self._clock() - self._since >= self._auto["seconds"]
 

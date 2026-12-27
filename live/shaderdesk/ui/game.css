@@ -9,6 +9,14 @@ body{font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:
 header{position:absolute;top:env(safe-area-inset-top,0);right:8px;z-index:3}
 header .btn{font-family:inherit;color:#b4c0cd;background:none;border:0;min-height:44px;padding:0 10px}
 
+/* the operator token, when the desk asks for it */
+dialog{margin:auto;width:min(92vw,360px);padding:18px;border-radius:16px;border:1px solid #34465c;background:#141b24;color:#f4f7fa}
+dialog h2{font-size:19px;margin-bottom:10px}
+dialog input{display:block;width:100%;min-height:48px;margin-top:6px;font-size:17px;user-select:text;-webkit-user-select:text}
+dialog .dlg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+dialog .btn{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid #34465c;background:#1d2938;color:#f4f7fa;font-size:16px}
+dialog .btn.pri{background:#2ee6c5;color:#04201b}
+
 .screen{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
   text-align:center;padding:env(safe-area-inset-top,0) 18px env(safe-area-inset-bottom,0)}
 h1{font-size:34px;line-height:1.1}

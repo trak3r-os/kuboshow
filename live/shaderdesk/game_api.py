@@ -8,7 +8,7 @@ import threading
 import time
 
 import rutas
-from banner_qr import qr_matrix
+from game_scene import code
 from operator_access import origin_ok
 
 GUEST_PATHS = ("/api/game/join", "/api/game/input", "/api/game/leave")
@@ -24,7 +24,6 @@ class StoreSource:
 
     def __init__(self, store):
         self.store = store
-        self._codes = {}
 
     def state(self):
         s = self.store
@@ -44,9 +43,7 @@ class StoreSource:
         return base + "/game" if base else None
 
     def qr(self, url):
-        if url not in self._codes:
-            self._codes = {url: qr_matrix(url) is not None}
-        return self._codes[url]
+        return code(url) is not None
 
 
 def view(host, player):
@@ -109,35 +106,42 @@ def guest(handler):
     """A POST of a phone. The only door guests have, and the one place to open or close it."""
     access = handler.operator_access
     host = getattr(handler.server.store, "game", None)
+    raw = None
+    try:
+        length = int(handler.headers.get("Content-Length", "0"))
+        if 0 < length <= MAX_BODY:          # read it whatever the answer is: the phone must get the answer
+            handler.connection.settimeout(5)
+            raw = handler.rfile.read(length)
+    except (ValueError, OSError):
+        pass
     if not origin_ok(handler.headers):
-        code, reply = 403, {"error": "Origin not allowed"}
+        status, reply = 403, {"error": "Origin not allowed"}
     elif not access.authorized(handler.headers):
-        code, reply = 401, {"error": "Operator access required"}
+        status, reply = 401, {"error": "Operator access required"}
     elif not _allowed(handler.client_address[0]):
-        code, reply = 429, {"error": "Too many requests"}
+        status, reply = 429, {"error": "Too many requests"}
     elif host is None or handler.path not in GUEST_PATHS:
-        code, reply = 404, {"error": "Path not available"}
+        status, reply = 404, {"error": "Path not available"}
     else:
         try:
-            length = int(handler.headers.get("Content-Length", "0"))
-            if not 0 < length <= MAX_BODY:
-                raise ValueError("payload too large")
-            handler.connection.settimeout(5)
-            payload = json.loads(handler.rfile.read(length))
+            payload = json.loads(raw) if raw else None
             if not isinstance(payload, dict):
-                raise ValueError("expected an object")
-            code, reply = handle(host, handler.path, payload)
-        except (ValueError, OSError):
-            code, reply = 400, {"error": "Bad request"}
+                raise ValueError("expected a small object")
+            status, reply = handle(host, handler.path, payload)
+        except ValueError:
+            status, reply = 400, {"error": "Bad request"}
     body = json.dumps(reply, separators=(",", ":")).encode()
     # A phone talks many times a second: keep its connection, so each word does not pay for a new one.
-    keep = code == 200 and handler.request_version == "HTTP/1.1"
+    keep = (status == 200 and handler.request_version == "HTTP/1.1"
+            and handler.headers.get("Connection", "").lower() != "close")
     if keep:
         handler.protocol_version = "HTTP/1.1"
-    handler.send_response(code)
+    handler.send_response(status)
     handler.send_header("Content-Type", "application/json")
     handler.send_header("Content-Length", str(len(body)))
     handler.send_header("Cache-Control", "no-store")
+    if not keep:
+        handler.send_header("Connection", "close")      # said aloud: an earlier answer may have promised more
     handler.end_headers()
     handler.wfile.write(body)
     handler.close_connection = not keep

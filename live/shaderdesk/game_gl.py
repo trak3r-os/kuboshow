@@ -6,10 +6,9 @@ with three texture reads) and one instanced draw with every ball, spark and lett
 from array import array
 
 import game_font
-from banner_qr import qr_matrix
 from decks_gl import _borrar, _entero, compilar_programa, crear_textura
 from decks_glsl import VERTICE_PANTALLA
-from game_scene import BURST_SPARKS, MAX_BURSTS, HALO, MAX_ITEMS, QR
+from game_scene import BURST_SPARKS, HALO, MAX_BURSTS, MAX_ITEMS, QR, code
 from game_field import MAX_WINDOWS
 
 HEIGHT = 402            # the picture of a game on an 800x600 projector: 536x402
@@ -332,7 +331,7 @@ class GamePass:
         self._key = field.key
 
     def _code(self, url):
-        matrix = qr_matrix(url)
+        matrix = code(url)
         if matrix is None:
             return
         side = len(matrix) + 2 * _QUIET
