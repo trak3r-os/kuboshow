@@ -89,7 +89,7 @@ class Wall:
             assert not GL.glIsEnabled(GL.GL_BLEND) and not GL.glIsEnabled(GL.GL_SCISSOR_TEST)
             assert not self.renderer._creatures_failed
 
-    def run(self, seconds, dt=.05):
+    def run(self, seconds, dt=.1):              # the longest step the layer takes: software GL is slow
         for _ in range(int(seconds / dt)):
             self.draw(dt)
 
