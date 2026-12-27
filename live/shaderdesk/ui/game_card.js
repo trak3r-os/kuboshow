@@ -66,7 +66,7 @@
       try { localStorage.setItem(KEY, g.id); } catch (_) {}
       if (App.state.game.on) send({ action: 'start', game: g.id }); else render(App.state);     // on: change game
     } }, g.name)]));
-    const speed = E('select', { 'aria-label': 'Game speed', onchange: () => send({ action: 'speed', speed: speed.value }) },
+    const speed = E('select', { 'aria-label': 'Game pace', onchange: () => send({ action: 'speed', speed: speed.value }) },
       [['slow', 'Slow'], ['normal', 'Normal speed'], ['fast', 'Fast']].map(([value, label]) => E('option', { value }, label)));
     speed.value = 'normal';
     refs = {

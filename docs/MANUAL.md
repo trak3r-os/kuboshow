@@ -36,6 +36,19 @@ Keys: **1**–**8** looks, **A S D F G H J K** hold the effects, **N** next, **R
 
 The 40 looks of the five moods use shaders measured at 29 fps or more on a Pi 4 at 800x600. Over HTTP: `GET /api/play` lists looks, moods and effects, and `POST /api/play` takes the commands described at the top of `live/shaderdesk/instant.py`, for example `{"action": "look", "id": "cosmos_3"}`.
 
+## Games on the wall
+
+The building is the screen and phones are the controllers, after Project Blinkenlights (Berlin, 2001). On **Play**, in **Games on the wall**, choose a game and press **Start game**. **Stop game** brings back exactly what was on the wall; Blackout, launching a scene or a look, or picking another effect does the same. Freeze pauses the game. The games never change your show, and the autopilot and auto-cycle wait while one is on.
+
+- **The windows are your projection zones.** Every zone that is switched on and is not a mask is a window of the game. A zone around other zones (the whole wall) is left out, and one that reaches to the bottom of the picture (a door) is only scenery. With fewer than three windows the game draws a building of its own.
+- **Window Breaker.** Each window takes one to three hits, fewer the more windows there are; it cracks and goes dark. When all are dark the building lights up again and the next level is faster. Up to six paddles, one per colour; more phones share them. Five balls; from four colours there are two balls at once.
+- **Building Pong.** Left against right. A team's paddle is where its phones are on average, so a crowd plays together. First to seven. A side without players is played by the desk, so one person can play alone.
+- **Whack the Window.** A window lights in a team's colour and the first phone of that team to tap gets it. A tap with nothing lit locks that phone for a moment. Rounds of 45 seconds.
+- **Joining.** With nobody playing, the game plays itself and shows a QR code and the address of `/game`; it goes back to that 30 seconds after the last player leaves. Phones must be on the same Wi-Fi as the desk. They tap **Play** once and get a colour; the page is in Spanish or English by the phone's language and takes its place back after the phone has slept. Up to 24 phones.
+- **Who may play.** With [operator access](#operator-access-on-the-lan) switched on, a phone needs the operator token like any other page that changes something.
+
+Over HTTP the operator uses `POST /api/game/control` with `{"action": "start", "game": "breaker" | "pong" | "whack"}`, `{"action": "stop"}` or `{"action": "speed", "speed": "slow" | "normal" | "fast"}`. Phones only use `/api/game/join`, `/api/game/input` and `/api/game/leave`.
+
 ## Booting on the Raspberry Pi
 
 Copy the `live/` folder to the Pi. Boot Raspberry Pi OS Lite with KMS enabled and the projector on. From a local session on the Pi's console, with access to the DRM device, run the following inside `live/`.
