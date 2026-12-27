@@ -21,7 +21,7 @@
     .fx-tile img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--field); }
     .fx-tile span { display: block; padding: 3px 2px 4px; font-size: var(--t12); font-weight: 600; line-height: 1.15; }
     .fx-tile small {
-      position: absolute; top: 3px; right: 3px; padding: 0 5px; border-radius: 99px; background: #000c; color: var(--amber);
+      position: absolute; top: 3px; right: 3px; padding: 0 5px; border-radius: 99px; background: var(--warn-bg); color: var(--warn);
       font-size: var(--t10); font-weight: 600;
     }
     .fx-tile[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 16px -4px var(--accent); }

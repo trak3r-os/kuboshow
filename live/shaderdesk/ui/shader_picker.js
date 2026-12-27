@@ -81,7 +81,7 @@
     .desk-pick-thumb { width: 100%; height: auto; aspect-ratio: 16 / 9; }
     .desk-pick-name { padding: 4px 6px 6px; font-size: var(--t12); font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .desk-pick-card[aria-current="true"] .desk-pick-name { background: var(--accent); color: var(--accent-ink); }
-    .desk-pick-card .chip { position: absolute; top: 4px; right: 4px; padding: 0 6px; background: #000c; font-size: var(--t10); }
+    .desk-pick-card .chip { position: absolute; top: 4px; right: 4px; padding: 0 6px; background: var(--warn-bg); font-size: var(--t10); }
     .desk-pick-star { position: absolute; top: 3px; left: 6px; color: var(--amber); text-shadow: 0 0 4px #000; }
     .desk-pick-empty { grid-column: 1 / -1; padding: 1.5rem 0; text-align: center; color: var(--dim); }
     .desk-pick-more { margin: .9rem auto 0; display: flex; min-height: var(--touch); }
