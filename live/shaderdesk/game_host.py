@@ -13,9 +13,10 @@ import time
 import game_field
 import game_font
 from game_breaker import Breaker
+from game_pong import Pong
 from game_scene import Scene
 
-GAMES = {game.NAME: game for game in (Breaker,)}
+GAMES = {game.NAME: game for game in (Breaker, Pong)}
 STEP = 1 / 120
 SPEEDS = {"slow": .75, "normal": 1.0, "fast": 1.4}
 MAX_PLAYERS = 24

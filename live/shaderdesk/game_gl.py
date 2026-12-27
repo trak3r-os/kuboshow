@@ -137,8 +137,8 @@ void main() {
         vec2 p0 = a.xy + dir * (1.0 - exp(-before * 2.4)) / 2.4 + vec2(0.0, 0.5 * b.w * before * before);
         float fade = 1.0 - age / life;
         a = vec4(p0, p1);
-        colour = vec4(mix(c.rgb, vec3(1.0), 0.6 * fade * fade), fade > 0.0 && k < int(d.x) ? min(1.0, fade * 1.6) : 0.0);
-        b = vec4(0.0024 + 0.002 * hash(seed + 3.0), 0.012, 0.0, 0.0);
+        colour = vec4(mix(c.rgb, vec3(1.0), 0.45 * fade * fade), fade > 0.0 && k < int(d.x) ? min(1.0, fade * 1.6) : 0.0);
+        b = vec4(0.0018 + 0.0018 * hash(seed + 3.0), 0.012, 0.0, 0.0);
         kind = 0;
     }
     vec2 p;
@@ -185,6 +185,11 @@ void main() {
     if (kind == 0) {
         float d = length(vec2(max(abs(local.x) - shape.x, 0.0), local.y)) - shape.y;
         float core = clamp(0.5 - d / texel, 0.0, 1.0);
+        if (shape.z == 0.0 && shape.w == 0.0) {     // a piece of a trail: flat ends, so pieces join without beads
+            core = clamp(0.5 + (shape.x - abs(local.x)) / texel, 0.0, 1.0)
+                   * clamp(1.0 - abs(local.y) / max(shape.y, texel), 0.0, 1.0) * 1.5;
+            core = min(core, 1.0);
+        }
         float near = shape.z > 0.0 ? 1.0 - clamp(d / shape.z, 0.0, 1.0) : 0.0;
         float halo = near * near * near * 0.65 * (1.0 - core);
         fragColor = vec4(colour.rgb * (core + halo), core * shape.w) * colour.a;

@@ -116,6 +116,27 @@ class BreakerTest(unittest.TestCase):
         self.assertAlmostEqual(player.value, .9, delta=.01)
 
 
+class PongTest(unittest.TestCase):
+    def test_the_paddle_of_a_team_is_the_average_of_its_phones(self):
+        store, host, clock = desk()
+        host.start("pong")
+        players = [host.join(None) for _ in range(4)]
+        self.assertEqual([p.group for p in players], [0, 1, 0, 1])
+        values = (1.0, .5, 0.0, .5)
+        run(host, clock, 1, lambda: [host.input(p.pid, v) for p, v in zip(players, values)])
+        self.assertAlmostEqual(host.game.y[0], .5, delta=.01)
+        self.assertAlmostEqual(host.game.y[1], .5, delta=.01)
+
+    def test_a_match_is_won_at_seven_and_starts_again(self):
+        store, host, clock = desk()
+        host.start("pong")
+        phases = set()
+        run(host, clock, 200, lambda: phases.add((host.game.phase, max(host.game.goals))))
+        self.assertIn(("win", 7), phases)
+        self.assertIn(("point", 1), phases)
+        self.assertLess(max(host.game.goals), 7)
+
+
 class HostTest(unittest.TestCase):
     def test_nothing_runs_and_nothing_is_drawn_without_a_game(self):
         store, host, clock = desk()
