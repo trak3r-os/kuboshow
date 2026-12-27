@@ -88,5 +88,6 @@ dialog input { width: 100%; font-size: 20px; padding: 12px; border-radius: 12px;
   #paint header, #palette, #tools, #send, #note { grid-column: 2; }
   #bodies { grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 760px; }
   #bodies button:last-child { grid-column: auto; flex-direction: column; }
+  #bodies canvas, #bodies button:last-child canvas { height: 24vh; }
   #tank { width: auto; height: 46vh; }
 }

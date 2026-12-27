@@ -36,6 +36,19 @@ Keys: **1**–**8** looks, **A S D F G H J K** hold the effects, **N** next, **R
 
 The 40 looks of the five moods use shaders measured at 29 fps or more on a Pi 4 at 800x600. Over HTTP: `GET /api/play` lists looks, moods and effects, and `POST /api/play` takes the commands described at the top of `live/shaderdesk/instant.py`, for example `{"action": "look", "id": "cosmos_3"}`.
 
+## Creatures: the audience draws what is on the wall
+
+Guests open `/draw` on their phones (the wall shows the address and a QR code now and then), pick a fish, butterfly, bird, jellyfish, monster, rocket or a blank page, paint it with a finger, stick on eyes and a mouth, and press **Send it to the wall**. There it swims, flaps, pulses or hops, and the phone gets a **Make it jump** button. The phone page speaks Spanish or English, following the phone.
+
+On **Play**, the **Drawings** card runs it:
+
+- **Start with** Aquarium, Night sky, Jungle or **Over the wall** (the creatures on top of whatever is being shown). Seven creatures of our own keep the wall company while nobody draws, and leave as guests arrive.
+- A new drawing waits on the card with its picture: **Show** or **No**. **Show drawings at once** skips the question; leave it off with an audience you do not know.
+- **Clear the wall** takes every drawing away (**Undo** in the notice brings them back). **Keep these drawings** saves them on the desk; otherwise a restart forgets them. Nothing about who drew them is stored.
+- **Stop the creatures** gives back exactly what was on the wall. Launching a scene or a look, opening a project or picking a shader also stops a world (**Over the wall** stays). Blackout hides the creatures until it is lifted.
+
+The creatures see the zones of the show: they swim round windows and rest on them, and masked parts stay dark. A phone can send one drawing every 15 seconds and have three on the wall; the wall holds 32. A guest is on the same network as the desk and, as with everything else here, is only kept out of the other pages by operator access (below). With it enabled, `/draw` asks for the access code, and that code also opens the desk: give it only to people you would let operate.
+
 ## Booting on the Raspberry Pi
 
 Copy the `live/` folder to the Pi. Boot Raspberry Pi OS Lite with KMS enabled and the projector on. From a local session on the Pi's console, with access to the DRM device, run the following inside `live/`.
