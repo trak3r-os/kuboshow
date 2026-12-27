@@ -71,6 +71,8 @@ class Renderer(Input):
         self._estado_decks = None
         self._scene_active = False
         self._governor = Governor()
+        self._game_meter = Governor()   # only measures: the show's governor does not see a game
+        self._performance = None
         self._profile_key = None
         self._report_performance = getattr(store, "set_performance", None)
         self._preview = getattr(store, "preview", None)
@@ -232,6 +234,8 @@ class Renderer(Input):
             self._game_pass = None
         if not showing_held and not game_on:        # a held frame costs next to nothing: it would mislead the governor
             self._quality(snapshot, start)
+        elif game_on and self._game_meter.record(start) and self._performance is not None:
+            self._report_performance({**self._performance, **self._game_meter.stats})
         last = getattr(self, "_last_seconds", time)
         self._time += float(snapshot.get("speed", 0.0)) * (time - last)
         self._last_seconds = time
@@ -366,12 +370,13 @@ class Renderer(Input):
         key = (mode, profile)
         if self._report_performance is not None and (updated or self._profile_key != key):
             self._profile_key = key
-            self._report_performance({
+            self._performance = {
                 "width": width, "height": height, "mode": mode, "msaa": profile.msaa,
                 "canvasWidth": self._canvas_width, "canvasHeight": self._canvas_height,
                 "projectionWidth": self._width, "projectionHeight": self._height,
                 "textDepth": profile.text_depth, **(governor.stats or {"fps": None, "ms": None}),
-            })
+            }
+            self._report_performance(self._performance)
         if profile.text_depth != 1 and "depth" in snapshot:
             snapshot["depth"] = max(.02, snapshot["depth"] * profile.text_depth)
 

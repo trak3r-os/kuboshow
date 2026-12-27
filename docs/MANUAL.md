@@ -55,7 +55,7 @@ Any other shader that reads the mouse (`iMouse`, about 90 in the library) answer
 
 **For shader writers.** `iMouse` has Shadertoy's meaning and follows the finger that has been down longest. For all of them, declare `uniform vec4 iTouch[8];` (x, y in pixels from the bottom left, pressure 0..1, hue of that phone) and, for unbroken strokes, `uniform vec2 iTouchFrom[8];` (where each was on the frame before). Buffers of a shader that uses `iTouch` are emptied by **Clear**.
 
-Over HTTP: `POST /api/touch {"who": "ab12", "hue": 0.9, "points": [{"id": 0, "x": 0.5, "y": 0.5, "down": true}]}` with x, y from 0 to 1 from the top left, about 20 times a second while a finger is down (a silent finger is released after 1 s); `{"clear": true}` wipes. `GET /api/touch` says whether the wall answers. The frame rate of the three new shaders on the Pi has not been measured yet.
+Over HTTP: `POST /api/touch {"who": "ab12", "hue": 0.9, "points": [{"id": 0, "x": 0.5, "y": 0.5, "down": true}]}` with x, y from 0 to 1 from the top left, about 20 times a second while a finger is down (a silent finger is released after 1 s); `{"clear": true}` wipes. `GET /api/touch` says whether the wall answers. On a Pi 4 at 800x600 the three new shaders run at 30 fps with three phones painting; with ten phones at once Light Paint falls to 20-26.
 
 ## Games on the wall
 
@@ -68,7 +68,7 @@ The building is the screen and phones are the controllers, after Project Blinken
 - **Joining.** With nobody playing, the game plays itself and shows a QR code and the address of `/game`; it goes back to that 30 seconds after the last player leaves. Phones must be on the same Wi-Fi as the desk. They tap **Play** once and get a colour; the page is in Spanish or English by the phone's language and takes its place back after the phone has slept. Up to 24 phones.
 - **Who may play.** With [operator access](#operator-access-on-the-lan) switched on, a phone needs the operator token like any other page that changes something.
 
-Over HTTP the operator uses `POST /api/game/control` with `{"action": "start", "game": "breaker" | "pong" | "whack"}`, `{"action": "stop"}` or `{"action": "speed", "speed": "slow" | "normal" | "fast"}`. Phones only use `/api/game/join`, `/api/game/input` and `/api/game/leave`.
+Over HTTP the operator uses `POST /api/game/control` with `{"action": "start", "game": "breaker" | "pong" | "whack"}`, `{"action": "stop"}` or `{"action": "speed", "speed": "slow" | "normal" | "fast"}`. Phones only use `/api/game/join`, `/api/game/input` and `/api/game/leave`. On a Pi 4 at 800x600 the games run at 60 fps, also with 20 phones.
 
 ## Creatures: the audience draws what is on the wall
 
@@ -82,6 +82,8 @@ On **Play**, the **Drawings** card runs it:
 - **Stop the creatures** gives back exactly what was on the wall. Launching a scene or a look, opening a project or picking a shader also stops a world (**Over the wall** stays). Blackout hides the creatures until it is lifted.
 
 The creatures see the zones of the show: they swim round windows and rest on them, and masked parts stay dark. A phone can send one drawing every 15 seconds and have three on the wall; the wall holds 32. A guest is on the same network as the desk and, as with everything else here, is only kept out of the other pages by operator access (below). With it enabled, `/draw` asks for the access code, and that code also opens the desk: give it only to people you would let operate.
+
+On a Pi 4 at 800x600 the worlds run at 30 fps or more, also with 32 drawings; over the wall it depends on the scene underneath (20 fps with 32 drawings over a heavy one). The first time each world is started the picture stands still for up to 1.3 s.
 
 ## Booting on the Raspberry Pi
 

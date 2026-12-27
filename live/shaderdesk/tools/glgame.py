@@ -69,12 +69,16 @@ def main():
         before = wall.draw(.2)
         assert at(before, .13, .17)[2] > 100 > at(before, .13, .17)[0], at(before, .13, .17)      # a blue zone
         pictures = {"show": before}
+        wall.store.set_performance(dict(wall.store.state()["performance"], fps=1.5))      # an old figure
+        judged = wall.renderer._governor.stats
         for name in game_host.GAMES:
             wall.host.start(name)
             pictures[name] = wall.draw(4)
             assert wall.host.on, wall.host.reason
             assert pictures[name] != before
             assert max(at(pictures[name], .5, .69)) == 0, (name, "the mask", at(pictures[name], .5, .69))
+        assert wall.store.state()["performance"]["fps"] != 1.5, "the desk shows the frame rate of the game"
+        assert wall.renderer._governor.stats is judged, "the automatic quality of the show does not see the game"
         warm = wall.host.start("breaker") and wall.draw(2.4)
         r, g, b = at(warm, .13, .235)
         assert r > 130 and r > g > b, ("a window of the game is where its zone is", (r, g, b))
