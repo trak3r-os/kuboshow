@@ -78,7 +78,8 @@ def panel_checks():
                   probar_enlaces_de_salida, probar_calibracion_de_salida),
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
                   test_zone_presets, test_zone_projection_cues, test_zone_chart, test_zone_frames, test_zone_morph,
-                  test_zone_frame_times, test_zone_canvas_editing, test_zone_drawing_and_fingers, test_zone_media_cards,
+                  test_zone_frame_times, test_zone_canvas_editing, test_zone_drawing_and_fingers, test_zone_move_all,
+                  test_zone_media_cards,
                   test_create_event),
     }
 
@@ -925,6 +926,41 @@ def test_zone_drawing_and_fingers(page):
     assert len(zones()) == 1
     root.get_by_role("button", name="What it shows").click()
     expect(root.get_by_role("heading", name="What it shows")).to_be_in_viewport()
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_move_all(page):
+    """Move all, from the Zones view and from the notice in the projector layout; the background stays."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    full = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    square = [[.3, .3], [.7, .3], [.7, .7], [.3, .7]]
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        {"name": "Wall", "mode": "color", "points": full}, {"name": "Window", "mode": "color", "points": square}]}]}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    root = page.locator(".pz-root")
+    left = lambda: page.evaluate("App.state.show.outputs[0].zones[1].points[0][0]")
+    root.get_by_role("button", name="Move all", exact=True).click()
+    pad = root.get_by_role("group", name="Move all zones")
+    pad.get_by_role("button", name="Right", exact=True).click()
+    page.wait_for_function("Math.abs(App.state.show.outputs[0].zones[1].points[0][0] - .302) < 1e-6")
+    assert page.evaluate("App.state.show.outputs[0].zones[0].points") == full
+    root.get_by_role("button", name="Undo", exact=True).click()
+    page.wait_for_function("App.state.show.outputs[0].zones[1].points[0][0] === .3")
+    root.get_by_role("button", name="Done moving").click()
+    expect(pad).to_be_hidden()
+    page.get_by_role("button", name="Projector layout", exact=True).click()
+    notice = page.locator(".pj-zoned")
+    expect(notice).to_contain_text("do not move them")
+    notice.get_by_role("button", name="Move all zones").click()
+    expect(pad).to_be_visible()
+    pad.get_by_role("button", name="Small steps").click()
+    pad.get_by_role("button", name="Left", exact=True).click()
+    page.wait_for_function("Math.abs(App.state.show.outputs[0].zones[1].points[0][0] - .285) < 1e-6")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    assert left() < .3
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 

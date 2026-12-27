@@ -149,7 +149,7 @@
   };
 
   window.ProjectionZones = {
-    create({update, test, calibrate, playhead, timelineSettings}) {
+    create({update, test, calibrate, playhead, timelineSettings, adjust}) {
       const el = App.el;
       const button = (text, fn, cls = '') => el('button', {type: 'button', class: 'btn sm ' + cls, onclick: fn}, text);
       const field = (text, control) => el('label', {class: 'pz-field'}, el('span', {}, text), control);
@@ -402,6 +402,14 @@
         shows.scrollIntoView({block: 'start', behavior: 'smooth'});
         cards[selected()?.mode]?.focus({preventScroll: true});
       });
+      const move = ZoneMove.create({send: adjust, output: () => outputIndex});
+      const moveButton = button('Move all', () => showMove(!move.open));
+      function showMove(open) {
+        if (open && (draft || tracing)) close();
+        move.show(open && ZoneMove.movable(zones) && !App.live.active);
+        sync();
+        if (move.open) canvas.scrollIntoView({block: 'start', behavior: 'smooth'});
+      }
       const shows = el('div', {}, el('h3', {class: 'pz-sub'}, 'What it shows'), cardRow, quota);
       const inspector = el('div', {class: 'pz-inspector'},
         el('div', {class: 'pz-fields'}, field('Name', name), field('Enabled', on)),
@@ -529,10 +537,10 @@
         weldBox, 'Weld corners');
       const history = App.historyControls();                  // under the canvas, or by the tabs in Animate
       const bar = el('div', {class: 'pz-bar', role: 'group', 'aria-label': 'Selected zone'},
-        history.root, unpoint, finish, cancel, duplicate, remove, contentButton);
+        history.root, unpoint, finish, cancel, duplicate, remove, contentButton, moveButton);
       const contour = el('div', {class: 'pz-contour'},
         el('div', {class: 'pz-main'},
-          el('div', {class: 'pz-frame'}, canvas), bar, status, picker, emptyNote, photo.bar,
+          el('div', {class: 'pz-frame'}, canvas), bar, move.panel, status, picker, emptyNote, photo.bar,
           el('p', {class: 'pj-note'}, el('a', {href: '/facade', target: '_blank', rel: 'noopener', class: 'pz-facade'},
             'Set up a facade from your phone'), ': marks on the wall, one photo, and the windows and doors are found.'),
           shelf,
@@ -1294,8 +1302,15 @@
         picker.classList.toggle('all', !zones.length);      // the first time, everything on offer is in view
         emptyNote.hidden = !!zones.length || !!draft || photo.loaded;
         for (const choice of picker.children) choice.disabled = zones.length >= limit;
-        duplicate.hidden = remove.hidden = contentButton.hidden = !zone || !!draft || !!tracing;
+        const movable = ZoneMove.movable(zones);
+        if (draft || tracing || timelineOpen || !movable || App.live.active) move.show(false);
+        duplicate.hidden = remove.hidden = contentButton.hidden = !zone || !!draft || !!tracing || move.open;
         duplicate.disabled = zones.length >= limit;
+        moveButton.hidden = !movable || !!draft || !!tracing;
+        moveButton.textContent = move.open ? 'Done moving' : 'Move all';
+        moveButton.classList.toggle('on', move.open);
+        moveButton.setAttribute('aria-expanded', String(move.open));
+        status.hidden = move.open;
         finish.hidden = !draft;
         cancel.hidden = !draft && !tracing;
         finish.textContent = draft?.traced ? 'Accept contour' : 'Close contour';
@@ -1411,6 +1426,7 @@
           if (outputIndex !== output) {
             outputIndex = output;
             draft = drag = null;
+            move.show(false);
             photo.reset();
             paintKey = '';
           }
@@ -1435,7 +1451,8 @@
           const key = [savedSignature, selection, handle, pattern, chart?.zone, aspect, timelineOpen, App.state.show.duration].join('|');
           if (key !== paintKey) { paintKey = key; paint(); }
         },
-        close() { setFocus(false); handle = -1; close(); },
+        close() { setFocus(false); handle = -1; move.show(false); close(); },
+        openMove() { timelineOpen = false; showMove(true); paint(); },
         showAnimate(open = true) { timelineOpen = open; sync(); paint(); },
         addShape,
         startDraw: start,

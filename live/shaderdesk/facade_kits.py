@@ -398,12 +398,18 @@ def adjust(zones, cmd, pin=None, aspect=16 / 9):
     result = []
     for zone in zones:
         if sorted(map(tuple, zone["points"])) != sorted(FULL):
-            points = [move(point) for point in zone["points"]]
-            try:
-                _polygon(points)
-            except ValueError:
-                raise ValueError("That move would squash %s against the edge. Nothing changed." % zone["name"]) \
-                    from None
-            zone = dict(zone, points=points)
+            def moved(outline):
+                points = [move(point) for point in outline]
+                try:
+                    return _polygon(points, len(points))
+                except ValueError:
+                    raise ValueError("That move would squash %s against the edge. Nothing changed." % zone["name"]) \
+                        from None
+
+            moving = {"points": moved(zone["points"])}
+            if zone.get("morph"):                       # the shapes it turns into go with it
+                moving["morph"] = dict(zone["morph"], shapes=[dict(shape, points=moved(shape["points"]))
+                                                              for shape in zone["morph"]["shapes"]])
+            zone = dict(zone, **moving)
         result.append(zone)
     return result, pin

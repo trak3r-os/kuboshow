@@ -22,7 +22,7 @@
   let mode = 'corners', selH = null, ks = 0;       // edit mode, selected handle (keyboard) and global keystone
   let colsIn, rowsIn, meshBtn, modeBtns = {}, copyBox, copyLbl, meshInfo;
   let calibSel, calibFinish;
-  let zonedNote, zonedCorners;        // the output has zones, which corners, keystone and mesh do not move
+  let zonedNote, zonedCorners, zonedMove;        // the output has zones, which corners, keystone and mesh do not move
   let right, zonesEditor, zonesOpen = false, zonesBtn, canvasBtn, projectorTools, leftCard;
   let chartBar, chartLabel, chartSends = Promise.resolve(), layoutHistory;
 
@@ -524,6 +524,7 @@
       if (document.activeElement !== b) b.value = o.corners[k][1].toFixed(3);
     });
     zonedNote.hidden = zonedCorners.hidden = !o.zones?.length;
+    zonedMove.hidden = !ZoneMove.movable(o.zones);
     canvasBtn.classList.toggle('on', !zonesOpen);
     zonesBtn.classList.toggle('on', zonesOpen);
     canvasBtn.setAttribute('aria-pressed', String(!zonesOpen));
@@ -646,6 +647,14 @@
         calibrate: projectZoneChart,
         playhead: () => App.state?.position || 0,
         // `patch` may be a function of the document, read after the pending zone edits have arrived.
+        // Every zone moved by the desk, once what was still being sent has arrived.
+        async adjust(body) {
+          flush();
+          await Promise.all([zoneSends, ...outputRequests]);
+          const reply = await App.post('/api/facade', body);
+          if (reply) await App.refresh();
+          return !!reply;
+        },
         timelineSettings: patch => afterZoneEdits(async () => {
           const doc = App.show();
           const next = await App.configure({...doc, ...(typeof patch === 'function' ? patch(doc) : patch)});
@@ -654,7 +663,9 @@
         }),
       });
       zonedNote = App.el('div', { class: 'pj-zoned', role: 'note', hidden: true },
-        App.el('p', {}, 'This output has zones: the corners, keystone and mesh here do not move them.'));
+        App.el('p', {}, 'This output has zones: the corners, keystone and mesh here do not move them.'),
+        zonedMove = App.el('button', { class: 'btn sm', type: 'button',
+          onclick: () => { selectView(true); zonesEditor.openMove(); } }, 'Move all zones'));
       projectorTools = App.el('div', {}, zonedNote, App.el('div', { class: 'pj-cv' }, cv), bar2, hint);
       mappingControls = createMappingControls();
       layoutHistory = App.historyControls();                  // the Zones view has its own, next to its tabs
