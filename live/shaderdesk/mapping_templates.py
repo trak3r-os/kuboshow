@@ -45,8 +45,18 @@ def capture_mapping(outputs):
     return mapping
 
 
-def apply_mapping(outputs, mapping):
-    """Update existing contours by name without moving the show's zone order."""
+def _whole_picture(zone):
+    return sorted(map(tuple, zone["points"])) == [(0, 0), (0, 1), (1, 0), (1, 1)]
+
+
+def apply_mapping(outputs, mapping, enable=False):
+    """Update existing contours by name without moving the show's zone order.
+
+    Surfaces the show does not have start switched off, so a template from another venue cannot paint over a show
+    that is ready. ``enable`` is for "project on these shapes" (Create event, a saved facade): they start on; a
+    full-picture background goes under the zones the show already has, and if none of those was lit, every
+    matched one is switched on too, so that the wall is not left black.
+    """
     result = copy.deepcopy(outputs)
     kept = sum(len(output.get("zones", [])) for output in outputs[len(mapping):])
     summary = {"outputs": len(mapping), "matched": 0, "added": 0, "kept": kept}
@@ -56,15 +66,25 @@ def apply_mapping(outputs, mapping):
         zones = current.get("zones", [])
         contours = layout["zones"]
         requested = {_zone_name(contour) for contour in contours}
+        dark = not any(zone.get("enabled", True) and zone["mode"] != "mask" for zone in zones)
+        under = 0                                       # backgrounds added below the show's own zones
         matches = _matching_zones(zones, output_index, requested)
         summary["kept"] += len(zones) - len(matches)
         for contour in contours:
             key = _zone_name(contour)
             if key in matches:
-                zones[matches[key]]["points"] = contour["points"]
+                zone = zones[matches[key] + under]
+                zone["points"] = contour["points"]
+                if enable and dark and zone["mode"] != "mask":
+                    zone["enabled"] = True
                 summary["matched"] += 1
             else:
-                zones.append(dict(contour, enabled=contour.get("enabled", False)))
+                added = dict(contour, enabled=contour.get("enabled", enable))
+                if enable and _whole_picture(added):
+                    zones.insert(under, added)
+                    under += 1
+                else:
+                    zones.append(added)
                 summary["added"] += 1
         updated = {key: value for key, value in current.items() if key not in CALIBRATION}
         updated.update((key, value) for key, value in layout.items() if key in CALIBRATION)

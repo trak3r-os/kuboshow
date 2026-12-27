@@ -1535,7 +1535,8 @@ class Store(SessionState, ShowPerformance, ShowInstant):
                     self._mappings.save(name, self._doc["outputs"])
                     return self._state()
                 template = self._mappings.load(name)
-                self._doc["outputs"], result = apply_mapping(self._doc["outputs"], template["outputs"])
+                self._doc["outputs"], result = apply_mapping(self._doc["outputs"], template["outputs"],
+                                                             enable=cmd.get("enable") is True)
                 return dict(self._state(), mappingResult=result)
             if action == "save":
                 name = cmd.get("name")

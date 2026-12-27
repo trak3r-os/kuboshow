@@ -19,7 +19,7 @@
     build(body) {
       const zoneList = E('ul', { class: 'wz-list', 'aria-label': 'Zones' });
       const mapHead = E('h3', { class: 'wz-h' }, 'Saved mappings');
-      const mapNote = E('p', { class: 'wz-note' }, 'Reuse the zones of a venue you already mapped. Zones that exist keep their acts.');
+      const mapNote = E('p', { class: 'wz-note' }, 'Reuse the zones of a venue or facade you saved. Its shapes are switched on; zones you already have keep their content.');
       const mapRow = E('div', { class: 'wz-row' });
       const noZones = E('button', { id: 'wz-nozones', type: 'button', class: 'btn pri wz-big' }, 'Project on the whole screen, no zones');
       const draw = E('button', { id: 'wz-draw', type: 'button', class: 'btn' }, 'Draw zones');
@@ -51,10 +51,12 @@
           mapSig = sig;
           mapRow.replaceChildren(...maps.map(name => E('button', { type: 'button', class: 'btn', 'data-mapping': name, onclick: async () => {
             if (App.live.active) return;
-            const next = await App.post('/api/venue', { action: 'apply-mapping', name });
+            // "Project on these shapes": they arrive switched on (the Projection panel leaves new ones off).
+            const next = await App.post('/api/venue', { action: 'apply-mapping', name, enable: true });
             if (next && next.mappingResult) {
-              const { matched, added, kept } = next.mappingResult;
-              App.toast(`Mapping "${name}" applied: ${matched} matched, ${added} added, ${kept} kept`);
+              const lit = next.show.outputs.reduce((n, output) => n + (output.zones || []).filter(zone => zone.enabled && zone.mode !== 'mask').length, 0);
+              App.toast(`"${name}" is on: ${lit} lit ${lit === 1 ? 'zone' : 'zones'}.`, 'ok',
+                { ms: 8000, action: { label: 'Undo', run: () => App.stepHistory('undo') } });
             }
           } }, 'Apply "' + name + '"')));
         }
