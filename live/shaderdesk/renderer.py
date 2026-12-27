@@ -14,6 +14,7 @@ from shaderbang.input import Input
 
 import contour_field
 import decks
+import program_pool
 from banner_gl import BannerPass
 from zone_shaders import ZoneShaders, shader_names as zone_shader_names
 from output_gl import FRAGMENTO_SALIDA, FRAGMENTO_SALIDA_WARP, OutputPass  # noqa: F401 (reexportados)
@@ -107,8 +108,8 @@ class Renderer(Input):
             from OpenGL import GLES3 as gl
         else:
             gl = GL
-        self._gl = gl
-        return gl
+        self._gl = program_pool.PooledGL(gl)        # programs outlive their sources: see program_pool.py
+        return self._gl
 
     def init(self, width, height, surfaces=None, canvas_size=None):
         self._width = width
