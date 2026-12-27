@@ -223,7 +223,7 @@ class Breaker(Game):
                            glow=.05, solid=.9)
                 scene.line(x - half + .016, PADDLE_Y + .004, x + half - .016, PADDLE_Y + .004, .0035, WHITE, alpha=.8)
                 if phones > 1:
-                    scene.text(str(phones), x, PADDLE_Y + .043, .022, colour, glow=.3)
+                    scene.text(str(phones), x, PADDLE_Y - .032, .022, colour, glow=.3)
         self.draw_effects(scene)
         if not self.attract:
             scene.text(str(self.points), .028, .058, .062, WHITE, align="left")

@@ -50,10 +50,11 @@ class Window:
 
 
 class Field:
-    def __init__(self, aspect, windows, own):
+    def __init__(self, aspect, windows, own, masks=()):
         self.aspect, self.windows, self.own = aspect, windows, own
+        self.masks = list(masks)        # outlines that stay dark: the game draws nothing there
         self.bricks = [i for i, w in enumerate(windows) if w.brick]
-        self.key = (aspect, tuple(tuple(w.points) for w in windows))
+        self.key = (aspect, tuple(tuple(w.points) for w in windows), tuple(tuple(m) for m in self.masks))
 
 
 def _area(points):
@@ -65,7 +66,7 @@ def _area(points):
     return abs(total) / 2
 
 
-def own_building(aspect):
+def own_building(aspect, masks=()):
     """Fifteen windows in three floors, the top ones arched: what a show without zones plays on."""
     windows = []
     for row in range(3):
@@ -81,17 +82,19 @@ def own_building(aspect):
                            for k in range(1, 6)]
                 points += [(cx + half, top + .035), (cx + half, top + height)]
             windows.append(Window(points))
-    return Field(aspect, windows, True)
+    return Field(aspect, windows, True, masks)
 
 
 def from_zones(zones, aspect):
     """The field of a show's projection zones; its own building when they do not make one."""
-    shapes = []
+    shapes, masks = [], []
     for zone in zones or ():
-        if not zone.get("enabled", True) or zone.get("mode") == "mask":
+        if not zone.get("enabled", True):
             continue
         points = [(float(x), float(y)) for x, y in zone["points"]]
-        if _MIN_AREA <= _area(points) <= _MAX_AREA:
+        if zone.get("mode") == "mask":
+            masks.append([(x * aspect, y) for x, y in points])
+        elif _MIN_AREA <= _area(points) <= _MAX_AREA:
             shapes.append(Window([(x * aspect, y) for x, y in points]))
     # A zone around other zones is the wall they are on, not a window.
     shapes = [w for w in shapes
@@ -99,5 +102,5 @@ def from_zones(zones, aspect):
     for window in shapes:
         window.brick = window.y1 <= BRICK_FLOOR
     if sum(w.brick for w in shapes) < 3:
-        return own_building(aspect)
-    return Field(aspect, shapes, False)
+        return own_building(aspect, masks)
+    return Field(aspect, shapes, False, masks)

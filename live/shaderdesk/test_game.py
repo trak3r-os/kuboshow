@@ -60,6 +60,8 @@ class FieldTest(unittest.TestCase):
         field = game_field.from_zones(zones, 4 / 3)
         self.assertEqual(len(field.windows), 5)         # four windows and the door; the wall around them is left out
         self.assertEqual(len(field.bricks), 4)
+        self.assertEqual(len(field.masks), 1)           # and the mask stays dark
+        self.assertEqual(len(game_field.from_zones([rect(.4, .3, mode="mask")], 4 / 3).masks), 1)
 
 
 class BreakerTest(unittest.TestCase):

@@ -22,6 +22,7 @@ uniform int count;
 uniform float id;
 uniform vec4 box;           // x0 y0 size
 uniform float height;       // pixels
+uniform bool mask;          // an outline to keep dark: only its inside, and over everything
 out vec4 fragColor;
 void main() {
     vec2 p = vec2(gl_FragCoord.x, height - gl_FragCoord.y) / height;
@@ -35,8 +36,8 @@ void main() {
         a = b;
     }
     float sd = inside ? -d : d;
-    if (sd > %(range)f) discard;
-    gl_FragDepth = clamp(sd * 0.5 + 0.5, 0.0, 1.0);
+    if (sd > (mask ? 0.0 : %(range)f)) discard;
+    gl_FragDepth = mask ? 0.0 : clamp(sd * 0.5 + 0.5, 0.0, 1.0);
     fragColor = vec4((id + 1.0) / 255.0, clamp(sd / %(range)f * 0.5 + 0.5, 0.0, 1.0),
                      clamp((p - box.xy) / box.zw, 0.0, 1.0));
 }
@@ -61,7 +62,7 @@ void main() {
     float covers = 0.0;
     vec4 m = texelFetch(map, px, 0);
     int id = int(m.r * 255.0 + 0.5) - 1;
-    if (id >= 0) {
+    if (id >= 0 && id < 16) {
         float sd = (m.g - 0.5) * 2.0 * %(range)f;
         vec4 look = texelFetch(state, ivec2(id, 0), 0), fx = texelFetch(state, ivec2(id, 1), 0);
         vec4 edge = texelFetch(state, ivec2(id, 2), 0);
@@ -220,9 +221,12 @@ precision highp float;
 uniform sampler2D tex;
 uniform vec2 size;
 uniform vec2 shake;
+uniform sampler2D map;          // red 1.0 = a mask: it stays dark
 out vec4 fragColor;
 void main() {
-    fragColor = vec4(texture(tex, gl_FragCoord.xy / size + shake).rgb, 1.0);
+    vec2 uv = gl_FragCoord.xy / size;
+    float open_ = step(texture(map, uv).r, 0.999);
+    fragColor = vec4(texture(tex, uv + shake).rgb * open_, 1.0);
 }
 """
 
@@ -280,7 +284,7 @@ class GamePass:
     def _bake(self, field):
         """The map of the windows, when the field changes."""
         gl = self.gl
-        program, at = self._program("bake", VERTICE_PANTALLA, _BAKE, ("pts[0]", "count", "id", "box", "height"))
+        program, at = self._program("bake", VERTICE_PANTALLA, _BAKE, ("pts[0]", "count", "id", "box", "height", "mask"))
         if self._map_fbo is None:
             texture = self._texture("map", self.fw, self.fh, gl.GL_RGBA8, gl.GL_RGBA, gl.GL_UNSIGNED_BYTE)
             self._depth = gl.glGenRenderbuffers(1)
@@ -303,19 +307,24 @@ class GamePass:
         gl.glUseProgram(program)
         gl.glUniform1f(at["height"], float(self.fh))
         sizes = []
-        for index, window in enumerate(field.windows[:MAX_WINDOWS]):
-            points = _thin(window.points, 16)
+        outlines = [(index, window.points) for index, window in enumerate(field.windows[:MAX_WINDOWS])]
+        outlines += [(254, points) for points in field.masks[:MAX_WINDOWS]]
+        for index, outline in outlines:
+            points = _thin(outline, 16)
             flat = [v for point in points for v in point] + [0.0] * (32 - 2 * len(points))
             gl.glUniform2fv(at["pts[0]"], 16, array("f", flat).tobytes())
             gl.glUniform1i(at["count"], len(points))
             gl.glUniform1f(at["id"], float(index))
-            w, h = window.x1 - window.x0, window.y1 - window.y0
-            gl.glUniform4f(at["box"], window.x0, window.y0, w, h)
-            left = max(0, int((window.x0 - _RANGE) * self.fh))
-            bottom = max(0, int((1 - window.y1 - _RANGE) * self.fh))
+            gl.glUniform1i(at["mask"], int(index == 254))
+            xs, ys = zip(*outline)
+            x0, y0, w, h = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+            gl.glUniform4f(at["box"], x0, y0, max(w, 1e-4), max(h, 1e-4))
+            left = max(0, int((x0 - _RANGE) * self.fh))
+            bottom = max(0, int((1 - y0 - h - _RANGE) * self.fh))
             gl.glScissor(left, bottom, int((w + 2 * _RANGE) * self.fh) + 2, int((h + 2 * _RANGE) * self.fh) + 2)
             gl.glDrawArrays(gl.GL_TRIANGLES, 0, 3)
-            sizes.append((w, h))
+            if index != 254:
+                sizes.append((w, h))
         gl.glDisable(gl.GL_SCISSOR_TEST)
         gl.glDisable(gl.GL_DEPTH_TEST)
         gl.glClearColor(0.0, 0.0, 0.0, 0.0)
@@ -371,11 +380,15 @@ class GamePass:
             gl.glDisable(gl.GL_BLEND)
             gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, target)
             gl.glViewport(0, 0, self.w, self.h)
-            program, at = self._program("blit", VERTICE_PANTALLA, _BLIT, ("tex", "size", "shake"))
+            program, at = self._program("blit", VERTICE_PANTALLA, _BLIT, ("tex", "size", "shake", "map"))
             gl.glUseProgram(program)
             gl.glActiveTexture(gl.GL_TEXTURE0)
             gl.glBindTexture(gl.GL_TEXTURE_2D, self._textures["picture"])
             gl.glUniform1i(at["tex"], 0)
+            gl.glActiveTexture(gl.GL_TEXTURE1)
+            gl.glBindTexture(gl.GL_TEXTURE_2D, self._textures["map"])
+            gl.glActiveTexture(gl.GL_TEXTURE0)
+            gl.glUniform1i(at["map"], 1)
             gl.glUniform2f(at["size"], float(self.w), float(self.h))
             gl.glUniform2f(at["shake"], float(scene.shake[0]), float(scene.shake[1]))
             gl.glDrawArrays(gl.GL_TRIANGLES, 0, 3)

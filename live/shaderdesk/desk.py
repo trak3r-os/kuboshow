@@ -817,6 +817,7 @@ def main() -> None:
     if args.autoplay:
         store.start_up()
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    httpd.socket.listen(64)     # a whole crowd may scan the game's code at the same moment (5 is the default)
     httpd.store = store
     httpd.dual_drm = args.dual_drm
     httpd.output_mode = args.mode
