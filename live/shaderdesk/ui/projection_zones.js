@@ -16,6 +16,8 @@
   const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
   const valid = ZoneLogic.valid;
   const HOLD_MS = 500;                     // a long press on the line adds a dot on a touch screen
+  const FLICK = .6;                        // px per ms: a finger starting up or down faster than this is scrolling
+  const TAP_SLOP = 12;                     // px a finger may move and still be a tap
 
   function inside(point, polygon) {
     let hit = false;
@@ -162,7 +164,8 @@
       const canvas = el('canvas', {class: 'pz-canvas', tabIndex: 0, 'aria-label': 'Projector contour editor'});
       const ctx = canvas.getContext('2d');
       let outputIndex = null, paintKey = '', tracing = null;
-      const viewport = ZoneCanvas.createViewport(canvas, paint, () => !!drag);
+      let tap = null;                    // a finger that acts only when it lifts, so a swipe or a pinch does nothing
+      const viewport = ZoneCanvas.createViewport(canvas, paint, () => !!drag, abandon);
       const photo = ZoneCanvas.createPhoto(canvas, viewport, paint, mode => {
         if (mode && (App.live.active || zones.length >= limit)) return error('No free zone available.');
         if (mode) {
@@ -205,6 +208,7 @@
         sync();
       }}, '＋ Add zone');
       const finish = button('Close contour', endDraft, 'pri');
+      const unpoint = button('↶ Remove last point', removeLastPoint);
       const cancel = button('Cancel', close);
       const picker = el('div', {class: 'pz-picker', role: 'group', 'aria-label': 'Zone shape'},
         ...ZoneLogic.SHAPES.map(shape => el('button', {type: 'button', class: 'pz-pick', onclick: () => addShape(shape.id)},
@@ -520,7 +524,7 @@
         weldBox, 'Weld corners');
       const contour = el('div', {class: 'pz-contour'},
         el('div', {class: 'pz-main'},
-          el('div', {class: 'pz-top'}, add, finish, cancel, el('span', {class: 'sp'}), focus, grid),
+          el('div', {class: 'pz-top'}, add, unpoint, finish, cancel, el('span', {class: 'sp'}), focus, grid),
           picker, emptyNote, photo.bar,
           el('p', {class: 'pj-note'}, el('a', {href: '/facade', target: '_blank', rel: 'noopener', class: 'pz-facade'},
             'Set up a facade from your phone'), ': marks on the wall, one photo, and the windows and doors are found.'),
@@ -693,11 +697,44 @@
         viewport.edit();
         draft = {mode, points: [], hover: null};
         canvas.focus({preventScroll: true});
+        dropNotice();                      // its Undo would reach an earlier change
         sync();
         paint();
       }
+      // While a contour is open, undo takes back its last point, and nothing else.
+      function removeLastPoint() {
+        if (!draft) return;
+        if (draft.traced) return close();
+        draft.points.pop();
+        draft.hover = null;
+        sync();
+        paint();
+      }
+      // Ahead of the desk's own Ctrl+Z (ui/history.js), which would undo an earlier, finished change.
+      window.addEventListener('keydown', e => {
+        if (!draft || !canvas.getClientRects().length || !(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'z') return;
+        if (e.target.closest?.('input:not([type=range]), textarea, [contenteditable="true"]')) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!e.shiftKey) removeLastPoint();
+      }, true);
+      // A second finger: whatever the first one began is taken back.
+      function abandon() {
+        cancelAnimationFrame(holdFrame);
+        tap = null;
+        if (drag?.moved) update(zones, drag.gesture);
+        drag = null;
+        if (draft) draft.hover = null;
+        sync();
+        paint();
+      }
+      // The second finger may land outside the canvas.
+      document.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch' && !e.isPrimary && (drag?.touch || tap)) abandon();
+      }, true);
       function close() {
         tracing = null;
+        tap = null;
         draft = null;
         cancelAnimationFrame(holdFrame);
         if (drag?.moved) update(zones, drag.gesture);
@@ -986,24 +1023,32 @@
         for (const index of order.reverse()) if (inside(point, zones[index].points)) return index;
         return -1;
       }
+      // A tap on the canvas while a contour is traced or drawn.
+      function place(point, alt, touch) {
+        if (tracing) return tracePoint(point);
+        if (!draft || draft.traced) return;
+        if (draft.points.length >= 3 && distance(draft.points[0], point) < (touch ? 14 : 10)) return endDraft();
+        if (draft.points.length < limit) draft.points.push(snap(point, alt, -1));
+        sync(); paint();
+      }
+      // A finger acts when it lifts without having moved; a mouse at once.
+      function onRelease(e, run) {
+        if (e.pointerType !== 'touch') return run();
+        tap = {id: e.pointerId, x: e.clientX, y: e.clientY, run};
+      }
       canvas.addEventListener('pointerdown', e => {
         if (App.live.active || !e.isPrimary || e.button !== 0) return;
         e.preventDefault();
         canvas.focus({preventScroll: true});
         const point = position(e), touch = e.pointerType === 'touch';
-        if (tracing) return tracePoint(point);
-        if (draft) {
-          if (draft.traced) return;
-          if (draft.points.length >= 3 && distance(draft.points[0], point) < (touch ? 14 : 10)) return endDraft();
-          if (draft.points.length < limit) draft.points.push(snap(point, e.altKey, -1));
-          sync(); paint(); return;
-        }
+        tap = null;
+        if (tracing || draft) return onRelease(e, () => place(point, e.altKey, touch));
         const hit = hitPoint(point, touch ? 22 : 12);
         const slop = touch ? 8 : 4;                                // movement below this is a press, not a drag
         if (hit) {
-          const other = hit.index !== selection;
-          selectContour(hit.index, other && touch ? -1 : hit.vertex);
-          if (other && touch) { sync(); paint(); return; }          // a first tap on another zone only selects it
+          // A first tap on another zone only selects it.
+          if (hit.index !== selection && touch) return onRelease(e, () => { selectContour(hit.index, -1); sync(); paint(); });
+          selectContour(hit.index, hit.vertex);
           drag = {kind: 'vertex', index: selection, vertex: handle, id: e.pointerId, points: selected().points,
             peers: ZoneLogic.weldPeers(zones, selection, handle)};
         } else {
@@ -1012,15 +1057,14 @@
           // Just off the line of the selected zone is still on it, unless that is clearly on another zone.
           const edge = near && (index < 0 || near.gap < slop || inside(point, selected().points)) ? near : null;
           if (edge) index = selection;
-          if (index < 0) { handle = -1; sync(); paint(); return; }
-          const changed = index !== selection;
+          if (index < 0) return onRelease(e, () => { handle = -1; sync(); paint(); });
+          if (index !== selection && touch) return onRelease(e, () => { selectContour(index, -1); sync(); paint(); });
           selectContour(index, -1);
-          if (changed && touch) { sync(); paint(); return; }        // a first tap on another zone only selects it
           drag = {kind: 'move', index: selection, id: e.pointerId, origin: point, base: selected().points,
             points: selected().points, edge: selected().points.length < limit ? edge : null};
         }
         // The desk makes one undo step of everything sent under the same gesture.
-        Object.assign(drag, {start: [e.clientX, e.clientY], slop, touch, gesture: `zones ${Date.now()} ${Math.random()}`});
+        Object.assign(drag, {start: [e.clientX, e.clientY], began: e.timeStamp, slop, touch, gesture: `zones ${Date.now()} ${Math.random()}`});
         drag.zones = zones.map((zone, index) => index === drag.index ? {...zone, points: drag.points} : zone);
         canvas.setPointerCapture(e.pointerId);
         if (touch && drag.edge) startHold();
@@ -1057,7 +1101,12 @@
           paint();
         } else if (drag?.id === e.pointerId) {
           if (!drag.active) {
-            if (Math.hypot(e.clientX - drag.start[0], e.clientY - drag.start[1]) < drag.slop) return;
+            const across = Math.abs(e.clientX - drag.start[0]), down = Math.abs(e.clientY - drag.start[1]);
+            if (Math.hypot(across, down) < drag.slop) return;
+            // A quick swipe up or down over the zone is meant for the page, which the browser then scrolls.
+            if (drag.touch && drag.kind === 'move' && down > 1.5 * across && down / (e.timeStamp - drag.began) > FLICK) {
+              return close();
+            }
             drag.active = true;
             drag.edge = null;                                        // a drag, not a press on the line
             cancelAnimationFrame(holdFrame);
@@ -1085,7 +1134,17 @@
           }
         }
       });
+      // Keep the page still while a finger holds a dot or drags a zone.
+      canvas.addEventListener('touchstart', e => { if (drag?.kind === 'vertex') e.preventDefault(); }, {passive: false});
+      canvas.addEventListener('touchmove', e => { if (drag && (drag.active || drag.kind === 'vertex')) e.preventDefault(); }, {passive: false});
+      canvas.addEventListener('pointercancel', () => { tap = null; });
       canvas.addEventListener('pointerup', e => {
+        if (tap?.id === e.pointerId) {
+          const {x, y, run} = tap;
+          tap = null;
+          if (Math.hypot(e.clientX - x, e.clientY - y) < TAP_SLOP) run();
+          return;
+        }
         if (drag?.id !== e.pointerId) return;
         const {points, zones: next, edge, touch, added, gesture} = drag, moved = drag.moved || added;
         drag = null;
@@ -1197,6 +1256,9 @@
         timelineTab.classList.toggle('on', timelineOpen);
         timelineTab.setAttribute('aria-pressed', String(timelineOpen));
         history.render(App.state);
+        history.root.hidden = !!draft;
+        unpoint.hidden = !draft || !!draft.traced;
+        unpoint.disabled = !draft?.points.length;
         planSplit();
         timeline.render(zones, selection, timelineOpen);
         const showPicker = (pickerOpen || (!zones.length && !photo.loaded)) && !draft && !tracing;

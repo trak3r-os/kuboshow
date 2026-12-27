@@ -585,7 +585,7 @@
     .pz-root[hidden],.pz-root [hidden]{display:none}
     .pz-toolbar,.pz-list{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
     .pz-frame{margin-top:10px;border:1px solid var(--line);border-radius:var(--r-sm);background:#090d16}
-    .pz-canvas{display:block;width:100%;height:auto;border-radius:var(--r-sm);touch-action:none}
+    .pz-canvas{display:block;width:100%;height:auto;border-radius:var(--r-sm);touch-action:pan-y}
     .pz-canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     .pz-transport{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:12px 0}
     .pz-swatch{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}

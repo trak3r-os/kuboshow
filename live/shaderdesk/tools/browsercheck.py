@@ -78,7 +78,8 @@ def panel_checks():
                   probar_enlaces_de_salida, probar_calibracion_de_salida),
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
                   test_zone_presets, test_zone_projection_cues, test_zone_chart, test_zone_frames, test_zone_morph,
-                  test_zone_frame_times, test_zone_canvas_editing, test_zone_media_cards, test_create_event),
+                  test_zone_frame_times, test_zone_canvas_editing, test_zone_drawing_and_fingers, test_zone_media_cards,
+                  test_create_event),
     }
 
 
@@ -826,6 +827,90 @@ def test_zone_frame_times(page):
     page.wait_for_function("JSON.stringify(App.state.show.outputs[0].zones.map(z => z.frame?.times[0].start)) === '[2,0,1]'")
     undo()
     page.wait_for_function("App.state.show.outputs[0].zones.every(z => !z.frame && !z.acts)")
+    assert page.request.post(url + "/api/configure", data=previous).ok
+
+
+def test_zone_drawing_and_fingers(page):
+    """Undo while drawing takes back the last point only; two fingers and a quick swipe never move a zone."""
+    url = page.url.split("#", 1)[0].rstrip("/")
+    previous = page.request.get(url + "/api/state").json()["show"]
+    square = [[.3, .3], [.7, .3], [.7, .7], [.3, .7]]
+    assert page.request.post(url + "/api/configure", data={"duration": 8, "outputs": [{"zones": [
+        {"name": "Window", "mode": "color", "points": square}]}]}).ok
+    page.locator('#rail button[aria-label="Projection"]').click()
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    canvas = page.get_by_label("Projector contour editor")
+    root = page.locator(".pz-root")
+    zones = lambda: page.evaluate("App.state.show.outputs[0].zones")
+    cdp = page.context.new_cdp_session(page)
+
+    def touch(kind, *points):
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i}
+                                                                            for i, (x, y) in enumerate(points)]})
+
+    def at(x, y):
+        box = canvas.bounding_box()
+        return box["x"] + x * box["width"], box["y"] + y * box["height"]
+
+    # Drawing: the Undo button and Ctrl+Z take back a point, and the finished zone stays.
+    canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+    page.get_by_role("button", name="＋ Add zone").click()
+    page.get_by_role("button", name="Draw zone").click()
+    canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+    remove = root.get_by_role("button", name="Remove last point")
+    expect(remove).to_be_disabled()
+    expect(root.get_by_role("button", name="Undo", exact=True)).to_be_hidden()
+    for point in ((.05, .05), (.2, .05), (.2, .2)):
+        page.touchscreen.tap(*at(*point))
+    close = page.get_by_role("button", name="Close contour")
+    expect(close).to_be_enabled()
+    remove.click()
+    expect(close).to_be_disabled()
+    for _ in range(4):
+        page.keyboard.press("Control+z")
+    expect(remove).to_be_disabled()
+    page.wait_for_timeout(300)
+    assert [z["name"] for z in zones()] == ["Window"] and zones()[0]["points"] == square, zones()
+    page.get_by_role("button", name="Cancel", exact=True).click()
+
+    # Two fingers zoom the view; neither moves the zone, not even the one that already had moved it.
+    canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+    first, second = at(.45, .5), at(.55, .5)
+    touch("touchStart", first)
+    touch("touchMove", (first[0] - 20, first[1]))
+    touch("touchStart", (first[0] - 20, first[1]), second)
+    for step in range(1, 7):
+        touch("touchMove", (first[0] - 20 - 8 * step, first[1]), (second[0] + 8 * step, second[1]))
+        page.wait_for_timeout(20)
+    touch("touchEnd")
+    expect(page.get_by_role("button", name="Reset zoom")).not_to_have_text("100%")
+    page.wait_for_timeout(500)
+    assert zones()[0]["points"] == square, zones()
+    page.get_by_role("button", name="Reset zoom").click()
+
+    # A quick swipe up over the zone scrolls the page and leaves the zone where it was.
+    canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+    top = canvas.bounding_box()["y"]
+    start = at(.5, .65)
+    touch("touchStart", start)
+    for step in range(1, 9):
+        touch("touchMove", (start[0], start[1] - 25 * step))
+        page.wait_for_timeout(16)
+    touch("touchEnd")
+    page.wait_for_timeout(600)
+    assert zones()[0]["points"] == square, zones()
+    assert canvas.bounding_box()["y"] < top - 50, "the swipe did not scroll the page"
+    # A finger that moves it on purpose still does.
+    canvas.evaluate("node => node.scrollIntoView({block: 'center'})")
+    start = at(.5, .5)
+    touch("touchStart", start)
+    page.wait_for_timeout(200)
+    for step in range(1, 7):
+        touch("touchMove", (start[0], start[1] + 5 * step))
+        page.wait_for_timeout(40)
+    touch("touchEnd")
+    page.wait_for_function("y => App.state.show.outputs[0].zones[0].points[0][1] > y + .05", arg=square[0][1])
     assert page.request.post(url + "/api/configure", data=previous).ok
 
 

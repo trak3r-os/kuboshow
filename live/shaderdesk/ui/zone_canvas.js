@@ -4,7 +4,8 @@ const ZoneCanvas = (() => {
   const button = (text, label, fn) => App.el('button', {class: 'btn sm', type: 'button', 'aria-label': label,
     title: label, onclick: fn}, text);
 
-  function createViewport(canvas, redraw, isEditing) {
+  // `onPinch` is told when a second finger lands, so that the editor drops whatever the first one had begun.
+  function createViewport(canvas, redraw, isEditing, onPinch) {
     let scale = 1, left = 0, top = 0, panMode = false, pointerId = null, startX, startY;
     const minus = button('−', 'Zoom out', () => zoomAt(.5));
     const fit = button('100%', 'Reset zoom', reset);
@@ -21,6 +22,7 @@ const ZoneCanvas = (() => {
       pan.setAttribute('aria-pressed', String(panMode));
       pan.classList.toggle('on', panMode);
       canvas.style.cursor = panMode ? 'grab' : 'crosshair';
+      canvas.style.touchAction = panMode ? 'none' : '';       // else a swipe up or down scrolls the page
       redraw();
     }
     function reset() { scale = 1; left = top = 0; pointerId = null; resize(); }
@@ -44,6 +46,43 @@ const ZoneCanvas = (() => {
       const rect = canvas.getBoundingClientRect();
       zoomAt(e.deltaY > 0 ? 1/1.2 : 1.2, e.clientX - rect.left, e.clientY - rect.top);
     }, {passive: false});
+    // Two fingers zoom and move the view, and never edit it.
+    const fingers = new Map();
+    let pinch = null;
+    const spot = e => { const rect = canvas.getBoundingClientRect(); return [e.clientX - rect.left, e.clientY - rect.top]; };
+    function pair() {
+      const [a, b] = [...fingers.values()];
+      return {span: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2};
+    }
+    canvas.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch') return;
+      if (e.isPrimary) { fingers.clear(); pinch = null; }
+      fingers.set(e.pointerId, spot(e));
+      if (fingers.size < 2) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (fingers.size > 2) return;
+      onPinch?.();
+      pointerId = null;
+      pinch = {...pair(), scale, left, top};
+    }, true);
+    canvas.addEventListener('pointermove', e => {
+      if (!fingers.has(e.pointerId)) return;
+      fingers.set(e.pointerId, spot(e));
+      if (!pinch) return;
+      e.stopImmediatePropagation();
+      if (fingers.size < 2) return;
+      const now = pair();
+      scale = App.clamp(pinch.scale * now.span / pinch.span, 1, 8);
+      left = now.x - (pinch.x - pinch.left) * scale / pinch.scale;
+      top = now.y - (pinch.y - pinch.top) * scale / pinch.scale;
+      resize();
+    }, true);
+    for (const event of ['pointerup', 'pointercancel']) {
+      canvas.addEventListener(event, e => { if (fingers.delete(e.pointerId) && pinch) e.stopImmediatePropagation(); }, true);
+    }
+    canvas.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
+    canvas.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
     canvas.addEventListener('pointerdown', e => {
       if (isEditing() || !e.isPrimary || (e.button !== 1 && !(panMode && e.button === 0))) return;
       e.preventDefault();
