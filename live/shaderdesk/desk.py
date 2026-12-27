@@ -18,6 +18,8 @@ from urllib.parse import parse_qs, unquote
 import agent_api
 import brand_assets
 import catalog
+import creatures
+import creatures_http
 import hubctl
 import instant
 import rutas
@@ -179,12 +181,17 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._serve_poster(self.path.partition("?")[0].removeprefix("/media/posters/"))
         elif self.path.startswith("/assets/preview/"):
             self._serve_motion_preview(self.path.removeprefix("/assets/preview/"))
+        elif creatures_http.wants(self.path):
+            creatures_http.serve_get(self)
         elif self.path.startswith("/ui/"):
             self._serve_static(self.path[4:])
         else:
             self.send_error(404, "Not Found")
 
     def do_POST(self) -> None:
+        if self.path.startswith("/api/draw/"):      # guests: their own check, never through the show's routes
+            creatures_http.serve_post(self)
+            return
         if self._operator_session(self.path) or not self._permit_write(self.path):
             return
         if self.path == "/mcp" or self.path.startswith("/api/agent/"):
@@ -784,6 +791,7 @@ def main() -> None:
     store.netinfo = NetInfo(args.port)
     store.set_display("none" if args.headless or args.mesa else "screen", args.no_screen_reason)
     store.banner = Banner(args.banner)
+    store.creatures = creatures.Tank(data_dir, url=lambda: creatures_http.guest_url(store))
     store.songs = SongLibrary(Path(args.video_data or data_dir) / "songs")
     store.av_output = AVOutput(args.recording_dir or data_dir / "recordings",
                                create_directory=args.recording_dir is None)

@@ -14,6 +14,7 @@ from threading import RLock
 from uuid import uuid4
 
 import audio_presets
+from creatures_http import launches as creatures_launches
 from event_settings import rundown_status
 from history import EditHistory, Gesture, document_edit
 from layers import validate_layers
@@ -83,6 +84,7 @@ def _scene_looks(items):
 
 class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay, ShowPrepare):
     health = None              # health.Health, attached by desk.py
+    creatures = None           # creatures.Tank: drawings from phones, live only, attached by desk.py
 
     def __init__(self, data=None, clock=time.monotonic, media=None):
         self._lock = RLock()
@@ -468,6 +470,7 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay, ShowPrepare
             "network": self._network_state(),
             "recording": self._recording_state(pos),
             "play": self._play_state(),
+            "creatures": self.creatures.summary() if self.creatures is not None else None,
             "venues": self._venues.list(),
             "zoneCalibration": self._zone_calibration_state(),
             "mappingTemplates": self._mappings.list(),
@@ -1848,6 +1851,9 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay, ShowPrepare
             try:
                 rule = action.get("rule")
                 t = action.get("type")
+                if (self.creatures is not None and rule == "pad"       # a hand on a pad wins over a creatures' world
+                        and creatures_launches(t, action.get("command"))):
+                    self.creatures.launched()
                 if t == "set":
                     param = action["param"]
                     value = action["value"]

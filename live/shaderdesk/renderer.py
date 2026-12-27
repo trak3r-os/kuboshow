@@ -85,6 +85,8 @@ class Renderer(Input):
         self._banner_pass = None
         self._overlay = None            # overlay_gl.OverlayLayer, only while there is a text or logo
         self._overlay_failed = False
+        self._creatures = None          # creatures_gl.CreatureLayer, only while the creatures are on
+        self._creatures_failed = False
         self._zone_calibration_pass = None
         self._av_capture = None
         self._scene_revision = self._scene_fade_id = 0
@@ -229,14 +231,19 @@ class Renderer(Input):
         self._last_seconds = time
         self._frame = int(frame)
 
+        tank = getattr(self.store, "creatures", None)
         if showing_held:
             self._draw_held()
+        elif self._creatures is not None and tank is not None and self._creatures.covers(snapshot, tank):
+            self._draw_covered(snapshot)        # a world hides it all: the scene underneath need not be drawn
         else:
             self._draw_scene(snapshot, time, thawed=self._held and not freeze)
             if freeze and not self._held and not blackout:
                 self._hold()
         if not freeze and self._held:
             self._drop_hold()
+        if self._creatures is not None or tank is not None and tank.on:
+            self._draw_creatures(snapshot, tank, time)     # under the text and logo
         # Over everything, also over a frozen picture, and before the captures: the monitor and recordings show it.
         if snapshot.get("_overlay") or self._overlay is not None:
             self._draw_overlay(snapshot, time)
@@ -518,6 +525,36 @@ class Renderer(Input):
         except Exception as error:  # words over the picture must never take the picture down
             print("text and logo disabled: %s: %s" % (type(error).__name__, error), flush=True)
             self._overlay_failed = True
+
+    def _draw_covered(self, snapshot):
+        GL = self._gl
+        for projection in self._projections:
+            projection.select()
+            GL.glViewport(0, 0, self._width, self._height)
+            GL.glClearColor(0.0, 0.0, 0.0, 1.0)
+            GL.glClear(GL.GL_COLOR_BUFFER_BIT)
+            projection.output.finish(dict(snapshot, blackout=True))     # no trails of it when the scene is back
+
+    def _draw_creatures(self, snapshot, tank, time):
+        if self._creatures_failed:
+            return
+        try:
+            if self._creatures is None:
+                from creatures_gl import CreatureLayer
+                self._creatures = CreatureLayer(self._gl, self._width, self._height)
+            chart = snapshot.get("_zone_calibration")
+            address = self._netinfo.qr_url() if self._netinfo is not None else None
+            if not self._creatures.draw(snapshot, self._projections, tank, address and address + "/draw",
+                                        chart["output"] if chart else None, time,
+                                        (self._decks.ancho, self._decks.alto), self._vao,
+                                        instant=self._offline):
+                self._creatures.release()
+                self._creatures = None
+        except Exception as error:  # guests' creatures must never take the picture down
+            traceback.print_exc()
+            print("creatures disabled: %s: %s" % (type(error).__name__, error), flush=True)
+            self._creatures, self._creatures_failed = None, True
+            self._gl.glBindFramebuffer(self._gl.GL_FRAMEBUFFER, 0)
 
     def _draw_banner(self):
         if self._banner is None or self._netinfo is None or not self._banner.visible():
