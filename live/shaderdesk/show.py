@@ -83,6 +83,7 @@ def _scene_looks(items):
 
 class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay, ShowPrepare):
     health = None              # health.Health, attached by desk.py
+    game = None                # game_host.GameHost, attached by desk.py: a game on the wall holds the autopilots
 
     def __init__(self, data=None, clock=time.monotonic, media=None):
         self._lock = RLock()
@@ -475,6 +476,7 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay, ShowPrepare
             "installation": self._installer.state() if self._installer is not None else None,
             "recovery": self.recovery.status() if self.recovery is not None else None,
             "health": self.health.snapshot if self.health else None,
+            "game": self.game.status() if self.game else None,
             **self._prepare_state(),
         }
 
@@ -938,6 +940,9 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay, ShowPrepare
         """Auto-cycle: launch the next cue when it is due. Runs with the renderer, not in the browser."""
         auto, cues = self._scenes.auto, self._doc["cues"]
         if not auto.on:
+            return
+        if self.game is not None and self.game.on:
+            auto.restart()
             return
         if self._blackout or not cues:
             auto.stop()

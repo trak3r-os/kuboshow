@@ -18,6 +18,8 @@ from urllib.parse import parse_qs, unquote
 import agent_api
 import brand_assets
 import catalog
+import game_api
+import game_host
 import hubctl
 import instant
 import rutas
@@ -53,6 +55,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._serve_html()
         elif self.path.partition("?")[0] == "/facade":
             self._serve_html("facade.html")
+        elif self.path.partition("?")[0] == "/game":
+            self._serve_html("game.html")
         elif self.path.partition("?")[0] == "/preview.jpg":
             self._serve_preview()
         elif self.path.partition("?")[0] == "/staged-preview.jpg":
@@ -185,6 +189,9 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self.send_error(404, "Not Found")
 
     def do_POST(self) -> None:
+        if self.path.startswith("/api/game/") and self.path != "/api/game/control":
+            game_api.guest(self)
+            return
         if self._operator_session(self.path) or not self._permit_write(self.path):
             return
         if self.path == "/mcp" or self.path.startswith("/api/agent/"):
@@ -689,6 +696,14 @@ def _run_gui(store: Store, args: argparse.Namespace) -> None:
         pass
 
 
+def _aspect(mode: str) -> float:
+    try:
+        width, height = map(int, mode.lower().split("x"))
+        return width / height
+    except (ValueError, ZeroDivisionError):
+        return 4 / 3
+
+
 def _seed_hub(mgr: "hubctl.HubManager", args: argparse.Namespace) -> None:
     given = args.midi is not None or args.audio is not None or args.osc is not None or args.gpio or args.simulate
     if not given:
@@ -782,6 +797,7 @@ def main() -> None:
     user_images.set_dir(data_dir / "images")
     store.shader_compiler = None if args.headless else user_shaders.CompileQueue()
     store.netinfo = NetInfo(args.port)
+    store.game = game_host.GameHost(game_api.StoreSource(store), _aspect(args.mode))
     store.set_display("none" if args.headless or args.mesa else "screen", args.no_screen_reason)
     store.banner = Banner(args.banner)
     store.songs = SongLibrary(Path(args.video_data or data_dir) / "songs")

@@ -85,6 +85,7 @@ class Renderer(Input):
         self._banner_pass = None
         self._overlay = None            # overlay_gl.OverlayLayer, only while there is a text or logo
         self._overlay_failed = False
+        self._game_pass = None          # game_gl.GamePass, only while a wall game is on
         self._zone_calibration_pass = None
         self._av_capture = None
         self._scene_revision = self._scene_fade_id = 0
@@ -206,7 +207,7 @@ class Renderer(Input):
         # recordings, the preview or the feedback history.
         self._projections[0].select()
         chart = None if job is not None else self._chart
-        if chart is None or chart["output"] != self._projections[0].index:
+        if self._game_pass is None and (chart is None or chart["output"] != self._projections[0].index):
             self._draw_banner()
         if watch is not None:
             watch.end()
@@ -222,14 +223,22 @@ class Renderer(Input):
         freeze = bool(snapshot.get("freeze"))
         blackout = bool(snapshot.get("blackout"))
         showing_held = freeze and self._held and not blackout
-        if not showing_held:        # a held frame costs next to nothing: it would mislead the governor
+        game_on = getattr(getattr(self.store, "game", None), "on", False)
+        if not game_on and self._game_pass is not None:
+            self._game_pass.release()
+            self._game_pass = None
+        if not showing_held and not game_on:        # a held frame costs next to nothing: it would mislead the governor
             self._quality(snapshot, start)
         last = getattr(self, "_last_seconds", time)
         self._time += float(snapshot.get("speed", 0.0)) * (time - last)
         self._last_seconds = time
         self._frame = int(frame)
 
-        if showing_held:
+        game = getattr(self.store, "game", None)
+        picture = game.picture() if game is not None and game.on and chart is None and not self._offline else None
+        if picture is not None:
+            self._draw_game(game, picture, snapshot, time)
+        elif showing_held:
             self._draw_held()
         else:
             self._draw_scene(snapshot, time, thawed=self._held and not freeze)
@@ -242,6 +251,20 @@ class Renderer(Input):
             self._draw_overlay(snapshot, time)
         self._rendered = True
         self._chart = chart
+
+    def _draw_game(self, game, picture, snapshot, time):
+        """A wall game takes the first output. The show is left as it is, so stopping brings it straight back."""
+        try:
+            if len(self._projections) > 1:
+                self._draw_scene(snapshot, time, thawed=False)
+            if self._game_pass is None:
+                from game_gl import GamePass
+                self._game_pass = GamePass(self._gl, self._width, self._height, self._vao)
+            self._projections[0].select()
+            self._game_pass.draw(picture, time)
+        except Exception:       # a game must never take the picture down
+            traceback.print_exc()
+            game.stop("The game could not be drawn")
 
     # --- the walk that gets the show ready (prepare.py) ---
     def _take_cover(self):

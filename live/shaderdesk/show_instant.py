@@ -116,7 +116,7 @@ class ShowInstant:
 
     def _tick_play(self):
         player = self._player
-        if self._blackout or self._freeze:
+        if self._blackout or self._freeze or (self.game is not None and self.game.on):
             player.hold()
         elif player.due():
             self._launch_look(player.random_look(player.auto_mood), vary=True)
