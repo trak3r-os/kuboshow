@@ -92,6 +92,24 @@
     .sc-mini { min-width: var(--touch); padding-inline: .5rem; }
     .sc-mini:disabled { opacity: .35; cursor: default; }
     .sc-cuebtns { display: flex; gap: .25rem; margin-inline-start: auto; }
+    .sc-miss { align-self: flex-start; background: var(--amber); color: var(--amber-ink); font-weight: 700; font-size: .8rem;
+      border-radius: var(--r-xs); padding: .15rem .45rem; overflow-wrap: anywhere; }
+    .sc-miss:empty { display: none; }
+    .sc-cue .sc-miss { order: 9; flex-basis: 100%; }
+    .sc-numbtn { min-width: var(--touch); padding-inline: 0; font-family: var(--mono); }
+    body:not(.is-direct) .p-scenes .locked-only { display: none; }
+    .dlg.sc-edit { width: min(420px, calc(100vw - 24px)); }
+    .sc-edit .sc-field, .sc-edit label { display: grid; gap: .25rem; margin-bottom: .75rem; }
+    .sc-edit select, .sc-edit input[type=number] { min-height: var(--touch); }
+    .sc-edit .sc-check { display: flex; }
+
+    /* On a phone, running the show comes first: the cue list and its GO, then the scenes, then saving a new one.
+       Previous and Next are in the bar at the bottom there (live_bar.js), so the row at the top goes. */
+    @media ${LiveLogic.PHONE} {
+      .sc-layout.has-cues > .sc-cue-card { order: -1; }
+      body.has-bar .p-scenes .cue-live { display: none; }
+      body.has-bar.basic-view .p-scenes .cue-bar { display: none; }
+    }
     @media (max-width: 560px) {
       .sc-cards { grid-template-columns: 1fr; }
       .sc-card { flex-direction: row; }
@@ -115,7 +133,7 @@
     const take = button('Take', () => takeAction(), { class: 'btn pri' });
     const clear = button('Clear staged cue', () => clearAction(), { class: 'btn bad' });
 
-    const liveGroup = App.el('div', { class: 'cue-group' },
+    const liveGroup = App.el('div', { class: 'cue-group cue-live' },
       App.el('span', { class: 'cue-group-label' }, 'Live'),
       prev, next, liveStatus);
     const cost = App.cost.badge();          // how the staged scene will run on the Pi; never blocks Take
@@ -225,7 +243,7 @@
   const FADES = [['Cut', 0], ['1 s', 1], ['2 s', 2], ['5 s', 5]];
   const deckLabels = () => ({ ...(App.schema?.deckA?.option_labels || {}) });
 
-  let nav, root, nameInput, fadeInput, addToCues, saveButton, fadeButtons, cardsBox, cueBox, goButton, cueHint;
+  let layout, nav, root, nameInput, fadeInput, addToCues, saveButton, fadeButtons, cardsBox, cueBox, goButton, cueHint;
   let styleSelect, autoButton, autoInterval, autoUnit, autoStatus, autoKey;
   let nameTouched = false, dragging = false;
   let cardsKey, cueKey, cards = new Map(), cueRows = [];
@@ -265,10 +283,13 @@
     autoButton = App.el('button', { type: 'button', class: 'btn', 'aria-pressed': 'false',
       title: 'Keep launching the next cue, wrapping around at the end. Blackout stops it.',
       onclick: () => sendAuto(!App.state.scene.auto.on) }, 'Auto-cycle');
+    const autoChanged = () => {
+      App.autoChoice?.(autoUnit.value, autoInterval.valueAsNumber);      // the Auto button of the phone bar uses it too
+      if (App.state.scene.auto.on) sendAuto(true);
+    };
     autoInterval = App.el('input', { type: 'number', min: 1, max: 3600, step: 1, value: 10, 'aria-label': 'Auto-cycle interval',
-      onchange: () => { if (App.state.scene.auto.on) sendAuto(true); } });
-    autoUnit = App.el('select', { 'aria-label': 'Auto-cycle unit',
-      onchange: () => { if (App.state.scene.auto.on) sendAuto(true); } },
+      onchange: autoChanged });
+    autoUnit = App.el('select', { 'aria-label': 'Auto-cycle unit', onchange: autoChanged },
       App.el('option', { value: 'seconds' }, 'seconds'), App.el('option', { value: 'bars' }, 'bars'));
     autoStatus = App.el('span', { role: 'status' });
     const autoRow = App.el('div', { class: 'sc-auto' }, autoButton, App.el('label', {}, 'every', autoInterval), autoUnit, autoStatus);
@@ -276,15 +297,16 @@
     const loadCatalog = () => App.shaderCatalog().then(list => { catalog = new Map(list.map(shader => [shader.id, shader])); cardsKey = null; }).catch(() => {});
     App.on('shaders', loadCatalog);
     loadCatalog();
-    root.append(nav.root, App.el('div', { class: 'sc-layout' },
+    layout = App.el('div', { class: 'sc-layout' },
       App.el('section', { class: 'card edit-only', 'aria-label': 'Save this look' },
         App.el('h2', {}, 'Save this look'),
         App.el('p', { class: 'sc-lead' }, 'Saves what is on the output right now (shader, decks, sliders, layers) as a scene you can bring back with one tap.'),
         form),
       App.el('section', { class: 'card', 'aria-label': 'Scenes' }, App.el('h2', {}, 'Scenes'), cardsBox),
-      App.el('section', { class: 'card', 'aria-label': 'Cue list' },
+      App.el('section', { class: 'card sc-cue-card', 'aria-label': 'Cue list' },
         App.el('h2', {}, 'Cue list'),
-        App.el('div', { class: 'sc-cuehead' }, cueHint, goButton), autoRow, cueBox)));
+        App.el('div', { class: 'sc-cuehead' }, cueHint, goButton), autoRow, cueBox));
+    root.append(nav.root, layout);
   }
 
   function sendAuto(on) {
@@ -361,12 +383,14 @@
     thumb.append(App.el('span', { class: 'sc-live' }, 'Live'));
     const where = App.el('span', { class: 'chip' });
     const cost = App.cost.badge();
+    const missing = App.el('div', { class: 'sc-miss' });
     const launch = button('Launch', () => command('launch', { name }),
       { class: 'btn pri sc-launch', 'aria-label': 'Launch ' + name, 'aria-pressed': 'false' });
     const stage = button('Stage', () => command('stage', { name }), { class: 'btn advanced', 'aria-label': 'Stage scene ' + name });
     const close = el => { const d = el.closest('details'); if (d) d.open = false; };
     const more = App.el('details', { class: 'sc-more edit-only' }, App.el('summary', { 'aria-label': 'Edit ' + name }, 'Edit'),
       App.el('div', { class: 'sc-more-body' },
+        button('Fade and transition', event => { close(event.target); editFade(name); }, { 'aria-label': 'Fade and transition of ' + name }),
         button('Rename', event => { close(event.target); renameScene(name); }, { 'aria-label': 'Rename ' + name }),
         button('Update from screen', event => { close(event.target); updateScene(scene); },
           { 'aria-label': 'Overwrite ' + name + ' with what is on screen now', title: 'Overwrite this scene with what is on screen now' }),
@@ -375,11 +399,50 @@
         button('Delete', event => { close(event.target); deleteScene(name); }, { class: 'btn bad', 'aria-label': 'Delete ' + name })));
     const card = App.el('article', { class: 'sc-card', 'data-scene': name }, thumb,
       App.el('div', { class: 'sc-body' },
-        App.el('div', { class: 'sc-title' }, name),
+        App.el('div', { class: 'sc-title' }, name), missing,
         App.el('div', { class: 'sc-meta' },
           App.el('span', { class: 'chip', title: fade ? `Comes in over ${fade} s` : 'Switches immediately' }, SceneLogic.fadeLabel(fade, transition)), where, cost),
         App.el('div', { class: 'sc-acts' }, launch, stage), more));
-    return { card, launch, where, cost };
+    return { card, launch, where, cost, missing };
+  }
+
+  /* How a scene comes in, changed where it is: nothing is launched and nothing is typed again. */
+  function editFade(name) {
+    const scene = App.state.show.scenes.find(s => s.name === name);
+    if (!scene) return;
+    const fade = App.el('input', { type: 'number', min: 0, max: 15, step: .5, value: scene.fade, 'aria-label': 'Fade (s)', oninput: () => paint() });
+    const chips = FADES.map(([text, seconds]) => button(text, () => { fade.value = seconds; paint(); },
+      { 'aria-label': 'Fade ' + (seconds ? text : 'none (cut)') }));
+    const paint = () => chips.forEach((chip, i) => {
+      chip.classList.toggle('on', fade.valueAsNumber === FADES[i][1]);
+      chip.setAttribute('aria-pressed', String(fade.valueAsNumber === FADES[i][1]));
+    });
+    const style = App.el('select', { 'aria-label': 'Transition style' },
+      SceneLogic.TRANSITIONS.map(([value, text]) => App.el('option', { value }, text)));
+    style.value = scene.transition || SceneLogic.TRANSITIONS[0][0];
+    const all = App.el('input', { type: 'checkbox' });
+    const dialog = App.el('dialog', { class: 'dlg sc-edit', 'aria-labelledby': 'sc-edit-title' },
+      App.el('h2', { id: 'sc-edit-title' }, 'How “' + name + '” comes in'),
+      App.el('form', { novalidate: true, onsubmit: event => { event.preventDefault(); apply(); } },
+        App.el('div', { class: 'sc-field' }, App.el('span', {}, 'Fade'), App.el('div', { class: 'sc-chips', role: 'group', 'aria-label': 'Fade presets' }, chips)),
+        App.el('label', {}, 'Fade (s)', fade), App.el('label', {}, 'Transition', style),
+        App.el('label', { class: 'sc-check' }, all, 'Use for all scenes'),
+        App.el('div', { class: 'dlg-actions' }, button('Cancel', () => dialog.close()), App.el('button', { type: 'submit', class: 'btn pri' }, 'Apply'))));
+    async function apply() {
+      const seconds = fade.valueAsNumber;
+      if (!(seconds >= 0 && seconds <= 15)) { App.toast('The fade must be between 0 and 15 seconds', 'bad'); return; }
+      const targets = App.state.show.scenes.filter(s => all.checked || s.name === name);
+      const before = Object.fromEntries(targets.map(s => [s.name, { fade: s.fade, transition: s.transition || SceneLogic.TRANSITIONS[0][0] }]));
+      const wanted = Object.fromEntries(targets.map(s => [s.name, { fade: seconds, transition: style.value }]));
+      dialog.close();
+      if (!await command('fade', { scenes: wanted })) return;
+      App.toast(`${all.checked ? targets.length + ' scenes' : '“' + name + '”'}: ${SceneLogic.fadeLabel(seconds, style.value)}`, 'ok',
+        { ms: 8000, action: { label: 'Undo', run: () => command('fade', { scenes: before }) } });
+    }
+    dialog.addEventListener('close', () => dialog.remove());
+    document.body.append(dialog);
+    paint();
+    dialog.showModal();
   }
 
   async function renameScene(name) {
@@ -436,13 +499,35 @@
     if (scene) play.append(App.el('small', {}, SceneLogic.fadeLabel(scene.fade, scene.transition)));
     const grip = button('⋮⋮', null, { class: 'btn sc-grip edit-only', 'aria-label': `Drag to move cue ${i + 1}`, title: 'Drag to reorder' });
     grip.addEventListener('pointerdown', event => startDrag(event, li, i));
-    const li = App.el('li', { class: 'sc-cue' }, grip, App.el('span', { class: 'sc-num' }, String(i + 1)), play, tag,
+    const number = button(String(i + 1), () => moveTo(i), { class: 'btn sc-numbtn edit-only',
+      'aria-label': `Move cue ${i + 1} to another place`, title: 'Move to another place' });
+    const missing = App.el('div', { class: 'sc-miss' });
+    const li = App.el('li', { class: 'sc-cue' }, grip, number, App.el('span', { class: 'sc-num locked-only' }, String(i + 1)), play, tag, missing,
       App.el('div', { class: 'sc-cuebtns' },
         button('Stage', () => command('stage', { index: i }), { class: 'btn sc-mini advanced', 'aria-label': `Stage cue ${i + 1} ${name}` }),
         button('↑', () => setCues(SceneLogic.move(cues, i, i - 1)), { class: 'btn sc-mini edit-only', 'aria-label': `Move cue ${i + 1} up`, disabled: i === 0 }),
         button('↓', () => setCues(SceneLogic.move(cues, i, i + 1)), { class: 'btn sc-mini edit-only', 'aria-label': `Move cue ${i + 1} down`, disabled: i === cues.length - 1 }),
         button('×', () => setCues(cues.filter((_, k) => k !== i)), { class: 'btn sc-mini edit-only', 'aria-label': `Remove cue ${i + 1}`, title: 'Remove from the cue list (the scene stays)' })));
-    return { li, play, tag };
+    return { li, play, tag, missing, name };
+  }
+
+  /* A far move with one choice, for a phone: ten taps on an arrow otherwise. */
+  function moveTo(from) {
+    const cues = App.state.show.cues;
+    const place = App.el('select', { 'aria-label': 'New position' },
+      cues.map((name, i) => App.el('option', { value: i }, i === from ? `${i + 1} (where it is)` : `${i + 1} (now: ${name})`)));
+    place.value = from;
+    const dialog = App.el('dialog', { class: 'dlg sc-edit', 'aria-labelledby': 'sc-move-title' },
+      App.el('h2', { id: 'sc-move-title' }, 'Move “' + cues[from] + '”'),
+      App.el('form', { onsubmit: event => {
+        event.preventDefault();
+        dialog.close();
+        if (Number(place.value) !== from) setCues(SceneLogic.move(cues, from, Number(place.value)));
+      } }, App.el('label', {}, 'To position', place),
+      App.el('div', { class: 'dlg-actions' }, button('Cancel', () => dialog.close()), App.el('button', { type: 'submit', class: 'btn pri' }, 'Move'))));
+    dialog.addEventListener('close', () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
   }
 
   function drawCues(cues) {
@@ -469,8 +554,12 @@
     li.classList.add('drag');
     rows.forEach(r => r !== li && r.classList.add('settle'));
     handle.setPointerCapture(event.pointerId);
+    // Near the top or the bottom of the panel the list scrolls by itself, and the rows' places move with it.
+    const scroller = li.closest('#main'), startScroll = scroller.scrollTop;
+    let pointer = startY, frame = 0;
     const place = y => {
-      const dy = y - startY;
+      pointer = y;
+      const dy = y - startY + scroller.scrollTop - startScroll;
       li.style.transform = `translateY(${dy}px)`;
       target = SceneLogic.dropIndex(centers, from, centers[from] + dy);
       rows.forEach((r, i) => {
@@ -479,8 +568,22 @@
         r.style.transform = shift ? `translateY(${shift}px)` : '';
       });
     };
+    const scroll = () => {
+      const box = scroller.getBoundingClientRect(), edge = 80;      // the chip of shell_chip.js covers the lowest 60 px
+      const list = cueBox.getBoundingClientRect();        // no further than the end of the list
+      const speed = pointer < box.top + edge && list.top < box.top + edge ? pointer - box.top - edge
+        : pointer > box.bottom - edge && list.bottom > box.bottom - edge ? pointer - box.bottom + edge : 0;
+      if (speed) {
+        const at = scroller.scrollTop;
+        scroller.scrollTop = at + Math.max(-14, Math.min(14, speed / 4));
+        if (scroller.scrollTop !== at) place(pointer);
+      }
+      frame = requestAnimationFrame(scroll);
+    };
+    frame = requestAnimationFrame(scroll);
     const move = e => place(e.clientY);
     const finish = commit => {
+      cancelAnimationFrame(frame);
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', up);
       handle.removeEventListener('pointercancel', cancel);
@@ -499,6 +602,11 @@
     handle.addEventListener('pointercancel', cancel);
   }
 
+  function paintMissing(node, files) {
+    const text = files ? '⚠ Missing ' + files.join(', ') : '';
+    if (node.textContent !== text) node.textContent = text;
+  }
+
   function render(state) {
     nav.render(state);
     renderAuto(state);
@@ -512,6 +620,7 @@
     const estimates = App.cost.scenes(state);
     for (const [name, c] of cards) {
       App.cost.paint(c.cost, estimates.get(name));
+      paintMissing(c.missing, state.missing?.[name]);
       const on = name === current;
       c.card.classList.toggle('on', on);
       if (c.launch.getAttribute('aria-pressed') !== String(on)) c.launch.setAttribute('aria-pressed', String(on));
@@ -519,7 +628,9 @@
       if (c.where.textContent !== text) c.where.textContent = text;
     }
     const nextIndex = SceneLogic.nextCue(cue, cues.length);
+    layout.classList.toggle('has-cues', cues.length > 0);
     cueRows.forEach((row, i) => {
+      paintMissing(row.missing, state.missing?.[row.name]);
       const live = i === cue, next = i === nextIndex, isStaged = staged && staged.cue === i;
       row.li.classList.toggle('on', live);
       row.li.classList.toggle('next', next && !live);

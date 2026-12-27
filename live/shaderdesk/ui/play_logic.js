@@ -7,15 +7,27 @@ const PlayLogic = (() => {
 
   const hasZones = state => (state.show.outputs || []).some(o => (o.zones || []).some(z => z.enabled !== false));
 
-  /* Tabs of the page: the looks around the walls need zones to draw around, and the scenes of the show need scenes. */
+  /* Tabs of the page: the scenes of the show come first when it has any; the looks around the walls need zones to
+     draw around. */
   const moods = (catalogue, state) => {
     const list = catalogue.moods.filter(m => m.id !== 'walls' || hasZones(state));
-    return (state.show.scenes || []).length ? [...list, { id: SCENES, label: 'My scenes', color: 'white' }] : list;
+    return (state.show.scenes || []).length ? [{ id: SCENES, label: 'My scenes', color: 'white' }, ...list] : list;
   };
 
-  /* The tiles of a tab: [{key, name, thumb, on, command}] */
+  /* The scenes in the order the show runs: the cue list first (at its first place there), then the rest.
+     [{scene, cue}], cue from 1 or null. */
+  const inCueOrder = show => {
+    const cues = show.cues || [];
+    return show.scenes.map(scene => ({ scene, at: cues.indexOf(scene.name) }))
+      .sort((a, b) => (a.at < 0 ? cues.length : a.at) - (b.at < 0 ? cues.length : b.at))
+      .map(({ scene, at }) => ({ scene, cue: at < 0 ? null : at + 1 }));
+  };
+
+  /* The tiles of a tab: [{key, name, thumb, on, scene | look}]; a scene also has its cue number and the files it
+     misses. */
   const tiles = (catalogue, state, mood) => mood === SCENES
-    ? state.show.scenes.map(s => ({ key: 'scene:' + s.name, name: s.name, thumb: s.shader, on: state.scene.current === s.name, scene: s.name }))
+    ? inCueOrder(state.show).map(({ scene: s, cue }) => ({ key: 'scene:' + s.name, name: s.name, thumb: s.shader,
+      on: state.scene.current === s.name, scene: s.name, cue, missing: (state.missing || {})[s.name] || null }))
     : catalogue.looks.filter(l => l.mood === mood)
       .map(l => ({ key: l.id, name: l.name, thumb: 'look_' + l.id, on: state.play.look === l.id, look: l.id }));
 

@@ -50,6 +50,13 @@ test('fingerprint ignores blackout but sees real edits', () => {
   assert.equal(S.fingerprint(null), '');
 });
 
+test('fingerprint ignores what only launching scenes changed', () => {
+  const saved = { name: 'A', base: { hue: 0.5, mix: 0 } };
+  const launched = { name: 'A', base: { hue: 0.9, mix: 0, vmode: 'pingpong' } };
+  assert.equal(S.fingerprint(launched, { hue: 0.5, vmode: null }), S.fingerprint(saved, {}));
+  assert.notEqual(S.fingerprint(launched, { hue: 0.5 }), S.fingerprint(saved));     // vmode is then an edit
+});
+
 test('digest is stable and sensitive', () => {
   assert.equal(S.digest('abc'), S.digest('abc'));
   assert.notEqual(S.digest('abc'), S.digest('abd'));

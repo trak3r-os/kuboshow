@@ -9,9 +9,14 @@
       const btn = document.getElementById('direct');
       btn.addEventListener('click', () => this.toggle());
       document.addEventListener('keydown', (e) => this.onKey(e));
+      // A phone reloads the page by itself: Perform stays on, in this tab.
+      let was = null;
+      try { was = sessionStorage.getItem('desk.perform'); } catch (_) {}
+      if (was === '1') A.on('ready', () => { if (!this.active) this.toggle(); });
     },
     toggle() {
       this.active = !this.active;
+      try { sessionStorage.setItem('desk.perform', this.active ? '1' : ''); } catch (_) {}
       if (this.active) {
         A.learn.cancel();
         if (A.state?.zoneCalibration) A.output({action: 'calibrate', zone: null});
@@ -23,9 +28,20 @@
       for (const panel of A.panels) panel.btn.disabled = !this.allowed(panel.id);
       if (!this.allowed(A.current)) A.select('mesa');
     },
+    /* PageUp / PageDown and the arrows of a presentation clicker step the scenes, on the pages that run a show and
+       in Perform; not while typing, nor when what has the focus uses the arrows itself. */
+    stepKey(e) {
+      const step = LiveLogic.stepKey(e.key);
+      if (!step || e.shiftKey || e.altKey || !(this.active || A.current === 'play' || A.current === 'scenes')) return false;
+      if (e.target.closest('canvas, [role=slider], [role=listbox], [role=menu], [role=tablist], [role=radiogroup], [role=grid], [role=application]')) return false;
+      if (!A.state?.show.cues.length) return false;
+      A.cueStep(step);
+      return true;
+    },
     onKey(e) {
       const target = e.target;
       if (e.repeat || e.ctrlKey || e.metaKey || e.defaultPrevented || target.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
+      if (this.stepKey(e)) { e.preventDefault(); return; }
       if (!e.altKey && e.key.toLowerCase() === 'b') {
         A.set({ blackout: !A.state.values.blackout });
       } else if (!e.altKey && e.key === ' ' && !target.closest('button, a')) {

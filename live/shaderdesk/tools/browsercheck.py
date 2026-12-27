@@ -1597,11 +1597,13 @@ def probar_escenas(page):
     page.wait_for_function("App.state.scene.current === 'Final'")
     panel.get_by_role("button", name="Launch Input", exact=True).click()
     page.wait_for_function("App.state.scene.current === 'Input'")
-    page.get_by_role("button", name="Next cue").click()
+    bar = page.locator("#live-bar")
+    expect(panel.get_by_role("button", name="Next cue")).to_be_hidden()     # on a phone, one Previous and Next: the bar
+    bar.locator(".lb-go").click()
     page.wait_for_function("App.state.scene.current === 'Final'")
     page.get_by_role("button", name="Perform mode").click()
     expect(label).to_be_hidden()
-    panel.get_by_role("button", name="Previous cue").click()     # the phone's live bar has one too
+    bar.get_by_role("button", name="Previous cue").click()
     page.wait_for_function("App.state.scene.current === 'Input'")
     page.get_by_role("button", name="Perform mode").click()
 
@@ -1687,6 +1689,9 @@ def test_live_bar(page):
     expect(go).to_be_disabled()
     expect(go).to_contain_text("End of the list")
 
+    expect(bar.locator(".lb-play")).to_be_hidden()         # nothing in this show moves by itself: no Play
+    tracks = "async keys => { const show = App.show(); show.tracks = keys; await App.configure(show); }"
+    page.evaluate(tracks, [{"param": "hue", "keys": [{"t": 0, "value": .5, "curve": "hold"}]}])
     bar.get_by_role("button", name="Play show").click()
     page.wait_for_function("App.state.playing")
     bar.get_by_role("button", name="Pause show").click()
@@ -1715,6 +1720,7 @@ def test_live_bar(page):
     expect(bar.get_by_role("button", name="Play show")).to_be_visible()
     perform.click()
     expect(bar).to_be_hidden()
+    page.evaluate(tracks, [])
     page.evaluate(scene, {"action": "set_cues", "cues": before})
     page.evaluate("App.select('mesa')")
 

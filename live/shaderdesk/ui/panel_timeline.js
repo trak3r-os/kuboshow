@@ -8,7 +8,7 @@
   const RH = 28, STEPS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
   const DURATIONS = [[30, '30 s'], [60, '1 min'], [180, '3 min']];
   const narrow = window.matchMedia('(max-width: 720px)');
-  let H = 96;
+  let H = 96, otherSig = '', otherEl, noneEl;
   let bar, board, rowsEl, emptyEl, clockEl, playBtn, loopBtn, recBtn, gridSel, durIn, durChips, songChip, rulerCv, panIn, keyBar, keyText, editBtn, root;
   let view = { t0: 0, span: 60, fit: true }, sel = null, drag = null, local = null, rows = [], listSig = '', keySig = '', raf = 0, lastSeek = 0;
   let editMode = false, songInfo = null, songReq = '';
@@ -33,6 +33,7 @@
     .tl-acts .btn{padding:3px 10px}
     .tl-cv{flex:1;min-width:0;display:block;cursor:crosshair;touch-action:pan-y}
     .tl-edit .tl-lane{touch-action:none}
+    .tl-other{border:1px solid var(--accent-d);border-radius:var(--r);padding:16px}
     .tl-empty{padding:30px 18px;text-align:center;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:10px}
     .tl-empty h3{margin:0;color:var(--text);font-size:var(--t17)}
     .tl-empty p{margin:0;max-width:46ch}
@@ -221,6 +222,21 @@
     const p = edit(d => { d.outputs = ZoneLogic.stretchOutputs(d.outputs, d.duration, v); d.duration = v; d.tracks.forEach(t => { const n = t.keys.length; t.keys = t.keys.filter(k => k.t <= v); dropped += n - t.keys.length; }); d.tracks = d.tracks.filter(t => t.keys.length); });
     p.then(r => { if (r && dropped) App.toast(dropped + ' key' + (dropped > 1 ? 's' : '') + ' after the new end ' + (dropped > 1 ? 'were' : 'was') + ' removed. Undo brings them back.'); });
   }
+  /* Timed things that are edited elsewhere: say what there is and go there. */
+  function drawOther(show) {
+    const others = LiveLogic.timed(show).filter(item => item.what !== 'tracks');
+    const sig = JSON.stringify([others, show.tracks.length > 0]);
+    if (sig === otherSig) return;
+    otherSig = sig;
+    otherEl.hidden = !others.length;
+    noneEl.textContent = others.length ? 'No controls are animated here' : 'Nothing moves over time yet';
+    const panels = [...new Set(others.map(item => item.panel))];
+    const title = { arrangement: 'Arrangement', proj: 'Projection', song: 'Song' };
+    otherEl.replaceChildren(App.el('h3', {}, (show.tracks.length ? 'This show also runs on ' : 'This show runs on ')
+        + others.map(LiveLogic.counted).join(' and ')),
+      App.el('div', { class: 'tl-bar' }, panels.map(id => App.el('button', { class: 'btn pri', type: 'button', onclick: () => App.select(id) },
+        'Open ' + title[id]))));
+  }
   function loadSong(show) {
     const id = show.song && show.song.id != null ? String(show.song.id) : '';
     if (id === songReq) return; songReq = id; songInfo = null;
@@ -258,8 +274,10 @@
           App.el('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoom(1 / 1.5) }, '+'),
           App.el('button', { class: 'btn sm', type: 'button', title: 'Show the whole show', onclick: () => { view.fit = true; schedule(); } }, 'Fit')));
       rulerCv = App.el('canvas', { class: 'tl-cv', 'aria-label': 'Time ruler' });
+      otherEl = App.el('div', { class: 'tl-empty tl-other', hidden: true });
+      noneEl = App.el('h3', {}, 'Nothing moves over time yet');
       emptyEl = App.el('div', { class: 'tl-empty' },
-        App.el('h3', {}, 'Nothing moves over time yet'),
+        noneEl,
         App.el('p', {}, 'Make any control change by itself: a fade, a pulse, a slow wave or a pattern of steps. Pick a style, see the curve, press Apply.'),
         App.el('button', { class: 'btn pri', type: 'button', onclick: () => animate() }, 'Add an animation…'),
         App.el('p', {}, 'Or press ⏺ Record, play the show and move any control: your movements are captured as animations.'));
@@ -271,7 +289,7 @@
         App.el('button', { class: 'btn sm', type: 'button', 'data-act': 'curve', onclick: () => sel && toggleCurve(sel.p, sel.i) }, 'Step / smooth'),
         App.el('button', { class: 'btn sm bad', type: 'button', 'data-act': 'del', onclick: () => sel && delKey(sel.p, sel.i) }, 'Delete key'),
         App.el('button', { class: 'btn sm', type: 'button', 'aria-label': 'Deselect key', onclick: () => { sel = null; schedule(); } }, '✕'));
-      root.append(App.el('div', { class: 'tl-wrap' }, bar, bar2, board, panIn, keyBar,
+      root.append(App.el('div', { class: 'tl-wrap' }, bar, bar2, otherEl, board, panIn, keyBar,
         App.el('div', { class: 'tl-hint tl-hint-mouse' }, 'Double-click a lane to add a key · drag a key to move it · right-click or Del deletes it · Shift+click switches smooth/step · Ctrl+wheel zooms · click the ruler to move the playhead.'),
         App.el('div', { class: 'tl-hint tl-hint-touch' }, 'Tap a lane to move the playhead. Press ✎ Edit keys, then tap a lane to add a key and drag a key to move it. A selected key can be deleted or switched between smooth and step.')));
       rulerCv.addEventListener('pointerdown', e => { rulerCv.setPointerCapture(e.pointerId); drag = { seek: true }; seek(rulerCv, e.clientX - rulerCv.getBoundingClientRect().left); });
@@ -302,6 +320,7 @@
         listSig = ls; buildRows(d);
         songChip.hidden = !songInfo; if (songInfo) { songChip.textContent = 'Song ' + App.fmtTime(songInfo.duration).replace(/\.\d$/, ''); songChip.title = 'Make the show as long as the song' + (songInfo.name ? ' (' + songInfo.name + ')' : ''); }
       }
+      drawOther(state.show);
       durChips.forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.dur - d.duration) < 1e-6));
       songChip.classList.toggle('on', !!songInfo && Math.abs(songInfo.duration - d.duration) < 1e-6);
       const zoomed = view.span < d.duration - 1e-6;
