@@ -266,6 +266,48 @@ def check_plain(store, renderer):
     assert grab()[1] == whole
 
 
+def check_pictures(store, renderer):
+    """Pictures laid over a zone in their own pass look as in the complete variant, and touch nothing else."""
+    def grab():
+        renderer.render(2950, 118)
+        data = ctypes.create_string_buffer(W * H * 4)
+        glReadPixels(0, 0, W, H, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, data)
+        assert GL.glGetError() == GL.GL_NO_ERROR
+        return data.raw, renderer._projections[0].output._program
+
+    shapes = {**SHAPES, "leaning": [[.15, .1], [.8, .25], [.9, .9], [.05, .7]]}
+    looks = [{"mode": "scene"}, {"mode": "gradient", "color": "#ff2080", "color2": "#103050", "level": .7},
+             {"mode": "shader", "shader": "solid_green"}, {"mode": "color", "morph": {"motion": "spin", "speed": .2}}]
+    acts = [{}, {"fit": "cover", "fadeIn": 2}, {"motion": [{"t": 0, "x": .3, "y": .7, "scale": .5, "rotation": 30, "opacity": .6}]},
+            {"motion": [{"t": 0, "x": 1.1, "y": -.1, "scale": 2.5, "rotation": -100}]},
+            {"motion": [{"t": 0, "x": 2.5, "y": .5}]}]
+    store.transport({"action": "seek", "position": 1.3})
+    worst = lit = 0
+    for name, points in shapes.items():
+        for number, look in enumerate(looks):
+            for order, act in enumerate(acts):
+                wall = {"mode": "scene", "points": [[0, 0], [1, 0], [1, 1], [0, 1]], "level": .5}
+                over = {"mode": "color", "color": "#2040ff", "points": [[.45, .45], [.55, .45], [.55, .55], [.45, .55]]}
+                picture = {"start": 0, "end": 9, "content": "image", "media": "christmas_sleigh", **act}
+                zone = {**look, "points": points, "frame": {"color": "#40ff90", "outline": {"width": 3}}}
+                patched = {"testPattern": False, "calibrationPattern": "off", "gamma": 1, "brightness": .9,
+                           "blackLevel": {"r": 0, "g": 0, "b": 0}, "blend": {"l": .2, "r": .1, "t": 0, "b": .1},
+                           "crop": {"l": .04, "r": 0, "t": 0, "b": .06}}
+                store.output({"action": "set", "index": 0, "patch": {**patched, "zones": [wall, {**zone, "acts": [picture]}, over]}})
+                apart, light = grab()
+                with patch.object(output_gl, "_is_plain", return_value=False):
+                    complete, whole = grab()
+                assert light != whole, "the light variant was not used"
+                off = sum(max(map(abs, map(sub, apart[i:i + 3], complete[i:i + 3]))) > 2
+                          for i in range(0, len(apart), 4) if apart[i:i + 3] != complete[i:i + 3])
+                assert off <= 4, (name, look, act, off)
+                worst = max(worst, off)
+                store.output({"action": "set", "index": 0, "patch": {"zones": [wall, zone, over]}})
+                lit += grab()[0] != apart
+    assert lit > 60, f"only {lit} of the pictures were seen"
+    print(f"Pictures over zones: at most {worst} pixels of {W * H} differ from the complete variant ({lit} seen)")
+
+
 def check_morph(store, renderer, pixel):
     """Morphing contours clip, mask and light their new shape, and shaders see it through the contour field."""
     frames = [3000]
@@ -477,6 +519,7 @@ def main():
         check_morph(store, renderer, pixel)
         check_paths(store, renderer)
         check_plain(store, renderer)
+        check_pictures(store, renderer)
         check_trails(store, renderer, pixel)
         renderer._output.release()
         assert GL.glGetError() == GL.GL_NO_ERROR

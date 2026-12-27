@@ -11,6 +11,7 @@ from effects import active as active_effects, uses_history
 from zone_frame import frame_state
 from projection_zones import ZONE_MODES, zone_geometry
 from zone_shaders import zone_shader_key
+from zone_timeline import only_pictures
 from zone_media import ACT_GLSL, ZoneMedia
 from zone_morph import RENDER_POINTS
 from zone_outline import (BAND_VERTEX_GLSL, DEFAULT_OUTLINE, OUTLINE_GLSL, outline_arc, outline_band, outline_bands,
@@ -405,9 +406,11 @@ def fan_centre(points):
 
 
 def _is_plain(out, trails):
-    """Whether the zones of this output never need more than the plain variant, at any moment of the show."""
+    """Whether the zones of this output never need more than the plain variant, at any moment of the show.
+    The pictures of the acts do not count: _draw_picture lays them over their zone."""
     return not (trails or STROKE_PATH == "full" or out.get("_hasActs")
-                or any("_act" in zone or zone.get("feather") for zone in out["zones"]))
+                or any("_act" in zone and not only_pictures(zone, [zone["_act"]]) or zone.get("feather")
+                       for zone in out["zones"]))
 
 
 FRAGMENTO_SALIDA = fragmento_salida(False)
@@ -457,6 +460,45 @@ void main() {
     fragColor = vec4(calibrarColor(rgb, cuv, blendMask(cuv)) * zoneLevel, 1.0);
 }
 """
+
+# A picture act over its zone: blended on what is already drawn, and only where the picture is. The complete variant
+# mixes it before the colour calibration instead of after; that only shows in half-transparent pixels with a gamma
+# other than 1.
+_PICTURE_FRAGMENT = _SALIDA_CABECERA + _GLSL_POINTS + _GLSL_INSIDE + _GLSL_CALIBRAR + """
+uniform bool zoneMorphs;
+uniform float zoneLevel;
+uniform sampler2D pictureTex;
+uniform vec4 pictureShape;    // aspect of the zone, width and height of the picture, opacity
+uniform vec4 pictureMotion;   // its centre, and the cosine and sine of its turn
+out vec4 fragColor;
+
+void main() {
+    vec2 su = vec2(gl_FragCoord.x / iResolution.x, 1.0 - gl_FragCoord.y / iResolution.y);
+    vec2 csize = vec2(1.0 - outCrop.x - outCrop.y, 1.0 - outCrop.z - outCrop.w);
+    if (csize.x <= 0.0 || csize.y <= 0.0) discard;
+    vec2 cuv = (su - outCrop.xz) / csize;
+    if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0 || !insideZone(su)) discard;
+    vec3 hp = vec3(dot(outHx, vec3(su, 1.0)), dot(outHy, vec3(su, 1.0)), dot(outHw, vec3(su, 1.0)));
+    if (abs(hp.z) < 1e-8) discard;
+    vec2 p = hp.xy / hp.z;
+    p = zoneMorphs ? 1.0 - abs(mod(p, 2.0) - 1.0) : clamp(p, 0.0, 1.0);
+    vec2 q = (p - pictureMotion.xy) * vec2(pictureShape.x, 1.0);
+    q = mat2(pictureMotion.z, pictureMotion.w, -pictureMotion.w, pictureMotion.z) * q;
+    vec2 uv = q / pictureShape.yz + .5;
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) discard;
+    vec4 image = texture(pictureTex, vec2(uv.x, 1.0 - uv.y));
+    fragColor = vec4(calibrarColor(image.rgb, cuv, blendMask(cuv)) * zoneLevel, image.a * pictureShape.w);
+}
+"""
+
+
+def _picture_corners(shape, motion):
+    """The corners of a picture act in the 0..1 coordinates of its zone, undoing what the shader does."""
+    aspect, width, height, _ = shape
+    x, y, cos, sin = motion
+    return [(x + (cos * qx + sin * qy) / aspect, y - sin * qx + cos * qy)
+            for qx in (-width / 2, width / 2) for qy in (-height / 2, height / 2)]
+
 
 # How strokes are drawn: "band" (normal), "box" (the whole bounding box, to check and measure the band) or
 # "full" (with the output pass program, as outline zones were; used while a trail effect is on).
@@ -571,9 +613,11 @@ class OutputPass:
         self._lut, self._lut_clave = None, None     # Baked LUT of the mesh ("lut" mode) and its mesh
         self._contours = {}             # {zone index: (key, _Contour)}
         self._stroke = None             # [program, uniforms cache], compiled on first use
+        self._picture = None            # the same, for the pictures of the acts
         self._stroke_frame = None       # (snapshot, output) being drawn
         self._fans = False              # whether the program in use can draw a zone as triangles
         self._stroke_ready = False      # its calibration is already in the stroke program
+        self._picture_ready = False     # and in the one of the pictures
         self._zone_media = None
         self._program, self._uniform_cache = None, {}
         self._usar_variante(False)
@@ -753,6 +797,65 @@ class OutputPass:
             self._program, self._uniform_cache = previous
             GL.glUseProgram(self._program)
 
+    def _picture_program(self):
+        if self._picture is None:
+            self._picture = [decks.compilar_programa(self._gl, decks.VERTICE_PANTALLA, _PICTURE_FRAGMENT), {}]
+        return self._picture
+
+    def _draw_picture(self, zone, contour, rect, box, offline):
+        """Blend the picture of the zone's act over the zone just drawn; box: its pixels, (left, top, right, bottom)."""
+        GL = self._gl
+        act = zone["_act"]
+        left, top, right, bottom = contour.box
+        aspect = (right - left) * self._width / ((bottom - top) * self._height)
+        picture = self._zone_media.picture(act, aspect, offline)
+        x, y, _, degrees, opacity = act["transform"]
+        opacity *= act["envelope"]
+        if picture is None or opacity <= 0.0:
+            return
+        texture, width, height = picture
+        angle = math.radians(-degrees)
+        shape, motion = (aspect, width, height, opacity), (x, y, math.cos(angle), math.sin(angle))
+        x0, y0, x1, y1 = box
+        if contour.box == contour.bounds:       # a morphing contour repeats its content around the box
+            forward = proyeccion.invertir(contour.inverse)
+            depth = [sum(a * b for a, b in zip(forward[2], (*corner, 1.0))) for corner in _picture_corners(shape, motion)]
+            if min(depth) > 1e-6 or max(depth) < -1e-6:     # all of it on one side of the vanishing line
+                xs, ys = zip(*(proyeccion.aplicar(forward, *corner) for corner in _picture_corners(shape, motion)))
+                bx0, by0, bx1, by1 = self._box(min(xs), min(ys), max(xs), max(ys), 1)
+                x0, y0, x1, y1 = max(x0, bx0), max(y0, by0), min(x1, bx1), min(y1, by1)
+        if x0 >= x1 or y0 >= y1:
+            return
+        previous = self._program, self._uniform_cache
+        self._program, self._uniform_cache = self._picture_program()
+        try:
+            GL.glUseProgram(self._program)
+            if not self._picture_ready:
+                GL.glUniform3f(self._loc("iResolution"), float(self._width), float(self._height), 1.0)
+                self._calibration(*self._stroke_frame)
+                self._picture_ready = True
+            GL.glUniform1i(self._loc("zonePointCount"), 0 if rect else len(contour.points))
+            if not rect:
+                GL.glUniform2fv(self._loc("zonePoints"), len(contour.points), contour.flat)
+            GL.glUniform1i(self._loc("zoneMorphs"), int(contour.box != contour.bounds))
+            for uniform, row in zip(("outHx", "outHy", "outHw"), contour.inverse):
+                GL.glUniform3f(self._loc(uniform), *row)
+            GL.glUniform1f(self._loc("zoneLevel"), zone["level"])
+            GL.glUniform4f(self._loc("pictureShape"), *shape)
+            GL.glUniform4f(self._loc("pictureMotion"), *motion)
+            GL.glActiveTexture(GL.GL_TEXTURE6)
+            GL.glBindTexture(GL.GL_TEXTURE_2D, texture)
+            GL.glUniform1i(self._loc("pictureTex"), 6)
+            GL.glActiveTexture(GL.GL_TEXTURE0)
+            GL.glScissor(x0, self._height - y1, x1 - x0, y1 - y0)
+            GL.glEnable(GL.GL_BLEND)
+            GL.glBlendFuncSeparate(GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA, GL.GL_ZERO, GL.GL_ONE)
+            GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+        finally:
+            GL.glDisable(GL.GL_BLEND)
+            self._program, self._uniform_cache = previous
+            GL.glUseProgram(self._program)
+
     def _draw_frame_full(self, index, contour, frame, clock, tail, head):
         """A frame drawn by the output pass program itself, so that trail effects reach it."""
         GL = self._gl
@@ -814,7 +917,10 @@ class OutputPass:
 
         contours = [self._contour(index, zone, chart not in (0, 4)) for index, zone in enumerate(zones)]
         ordered = sorted(range(len(zones)), key=lambda index: zones[index]["mode"] == "mask")
-        self._stroke_ready = False
+        self._stroke_ready = self._picture_ready = False
+        apart = self.variant == "zonesPlain"        # that program knows nothing of acts: their pictures go on top
+        if apart and self._stroke_frame[1].get("_hasPictures"):
+            self._picture_program()     # now, not when the first picture comes in
         if any("frame" in zone for zone in zones):
             self._stroke_program()      # now, not when a timed frame first lights up in the middle of the show
         full = trails or (STROKE_PATH == "full" and not chart)
@@ -883,13 +989,15 @@ class OutputPass:
                     if self._zone_media is not None:
                         left, top, right, bottom = contour.box
                         aspect = (right - left) * self._width / ((bottom - top) * self._height)
-                        self._zone_media.bind(self._loc, index, act, aspect, textures,
+                        self._zone_media.bind(self._loc, index, None if apart else act, aspect, textures,
                                               self._width / self._height, offline)
                 if lines is None:
                     GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3 * len(contour.points) if fan else 3)
                 else:
                     with _adding_light(GL):
                         GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+                if apart and act and act["content"] == "image" and zone["mode"] != "mask" and zone["level"] > 0:
+                    self._draw_picture(zone, contour, rect, (x0, y0, x1, y1), offline)
             if chart in (0, 4):  # the test card and the other charts hide the frames
                 for index, zone in enumerate(zones):
                     frame = zone.get("frame")
@@ -1047,6 +1155,9 @@ class OutputPass:
         if self._stroke is not None:
             GL.glDeleteProgram(self._stroke[0])
             self._stroke = None
+        if self._picture is not None:
+            GL.glDeleteProgram(self._picture[0])
+            self._picture = None
         if self._post is not None:
             self._post.release()
             self._post = None

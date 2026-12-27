@@ -99,6 +99,12 @@ def validate_acts(raw):
     return acts
 
 
+def only_pictures(zone, acts):
+    """Whether pictures laid over the zone, one at a time, are all its acts ever show (output_gl draws those apart)."""
+    return zone["mode"] == "mask" or zone["mode"] != "outline" and all(
+        act["content"] in ("base", "image") and not act.get("crossfade") and "_previous" not in act for act in acts)
+
+
 def motion_at(keys, position):
     if not keys:
         return DEFAULT_MOTION

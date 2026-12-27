@@ -237,6 +237,22 @@ class ZoneMedia:
             raise RuntimeError(f"Zone clip {act['media']} did not supply a frame")
         return (item.texture, decoder.ancho / decoder.alto) if item.ready else None
 
+    @staticmethod
+    def _size(act, aspect, ratio):
+        """Width and height of a source of that width / height, fitted to the zone, in zone heights."""
+        height = (min if act["fit"] == "contain" else max)(aspect / ratio, 1.0) * act["transform"][2]
+        return height * ratio, height
+
+    def picture(self, act, aspect, offline):
+        """(texture, width, height) of an image act, or None while it cannot be shown."""
+        try:
+            asset = self.images.obtener(self.gl, act["media"])
+        except (OSError, RuntimeError, ValueError):
+            if offline:
+                raise
+            return None
+        return asset.tex, *self._size(act, aspect, asset.ancho / asset.alto)
+
     def bind(self, loc, index, act, aspect, textures, shader_aspect, offline):
         current_ready = self._bind_act(loc, index, act, aspect, textures, shader_aspect, offline, "act", 6)
         previous_weight = 0
@@ -254,7 +270,7 @@ class ZoneMedia:
         if act is None or act["content"] == "base":
             return True
         mode = act["content"]
-        x, y, scale, degrees, opacity = act["transform"]
+        x, y, _, degrees, opacity = act["transform"]
         angle = math.radians(-degrees)
         width = height = 1.0
         if mode in (*_ART, "image", "video", "shader"):
@@ -274,9 +290,7 @@ class ZoneMedia:
                 texture, ratio = image
                 gl.glBindTexture(gl.GL_TEXTURE_2D, texture)
                 gl.glUniform1i(loc(prefix + "Tex"), unit)
-                fit = min if act["fit"] == "contain" else max
-                height = fit(aspect / ratio, 1.0) * scale
-                width = height * ratio
+                width, height = self._size(act, aspect, ratio)
             except (OSError, RuntimeError, ValueError):
                 if offline:
                     raise

@@ -42,7 +42,7 @@ import facade_kits
 from venue_profiles import VenueProfiles
 from zone_cues import validate_zone_cues
 from mapping_templates import apply_mapping, capture_mapping
-from zone_timeline import active_act
+from zone_timeline import active_act, only_pictures
 
 
 def _gesture(cmd):
@@ -567,7 +567,7 @@ class Store(SessionState, ShowPerformance, ShowInstant):
                         zone["level"] = level
                     acts = zone.pop("acts", ())
                     if acts:
-                        output["_hasActs"] = True
+                        output["_hasPictures" if only_pictures(zone, acts) else "_hasActs"] = True
                     if not acts or not zone["enabled"] or zone["mode"] == "mask" or snap["blackout"]:
                         continue
                     if "_hasCrossfades" not in output and any(act.get("crossfade") for act in acts):
