@@ -49,7 +49,8 @@
     const wanted = GROUP_SOURCES[group];
     const advanced = ADVANCED.includes(group);
     if (CORE.includes(group)) return { tier: CORE.indexOf(group), used: true, hint: '', advanced };
-    if (group === 'Post-processing') return { tier: 50, used: true, hint: 'Effects on the final image', advanced };
+    // The tiles at the top show the useful ones; the full list waits until it is asked for.
+    if (group === 'Post-processing') return { tier: 50, used: false, hint: 'All effects, one slider each', advanced };
     if (OUTPUT_TUNING.includes(group)) return { tier: 90, used: false, hint: 'Output adjustment — usually set once per venue', advanced };
     if (!wanted) return { tier: 60, used: true, hint: '', advanced };
     const by = [];
@@ -68,15 +69,18 @@
   const withBuiltin = shaders => (shaders || []).some(s => s.id === BUILTIN.id) ? shaders : [BUILTIN].concat(shaders || []);
 
   /* Filter and order the shaders for the picker.
-     opts: {query, cost, knobs, recent: [id...], favs: Set|array, only: '' | 'recent' | 'favs', current: id}
-     Base order is ShaderRank's (made for this desk, named knobs, ...); current, recent and favourites go above it. */
+     opts: {query, cost, knobs, recent: [id...], favs: Set|array, only: '' | 'recent' | 'favs', current: id,
+            builtin: false to take the list as it is, curated: Set, plain: Set, words: Map id -> words a search finds it by}
+     Base order is ShaderRank's (made for this desk, named knobs, ...); current, recent, favourites and curated ones go
+     above it, and the ones with nothing to see in their picture (plain) go last. */
   function rankShaders(shaders, opts) {
     const o = opts || {};
     const recent = o.recent || [];
     const favs = new Set(o.favs || []);
     const tokens = String(o.query || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const curated = o.curated || new Set(), plain = o.plain || new Set(), words = o.words || new Map();
     const out = [];
-    for (const shader of withBuiltin(shaders)) {
+    for (const shader of o.builtin === false ? shaders || [] : withBuiltin(shaders)) {
       if (o.cost && shader.cost !== o.cost) continue;
       if (o.knobs && !Rank.knobCount(shader)) continue;
       if (o.only === 'recent' && !recent.includes(shader.id)) continue;
@@ -90,20 +94,22 @@
           if (title.startsWith(token)) score += 0;
           else if (title.includes(' ' + token)) score += 1;
           else if (title.includes(token)) score += 2;
+          else if ((' ' + (words.get(shader.id) || '')).includes(' ' + token)) score += 3;
           else if (rest.includes(token)) score += 4;
           else { ok = false; break; }
         }
         if (!ok) continue;
       }
       const r = recent.indexOf(shader.id);
-      // Without a query: current first, then recent (newest first), then favourites, then the default order.
-      const rank = shader.id === o.current ? 0 : r >= 0 ? 1 : favs.has(shader.id) ? 2 : 3;
-      out.push({ shader, score, rank, recentAt: r < 0 ? 1e9 : r });
+      // Without a query: current first, then recent (newest first), favourites, curated, then the default order.
+      const rank = shader.id === o.current ? 0 : r >= 0 ? 1 : favs.has(shader.id) ? 2 : curated.has(shader.id) ? 3 : 4;
+      const last = rank > 2 && plain.has(shader.id) ? 1 : 0;      // what the operator used or starred stays up
+      out.push({ shader, score, rank, last, recentAt: r < 0 ? 1e9 : r });
     }
     const base = (a, b) => Rank.compare(a.shader, b.shader);
     out.sort(tokens.length
-      ? (a, b) => a.score - b.score || a.rank - b.rank || a.recentAt - b.recentAt || base(a, b)
-      : (a, b) => a.rank - b.rank || a.recentAt - b.recentAt || base(a, b));
+      ? (a, b) => a.last - b.last || a.score - b.score || a.rank - b.rank || a.recentAt - b.recentAt || base(a, b)
+      : (a, b) => a.last - b.last || a.rank - b.rank || a.recentAt - b.recentAt || base(a, b));
     return out.map(item => item.shader);
   }
 

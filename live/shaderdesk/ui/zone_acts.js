@@ -555,7 +555,7 @@
             })),
             act.content === 'shader' ? el('div', {class: 'pz-field'}, el('span', {}, 'Shader'),
               button((libraries.shader[act.media] || act.media || 'Choose') + ' · change…', () => ZonePickers.shaderGallery({
-                current: act.media, title: 'Choose a shader for this act', onPick: id => patch({media: id})}))) :
+                current: act.media, context: 'act', title: 'Shader for this act', onPick: id => patch({media: id})}))) :
               act.content === 'video' ? el('div', {class: 'pz-field'}, el('span', {}, 'Clip'),
                 button((libraries.video[act.media] || act.media || 'Choose') + ' · change…', () => ZonePickers.clipGallery({
                   current: act.media, title: 'Choose a clip for this act', onPick: name => patch({media: name})}))) :

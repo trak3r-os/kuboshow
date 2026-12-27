@@ -69,6 +69,27 @@ test('rankShaders filters by cost, recent and favourites', () => {
   assert.deepEqual(L.rankShaders(shaders, { only: 'favs', favs: new Set(['a_tunnel']) }).map(s => s.id), ['a_tunnel']);
 });
 
+test('rankShaders: curated first, shaders with nothing to see last, search words, a list taken as it is', () => {
+  const opts = { builtin: false, curated: new Set(['c_plasma']), plain: new Set(['a_tunnel', 'b_wave']) };
+  assert.deepEqual(L.rankShaders(shaders, opts).map(s => s.id), ['c_plasma', 'b_wave', 'a_tunnel']);
+  // What the operator used or starred does not sink, whatever its picture looks like.
+  assert.deepEqual(L.rankShaders(shaders, { ...opts, recent: ['b_wave'] }).map(s => s.id), ['b_wave', 'c_plasma', 'a_tunnel']);
+  const words = new Map([['a_tunnel', 'snow winter']]);
+  assert.deepEqual(L.rankShaders(shaders, { builtin: false, words, query: 'snow' }).map(s => s.id), ['a_tunnel']);
+  assert.deepEqual(L.rankShaders(shaders, { builtin: false, words, query: 'now' }), []);      // words match from their start
+});
+
+test('the shader tags name each shader once per list and find what was asked for', () => {
+  const tags = require('../shader_tags.js');
+  for (const list of [tags.first, tags.last, ...tags.themes.map(t => t.shaders)]) {
+    assert.equal(new Set(list).size, list.length);
+  }
+  assert.ok(!tags.first.some(id => tags.last.includes(id)));
+  for (const word of ['snow', 'christmas', 'fire', 'water']) {
+    assert.ok(tags.themes.some(t => (' ' + t.words).includes(' ' + word) && t.shaders.length >= 4), word);
+  }
+});
+
 test('pushRecent keeps newest first without duplicates', () => {
   assert.deepEqual(L.pushRecent(['a', 'b', 'c'], 'b'), ['b', 'a', 'c']);
   assert.deepEqual(L.pushRecent(['a', 'b'], 'z', 2), ['z', 'a']);

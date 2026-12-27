@@ -74,7 +74,8 @@ def panel_checks():
         "play": (test_play,),
         "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, probar_tempo,
                  test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel),
-        "looks": (probar_grabacion, test_animation_dialog, probar_calidad, probar_efectos, probar_selector_de_shaders,
+        "looks": (probar_grabacion, test_animation_dialog, probar_calidad, probar_efectos, test_effect_tiles,
+                  probar_selector_de_shaders,
                   probar_secciones_y_menu_de_control, probar_nombres_de_mandos, probar_historial_y_biblioteca,
                   probar_enlaces_de_salida, probar_calibracion_de_salida),
         "zones": (test_projection_zones, test_photo_mapping, test_zone_timelines, test_zone_crossfades,
@@ -290,10 +291,18 @@ def test_projection_zones(page):
       return zone.mode === 'shader' && /^[\\w-]+$/.test(zone.shader);
     }""")
     page.get_by_role("button", name="Choose shader").click()
-    gallery = page.get_by_role("dialog")
-    expect(gallery.get_by_role("option").first).to_be_visible()
-    gallery.get_by_role("option").nth(1).click()
-    page.wait_for_function("App.state.show.outputs[0].zones[0].shader !== ''")
+    gallery = page.locator("dialog.desk-pick")
+    was = page.evaluate("App.state.show.outputs[0].zones[0].shader")
+    other = gallery.locator(f'.desk-pick-card:not([data-id="{was}"])').first
+    other.click()
+    page.wait_for_function("was => App.state.show.outputs[0].zones[0].shader !== was", arg=was)
+    expect(gallery).to_be_visible()                                     # it stays open to try the next one
+    gallery.get_by_role("button", name="Go back").click()
+    page.wait_for_function("was => App.state.show.outputs[0].zones[0].shader === was", arg=was)
+    page.get_by_role("button", name="Choose shader").click()
+    gallery.locator(f'.desk-pick-card:not([data-id="{was}"])').first.click()
+    gallery.get_by_role("button", name="Keep").click()
+    page.wait_for_function("was => App.state.show.outputs[0].zones[0].shader !== was", arg=was)
     content.get_by_role("button", name="Outline").click()
     page.wait_for_function("App.state.show.outputs[0].zones[0].outline?.style === 'chase'")
     outline = page.locator(".pz-inspector")
@@ -368,11 +377,19 @@ def test_zone_morph(page):
     assert not short, short
 
     page.get_by_role("button", name="Living wall").click()
-    page.get_by_role("option", name="Facade Rain").click()
+    chooser = page.locator("dialog.desk-pick")
+    chooser.get_by_role("button", name="Facade Rain", exact=True).click()
     until("z.length === 4 && z[0].shader === 'facade_rain' && z[0].points[2].join() === '1,1'")
+    chooser.get_by_role("button", name="Go back").click()                  # the wall that was not there goes again
+    until("z.length === 3")
+    page.get_by_role("button", name="Living wall").click()
+    chooser.get_by_role("button", name="Facade Rain", exact=True).click()
+    chooser.get_by_role("button", name="Keep").click()
+    until("z.length === 4")
     page.get_by_role("group", name="Zone shape").get_by_role("button", name="Living wall").click()
-    page.get_by_role("option", name="Facade Relief").click()
+    chooser.get_by_role("button", name="Facade Relief", exact=True).click()
     until("z.length === 4 && z[0].shader === 'facade_relief'")          # one wall: it changes, no second one
+    chooser.get_by_role("button", name="Keep").click()
     expect(page.locator(".pz-shader")).to_contain_text("Reacts to the outlines")
     page.wait_for_function("App.state.render && !App.state.render.error")
     press("＋ Morph the outline")
@@ -2220,6 +2237,7 @@ def probar_calidad(page):
 
 
 def probar_efectos(page):
+    abrir_grupo(page, "Post-processing")          # the full list waits behind the effect tiles
     control = page.get_by_role("slider", name="Vignette")
     with page.expect_response(lambda r: r.url.endswith("/api/update")):
         control.press("End")
@@ -2229,31 +2247,130 @@ def probar_efectos(page):
     assert estado(page)["values"]["vignette"] == 0
 
 
+def test_effect_tiles(page):
+    """The effect tiles of the Desk: one tap on and off, strength kept, to the beat, all off with one undo, a reset
+    that also stops what moves the control, and the decks saying when layers draw instead."""
+    previous = estado(page)["show"]
+    page.get_by_role("button", name="Desk", exact=True).click()
+    glow = page.locator("[data-fx=glow]")
+    glow.tap()
+    expect(glow).to_have_attribute("aria-pressed", "true")
+    page.wait_for_function("App.state.values.bloom === 0.8")
+    strength = page.get_by_role("slider", name="Glow strength")
+    strength.fill("50")
+    page.wait_for_function("App.state.values.bloom === 0.5")
+    glow.tap()
+    page.wait_for_function("App.state.values.bloom === 0")
+    expect(glow).to_have_attribute("aria-pressed", "false")
+    glow.tap()                                              # back at the strength used last
+    page.wait_for_function("App.state.values.bloom === 0.5")
+    # a value changed somewhere else shows on its tile
+    page.evaluate("App.set({swirl: 0.3})")
+    expect(page.locator("[data-fx=swirl]")).to_have_attribute("aria-pressed", "true")
+    beat = page.get_by_role("button", name="Glow to the beat")
+    beat.tap()
+    page.wait_for_function("App.state.show.bindings.some(b => b.param === 'bloom' && b.source.startsWith('lfo.'))")
+    expect(beat).to_have_attribute("aria-pressed", "true")
+    link = next(b for b in estado(page)["show"]["bindings"] if b["param"] == "bloom")
+    assert link["low"] == 0.5 and link["high"] < 0.1, link
+    abrir_grupo(page, "Post-processing")
+    row = page.locator('[data-key="bloom"]')
+    expect(row.locator(".chip")).to_contain_text("On the beat")
+    page.locator("#label-bloom").dblclick()                 # reset to default also ends the oscillator
+    page.wait_for_function("!App.state.show.bindings.length && App.state.values.bloom === 0")
+    page.wait_for_timeout(400)
+    assert estado(page)["values"]["bloom"] == 0
+    page.locator(".toast-act").click()                      # one undo brings back both
+    page.wait_for_function("App.state.show.bindings.length === 1 && App.state.show.base.bloom === 0.5")
+    page.evaluate("document.querySelectorAll('#toasts > *').forEach(toast => toast.remove())")
+    page.get_by_role("button", name="All off").tap()
+    page.wait_for_function("!App.state.values.bloom && !App.state.values.swirl && !App.state.show.bindings.length")
+    page.locator(".toast-act").click()
+    page.wait_for_function("App.state.values.swirl === 0.3 && App.state.show.bindings.length === 1")
+    glow.tap()                                              # off takes the oscillator with it
+    page.wait_for_function("!App.state.show.bindings.length && App.state.values.bloom === 0")
+    page.get_by_role("button", name="All off").tap()
+    expect(page.get_by_role("button", name="All off")).to_be_hidden()
+    page.locator('details[data-group="Post-processing"] summary').click()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert page.locator("[data-fx]").evaluate_all("list => list.every(e => e.getBoundingClientRect().height >= 44)")
+    page.wait_for_function("[...document.querySelectorAll('[data-fx] img')].every(i => i.naturalWidth === 160)")
+    # layers draw the picture: the decks say so, with the way to the panel
+    layer = {"id": "l1", "name": "One", "source": "neon", "enabled": True, "opacity": 1, "blend": "normal",
+             "mask": None, "params": {}}
+    api = page.url.split("#")[0].rstrip("/")
+    assert page.request.post(api + "/api/layers", data={"action": "apply", "layers": [layer]}).ok
+    note = page.locator(".layers-note")
+    expect(note).to_contain_text("Layers are drawing the picture")
+    expect(page.locator('[data-key="deckA"] select')).to_be_disabled()
+    note.get_by_role("button", name="Open Layers").tap()
+    assert page.evaluate("App.current") == "layers"
+    assert page.request.post(api + "/api/configure", data=previous).ok
+    page.get_by_role("button", name="Desk", exact=True).click()
+    expect(note).to_be_hidden()
+    expect(page.locator('[data-key="deckA"] select')).to_be_enabled()
+
+
 def probar_selector_de_shaders(page):
-    """The Desk's shader picker: thumbnails grid, search, keyboard, recent first."""
-    page.get_by_role("button", name="Change shader").click()
+    """The shader chooser: a tap puts a shader on and it stays open; Keep, Go back, themes, search and favourites."""
+    page.evaluate("['desk.shader.filter', 'desk.shader.recent', 'kuboshow.lib.favs'].forEach(k => localStorage.removeItem(k))")
+    initial = estado(page)["shader"]
     dialog = page.locator("dialog.desk-pick")
-    expect(dialog).to_be_visible()
     search = dialog.get_by_label("Find a shader")
-    expect(search).to_be_focused()
-    page.wait_for_function("document.querySelectorAll('.desk-pick-card').length >= 24")
-    assert dialog.locator(".desk-pick-card .chip").count() > 5  # cost badges
-    search.fill("cintas de luz")
-    card = dialog.get_by_role("button", name="Cintas De Luz")
-    expect(card).to_have_count(1)
-    page.keyboard.press("ArrowDown")
-    expect(card).to_be_focused()
-    with page.expect_response(lambda r: r.url.endswith("/api/shader")):
-        page.keyboard.press("Enter")
-    expect(dialog).to_be_hidden()
-    assert estado(page)["shader"] == "cintas_de_luz"
-    expect(page.get_by_role("button", name="Shader: Cintas De Luz")).to_be_visible()
-    # Reopened: the shader just used comes first, and Esc closes without changing anything.
+    back = dialog.get_by_role("button", name="Go back")
+    keep = dialog.get_by_role("button", name="Keep")
+    card = lambda name: dialog.get_by_role("button", name=name, exact=True)
+    shader = lambda name: page.wait_for_function("id => App.state.shader === id", arg=name)
     page.get_by_role("button", name="Change shader").click()
-    assert page.evaluate("document.querySelector('.desk-pick-card').getAttribute('aria-label')").startswith("Cintas De Luz")
+    expect(dialog).to_be_visible()
+    expect(search).not_to_be_focused()                                  # a phone keyboard would hide the shaders
+    page.wait_for_function("document.querySelectorAll('.desk-pick-card').length >= 24")
+    expect(dialog.get_by_role("img", name="What the wall shows")).to_be_visible()
+    expect(back).to_be_disabled()
+    # Words that nobody wrote in a shader's name still find it.
+    for word in ("snow", "christmas", "fire", "water"):
+        search.fill(word)
+        expect(dialog.locator(".desk-pick-count")).to_contain_text("shaders")
+        assert dialog.locator(".desk-pick-card").count() >= 4, word
+    search.fill("cintas de luz")
+    expect(dialog.locator(".desk-pick-card")).to_have_count(1)
+    card("Cintas De Luz").tap()
+    shader("cintas_de_luz")
+    expect(dialog).to_be_visible()
+    expect(card("Cintas De Luz")).to_have_attribute("aria-current", "true")
+    back.tap()
+    expect(dialog).to_be_hidden()
+    shader(initial)
+    # The search is remembered; the shader just tried comes right after the one that is on.
+    page.get_by_role("button", name="Change shader").click()
+    expect(search).to_have_value("cintas de luz")
+    dialog.get_by_role("button", name="Show all").tap()
+    expect(dialog.locator(".desk-pick-card").nth(1)).to_have_attribute("data-id", "cintas_de_luz")
+    dialog.get_by_role("button", name="Water", exact=True).tap()
+    ids = dialog.locator(".desk-pick-card").evaluate_all("cards => cards.map(c => c.dataset.id)")
+    assert ids and page.evaluate("ids => ids.every(id => ShaderTags.themes.find(t => t.id === 'water').shaders.includes(id))", ids)
+    tried = ids[0] if ids[0] != initial else ids[1]
+    dialog.locator(f'.desk-pick-card[data-id="{tried}"]').tap()
+    shader(tried)
+    dialog.locator(".desk-pick-now button").tap()                        # the star of the one that is on
+    keep.tap()
+    expect(dialog).to_be_hidden()
+    assert estado(page)["shader"] == tried
+    page.locator("#toasts").get_by_role("button", name="Go back").tap()
+    shader(initial)
+    page.get_by_role("button", name="Change shader").click()
+    dialog.get_by_role("button", name="Water", exact=True).tap()          # off again
+    dialog.get_by_role("button", name="★ Favorites").tap()
+    expect(dialog.locator(".desk-pick-card")).to_have_count(1)
+    expect(dialog.locator(".desk-pick-card")).to_have_attribute("data-id", tried)
+    assert page.evaluate("document.querySelector('dialog.desk-pick').scrollWidth <= window.innerWidth")
+    short = page.evaluate("""() => [...document.querySelectorAll('dialog.desk-pick :is(button,input)')]
+      .filter(node => node.offsetParent && node.getBoundingClientRect().height < 43.5).map(node => node.outerHTML.slice(0, 90))""")
+    assert not short, short
+    dialog.get_by_role("button", name="★ Favorites").tap()
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
-    assert estado(page)["shader"] == "cintas_de_luz"
+    assert estado(page)["shader"] == initial
 
 
 def probar_secciones_y_menu_de_control(page):
@@ -2291,10 +2408,10 @@ def probar_secciones_y_menu_de_control(page):
     # What drives a control is shown on its row.
     page.evaluate("""(async () => { const d = App.show(); d.bindings = [{source: 'audio.bass', param: 'level', low: 0, high: 1}];
       d.tracks = [{param: 'speed', keys: [{t: 0, value: 0, curve: 'linear'}, {t: 1, value: 2, curve: 'linear'}]}]; await App.configure(d); })()""")
-    expect(page.locator('[data-key="level"]')).to_contain_text("Linked to audio.bass")
+    expect(page.locator('[data-key="level"]')).to_contain_text("Follows the sound: Bass")
     expect(page.locator('[data-key="speed"]')).to_contain_text("timeline")
-    page.get_by_role("button", name="Unlink Level from audio.bass").click()
-    expect(page.locator('[data-key="level"]')).not_to_contain_text("Linked to")
+    page.get_by_role("button", name="Stop moving Level").click()
+    expect(page.locator('[data-key="level"]')).not_to_contain_text("Follows")
     assert page.request.post(page.url.split("#")[0].rstrip("/") + "/api/configure", data=previous).ok
     expect(page.locator('[data-key="speed"]')).not_to_contain_text("timeline")
 
@@ -2322,6 +2439,7 @@ def probar_nombres_de_mandos(page):
 
 
 def probar_historial_y_biblioteca(page):
+    abrir_grupo(page, "Post-processing")
     value = estado(page)["values"]["vignette"]
     control = page.get_by_role("slider", name="Vignette")
     with page.expect_response(lambda r: r.url.endswith("/api/update")):

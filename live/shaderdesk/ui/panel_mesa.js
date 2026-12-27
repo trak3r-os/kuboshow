@@ -16,6 +16,13 @@
     .p-${ID} .group:not([open]) .group-title { color: var(--dim); }
     .p-${ID} .group-hint { color: var(--dim); font-size: .75rem; flex: 1 1 12rem; }
     .p-${ID} .group-body { padding-bottom: .4rem; }
+    .p-${ID} .layers-note {
+      display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin-bottom: .4rem; padding: .5rem .7rem;
+      background: var(--warn-bg); color: var(--amber); border: 1px solid var(--amber-d); border-radius: var(--r-sm); font-size: var(--t13);
+    }
+    .p-${ID} .layers-note[hidden] { display: none; }
+    .p-${ID} .layers-note span { flex: 1 1 14rem; }
+    .p-${ID} .control .control-input:disabled { opacity: .4; }
     .p-${ID} .mesa-controls { align-items: start; }
     .p-${ID} .control {
       display: grid; grid-template-columns: minmax(92px, .65fr) minmax(0, 1.5fr) auto auto;
@@ -132,7 +139,7 @@
   const save = (key, value) => { try { localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value)); } catch (_) {} };
 
   let root, fields, controls = {}, groupEls = {}, shaders = [], lastSignature = '', groupSig = '', prefs = {};
-  let preview, stagedPreview, cues, projectionCues, tapTempo, quality, history, avOutput, avExport, starterControls, picker;
+  let preview, stagedPreview, cues, projectionCues, tapTempo, quality, history, avOutput, avExport, starterControls, picker, effects;
   let costLine, knobSig = '', learnBanner, learnKey = null, restoredMonitor = false, sideEl, bodyEl;
 
   /* A small caption above a cluster of header controls. */
@@ -310,6 +317,7 @@
     quality = App.qualityControls();
     history = App.historyControls();
     picker = App.shaderPicker();
+    effects = App.effectTiles();
     initPreview();
     stagedPreview = initStagedPreview();
     starterControls = App.starterControls();
@@ -342,7 +350,7 @@
     costLine = App.cost.line();
     const bottom = App.el('section', { class: 'mesa-bottom advanced' },
       App.el('h2', {}, 'Output tools'), avOutput.root, avExport.root, quality.root);
-    const main = App.el('div', { class: 'mesa-main' }, picker.root, status, costLine.root, fields, bottom);
+    const main = App.el('div', { class: 'mesa-main' }, picker.root, effects.root, status, costLine.root, fields, bottom);
     sideEl = App.el('div', { class: 'mesa-side' }, preview.wrap, stagedPreview.wrap);
     bodyEl = App.el('div', { class: 'mesa-body' }, main, sideEl);
     root.append(bodyEl);
@@ -396,6 +404,36 @@
     return details;
   }
 
+  /* While layers draw the picture the decks, Mix and blend do nothing: say so, and where the layers come from. */
+  const DECK_ONLY = ['deckA', 'deckB', 'mix', 'blend'];
+  function paintLayers(state) {
+    const decks = groupEls.Decks && groupEls.Decks.details.querySelector('.group-body');
+    if (!decks) return;
+    const layered = state.render?.modo === 'layers';
+    for (const key of DECK_ONLY) {
+      const input = controls[key] && controls[key].querySelector('.control-input');
+      if (input && input.disabled !== layered) input.disabled = layered;
+    }
+    let note = decks.querySelector('.layers-note');
+    if (!note) {
+      if (!layered) return;
+      const open = App.el('button', { type: 'button', class: 'btn edit-only', onclick: () => App.select(open.dataset.panel) });
+      note = App.el('div', { class: 'layers-note', role: 'status' }, App.el('span', {}), open);
+      decks.prepend(note);
+    }
+    note.hidden = !layered;
+    if (!layered) return;
+    const scene = state.show.scenes.find(s => s.name === state.scene.current);
+    const held = !!(scene && scene.layers);
+    const text = (held ? 'Layers of the scene “' + scene.name + '” are' : 'Layers are')
+      + ' drawing the picture, so deck A, deck B, Mix and blend do nothing now.';
+    const [span, open] = note.children;
+    if (span.textContent !== text) span.textContent = text;
+    open.dataset.panel = held ? 'scenes' : 'layers';
+    const label = held ? 'Open Scenes' : 'Open Layers';
+    if (open.textContent !== label) open.textContent = label;
+  }
+
   /* ---------------------------------------------------------------- render */
   const SOURCE_NAME = id => L.SOURCE_LABELS[id] || id;
 
@@ -413,6 +451,7 @@
     quality.render(state);
     history.render(state);
     picker.render(state);
+    effects.render(state);
     costLine.render(state);
     const perf = state.performance;
     const performanceEl = root.querySelector('#performance');
@@ -474,6 +513,7 @@
     }
     updateGroups(state);
     paintKnobs(state);
+    paintLayers(state);
 
     Object.entries(controls).forEach(([key, control]) => {
       if (!control.dataset.dragging && !control.dataset.focused) updateControlValue(control, key, state);
@@ -518,13 +558,25 @@
     return d === '' ? 'empty' : String(d);
   };
 
-  function resetControl(key) {
+  /* A reset also ends whatever keeps moving the control by itself (oscillator, beat, sound); a knob or a button stays
+     linked, as it only moves the control when somebody uses it. */
+  const movingLink = key => { const link = EffectLogic.linkFor(App.state, key); return link && EffectLogic.selfMoving(link.source) ? link : null; };
+
+  async function resetControl(key) {
     const param = App.schema[key];
     const control = controls[key];
     if (!param || param.default === undefined) return;
-    App.set({ [key]: param.default });
+    const label = displayLabel(key), link = movingLink(key);
+    const text = label + ' reset to ' + shownDefault({ key, ...param });
+    if (link) {
+      const no = EffectLogic.ended(App.state, link.source);
+      if (!(await App.effects.stop({ [key]: param.default })).length) return;
+      App.toast(text + '. It no longer ' + no + '.', 'ok', { action: { label: 'Undo', run: () => App.stepHistory('undo') } });
+    } else {
+      App.set({ [key]: param.default });
+      App.toast(text);
+    }
     if (control) updateControlValue(control, key, App.state);
-    App.toast(displayLabel(key) + ' reset to ' + shownDefault({ key, ...param }));
   }
 
   const createControl = (param, state) => {
@@ -683,21 +735,23 @@
     }
   };
 
-  /* What drives a control besides the user: a binding to an input, or a timeline track. */
+  /* What drives a control besides the user: a link to an input or oscillator, or a timeline track. */
   const updateControlState = (control, key, state) => {
-    const binding = App.bindingFor(key);
+    const binding = EffectLogic.linkFor(state, key);
     const track = (state.show.tracks || []).find(t => t.param === key);
-    const sig = (binding ? binding.source : '') + '|' + (track ? (state.playing ? 'play' : 'stop') : '') + '|' + displayLabel(key);
+    const name = binding && EffectLogic.linkName(state, binding.source, InputsLogic.describe);
+    const sig = (binding ? binding.source + name.short : '') + '|' + (track ? (state.playing ? 'play' : 'stop') : '') + '|' + displayLabel(key);
     if (control.dataset.driven !== sig) {
       control.dataset.driven = sig;
       const label = displayLabel(key);
       const chips = [];
       control._meter = null;
       if (binding) {
-        chips.push(App.el('span', { class: 'chip acc', title: label + ' follows ' + binding.source + '. Move that knob or input and this control moves.' },
-          '⚡ Linked to ' + binding.source,
-          App.el('button', { type: 'button', class: 'edit-only', 'aria-label': 'Unlink ' + label + ' from ' + binding.source,
-            title: 'Unlink', onclick: () => App.unbind(key) }, '✕')));
+        const own = EffectLogic.selfMoving(binding.source);
+        chips.push(App.el('span', { class: 'chip acc', title: label + ': ' + name.long + '.' },
+          '⚡ ' + name.short,
+          App.el('button', { type: 'button', class: 'edit-only', 'aria-label': (own ? 'Stop moving ' + label : 'Unlink ' + label),
+            title: own ? 'Stop' : 'Unlink', onclick: () => App.unbind(key) }, '✕')));
         control._meter = App.el('i', { style: { width: '0%' } });
         chips.push(App.el('div', { class: 'meter', 'aria-hidden': 'true' }, control._meter));
       }
@@ -709,7 +763,7 @@
       const more = control._more;
       more.classList.toggle('linked', !!binding);
       more.classList.toggle('animated', !!track);
-      more.setAttribute('aria-label', 'Options for ' + label + (binding ? ', linked to ' + binding.source : '') + (track ? ', animated by the timeline' : ''));
+      more.setAttribute('aria-label', 'Options for ' + label + (binding ? ', ' + name.short.toLowerCase() : '') + (track ? ', animated by the timeline' : ''));
     }
     if (control._meter && binding) {
       const width = `${(state.inputs[binding.source] || 0) * 100}%`;
@@ -771,11 +825,13 @@
     if (!reopen) return;
     const param = App.schema[key];
     if (!param) return;
-    const binding = App.bindingFor(key);
+    const binding = EffectLogic.linkFor(App.state, key);
     const track = (App.state.show.tracks || []).find(t => t.param === key);
     const items = [];
     if (binding) {
-      items.push({ text: 'Unlink from ' + binding.source, hint: 'The control goes back to manual', run: () => App.unbind(key) });
+      items.push({ text: EffectLogic.selfMoving(binding.source) ? EffectLogic.stopText(App.state, binding.source)
+        : 'Unlink from ' + InputsLogic.describe(binding.source).label,
+        hint: 'The control goes back to manual', run: () => App.unbind(key) });
       items.push({ text: 'Link to a different knob or input…', hint: 'Then move the new MIDI knob or fader', run: () => startLearn(key) });
     } else {
       items.push({ text: 'Link to a knob or input…', hint: 'Then move a MIDI knob, fader or input to assign it', run: () => startLearn(key) });
@@ -784,7 +840,7 @@
     if (param.type !== 'text' && key !== 'freeze' && App.animate && typeof App.animate.open === 'function') {
       items.push({ text: track ? 'Edit animation…' : 'Animate…', hint: 'Make it move on its own, over time', run: () => App.animate.open(key) });
     }
-    const isDefault = param.default === undefined || App.state.values[key] === param.default;
+    const isDefault = param.default === undefined || (App.state.values[key] === param.default && !movingLink(key));
     items.push({
       text: 'Reset to default' + (param.default === undefined ? '' : ' (' + shownDefault({ key, ...param }) + ')'),
       disabled: isDefault, run: () => resetControl(key),
