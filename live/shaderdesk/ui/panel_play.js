@@ -227,7 +227,7 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
       E('label', {}, 'When switched on, the desk', refs.startup), refs.keep);
 
     root.replaceChildren(
-      E('div', { class: 'pl-main' }, refs.stage, go, E('section', { class: 'pl-looks grid' }, refs.tabs, refs.tiles)),
+      E('div', { class: 'pl-main' }, refs.stage, App.overlayButtons('pl-onscreen'), go, E('section', { class: 'pl-looks grid' }, refs.tabs, refs.tiles)),
       E('div', { class: 'pl-side' }, fx, tune, options));
   }
 

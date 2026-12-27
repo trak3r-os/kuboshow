@@ -80,9 +80,12 @@ class Renderer(Input):
         self._netinfo = getattr(store, "netinfo", None)
         self._compiler = getattr(store, "shader_compiler", None)
         self._banner_pass = None
+        self._overlay = None            # overlay_gl.OverlayLayer, only while there is a text or logo
+        self._overlay_failed = False
         self._zone_calibration_pass = None
         self._av_capture = None
         self._scene_revision = self._scene_fade_id = 0
+        self._rendered = False
         self._scene_style = "crossfade"
         self._held = False
         self._output = None
@@ -189,6 +192,10 @@ class Renderer(Input):
                 self._hold()
         if not freeze and self._held:
             self._drop_hold()
+        # Over everything, also over a frozen picture, and before the captures: the monitor and recordings show it.
+        if snapshot.get("_overlay") or self._overlay is not None:
+            self._draw_overlay(snapshot, time)
+        self._rendered = True
 
         if self._preview is not None and self._preview.enabled:
             self._projections[0].select()
@@ -399,6 +406,28 @@ class Renderer(Input):
                 projection.fade.transition(*mix, _region(outputs, projection.index))
 
         projection.fade.freeze(draw_previous)
+
+    def _draw_overlay(self, snapshot, time):
+        if self._overlay_failed:
+            return
+        try:
+            if self._overlay is None:
+                from overlay_gl import OverlayLayer
+                # What the desk starts with is simply there; what is shown later fades in.
+                self._overlay = OverlayLayer(self._gl, self._width, self._height, instant=not self._rendered,
+                                             offline=self._offline)
+            chart = snapshot.get("_zone_calibration")
+            self._overlay.draw(snapshot, self._projections, chart["output"] if chart else None, time)
+            boxes = self._overlay.changed_boxes()
+            report = getattr(self.store, "set_overlay_boxes", None)
+            if boxes is not None and report is not None:
+                report(boxes)
+            if not snapshot.get("_overlay") and self._overlay.idle:
+                self._overlay.release()
+                self._overlay = None
+        except Exception as error:  # words over the picture must never take the picture down
+            print("text and logo disabled: %s: %s" % (type(error).__name__, error), flush=True)
+            self._overlay_failed = True
 
     def _draw_banner(self):
         if self._banner is None or self._netinfo is None or not self._banner.visible():

@@ -34,6 +34,7 @@ from scenes import SceneBank
 from tempo import Tempo, validate_tempo
 from timecode import TimecodeFollower
 from binding_response import ResponseBank
+from overlay import ShowOverlay
 from model import (LIVE_PARAMS, OUTPUT_BINDING_FIELDS, PARAMS, _MAX_OUTPUTS, _default_output, _validate_base, compact_show,
                    _validate_output, checked, output_binding_schema, source_ok, validate)
 from triggers import Triggers
@@ -78,7 +79,7 @@ def _scene_looks(items):
     return [{k: v for k, v in item.items() if k != "bindings"} for item in items]
 
 
-class Store(SessionState, ShowPerformance, ShowInstant):
+class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay):
     health = None              # health.Health, attached by desk.py
 
     def __init__(self, data=None, clock=time.monotonic, media=None):
@@ -433,6 +434,7 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             "scene": scene,
             "morph": self.morph_state(),
             "activeLayers": copy.deepcopy(self._layer_stack() or []),
+            "overlayBoxes": self._overlay_boxes,
             "tempo": self._tempo.status(),
             "timecode": self._timecode.status(),
             "history": self._history.state(),
@@ -551,6 +553,8 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             if self._doc["quality"] != DEFAULT_QUALITY:
                 snap["quality"] = dict(self._doc["quality"])
             snap["outputs"] = self._effective_outputs(render=True)
+            if "overlay" in self._doc:
+                snap["_overlay"] = self._doc["overlay"]      # never changed in place, only replaced
             self._play_picture(snap)
             calibration = self._zone_calibration_state()
             if calibration is not None:
@@ -1349,6 +1353,7 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             self._release_morph()
             self._doc["base"].update(scene["base"])
             self._overrides = dict(scene["base"])
+            self._overlay_scene(scene)
             self._active_responses = {}
             self._response_bank.clear()
             self._revert.clear()

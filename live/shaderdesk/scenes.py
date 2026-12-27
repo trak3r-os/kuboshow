@@ -1,6 +1,8 @@
 import copy
 import re
 
+from overlay import validate_overlay
+
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 _MAX_SCENES = 64
 _MAX_CUES = 256
@@ -90,6 +92,8 @@ def validate_scenes(raw_scenes, raw_cues, validate_base, validate_binding=None, 
             "fade": _validate_fade(entry.get("fade", 0)),
             **_transition_field(entry.get("transition", TRANSITIONS[0])),
         }
+        if "overlay" in entry:
+            scene["overlay"] = validate_overlay(entry["overlay"])
         if "layers" in entry:
             if validate_layers is None:
                 raise ValueError("Scene layers require a layer validator.")
@@ -338,6 +342,8 @@ class SceneBank:
             }
             if "_layers" in current_values:
                 entry["layers"] = current_values["_layers"]
+            if "overlay" in doc:                # the text and logo, their place and whether they are shown
+                entry["overlay"] = copy.deepcopy(doc["overlay"])
             index = next((i for i, s in enumerate(scenes) if s["name"] == name), None)
             # Overwriting a scene without naming a transition keeps the one it had.
             kept = scenes[index].get("transition", TRANSITIONS[0]) if index is not None else TRANSITIONS[0]

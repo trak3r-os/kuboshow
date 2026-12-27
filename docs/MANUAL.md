@@ -214,6 +214,17 @@ To add a style, copy a block of tokens in `ui/themes.css`, add its id to `STYLES
 
 Values that range from 0 to 1 appear from 0 to 100 in the browser; the API and saved shows keep 0 to 1. With the pointer over a number field or slider, the mouse wheel moves it one step, and Shift with the wheel moves it a tenth of a step.
 
+## Text and logo on screen
+
+**Text** and **Logo**, on the Desk and on Play, open one card with the live picture. They lie on top of everything that is playing, zones included, without making any zone.
+
+- **Text:** write up to 200 characters, on several lines, and press **Show on the wall**. Drag it on the picture to place it. Choose a look (Bold, Caption bar, Poster, Elegant, Neon, Pixel), a colour and a size. **Run across like a ticker** makes it run from right to left at the speed you set.
+- **Logo:** upload a PNG or SVG (JPEG and WebP work too) or tap one you uploaded before. It appears in the top right corner; drag it and set its size. The browser turns an SVG into a PNG before sending it.
+- **Show and hide** fade in about a third of a second, and **Hide text** / **Hide logo** appear next to the buttons for one-tap use. **Blackout** hides both; **Freeze** holds the picture underneath while text and logo can still be changed.
+- **Shows and scenes:** both are saved with the show. A scene saved while the show has a text or logo also keeps it, shown or hidden, so two scenes and **Next** bring it in and take it out: write it, save a scene with it hidden, show it, save another. Scenes saved before there was a text or logo leave it as it is.
+
+The staged preview does not draw them. Emoji are not drawn.
+
 ## Scenes and Cues
 
 Set up a look on the Desk, then open **Scenes** and press **Save this look**. It stores what is on the output right now as a scene: the shader, the decks, their parameters and the text and object/image layers. The name is suggested (**Scene name**), and **Fade into it** sets the seconds until the new scene, with the presets Cut, 1 s, 2 s and 5 s or any value from 0 to 15 in **Fade (s)**. A zero value cuts immediately. Blackout has priority over any fade.
@@ -335,7 +346,7 @@ In **Inputs**, bind `clock.phase.1`, `clock.phase.2`, `clock.phase.4`, `clock.ph
 
 Open **Song**, upload a track, and use the waveform to seek. Add a timed marker to switch to a saved scene, show a line of lyrics, or both. **Use nearest beat** snaps the time field to a detected candidate. Save the show to keep its track reference and markers. Recording controller moves during playback also captures manual cue takes as song markers. The Desk keeps the uploaded source audio in its song library.
 
-Load **Event Rundown** from the Library. The **Event** panel edits scene notes, countdowns, and scores. Repeat relaunches the current cue. Skip jumps over the upcoming cue when there is another cue to take. **Send lower third** sends the entered text to program. Open **Confidence** on a second screen to follow the rundown and timer with read-only access.
+Load **Event Rundown** from the Library. The **Event** panel edits scene notes, countdowns, and scores. Repeat relaunches the current cue. Skip jumps over the upcoming cue when there is another cue to take. **Send lower third** shows the entered text in a bar at the bottom of the picture (the text of [Text and logo on screen](#text-and-logo-on-screen)); the notice can undo it. Open **Confidence** on a second screen to follow the rundown and timer with read-only access.
 
 ![Song panel with the waveform, markers and the marker form](img/song.png)
 
@@ -917,7 +928,7 @@ The ramps share canvas coordinates to compare extremes and blend. The chart foll
 - **Image and video.** The parameters `image`, `video`, and `fit` (`cover` or `contain`) come from what's in `assets/` at startup. Images are reduced to 1024 px max and saved in a 64 MB cache; video is decoded in a separate thread (PyAV or `ffmpeg`).
 - **Textures, buffers, and video as a channel.** A shader declares its passes and channels with directives `//!`, for example `//! pass A` and `//! iChannel0 = buffer:A filter=linear edge=clamp`, or `//! iChannel0 = texture:circuitos filter=mipmap edge=repeat`. A buffer can read itself to make feedback. The parameters `ch0` to `ch3` replace the final pass's channels (`auto` leaves what the shader declares). Examples: `eco_cromatico.glsl` and `refraccion_circuitos.glsl`. A USB HDMI capture appears as video `captura0` (`captura1`, etc.): use it in a *live* deck (`video = captura0`) or as a channel (`ch0 = video:captura0`). It is detected at startup and needs ffmpeg; see `live/CAPTURA.md`.
 - **3D object.** `model` chooses between `beveled_cube`, `icosphere`, `prism`, `supershape`, `terrain`, `torus`, and `trefoil_knot` (the OBJs from `assets/models/`, regenerable with `make_models.py`) and `material` between `weave`, `cobre`, `cian`, `holograma`, and `cromo`. Also: X/Y/Z rotation, `scale`, `posX`/`posY`, `spin` (auto-rotation), `pulse` (scale hit with exponential decay, meant to be linked to `audio.beat`), and `luz` (azimuth).
-- **3D text.** With a deck in `text`, the title (`text`, up to 24 characters) is drawn extruded, with `depth` from 0.02 to 1.0 and the same object controls. It is only scaled to fit the screen, and the mesh is recalculated only when the text or depth changes. While a deck is `text`, the plain title in the corner is hidden to avoid duplication.
+- **3D text.** With a deck in `text`, the title (`text`, up to 24 characters) is drawn extruded, with `depth` from 0.02 to 1.0 and the same object controls. It is only scaled to fit the screen, at 4:3 as well as 16:9, and the mesh is recalculated only when the text or depth changes. With **Auto rotation** at 0 it turns back until it faces the front. While a deck is `text`, the plain title in the corner is hidden to avoid duplication. The field on the Desk counts the letters and says when the wall will cut them. **Title X**, **Title Y** and **Title scale** move and resize the plain corner title (a larger scale enlarges its small letters, so it looks softer; for big text use the **Text** button).
 - **Triggers.** The **Triggers** panel (Advanced group) holds up to 64 rules. Press **+ New rule**, or, when there are no rules yet, tap one of the example rules and change it to taste. A rule reads like a sentence: **When** [a source] [goes up past, is above, drops below, is below, or pulses, every N] → [an action]. In API terms the conditions are `rise`, `above`, `fall`, `below` (a threshold of 0 to 1) and `every` N rises. The actions are: launch a scene, switch blackout on or off, set a control to a value (`set`), change the shader, show or hide deck A or B, change the 3D object, change the image, or show a text. **Test** fires the rule with a made-up signal, so you can check it with no equipment. "Is above" keeps firing while the level stays high, so add a wait. Under **More options**, **Ignore repeats for** sets a minimum wait (`cooldown`), **Undo after (0 = keep)** reverses the action after that time (`duration`), both from 0 to 60 s, and **Fire** chooses **Right away** or **On the next beat**.
 
 ### Your own logos and fonts

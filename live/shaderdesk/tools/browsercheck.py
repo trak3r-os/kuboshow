@@ -72,7 +72,8 @@ def panel_checks():
     """Checks that drive one phone-sized page, by part. Each part starts on its own fresh desk."""
     return {
         "play": (test_play,),
-        "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, probar_tempo,
+        "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, test_overlay_card,
+                 probar_tempo,
                  test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel),
         "looks": (probar_grabacion, test_animation_dialog, probar_calidad, probar_efectos, test_effect_tiles,
                   probar_selector_de_shaders,
@@ -1938,6 +1939,66 @@ def test_live_bar(page):
     expect(bar).to_be_hidden()
     page.evaluate(scene, {"action": "set_cues", "cues": before})
     page.evaluate("App.select('mesa')")
+
+
+def test_overlay_card(page):
+    """Text and logo over the picture: the card of Desk and Play, place by dragging, show, hide, undo and the title count."""
+    page.set_default_timeout(15000)
+    overlay = lambda: estado(page)["show"].get("overlay") or {}
+    buttons = page.locator(".p-mesa .ov-quick")
+    monitor = page.evaluate("App.state.preview.enabled")
+    buttons.get_by_role("button", name="Text", exact=True).tap()
+    card = page.get_by_role("dialog", name="Text and logo on the wall")
+    words = card.get_by_label("Text on the wall")
+    words.fill("Feliz Año Nuevo\nPeñón 20:00")
+    page.wait_for_function("App.state.show.overlay?.text.text.includes('Peñón')")
+    assert not overlay()["text"]["shown"]
+    card.get_by_role("button", name="Show on the wall").tap()
+    page.wait_for_function("App.state.show.overlay.text.shown && App.state.overlayBoxes.text")
+    stage = card.locator(".ov-stage").bounding_box()
+    page.mouse.move(stage["x"] + stage["width"] * .5, stage["y"] + stage["height"] * .25)
+    page.mouse.down()
+    page.mouse.move(stage["x"] + stage["width"] * .5, stage["y"] + stage["height"] * .75, steps=4)
+    page.mouse.up()
+    page.wait_for_function("Math.abs(App.state.show.overlay.text.y - .75) < .03")
+    card.get_by_role("button", name="Caption bar").tap()
+    card.get_by_role("button", name="Yellow").tap()
+    page.wait_for_function("App.state.show.overlay.text.look === 'bar' && App.state.show.overlay.text.color === '#ffd43b'")
+    card.get_by_role("button", name="Run across like a ticker: off").tap()
+    page.wait_for_function("App.state.show.overlay.text.scroll")
+    expect(card.get_by_role("slider", name="Speed")).to_be_visible()
+    card.get_by_role("button", name="Remove text").tap()
+    page.wait_for_function("!App.state.show.overlay?.text")
+    page.locator("#toasts").get_by_role("button", name="Undo").tap()
+    page.wait_for_function("App.state.show.overlay?.text.scroll && App.state.show.overlay.text.shown")
+
+    card.get_by_role("tab", name="Picture or logo").tap()
+    logo = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'
+            b'<rect width="200" height="100" rx="18" fill="#2ee6c5"/></svg>')
+    card.get_by_label("Picture or logo to upload").set_input_files(
+        files=[{"name": "card logo.svg", "mimeType": "image/svg+xml", "buffer": logo}])
+    page.wait_for_function("App.state.show.overlay.logo?.shown && App.state.overlayBoxes.logo")
+    assert overlay()["logo"]["image"].startswith("upload_")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    card.get_by_role("button", name="Close").tap()
+    page.wait_for_function("on => App.state.preview.enabled === on", arg=monitor)
+
+    buttons.get_by_role("button", name="Hide text").tap()
+    page.wait_for_function("!App.state.show.overlay.text.shown")
+    buttons.get_by_role("button", name="Hide logo").tap()
+    page.wait_for_function("!App.state.show.overlay.logo.shown")
+
+    title = page.locator('.p-mesa .control[data-key="text"]')
+    title.evaluate("node => { for (let up = node; up; up = up.parentElement) if (up.tagName === 'DETAILS') up.open = true; }")
+    title.locator("input").first.fill("A sentence that the wall would cut short")
+    expect(title.locator(".ov-title-note")).to_contain_text("40/24")
+    title.locator(".ov-title-note").get_by_role("button", name="Text").tap()
+    expect(card).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(card).to_be_hidden()
+    page.evaluate("App.set({text: ''})")
+    page.evaluate("App.post('/api/overlay', {text: null, logo: null})")
+    page.wait_for_function("!App.state.show.overlay?.text?.text")
 
 
 def probar_tempo(page):

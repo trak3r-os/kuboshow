@@ -13,7 +13,9 @@ Parameters of the Store it reads (all linkable to MIDI/audio/OSC):
 The mesh is rebuilt only when the text, the typography or the depth (rounded to 3 decimals) change: a
 VBO upload and the triangulation of the new glyphs; the rest of the frames is a single drawing.
 Auto-adjustment: a wide text is reduced to fit on the screen (maximum width 4.4 units of the ~5.2 that
- the camera sees): effective scale = scale * min(1, 4.4 / ancho_de_la_malla).
+ the camera sees at 16:9, and proportionally less on a narrower picture: 3.3 at 4:3):
+ effective scale = scale * min(1, maximum / ancho_de_la_malla).
+With `spin` at 0 the text comes to rest facing the front.
 Without geometry (empty text or only spaces) the source does not return a texture. A failure (missing font, broken mesh)
 is noted in state()["error"], does not raise and is not retried until the text or the depth changes.
 """
@@ -27,7 +29,8 @@ import texto3d
 from decks import _log, register
 
 MAX_CARACTERES = 24
-ANCHO_MAX = 4.4                      # world units (the camera sees ~5.2 wide at 640x360)
+ANCHO_MAX = 4.4                      # world units (the camera sees ~5.2 wide at 16:9; see ancho_maximo)
+VUELTA_AL_FRENTE = 270.0             # degrees/s back to the front once it stops spinning
 TEXTO_POR_DEFECTO = "KuboShow"
 PROFUNDIDAD_POR_DEFECTO = 0.25
 PROFUNDIDAD_RANGO = (0.02, 1.0)
@@ -50,6 +53,12 @@ def cargar_fuente(font="sans"):
 def cargar_fuente_propia(font, revision):
     """An uploaded font; `revision` (brand_assets.revision) drops it when the file is replaced or deleted."""
     return texto3d.Fuente(brand_assets.font_data(font))
+
+
+def ancho_maximo(escena):
+    """Widest a text may be on this picture: the camera sees less at 4:3 than at 16:9."""
+    ancho, alto = getattr(escena, "ancho", 16), getattr(escena, "alto", 9)
+    return ANCHO_MAX * min(1.0, ancho * 9.0 / (alto * 16.0))
 
 
 def leer_parametros(params):
@@ -78,7 +87,7 @@ class Texto3D(do.Objeto3D):
         self._texto = ""
         self._datos = None
         self._error = None
-        self._escala_ajuste = 1.0
+        self._ancho_malla = 0.0
 
     # --- lifecycle ---
     def release(self):
@@ -99,7 +108,7 @@ class Texto3D(do.Objeto3D):
         """Uploads the mesh of (text, depth); releases the previous one. Records the error without throwing."""
         self._soltar_malla()
         self._error = None
-        self._escala_ajuste = 1.0
+        self._ancho_malla = 0.0
         try:
             if font in _FONT_FILES:
                 fuente = cargar_fuente() if font == "sans" else cargar_fuente(font)
@@ -118,7 +127,7 @@ class Texto3D(do.Objeto3D):
             self._malla = self.escena.subir_malla(datos)
             self._datos = datos
             self._triangulos = datos.triangulos
-            self._escala_ajuste = min(1.0, ANCHO_MAX / ancho) if ancho > 0 else 1.0
+            self._ancho_malla = ancho
         except Exception as e:
             self._soltar_malla()
             self._error = "%s: %s" % (type(e).__name__, e)
@@ -129,7 +138,18 @@ class Texto3D(do.Objeto3D):
         escala = min(do.ESCALA_MAX, p["scale"] * (1.0 + do.PULSO_AMPLITUD * self._pulso))
         centro = self.escena.posicion_pantalla(p["posX"], p["posY"])
         rot = (p["rotX"], p["rotY"] + self._angulo, p["rotZ"])
-        return do.Escena3D.matriz_modelo(centro, rot, escala * escala_extra * self._escala_ajuste)
+        ajuste = min(1.0, ancho_maximo(self.escena) / self._ancho_malla) if self._ancho_malla > 0 else 1.0
+        return do.Escena3D.matriz_modelo(centro, rot, escala * escala_extra * ajuste)
+
+    def _avanzar(self, ctx, p):
+        antes = self._ahora
+        super()._avanzar(ctx, p)
+        if p["spin"] or antes is None:
+            return
+        # A mirrored or slanted word cannot be read: without spin it turns back to the front, the short way.
+        paso = VUELTA_AL_FRENTE * max(0.0, min(do.DT_MAX, self._ahora - antes))
+        falta = (self._angulo + 180.0) % 360.0 - 180.0
+        self._angulo = 0.0 if abs(falta) <= paso else (self._angulo - math.copysign(paso, falta)) % 360.0
 
     # --- frame ---
     def render(self, ctx):

@@ -9,6 +9,7 @@ from event_settings import validate_event
 from binding_response import normalize_response
 from layers import validate_layers
 from morph import validate_morph
+from overlay import validate_overlay
 from performance_model import control_spec, validate_performance
 from tempo import PHRASE_BARS
 from zone_cues import validate_zone_cues
@@ -569,7 +570,7 @@ def validate(doc):
     if not isinstance(doc, dict):
         raise ValueError("doc must be a dict")
 
-    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers", "launchpad", "performance", "projectionCues", "projectionCueHold", "amiga"}
+    allowed = {"name", "duration", "loop", "base", "tracks", "bindings", "outputs", "triggers", "scenes", "cues", "tempo", "quality", "author", "license", "song", "event", "installation", "morph", "layers", "launchpad", "performance", "projectionCues", "projectionCueHold", "amiga", "overlay"}
     if not allowed.issuperset(doc.keys()):
         raise ValueError("Invalid show fields")
 
@@ -684,6 +685,7 @@ def validate(doc):
         **({"layers": validate_layers(doc["layers"], checked)} if "layers" in doc else {}),
         **({"song": normalize_song(doc["song"])} if "song" in doc else {}),
         **({"event": validate_event(doc["event"])} if "event" in doc else {}),
+        **({"overlay": validate_overlay(doc["overlay"])} if "overlay" in doc else {}),
         **({"launchpad": _validate_launchpad(doc["launchpad"])} if "launchpad" in doc else {}),
         "name": name,
         "duration": duration,

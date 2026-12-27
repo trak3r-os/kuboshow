@@ -40,7 +40,7 @@ def srv(hub=None): return SimpleNamespace(store=Store(), **({"hubctl": hub} if h
 class Pruebas(unittest.TestCase):
     def test_rutas_registradas(self):
         esperadas = {"/api/update", "/api/transport", "/api/input", "/api/configure", "/api/project", "/api/shader",
-                     "/api/output", "/api/demo", "/api/hub", "/api/triggers", "/api/launchpad", "/api/banner", "/api/escaletas", "/api/history",
+                     "/api/output", "/api/demo", "/api/hub", "/api/triggers", "/api/launchpad", "/api/banner", "/api/escaletas", "/api/overlay", "/api/history",
                      "/api/zone-cue",
                      "/api/quality", "/api/recovery", "/api/tempo", "/api/scene", "/api/morph", "/api/layers", "/api/preview", "/api/record", "/api/audio-preset",
                      "/api/av-output", "/api/venue", "/api/link", "/api/midi-clock", "/api/performance", "/api/timecode", "/api/exports", "/api/demo-stage",
