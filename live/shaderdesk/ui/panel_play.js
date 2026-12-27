@@ -79,6 +79,7 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
   .pl-main{display:contents}
   .pl-stage{order:0}.pl-go{order:1}.pl-looks{order:2}.pl-fx{order:3}.pl-tune{order:4}.pl-options{order:5}
 }
+@media(max-height:500px) and (max-width:1000px){.pl-stage{aspect-ratio:auto;height:45dvh}}
 @media(max-width:760px){
   .p-play{gap:calc(10px*var(--sp))}
   .pl-stage{aspect-ratio:auto;height:max(110px,20dvh)}

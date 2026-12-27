@@ -8,10 +8,14 @@
 #live-chip{grid-column:2;grid-row:2;align-self:end;justify-self:center;z-index:30;display:flex;align-items:center;gap:8px;
   max-width:calc(100% - 16px);margin:0 8px 8px;padding:3px 3px 3px 14px;border:1px solid var(--accent-d);border-radius:99px;
   background:var(--panel2);box-shadow:0 6px 22px var(--shade);font-size:var(--t13);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-#live-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#live-chip span{min-width:0;line-height:1.25}
+#live-chip :is(span b,small){display:block;overflow:hidden;text-overflow:ellipsis;font-weight:inherit}
+#live-chip small{color:var(--dim);font-size:var(--t11)}
 #live-chip .btn{flex:none;min-height:44px;border-radius:99px;padding-inline:16px}
 #live-chip[data-kind=stopped],#live-chip[data-kind=held]{border-color:var(--amber)}
 body.has-chip #main{padding-bottom:72px}
+/* The chip shares the panel's cell of the grid, so the panel has to name it too. */
+@media(min-width:761px){#main{grid-column:2;grid-row:2}}
 @media(max-width:760px){
   #live-chip{grid-column:1}
   body.has-chip #toasts{bottom:calc(152px + env(safe-area-inset-bottom))}
@@ -19,7 +23,7 @@ body.has-chip #main{padding-bottom:72px}
 }
 `);
 
-  const words = E('span', { role: 'status' });
+  const main = E('b', {}), more = E('small', {}), words = E('span', { role: 'status' }, main, more);
   const action = E('button', { type: 'button', class: 'btn', onclick: () => press() });
   const chip = E('div', { id: 'live-chip', hidden: true }, words, action);
   document.getElementById('app').append(chip);
@@ -45,7 +49,9 @@ body.has-chip #main{padding-bottom:72px}
     }
     if (!model) return;
     if (kind !== model.kind) kind = chip.dataset.kind = model.kind;
-    if (words.textContent !== model.text) words.textContent = words.title = model.text;
+    if (main.textContent !== model.text) main.textContent = main.title = model.text;
+    if (more.textContent !== (model.more || '')) more.textContent = model.more || '';
+    more.hidden = !model.more;
     if (action.textContent !== model.button) action.textContent = model.button;
   });
 })();

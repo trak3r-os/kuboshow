@@ -5,7 +5,8 @@
       if (action === 'take') return App.music.queue('take', values, grid);
       if (action === 'launch') return App.music.queue('scene', values, grid);
       if (action === 'next' || action === 'previous') {
-        const index = (App.state.scene.cue ?? -1) + (action === 'next' ? 1 : -1);
+        const steps = SceneLogic.cueSteps(App.state.scene.cue, App.state.show.cues.length, App.state.scene.left);
+        const index = steps[action] ?? -1;
         return App.music.queue('scene', { index }, grid);
       }
     }
@@ -107,6 +108,7 @@
        Previous and Next are in the bar at the bottom there (live_bar.js), so the row at the top goes. */
     @media ${LiveLogic.PHONE} {
       .sc-layout.has-cues > .sc-cue-card { order: -1; }
+      .sc-layout.has-cues > .sc-save-card { order: 1; }
       body.has-bar .p-scenes .cue-live { display: none; }
       body.has-bar.basic-view .p-scenes .cue-bar { display: none; }
     }
@@ -149,10 +151,9 @@
 
     function stageNextAction() {
       if (pending) return;
-      const { cue } = App.state.scene;
-      const size = App.state.show.cues.length;
-      const index = cue == null ? 0 : cue + 1;
-      if (size === 0 || index >= size) return;
+      const { cue, left } = App.state.scene;
+      const index = SceneLogic.nextCue(cue, App.state.show.cues.length, left);
+      if (index == null) return;
       pending = true;
       stageNext.disabled = true;
       command('stage', { index }).finally(() => {
@@ -187,10 +188,10 @@
     }
 
     function render(state) {
-      const { current, cue, staged } = state.scene;
+      const { current, cue, left, staged } = state.scene;
       const size = state.show.cues.length;
 
-      const steps = SceneLogic.cueSteps(cue, size);
+      const steps = SceneLogic.cueSteps(cue, size, left);
       prev.disabled = steps.previous == null;
       next.disabled = steps.next == null;
 
@@ -201,8 +202,7 @@
 
       renderedRevision = staged ? staged.revision : null;
 
-      const stageNextIndex = cue == null ? 0 : cue + 1;
-      stageNext.disabled = pending || size === 0 || stageNextIndex >= size;
+      stageNext.disabled = pending || steps.next == null;
 
       take.disabled = pending || !staged;
       clear.disabled = pending || !staged;
@@ -298,7 +298,7 @@
     App.on('shaders', loadCatalog);
     loadCatalog();
     layout = App.el('div', { class: 'sc-layout' },
-      App.el('section', { class: 'card edit-only', 'aria-label': 'Save this look' },
+      App.el('section', { class: 'card edit-only sc-save-card', 'aria-label': 'Save this look' },
         App.el('h2', {}, 'Save this look'),
         App.el('p', { class: 'sc-lead' }, 'Saves what is on the output right now (shader, decks, sliders, layers) as a scene you can bring back with one tap.'),
         form),
@@ -611,7 +611,7 @@
     nav.render(state);
     renderAuto(state);
     const { scenes, cues } = state.show;
-    const { current, cue, staged } = state.scene;
+    const { current, cue, left, staged } = state.scene;
     const positions = SceneLogic.cuePositions(cues);
     drawCards(scenes);
     drawCues(cues);
@@ -627,7 +627,7 @@
       const text = positions[name] ? 'Cue ' + positions[name].join(', ') : 'Not in cue list';
       if (c.where.textContent !== text) c.where.textContent = text;
     }
-    const nextIndex = SceneLogic.nextCue(cue, cues.length);
+    const nextIndex = SceneLogic.nextCue(cue, cues.length, left);
     layout.classList.toggle('has-cues', cues.length > 0);
     cueRows.forEach((row, i) => {
       paintMissing(row.missing, state.missing?.[row.name]);

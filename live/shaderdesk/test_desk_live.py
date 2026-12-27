@@ -73,6 +73,23 @@ class LiveTest(unittest.TestCase):
         auto = self.store.state()["scene"]["auto"]
         self.assertEqual((auto["on"], auto["interrupted"]), (True, None))
 
+    def test_after_a_look_the_show_carries_on_from_where_it_was(self):
+        self.store.scene({"action": "launch", "index": 0})
+        self.store.play({"action": "look", "id": "cosmos_1"})
+        self.store.play({"action": "look", "id": "cosmos_2"})
+        scene = self.store.state()["scene"]
+        self.assertEqual((scene["cue"], scene["left"]), (None, 0))
+        self.assertEqual(self.store.scene({"action": "next"})["scene"]["current"], "B")
+        self.store.play({"action": "look", "id": "cosmos_1"})
+        self.assertEqual(self.store.scene({"action": "previous"})["scene"]["current"], "B")
+        self.store.scene({"action": "launch", "index": 0})
+        self.store.scene({"action": "auto", "on": True, "interval": 5})
+        self.store.play({"action": "look", "id": "cosmos_1"})
+        self.store.scene({"action": "auto", "on": True, "interval": 5})
+        self.now += 6
+        self.store.snapshot()
+        self.assertEqual(self.store.state()["scene"]["current"], "B")
+
     def test_blackout_stops_auto_cycle_and_says_so_but_stopping_it_does_not(self):
         self.store.scene({"action": "auto", "on": True})
         self.store.update({"blackout": True})
@@ -101,6 +118,17 @@ class LiveTest(unittest.TestCase):
         self.store.transport({"action": "pause"})
         self.store.transport({"action": "play"})                      # as before: play lets go by itself
         self.assertIsNone(self.store.state()["held"])
+
+    def test_only_a_scene_launched_by_hand_holds_the_timed_lyrics(self):
+        show = self.store.state()["show"]
+        show["duration"] = 100
+        show["performance"] = {"events": [{"id": "e1", "beat": 0, "scene": "A", "lyric": "Hello"}]}
+        self.store.configure(show)
+        self.store.transport({"action": "play"})
+        self.store.snapshot()
+        self.assertIsNone(self.store.state()["held"])
+        self.store.scene({"action": "launch", "name": "B"})
+        self.assertEqual(self.store.state()["held"], {"scene": "B", "params": ["text"]})
 
     def test_missing_files_are_named_on_their_scene(self):
         self.assertEqual(self.store.state()["missing"], {})

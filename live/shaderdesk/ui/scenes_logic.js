@@ -47,14 +47,16 @@ const SceneLogic = (() => {
     return out;
   };
 
-  /* Index of the cue that Go / Next launches: the first one when nothing has run yet, none after the last. */
-  const nextCue = (cue, size) => {
-    const index = cue == null ? 0 : cue + 1;
+  /* Index of the cue that Go / Next launches: the first one when nothing has run yet, none after the last. `left` is
+     the cue a look took the wall from (state.scene.left): the show carries on from there. */
+  const nextCue = (cue, size, left) => {
+    const at = cue ?? left, index = at == null ? 0 : at + 1;
     return index < size ? index : null;
   };
 
   /* The cues one step away in each direction (null: there is none). Nothing to go back to before the first launch. */
-  const cueSteps = (cue, size) => ({ next: nextCue(cue, size), previous: cue > 0 ? cue - 1 : null });
+  const cueSteps = (cue, size, left) => ({ next: nextCue(cue, size, left),
+    previous: cue == null && left != null && left < size ? left : cue > 0 ? cue - 1 : null });
 
   /* Where a dragged row lands: the number of other rows whose vertical centre is above the pointer. */
   const dropIndex = (centers, from, pointerY) => {

@@ -33,7 +33,8 @@ const LiveLogic = (() => {
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   };
 
-  /* Who is changing the picture: {kind, text, button} or null when nobody is. One line, the most immediate first. */
+  /* Who is changing the picture: {kind, text, button, more?} or null when nobody is. The most immediate one only;
+     `more` is a small second line inside the same strip. */
   const chip = state => {
     const auto = state.scene.auto, pilot = (state.play || {}).autopilot;
     if (auto.on) {
@@ -45,7 +46,7 @@ const LiveLogic = (() => {
     if (state.playing) {
       const wait = nextSceneIn(state), soon = wait === null || wait > 600 ? null : Math.ceil(wait);
       if (state.held) return { kind: 'held', button: 'Resume animation',
-        text: 'Held by scene ' + state.held.scene + (soon === null ? '' : ` · changes in ${soon} s`) };
+        text: 'Held by scene ' + state.held.scene, more: soon === null ? '' : `The timeline changes it in ${soon} s` };
       if (hasTimeline(state.show)) return { kind: 'timeline', button: 'Pause',
         text: 'Timeline ' + clock(state.position) + (soon === null ? '' : ` · next scene in ${soon} s`) };
     }

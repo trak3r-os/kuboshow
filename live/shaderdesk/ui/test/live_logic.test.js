@@ -29,7 +29,9 @@ test('the chip says who', () => {
   assert.equal(L.chip(state({ playing: true, position: 210 }, timed)).text, 'Timeline 3:30 · next scene in 222 s');
   assert.equal(L.chip(state({ playing: true, position: 5 }, { tracks: [{}] })).text, 'Timeline 0:05');
   const held = L.chip(state({ playing: true, held: { scene: 'A', params: ['hue'] } }, { tracks: [{}] }));
-  assert.deepEqual(held, { kind: 'held', button: 'Resume animation', text: 'Held by scene A' });
+  assert.deepEqual(held, { kind: 'held', button: 'Resume animation', text: 'Held by scene A', more: '' });
+  const soon = L.chip(state({ playing: true, held: { scene: 'A', params: ['hue'] } }, timed));
+  assert.equal(soon.more, 'The timeline changes it in 222 s');
 });
 
 test('a stopped auto-cycle can be taken up again, while there is a list', () => {

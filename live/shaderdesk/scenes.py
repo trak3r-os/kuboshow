@@ -211,6 +211,7 @@ class SceneBank:
     def reset(self):
         self._current = None
         self._cue_index = None
+        self._left = None       # the cue a look took the wall from: Go, Previous and auto-cycle carry on from there
         self._transition = None
         self._staged = None
         self._recipe_stage = None
@@ -234,6 +235,7 @@ class SceneBank:
         return {
             "current": self._current,
             "cue": self._cue_index,
+            "left": self._left,
             "staged": dict(staged) if staged is not None else None,
         }
 
@@ -288,6 +290,7 @@ class SceneBank:
         interrupted = (active["id"], active["progress"]) if active else None
         self._current = scene["name"]
         self._cue_index = index
+        self._left = None
         self.revision += 1
         fade = scene["fade"]
         style = scene.get("transition", TRANSITIONS[0])
@@ -297,11 +300,14 @@ class SceneBank:
     def launch_loose(self, fade, style, previous):
         """Fade to something that is not a scene of the show (an instant look): no scene is current after it."""
         self._staged = self._recipe_stage = None
+        left = self._left if self._cue_index is None else self._cue_index
         self._launch({"name": None, "fade": fade, "transition": style}, None, previous)
+        self._left = left
 
     def next_index(self, cues):
         """The cue after the current one, wrapping around (the first one if none is running)."""
-        return 0 if self._cue_index is None else (self._cue_index + 1) % len(cues)
+        at = self._left if self._cue_index is None else self._cue_index
+        return 0 if at is None else (at + 1) % len(cues)
 
     def _reindex(self, cues):
         if self._cue_index is not None and self._cue_index < len(cues):
@@ -465,7 +471,9 @@ class SceneBank:
             return None
 
         if action in ("previous", "next"):
-            if self._cue_index is None:
+            if self._cue_index is None and self._left is not None:      # "previous" goes back to where it was
+                index = self._left + (1 if action == "next" else 0)
+            elif self._cue_index is None:
                 index = 0 if action == "next" else -1
             else:
                 index = self._cue_index + (1 if action == "next" else -1)

@@ -412,7 +412,9 @@ class Store(SessionState, ShowPerformance, ShowInstant):
         Play, pause-and-play, stop and seek let go by themselves (they replace the overrides)."""
         if self._held is None or self._held[1] is not self._overrides:
             return None
-        animated = {track["param"] for track in self._doc["tracks"]} | set(self._arrangement_values)
+        animated = {track["param"] for track in self._doc["tracks"]}
+        if not self._held[2]:       # the lyrics and effects beside a timeline's own scene are not news
+            animated |= set(self._arrangement_values)
         params = sorted(animated & self._overrides.keys())
         return {"scene": self._held[0], "params": params} if params else None
 
@@ -1376,7 +1378,7 @@ class Store(SessionState, ShowPerformance, ShowInstant):
             self._release_morph()
             self._launch_base(scene["base"])
             self._overrides = dict(scene["base"])
-            self._held = (scene["name"], self._overrides)
+            self._held = (scene["name"], self._overrides, False)      # name, its values, launched by the timeline
             self._active_responses = {}
             self._response_bank.clear()
             self._revert.clear()

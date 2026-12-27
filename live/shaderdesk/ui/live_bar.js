@@ -49,7 +49,7 @@
     document.body.classList.toggle('has-bar', shown);
     if (state.scene.auto.on) A.autoChoice(state.scene.auto.unit, state.scene.auto.interval);
     if (!shown) return;
-    const steps = SceneLogic.cueSteps(state.scene.cue, cues.length);
+    const steps = SceneLogic.cueSteps(state.scene.cue, cues.length, state.scene.left);
     prev.hidden = go.hidden = auto.hidden = !cues.length;
     none.hidden = !!cues.length;
     prev.disabled = steps.previous == null;
