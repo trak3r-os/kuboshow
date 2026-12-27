@@ -351,6 +351,8 @@ class GamePass:
         target = _entero(gl.glGetIntegerv(gl.GL_FRAMEBUFFER_BINDING))
         unit = _entero(gl.glGetIntegerv(gl.GL_ACTIVE_TEXTURE))
         try:
+            # Frames queued without a buffer swap between them left a few stray pixels on Intel Iris Xe
+            gl.glFlush()
             gl.glBindVertexArray(self.vao)
             gl.glActiveTexture(gl.GL_TEXTURE0)
             self._ensure()
