@@ -1,6 +1,7 @@
 import os
 import signal
 import threading
+import traceback
 from contextlib import contextmanager
 from ctypes import byref
 from dataclasses import dataclass
@@ -14,10 +15,12 @@ from shaderbang.input import Input
 
 import contour_field
 import decks
+import program_pool
 from banner_gl import BannerPass
 from zone_shaders import ZoneShaders, shader_names as zone_shader_names
 from output_gl import FRAGMENTO_SALIDA, FRAGMENTO_SALIDA_WARP, OutputPass  # noqa: F401 (reexportados)
 from output_gl import _recorte_efectivo
+from preview import _jpeg as encode_jpeg
 from quality import DEFAULT_QUALITY, Governor
 from rehearsal import Rehearsal
 from scene_gl import SURFACE_STYLES, SceneFade
@@ -89,6 +92,11 @@ class Renderer(Input):
         self._scene_style = "crossfade"
         self._held = False
         self._output = None
+        self._cover = None          # while the show is got ready: what stays on each output (prepare.py)
+        self._cover_fades = []      # made once: a SceneFade keeps its program
+        self._unseen = False
+        self._cover_time = 0.0
+        self._chart = None
 
     def _ensure_gl(self):
         if self._gl is not None:
@@ -110,8 +118,8 @@ class Renderer(Input):
             from OpenGL import GLES3 as gl
         else:
             gl = GL
-        self._gl = gl
-        return gl
+        self._gl = program_pool.PooledGL(gl)        # programs outlive their sources: see program_pool.py
+        return self._gl
 
     def init(self, width, height, surfaces=None, canvas_size=None):
         self._width = width
@@ -135,6 +143,8 @@ class Renderer(Input):
 
     def _publicar_estado(self):
         """Passes the real state of the decks (/api/state) to the Store only when it changes."""
+        if self._unseen:        # a stop of the walk is not on the wall, and its camera must not fire inputs
+            return
         info = self._decks.estado()
         if not self._scene_active:
             for row in info.get("decks", {}).values():
@@ -167,6 +177,41 @@ class Renderer(Input):
         if self._compiler is not None and self._compiler.pending:
             self._compiler.service(self._gl)        # an imported shader waits for its compile check
         start = perf_counter()
+        watch = getattr(self.store, "frame_watch", None)
+        if watch is not None:
+            watch.begin(start, getattr(self._gl, "program_pool", None))
+        job = None
+        if self._cover is not None and self.store.walk is not None:
+            job = self.store.walk_frame(start, getattr(self._gl, "program_pool", None))
+        if job is None:
+            if self._cover is not None:
+                self._end_walk()
+            self._draw_show(frame, time, start)
+            if not self._offline and getattr(self.store, "walk", None) is not None:
+                self._take_cover()
+        else:
+            self._draw_unseen(job, frame, time)
+
+        if self._preview is not None and self._preview.enabled:
+            self._projections[0].select()
+            self._preview.capture(frame, self._read_preview)
+        if self._av_output is not None:
+            capturing = self._av_output.capture(self._read_av_frame)
+            if not capturing and self._av_capture is not None:
+                self._av_capture.release()
+                self._av_capture = None
+        if self._frame % 8 == 0 and job is None:
+            self._capture_staged(frame, time)
+        # Last, after every capture: the banner only goes to the physical output, never into
+        # recordings, the preview or the feedback history.
+        self._projections[0].select()
+        chart = None if job is not None else self._chart
+        if chart is None or chart["output"] != self._projections[0].index:
+            self._draw_banner()
+        if watch is not None:
+            watch.end()
+
+    def _draw_show(self, frame, time, start):
         snapshot = self.store.snapshot()
         if self._offline:
             snapshot["_offline"] = True
@@ -196,22 +241,67 @@ class Renderer(Input):
         if snapshot.get("_overlay") or self._overlay is not None:
             self._draw_overlay(snapshot, time)
         self._rendered = True
+        self._chart = chart
 
-        if self._preview is not None and self._preview.enabled:
-            self._projections[0].select()
-            self._preview.capture(frame, self._read_preview)
-        if self._av_output is not None:
-            capturing = self._av_output.capture(self._read_av_frame)
-            if not capturing and self._av_capture is not None:
-                self._av_capture.release()
-                self._av_capture = None
-        if self._frame % 8 == 0:
-            self._capture_staged(frame, time)
-        # Last, after every capture: the banner only goes to the physical output, never into
-        # recordings, the preview or the feedback history.
-        self._projections[0].select()
-        if chart is None or chart["output"] != self._projections[0].index:
-            self._draw_banner()
+    # --- the walk that gets the show ready (prepare.py) ---
+    def _take_cover(self):
+        """Keeps what has just been drawn: it stays on the outputs while the stops are drawn under it."""
+        if not self._cover_fades:
+            self._cover_fades = [SceneFade(self._gl, self._width, self._height, self._vao) for _ in self._projections]
+        for projection, fade in zip(self._projections, self._cover_fades):
+            projection.select()
+            fade.freeze(lambda: None)
+        self._cover = self._cover_fades
+        self._cover_time = self._time
+
+    def _draw_unseen(self, job, frame, time):
+        """A stop of the walk goes through the same framebuffer as the show, so that it builds the same programs,
+        and is covered before the frame is shown."""
+        snapshot = job["snapshot"]
+        depth = self._governor.profile.text_depth
+        if depth != 1 and "depth" in snapshot:
+            snapshot["depth"] = max(.02, snapshot["depth"] * depth)
+        self._time += float(snapshot.get("speed", 0.0)) * (time - getattr(self, "_last_seconds", time))
+        self._last_seconds = time
+        self._frame = int(frame)
+        errors, jpeg = [], None
+        self._unseen = True
+        try:
+            self._draw_scene(snapshot, time, thawed=False)
+            if job["final"]:
+                errors = self._walk_errors()
+            if job["picture"]:
+                self._projections[0].select()
+                jpeg = encode_jpeg(*self._read_preview())
+        except Exception as error:      # one broken stop never ends the walk, let alone the output
+            traceback.print_exc()
+            errors, jpeg = [str(error)], None
+            self._gl.glBindFramebuffer(self._gl.GL_FRAMEBUFFER, 0)
+        finally:
+            self._unseen = False
+        for projection, fade in zip(self._projections, self._cover):
+            projection.select()
+            self._gl.glViewport(0, 0, self._width, self._height)
+            fade.overlay(1.0)
+        self.store.walk_drawn(job, errors, jpeg)
+
+    def _walk_errors(self):
+        decks_used = [self._decks] if self._scene_active else []
+        if self._zone_shaders is not None:
+            decks_used += self._zone_shaders.decks()
+        return list(dict.fromkeys(info["error"] for info in (d.estado() for d in decks_used) if info.get("error")))
+
+    def _end_walk(self):
+        for fade in self._cover:
+            fade.release()
+        self._cover = None
+        for projection in self._projections:    # no trail of the last stop over the show
+            post = getattr(projection.output, "_post", None)
+            if post is not None:
+                post.reset()
+        self._decks.reset_layer_history()
+        self._time = self._cover_time
+        self._estado_decks = self._motion_prev = None
 
     def _quality(self, snapshot, start):
         governor = self._governor

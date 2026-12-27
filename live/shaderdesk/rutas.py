@@ -23,6 +23,10 @@ class HttpError(Exception):
 
 
 RUTAS_POST = {}
+# Posts that leave the picture alone: they do not stop the walk that gets the show ready (prepare.py).
+WALK_GOES_ON = {"prepare", "preview", "input_", "banner", "hub", "midi_clock", "link", "timecode", "amiga",
+                "av_output", "exports_submit", "pads_route", "triggers", "launchpad_config", "import_shader",
+                "image_delete", "brand_delete"}
 
 
 def ruta_post(ruta):
@@ -33,6 +37,9 @@ def ruta_post(ruta):
 
 
 def ejecutar(funcion, server, payload):
+    store = getattr(server, "store", None)
+    if getattr(store, "walk", None) is not None and funcion.__name__ not in WALK_GOES_ON:
+        store.walk_stop("Somebody used the desk.")      # what a person does stops the walk and wins
     try:
         resultado = funcion(server, payload)
     except HttpError as e:
@@ -167,6 +174,13 @@ def timecode(server, payload):
 @ruta_post("/api/scene")
 def scene(server, payload):
     return server.store.scene(payload)
+
+
+@ruta_post("/api/prepare")
+def prepare(server, payload):
+    """{"action": "start" | "stop" | "dismiss"}: the walk that gets the show ready."""
+    mgr = getattr(server, "hubctl", None)
+    return server.store.prepare_command(payload, getattr(mgr, "config", None))
 
 
 @ruta_post("/api/play")

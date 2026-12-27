@@ -256,6 +256,16 @@ The same actions are available over the API: `POST /api/scene` accepts the actio
 
 In the advanced view, use **Stage next** in the Desk or **Stage** next to a saved scene or cue to prepare it. The Desk shows a low-resolution image of the staged cue alongside the live output monitor. The **Staged** status shows its name and fade. Press **Take** to start the fade or **Clear staged cue** to discard the preview. The preview uses the clean canvas and keeps its own render buffers.
 
+### Get the show ready
+
+A Pi 4 freezes the picture for a few seconds (up to 25 for the heaviest shaders) the first time it uses a shader program after the desk starts. Before the audience arrives, press **Get the show ready** at the top of **Scenes** (it is also on the last step of **Create event**). The desk goes through every scene in cue order, then the rest, plus the looks that timed events bring in. It draws them off screen: the wall keeps the picture it had, and no cue is sent to the Amiga, MIDI, DMX, relays or triggers. When it ends, the scene, values, position, playing state, Auto-cycle and blackout are as they were.
+
+The desk runs it, so the phone may go to sleep. **Stop** ends it at any time. So does anything you do by hand on the desk, a Launchpad or a MIDI, OSC or GPIO controller; audio and sensors are ignored while it runs, and the timeline and Auto-cycle wait. While it runs the wall holds still.
+
+Afterwards each scene card (and each scene on **Play**) shows a picture of that scene, and **Before the show** lists what needs a look, each line linking to its scene: missing or unreadable clips, pictures and shaders, inputs that are off, shader errors and scenes that ran below 25 frames per second. The pictures are kept in the data folder, not in the project, and are also taken after a normal launch while the monitor is on. A scene that has changed loses its picture until it is drawn again. The programs are gone after a restart of the desk; the card then says so, and nothing starts by itself. A clip in a scene starts again after the walk.
+
+Over the API: `POST /api/prepare` with `{"action": "start"}`, `"stop"` or `"dismiss"`; `GET /api/prepare` returns the last report, and the state has the progress under `prepare`.
+
 ## XY Morph and Layers
 
 ![XY Morph pad with four corner looks](img/morph.png)

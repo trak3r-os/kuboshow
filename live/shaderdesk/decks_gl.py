@@ -19,7 +19,24 @@ def compilar_shader(gl, fuente, tipo):
 
 
 def compilar_programa(gl, fuente_vertice, fuente_fragmento):
-    """Compiles and links a program; raises RuntimeError if something fails (without leaving GL garbage)."""
+    """Compiles and links a program; raises RuntimeError if something fails (without leaving GL garbage).
+    With the renderer's gl (program_pool.PooledGL) a program that was let go of is handed out again."""
+    pool = getattr(gl, "program_pool", None)
+    if type(pool).__name__ != "ProgramPool":      # a plain or fake gl
+        return _enlazar(gl, fuente_vertice, fuente_fragmento)
+    key = (fuente_vertice, fuente_fragmento)
+    programa = pool.take(key)
+    if programa is None:
+        pool.building = True
+        try:
+            programa = _enlazar(gl, fuente_vertice, fuente_fragmento)
+        finally:
+            pool.building = False
+        pool.keep(programa, key)
+    return programa
+
+
+def _enlazar(gl, fuente_vertice, fuente_fragmento):
     vs = compilar_shader(gl, fuente_vertice, gl.GL_VERTEX_SHADER)
     try:
         fs = compilar_shader(gl, fuente_fragmento, gl.GL_FRAGMENT_SHADER)

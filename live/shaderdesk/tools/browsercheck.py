@@ -68,13 +68,61 @@ def servidor(token=None, seed=None, extra=()):
                         raise RuntimeError(log.read())
 
 
+def test_get_ready(page):
+    """Get the show ready: the walk runs from Scenes, stops by hand, lists what is missing and gives scenes pictures."""
+    scene = "cmd => App.post('/api/scene', cmd)"
+    page.evaluate("App.set({blackout: false})")
+    page.evaluate("App.post('/api/update', {blackout: false, deckA: 'neon', hue: .2, clip: ''})")
+    page.evaluate(scene, {"action": "save", "name": "Ready one", "fade": 1})
+    page.evaluate("App.post('/api/update', {deckA: 'live', clip: 'not_here.mp4'})")
+    page.evaluate(scene, {"action": "save", "name": "Ready two", "fade": 0})
+    page.evaluate(scene, {"action": "launch", "name": "Ready one"})
+    page.evaluate("App.select('scenes')")
+    card = page.locator("#p-scenes .pr-card")
+    start, stop = card.locator(".pr-go"), card.locator(".pr-stop")
+    expect(start).to_have_text("Get the show ready")
+    assert start.bounding_box()["height"] >= 44
+    before = estado(page)
+
+    start.click()
+    expect(stop).to_be_visible()
+    assert stop.bounding_box()["height"] >= 44
+    stop.click()
+    expect(card).to_contain_text("Stopped after")
+    assert not estado(page)["prepare"]["running"]
+
+    start.click()
+    expect(stop).to_be_visible()
+    page.evaluate("App.select('play')")
+    expect(page.locator("#pr-chip")).to_contain_text("Getting the show ready")
+    page.evaluate("App.select('scenes')")
+    expect(card).to_have_attribute("data-mode", "ready", timeout=60000)
+    after = estado(page)
+    for key in ("values", "show", "playing", "position", "shader"):
+        assert after[key] == before[key], key
+    assert after["scene"]["current"] == "Ready one"
+    expect(card.locator(".pr-report li").filter(has_text="not_here.mp4")).to_be_visible()
+    shot = page.locator('#p-scenes .sc-card[data-scene="Ready one"] img.pr-shot')
+    expect(shot).to_have_count(1)
+    assert page.evaluate("src => fetch(src).then(r => r.headers.get('content-type'))",
+                         shot.get_attribute("src")) == "image/jpeg"
+    card.get_by_role("button", name="Show scene Ready two").first.click()
+    expect(page.locator('#p-scenes .sc-card[data-scene="Ready two"]')).to_have_class(re.compile("pr-found"))
+    page.evaluate(scene, {"action": "delete", "name": "Ready two"})
+    page.evaluate("App.select('play')")
+    page.locator('.p-play .pl-tabs button[data-mood="scenes"]').click()
+    expect(page.locator('.p-play .pl-tile[title="Ready one"]')).to_have_attribute("data-shot", re.compile("/media/scene/"))
+    page.evaluate("App.select('mesa')")
+    page.evaluate(scene, {"action": "delete", "name": "Ready one"})
+
+
 def panel_checks():
     """Checks that drive one phone-sized page, by part. Each part starts on its own fresh desk."""
     return {
         "play": (test_play, test_running_a_show),
         "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, test_overlay_card,
                  probar_tempo,
-                 test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel),
+                 test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel, test_get_ready),
         "looks": (probar_grabacion, test_animation_dialog, probar_calidad, probar_efectos, test_effect_tiles,
                   probar_selector_de_shaders,
                   probar_secciones_y_menu_de_control, probar_nombres_de_mandos, probar_historial_y_biblioteca,
