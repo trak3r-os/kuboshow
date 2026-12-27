@@ -22,6 +22,7 @@
   let mode = 'corners', selH = null, ks = 0;       // edit mode, selected handle (keyboard) and global keystone
   let colsIn, rowsIn, meshBtn, modeBtns = {}, copyBox, copyLbl, meshInfo;
   let calibSel, calibFinish;
+  let zonedNote, zonedCorners;        // the output has zones, which corners, keystone and mesh do not move
   let right, zonesEditor, zonesOpen = false, zonesBtn, canvasBtn, projectorTools, leftCard;
   let chartBar, chartLabel, chartSends = Promise.resolve(), layoutHistory;
 
@@ -522,6 +523,7 @@
       if (document.activeElement !== a) a.value = o.corners[k][0].toFixed(3);
       if (document.activeElement !== b) b.value = o.corners[k][1].toFixed(3);
     });
+    zonedNote.hidden = zonedCorners.hidden = !o.zones?.length;
     canvasBtn.classList.toggle('on', !zonesOpen);
     zonesBtn.classList.toggle('on', zonesOpen);
     canvasBtn.setAttribute('aria-pressed', String(!zonesOpen));
@@ -551,6 +553,8 @@
     .pj.pj-wide{grid-template-columns:minmax(0,1fr)}
     .pj-cv{position:relative;width:100%}.pj-cv canvas{display:block;width:100%;touch-action:none;border-radius:var(--r-sm)}
     .pj-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 0}
+    .pj-zoned{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 10px;border:1px solid var(--amber);border-radius:var(--r-sm)}
+    .pj-zoned p{flex:1 1 200px;margin:0;color:var(--amber);font-size:var(--t13)}
     .pj-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;font:inherit;font-size:var(--t12)}
     .pj-chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
     .pj-chip.on{border-color:var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 35%,transparent)}.pj-chip.off{opacity:.5}
@@ -649,7 +653,9 @@
           return next;
         }),
       });
-      projectorTools = App.el('div', {}, App.el('div', { class: 'pj-cv' }, cv), bar2, hint);
+      zonedNote = App.el('div', { class: 'pj-zoned', role: 'note', hidden: true },
+        App.el('p', {}, 'This output has zones: the corners, keystone and mesh here do not move them.'));
+      projectorTools = App.el('div', {}, zonedNote, App.el('div', { class: 'pj-cv' }, cv), bar2, hint);
       mappingControls = createMappingControls();
       layoutHistory = App.historyControls();                  // the Zones view has its own, next to its tabs
       chartLabel = App.el('span', {role: 'status'});
@@ -716,6 +722,7 @@
         section('corners', 'Corners and keystone', { open: true,
           summary: o => (zero4(o.corners) && !ks ? 'Default' : 'Adjusted') + (calib() === 'off' ? '' : ' · card showing'),
           reset: () => { edit({ corners: ZERO4() }); ks = 0; App.set({ keystone: 0 }); flush(); syncAll(); } },
+          zonedCorners = App.el('p', { class: 'pj-note', hidden: true }, 'Not applied to the zones of this output.'),
           App.el('div', { class: 'pj-row', style: { marginTop: 0, marginBottom: '6px' } },
             App.el('span', { class: 'pj-seg' }, modeBtns.corners = App.el('button', { class: 'btn sm', onclick: () => setMode('corners') }, '◢ Corners'),
               modeBtns.mesh = App.el('button', { class: 'btn sm', onclick: () => setMode('mesh') }, '⌗ Mesh'))),
