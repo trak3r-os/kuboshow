@@ -22,6 +22,8 @@
 .pl-now b{display:block;font-size:calc(22px*var(--fs));line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl-now span{color:#cfd8e3;font-size:var(--t13)}
 .pl-stage .pl-eye{position:absolute;top:8px;right:8px;background:#0009;border-color:#fff3;color:#f0f4f8;font-size:var(--t12)}
+.pl-stage .pl-touch{position:absolute;top:8px;left:8px;min-height:max(44px,var(--touch));text-decoration:none;background:#000b;
+  border-color:var(--accent);color:#f0f4f8;font-weight:700}
 .pl-now .btn{background:#0009;border-color:#fff4;color:#f0f4f8}
 .pl-go{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:calc(10px*var(--sp))}
 .pl-go .btn{min-height:calc(60px*(.4 + .6*var(--sp)));font-size:var(--t15);font-weight:700;line-height:1.2}
@@ -201,7 +203,8 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
     } });
     refs.title = E('b', {}); refs.note = E('span', {});
     refs.back = button('sm', { hidden: true, title: 'Leave the looks and return to the show that was on before', onclick: () => send({ action: 'back' }) }, 'Back to my show');
-    refs.stage = E('div', { class: 'pl-stage' }, refs.image, refs.eye,
+    const touch = E('a', { class: 'btn pl-touch', href: '/touch', title: 'Paint on the wall with your finger' }, 'Touch the wall');
+    refs.stage = E('div', { class: 'pl-stage' }, refs.image, refs.eye, touch,
       E('div', { class: 'pl-now' }, E('div', { role: 'status' }, refs.title, refs.note), refs.back));
 
     refs.autoTitle = E('span', {}); refs.autoNote = E('small', {}); refs.progress = E('i', {});

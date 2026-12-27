@@ -1,9 +1,9 @@
 """Touch the wall: the fingers of /api/touch, how they become iMouse and iTouch, and that they stay live only."""
-import io
 import json
 import unittest
 from types import SimpleNamespace
 
+import instant
 import operator_access
 import rutas
 import touch
@@ -206,6 +206,49 @@ class DeskTest(unittest.TestCase):
         handler.headers, handler.client_address, handler.command = {}, ("10.0.0.2", 5), "POST"
         self.assertTrue(handler._permit_write("/api/touch"))
         self.assertEqual(kinds, ["input"])
+
+
+class PageTest(unittest.TestCase):
+    """What the /touch page is told about the wall."""
+
+    def setUp(self):
+        self.store = Store()
+
+    def test_it_says_whether_the_wall_answers_and_offers_looks_that_do(self):
+        self.store.set_shader("plasma_clasico")
+        told = self.store.touch_info()
+        self.assertFalse(told["answers"])
+        self.assertEqual([row["name"] for row in told["looks"]][:3], ["Light Paint", "Splash", "Sparkler"])
+        for row in told["looks"]:
+            self.store.play({"action": "look", "id": row["id"]})
+            told = self.store.touch_info()
+            self.assertEqual((told["answers"], told["look"], told["name"]), (True, row["id"], row["name"]))
+        self.assertLess(len(json.dumps(told)), 700)
+
+    def test_a_zone_with_its_own_shader_counts(self):
+        self.store.set_shader("plasma_clasico")
+        half = [[0, 0], [.5, 0], [.5, 1], [0, 1]]
+        self.store.output({"action": "set", "index": 0, "patch": {"zones": [
+            {"mode": "shader", "shader": "splash", "points": half}]}})
+        self.assertTrue(self.store.touch_info()["answers"])
+        self.store.output({"action": "set", "index": 0, "patch": {"zones": [{"mode": "color", "points": half}]}})
+        self.store.set_shader("splash")
+        self.assertFalse(self.store.touch_info()["answers"])       # nothing on the wall draws it
+
+    def test_blackout_and_layers(self):
+        self.store.set_shader("plasma_clasico")
+        self.store.layers({"action": "apply", "layers": [
+            {"id": "top", "name": "Top", "source": "neon", "enabled": True, "opacity": 1, "blend": "normal",
+             "mask": None, "params": {}, "shader": "splash"}]})
+        self.assertTrue(self.store.touch_info()["answers"])
+        self.store.update({"blackout": True})
+        self.assertTrue(self.store.touch_info()["dark"])
+
+    def test_the_touch_looks_stay_out_of_the_moods(self):
+        self.assertNotIn(instant.TOUCH[0], [mood["id"] for mood in instant.catalogue()["moods"]])
+        for _ in range(60):
+            self.store.play({"action": "surprise"})
+            self.assertNotEqual(self.store.state()["play"]["mood"], instant.TOUCH[0])
 
 
 class AnswersTest(unittest.TestCase):

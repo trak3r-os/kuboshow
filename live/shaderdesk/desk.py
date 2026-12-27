@@ -53,6 +53,10 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._serve_html()
         elif self.path.partition("?")[0] == "/facade":
             self._serve_html("facade.html")
+        elif self.path.partition("?")[0] == "/touch":
+            self._serve_html("touch.html")
+        elif self.path == "/api/touch":
+            self._send_json(200, self.server.store.touch_info())
         elif self.path.partition("?")[0] == "/preview.jpg":
             self._serve_preview()
         elif self.path.partition("?")[0] == "/staged-preview.jpg":

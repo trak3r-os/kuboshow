@@ -119,7 +119,7 @@ def test_get_ready(page):
 def panel_checks():
     """Checks that drive one phone-sized page, by part. Each part starts on its own fresh desk."""
     return {
-        "play": (test_play, test_running_a_show),
+        "play": (test_play, test_running_a_show, test_touch_pad),
         "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, test_overlay_card,
                  probar_tempo,
                  test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel, test_get_ready),
@@ -2878,6 +2878,118 @@ def test_play(page):
     small = page.evaluate("""[...document.querySelectorAll('#p-play button, #p-play select')].filter(e => e.offsetParent)
         .map(e => [e.textContent, e.getBoundingClientRect().height]).filter(([, h]) => h < 44)""")
     assert not small, small
+
+
+# Draws one stroke per path on the pad of a /touch page, with pointers of its own, over about half a second.
+DRAW_ON_PAD = """paths => new Promise(done => {
+  const pad = document.getElementById('pad'), box = pad.getBoundingClientRect();
+  const send = (type, i, t) => {
+    const [x0, y0, x1, y1] = paths[i];
+    pad.dispatchEvent(new PointerEvent(type, { pointerId: 11 + i, button: 0, bubbles: true,
+      clientX: box.left + (x0 + (x1 - x0) * t) * box.width, clientY: box.top + (y0 + (y1 - y0) * t) * box.height }));
+  };
+  paths.forEach((_, i) => send('pointerdown', i, 0));
+  let step = 0;
+  const timer = setInterval(() => {
+    step++;
+    paths.forEach((_, i) => send('pointermove', i, Math.min(1, step / 20)));
+    if (step < 26) return;
+    clearInterval(timer);
+    paths.forEach((_, i) => send('pointerup', i, 1));
+    done();
+  }, 25);
+})"""
+
+
+def test_touch_pad(page):
+    """Touch the wall: from Play to the pad, a look that answers, two phones drawing on the picture, nothing that scrolls."""
+    base = page.url.split("#")[0].rstrip("/")
+    state = lambda: page.request.get(base + "/api/state").json()
+    send = lambda path, body: page.request.post(base + path, data=body)
+    send("/api/update", {"blackout": False})
+    send("/api/play", {"action": "look", "id": "chill_5"})          # a look that ignores fingers
+    send("/api/preview", {"enabled": True})
+    page.evaluate("App.select('play')")
+    page.locator("#p-play .pl-touch").tap()
+    page.wait_for_url("**/touch")
+    line, offer = page.locator("#line"), page.locator("#offer")
+    expect(line).to_contain_text("does not answer to touch")
+    offer.tap()
+    expect(line).to_have_text("Light Paint is on the wall.")
+    assert state()["play"]["look"] == "touch_1"
+    expect(page.locator("#looks button[aria-pressed=true]")).to_contain_text("Light Paint")
+    shape = page.locator("#pad").bounding_box()
+    assert abs(shape["width"] / shape["height"] - 16 / 9) < .03, shape        # the desk of this check draws 640x360
+    page.wait_for_timeout(1200)                                               # past the fade to the new look
+
+    other = page.context.browser.new_context(viewport={"width": 844, "height": 390}, is_mobile=True, has_touch=True)
+    phone = other.new_page()
+    errors = []
+    phone.on("pageerror", lambda error: errors.append(str(error)))
+    phone.goto(base + "/touch")
+    expect(phone.locator("#looks button")).to_have_count(6)
+    page.evaluate("localStorage.setItem('touch.colour', '0')")
+    phone.evaluate("localStorage.setItem('touch.colour', '5')")               # pink and turquoise
+    page.reload()
+    phone.reload()
+    for each in (page, phone):
+        expect(each.locator("#looks button")).to_have_count(6)
+    for each in (page, phone):
+        each.evaluate("() => { window.sent = []; const f = window.fetch; window.fetch = (u, o) => { "
+                      "if (u === '/api/touch' && o && o.body) sent.push(JSON.parse(o.body)); return f(u, o); }; }")
+    phone.evaluate("paths => { window.drawn = (%s)(paths); }" % DRAW_ON_PAD, [[.15, .7, .85, .7]])
+    page.evaluate(DRAW_ON_PAD, [[.15, .25, .85, .25]])
+    phone.evaluate("window.drawn")
+
+    def lit(x, y):
+        """The brightest colour of the monitor picture around a point."""
+        image = Image.open(io.BytesIO(page.request.get(base + "/preview.jpg").body())).convert("RGB")
+        x, y = int(x * image.width), int(y * image.height)
+        return max((image.getpixel((x + dx, y + dy)) for dx in (-3, 0, 3) for dy in (-4, -2, 0, 2, 4)), key=sum)
+
+    for _ in range(40):
+        pink, turquoise = lit(.5, .22), lit(.5, .66)                          # the strokes drift upwards a little
+        if pink[0] > 150 and turquoise[1] > 150:
+            break
+        page.wait_for_timeout(100)
+    assert pink[0] > 150 and pink[0] > pink[1] + 40, pink
+    assert turquoise[1] > 150 and turquoise[1] > turquoise[0] + 40, turquoise
+    for each in (page, phone):
+        sent = each.evaluate("sent")
+        assert sent[0]["points"][0]["down"] and not sent[-1]["points"][0]["down"], sent[:1] + sent[-1:]
+        assert 5 <= len(sent) <= 40, len(sent)                                # about 20 a second, not one per movement
+
+    page.locator("#colour").tap()
+    expect(page.locator("#colour")).to_have_attribute("data-colour", "red")
+    page.locator("#clear").tap()
+    page.wait_for_function("sent.some(message => message.clear)")
+    for _ in range(40):
+        if sum(lit(.5, .22)) < 200:
+            break
+        page.wait_for_timeout(100)
+    assert sum(lit(.5, .22)) < 200, lit(.5, .22)
+
+    phone.locator('#looks button[data-look="touch_2"]').tap()
+    expect(phone.locator("#line")).to_have_text("Splash is on the wall.")
+    phone.get_by_role("button", name="Undo").tap()
+    page.wait_for_function("document.querySelector('#looks [aria-pressed=true]')?.dataset.look === 'touch_1'")
+    send("/api/update", {"blackout": True})
+    expect(line).to_contain_text("blackout")
+    send("/api/update", {"blackout": False})
+
+    for each in (page, phone):
+        assert each.evaluate("[scrollX, scrollY, document.documentElement.scrollHeight <= innerHeight, "
+                             "document.documentElement.scrollWidth <= innerWidth]") == [0, 0, True, True]
+        assert each.evaluate("getComputedStyle(document.getElementById('pad')).touchAction") == "none"
+        small = each.evaluate("""[...document.querySelectorAll('button, a.btn')].map(e => [e.textContent.trim(),
+            e.getBoundingClientRect()]).filter(([, box]) => box.width && (box.height < 44 || box.width < 44))""")
+        assert not small, small
+        pad, stage = each.locator("#pad").bounding_box(), each.locator("#stage").bounding_box()
+        assert pad["width"] <= stage["width"] and pad["height"] <= stage["height"] and pad["width"] > 250, (pad, stage)
+    assert not errors, errors
+    other.close()
+    page.goto(base + "/#play")
+    page.wait_for_function("typeof App !== 'undefined' && App.state")
 
 
 def test_running_a_show(page):

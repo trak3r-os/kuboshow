@@ -6,6 +6,7 @@ import os
 import instant
 from instant import InstantPlayer, music_values
 from model import PARAMS
+from touch import shader_answers
 
 # What a look sets when it does not say otherwise: the picture is the same whatever was on before. The mapping
 # (margins, crop, keystone, gamma) belongs to the room and is left alone.
@@ -132,6 +133,29 @@ class ShowInstant:
             if not self._player.auto_on and (self._player.startup == "autopilot" or empty):
                 self._play_command({"action": "autopilot", "on": True})
 
+    # ----- the /touch page -----
+    def touch_info(self):
+        """What that page asks every second or two: does the picture on the wall answer to a finger."""
+        with self._lock:
+            picture = self._picture_of(self._current_position())
+            look = self._player.look
+            if look:
+                name = next(row["name"] for row in instant.LOOKS if row["id"] == look)
+            else:
+                name = self._scenes.state()["current"] or ""
+            zones = [zone for output in picture["outputs"] if output.get("enabled", True)
+                     for zone in output.get("zones", ()) if zone.get("enabled", True)]
+            shaders = [zone["shader"] for zone in zones if zone["mode"] == "shader" and zone.get("shader")]
+            if not zones or any(zone["mode"] == "scene" for zone in zones):
+                shaders += _scene_shaders(picture)
+            size = self._performance or {}
+            width, height = size.get("projectionWidth"), size.get("projectionHeight")
+            return {"name": name, "look": look, "answers": any(map(shader_answers, shaders)),
+                    "dark": bool(picture.get("blackout")), "frozen": bool(picture.get("freeze")),
+                    "aspect": width / height if width and height else 16 / 9,
+                    "looks": [{"id": row["id"], "name": row["name"]} for row in instant.LOOKS
+                              if row["mood"] == instant.TOUCH[0]]}
+
     # ----- the picture -----
     def _sound(self):
         """("audio" | "tap" | None, {"bass", "mid", "beat", "loud"})."""
@@ -172,3 +196,14 @@ class ShowInstant:
 
     def _play_state(self):
         return {**self._player.status(), "beat": self._sound()[0]}
+
+
+def _scene_shaders(picture):
+    """The shaders drawing the scene of a snapshot: its two decks, or its layers."""
+    layers = picture.get("_layers")
+    if layers:
+        return [layer.get("shader") or picture["shader"] for layer in layers
+                if layer.get("enabled") and layer.get("source") == "neon" and layer.get("opacity", 1) > 0]
+    mix = picture.get("mix", 0)
+    return [picture["shader"] for deck, shown in (("deckA", mix < .999), ("deckB", mix > .001))
+            if shown and picture.get(deck) == "neon"]

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <title>Touch the wall &middot; KuboShow</title>
+  <link rel="stylesheet" href="/ui/touch.css">
+</head>
+<body>
+  <header>
+    <a id="desk" class="btn quiet" href="/#play">&#8249; Desk</a>
+    <h1>Touch the wall</h1>
+    <div id="access-actions"></div>
+    <button id="colour" type="button" class="btn"><i aria-hidden="true"></i><span>Colour</span></button>
+    <button id="clear" type="button" class="btn">Clear</button>
+  </header>
+  <div id="say" role="status">
+    <p id="line">Connecting to the desk&hellip;</p>
+    <button id="offer" type="button" class="btn pri" hidden></button>
+  </div>
+  <main id="stage">
+    <div id="pad" role="application" aria-label="Drawing pad: it has the shape of the picture">
+      <canvas id="trail"></canvas>
+      <p id="hint">Draw here with your fingers</p>
+    </div>
+  </main>
+  <nav id="looks" aria-label="Looks that answer to touch"></nav>
+  <script src="/ui/operator_access.js"></script>
+  <script src="/ui/touch_logic.js"></script>
+  <script src="/ui/touch.js"></script>
+</body>
+</html>

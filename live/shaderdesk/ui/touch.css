@@ -1,0 +1,75 @@
+/* The phone page at /touch: a big dark pad that never scrolls or zooms under a drawing finger. */
+:root{--bg:#07090d;--panel:#141b24;--line:#34465c;--text:#f4f7fa;--dim:#b4c0cd;--accent:#2ee6c5;--accent-ink:#04201b;
+  --amber:#ffb347;--bad:#ff8a94;--mine:hsl(331 100% 55%);color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;background:var(--bg);color:var(--text);overflow:hidden;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;position:fixed;inset:0;display:grid;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+  grid-template-areas:"head" "say" "stage" "looks";
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+button,input,.btn{font:inherit;color:inherit}
+p{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:48px;
+  padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-weight:600;
+  text-decoration:none;text-align:center;cursor:pointer;touch-action:manipulation}
+.btn.quiet{background:none;border-color:transparent;color:var(--dim);padding:8px 6px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+header{grid-area:head;display:flex;align-items:center;gap:8px;padding:6px 10px}
+h1{flex:1;min-width:0;margin:0;font-size:17px;line-height:1.15}
+@media(max-width:480px){.has-operator-control h1{font-size:0}}     /* room for the access button */
+#colour i{width:24px;height:24px;border-radius:50%;background:var(--mine);box-shadow:0 0 10px var(--mine)}
+#colour{border-color:var(--mine)}
+#colour span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+#say{grid-area:say;display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 10px;color:var(--dim);font-size:15px}
+#say p{flex:1;min-width:0}
+#say .btn{flex:none;max-width:56%;line-height:1.2}
+#say.warn{color:var(--amber);font-weight:600}
+#say.bad{color:var(--bad);font-weight:600}
+
+#stage{grid-area:stage;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#pad{position:relative;flex:none;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none;
+  background:radial-gradient(circle at 50% 110%,#17273a,#04060a 75%);box-shadow:inset 0 0 0 1px #000,0 0 24px -10px var(--mine);cursor:crosshair}
+#trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;
+  color:#8796a8;pointer-events:none}
+#pad.used #hint{display:none}
+
+#looks{grid-area:looks;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;min-height:0;overflow:hidden}
+#looks button{position:relative;height:66px;padding:0;overflow:hidden;border:2px solid var(--line);border-radius:12px;
+  background:var(--panel) center/cover;color:#fff;font:600 13px/1.15 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#looks button span{position:absolute;inset:auto 0 0 0;padding:14px 6px 4px;background:linear-gradient(transparent,#000e);
+  text-shadow:0 1px 3px #000;text-align:left}
+#looks button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+
+/* a phone on its side: the pad takes the height, everything else stands beside it */
+@media(orientation:landscape) and (max-height:540px){
+  body{grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:"stage head" "stage say" "stage looks"}
+  #stage{padding:6px}
+  header{flex-wrap:wrap;gap:6px;padding:6px 8px 0}
+  h1{display:none}
+  #desk{margin-right:auto}
+  #say{flex-wrap:wrap;font-size:14px;padding:4px 8px;min-height:0;gap:6px}
+  #say .btn{max-width:100%;width:100%;min-height:44px}
+  #say p{flex-basis:100%}
+  #looks{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;overflow-y:auto;padding:6px 8px 8px;gap:6px;touch-action:pan-y}
+  #looks button{height:58px}
+}
+@media(min-width:900px) and (min-height:541px){
+  #looks{grid-template-columns:repeat(6,minmax(0,1fr));width:100%;max-width:1100px;justify-self:center}
+  #looks button{height:84px}
+}
+@media(max-height:640px) and (orientation:portrait){#looks button{height:52px}}
+
+/* operator access (ui/operator_access.js) */
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);width:min(360px,92vw)}
+dialog::backdrop{background:#000c}
+dialog label{display:block}
+dialog input{width:100%;margin-top:6px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);
+  -webkit-user-select:text;user-select:text}
+.dlg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
