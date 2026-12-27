@@ -332,7 +332,7 @@
 
     root.append(learnBanner,
       App.el('div', { class: 'mesa-tools' },
-        captioned('Playback', 'mesa-grp-play', transport), captioned('Output', '', preview.toggle), captioned('History', 'edit-only', history.root), captioned('Look', 'edit-only', surprise)),
+        captioned('Playback', 'mesa-grp-play', transport), captioned('On screen', '', App.overlayButtons()), captioned('Output', '', preview.toggle), captioned('History', 'edit-only', history.root), captioned('Look', 'edit-only', surprise)),
       App.el('div', { class: 'mesa-tools advanced' }, cueGroup, tempoGroup));
     root.append(projectionCues.root, starterControls.root);
 

@@ -194,7 +194,7 @@ App.panel({
     $('ev-send-lower').addEventListener('click', async () => {
       const text = $('ev-lower').value.trim();
       if (!text) return;
-      await App.set({ text });
+      App.overlayLowerThird(text);
     });
 
     const launch = async (action, index) => {
