@@ -373,9 +373,11 @@ class DeskProcessTests(unittest.TestCase):
         with TemporaryDirectory() as data:
             process, url = self.run_desk(data)
             self.call(url, "/api/update", {"hue": .123, "text": "Before the cut"})
-            deadline = time.time() + 8
-            while not self.call(url, "/api/state")["recovery"]["unsaved"] and time.time() < deadline:
-                time.sleep(.1)
+            stored = Path(data) / "recovery" / "session.json"
+            deadline = time.time() + 8          # the file, not the "unsaved" of the state, which is told just before it
+            while not (stored.exists() and "Before the cut" in stored.read_text()) and time.time() < deadline:
+                time.sleep(.05)
+            self.assertTrue(self.call(url, "/api/state")["recovery"]["unsaved"])
             process.kill()
             process.wait()
             process, url = self.run_desk(data)
