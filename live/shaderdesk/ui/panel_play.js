@@ -245,7 +245,7 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
 
     root.replaceChildren(
       E('div', { class: 'pl-main' }, refs.stage, App.overlayButtons('pl-onscreen'), go, E('section', { class: 'pl-looks grid' }, refs.tabs, refs.tiles)),
-      E('div', { class: 'pl-side' }, fx, tune, options));
+      E('div', { class: 'pl-side' }, fx, tune, App.gamesCard?.(), options));
   }
 
   async function keep() {
@@ -268,7 +268,7 @@ kbd.pl-key{font:600 var(--t10) var(--mono);opacity:.6;margin-left:4px}
     refs.go.classList.toggle('two', refs.next.hidden);
     text(refs.next, steps ? 'Next scene ›' : 'Next look');
     attr(refs.next, 'title', steps ? 'The next scene of the cue list (N, →)' : 'The next look of this mood (N)');
-    const now = L.nowPlaying(catalogue, state), auto = L.autopilot(catalogue, state), { play } = state;
+    const now = App.gameOnWall?.(state) || L.nowPlaying(catalogue, state), auto = L.autopilot(catalogue, state), { play } = state;
     text(refs.title, now.title); text(refs.note, now.note);
     refs.back.hidden = !play.canGoBack; refs.keep.hidden = !play.look;
     text(refs.autoTitle, auto.title); text(refs.autoNote, auto.note);
