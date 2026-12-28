@@ -1,0 +1,1775 @@
+{
+ "name": "Super Demo",
+ "duration": 184.32,
+ "loop": true,
+ "scenes": [
+  {
+   "name": "01 Ignition",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.5,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 1.6,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_sd_logo_d5cf89a5"
+     },
+     "shader": "user_sd_ignition"
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ],
+   "transition": "dip"
+  },
+  {
+   "name": "02 Copper Rising",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.08,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "cl1",
+     "name": "cl1",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "amiga_copper.mp4"
+     }
+    },
+    {
+     "id": "tx1",
+     "name": "tx1",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "68020",
+      "posX": 0,
+      "posY": 0,
+      "scale": 0.66,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": -14.0,
+      "rotY": 0.0,
+      "depth": 0.45,
+      "level": 1.0
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.2",
+     "param": "layers.tx1.posY",
+     "low": -0.34,
+     "high": 0.44
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.tx1.rotY",
+     "low": -24,
+     "high": 24
+    },
+    {
+     "source": "lfo.1",
+     "param": "layers.cl1.ripple",
+     "low": 0.35,
+     "high": 0
+    }
+   ],
+   "transition": "wipe-up"
+  },
+  {
+   "name": "03 Warp",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.55,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 1.0
+     },
+     "shader": "user_sd_hyper"
+    },
+    {
+     "id": "ob1",
+     "name": "ob1",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "horse_head",
+      "material": "cromo",
+      "posX": 0,
+      "posY": 0.06,
+      "scale": 0.8,
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "level": 1.0
+     }
+    },
+    {
+     "id": "tx1",
+     "name": "tx1",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "68K CODE",
+      "posX": 0,
+      "posY": -0.74,
+      "scale": 0.48,
+      "font": "orbitron",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.22,
+      "level": 1.0,
+      "hue": 0.52
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.ob1.scale",
+     "low": 0.55,
+     "high": 1.2
+    },
+    {
+     "source": "lfo.2",
+     "param": "layers.ob1.rotY",
+     "low": -45,
+     "high": 45
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.ob1.rotX",
+     "low": -12,
+     "high": 12
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "04 Tunnel",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.55,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando2": 0.5,
+      "mando3": 0.8
+     },
+     "shader": "user_sd_tunnel"
+    },
+    {
+     "id": "cl1",
+     "name": "cl1",
+     "source": "live",
+     "enabled": true,
+     "opacity": 0.85,
+     "blend": "screen",
+     "mask": null,
+     "params": {
+      "clip": "amiga_shadebobs.mp4"
+     }
+    },
+    {
+     "id": "ob1",
+     "name": "ob1",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "torus_knot_2_5",
+      "material": "cromo",
+      "posX": 0,
+      "posY": 0.1,
+      "scale": 0.8,
+      "spin": 1.3,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "level": 1.0
+     }
+    },
+    {
+     "id": "sh2_3",
+     "name": "sh2_3",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando2": 0.0,
+      "mando3": 0.04,
+      "ch0": "textura:upload_sd_strip_55c71758"
+     },
+     "shader": "user_sd_scroller"
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.sh1.mando2",
+     "low": 0.1,
+     "high": 0.9
+    },
+    {
+     "source": "lfo.1",
+     "param": "layers.ob1.scale",
+     "low": 0.86,
+     "high": 0.72
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.ob1.rotX",
+     "low": -50,
+     "high": 50
+    },
+    {
+     "source": "lfo.2",
+     "param": "layers.cl1.swirl",
+     "low": 0,
+     "high": 0.55
+    }
+   ],
+   "transition": "dissolve"
+  },
+  {
+   "name": "05 Super Demo",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0.45,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.5,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "cl1",
+     "name": "cl1",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "amiga_rotozoom.mp4"
+     }
+    },
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch1": "textura:upload_sd_demo_dff34a08",
+      "ch0": "textura:upload_sd_super_feae8805"
+     },
+     "shader": "user_sd_word"
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.cl1.kaleidoscope",
+     "low": 0.55,
+     "high": 1.0
+    },
+    {
+     "source": "lfo.1",
+     "param": "layers.cl1.aberration",
+     "low": 0.6,
+     "high": 0
+    }
+   ],
+   "transition": "glitch"
+  },
+  {
+   "name": "06 Amiga 4000",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.85,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 0.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando2": 0.0,
+      "mando3": 0.0,
+      "ch0": "textura:upload_sd_big_1dd6a176"
+     },
+     "shader": "user_sd_bigword"
+    },
+    {
+     "id": "cl1",
+     "name": "cl1",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": {
+      "layer": "sh1",
+      "channel": "alpha",
+      "invert": false
+     },
+     "params": {
+      "clip": "amiga_plasma.mp4"
+     }
+    },
+    {
+     "id": "sh2",
+     "name": "sh2",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando2": 0.75,
+      "mando3": 0.0,
+      "ch0": "textura:upload_sd_big_1dd6a176"
+     },
+     "shader": "user_sd_bigword"
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ],
+   "transition": "wipe-right"
+  },
+  {
+   "name": "07 Sunset",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.5,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 1.0,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando2": 1.0
+     },
+     "shader": "user_sd_horizon"
+    },
+    {
+     "id": "tx1",
+     "name": "tx1",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "BOING!",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.56,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.35,
+      "level": 1.0
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.2",
+     "param": "layers.tx1.rotY",
+     "low": -28,
+     "high": 28
+    },
+    {
+     "source": "lfo.1",
+     "param": "layers.tx1.scale",
+     "low": 0.68,
+     "high": 0.6
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.tx1.hue",
+     "low": 0.08,
+     "high": 0.16
+    }
+   ]
+  },
+  {
+   "name": "08 Abyss",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.5,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 2.0,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "user_sd_jelly"
+    },
+    {
+     "id": "ob1",
+     "name": "ob1",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "blub",
+      "material": "holograma",
+      "posX": 0,
+      "posY": -0.5,
+      "scale": 0.38,
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 90.0,
+      "level": 1.0,
+      "hue": 0.07
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.ob1.posX",
+     "low": -0.55,
+     "high": 0.55
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.ob1.rotY",
+     "low": 55,
+     "high": 125
+    },
+    {
+     "source": "lfo.2",
+     "param": "layers.ob1.posY",
+     "low": -0.62,
+     "high": -0.4
+    },
+    {
+     "source": "lfo.1",
+     "param": "layers.ob1.rotZ",
+     "low": -5,
+     "high": 5
+    }
+   ],
+   "transition": "dissolve"
+  },
+  {
+   "name": "09 Aurora",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.5,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 2.0,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.85,
+      "ch0": "textura:upload_sd_breathe_b7d029f9"
+     },
+     "shader": "user_sd_aurora"
+    },
+    {
+     "id": "cl1",
+     "name": "cl1",
+     "source": "live",
+     "enabled": true,
+     "opacity": 0.9,
+     "blend": "screen",
+     "mask": null,
+     "params": {
+      "clip": "amiga_puntos.mp4",
+      "duotone": 0.6
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.sh1.mando3",
+     "low": 0.65,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "10 Crystal",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.75,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 1.0,
+   "layers": [
+    {
+     "id": "cl1",
+     "name": "cl1",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "amiga_julia.mp4",
+      "mirror": 1.0
+     }
+    },
+    {
+     "id": "ob2",
+     "name": "ob2",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "estrella_cristal",
+      "material": "cromo",
+      "posX": 0,
+      "posY": 0,
+      "scale": 1.0,
+      "spin": 0.9,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "level": 1.0
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.cl1.swirl",
+     "low": 0,
+     "high": 0.7
+    },
+    {
+     "source": "lfo.2",
+     "param": "layers.cl1.kaleidoscope",
+     "low": 0.35,
+     "high": 1.0
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.ob2.scale",
+     "low": 0.65,
+     "high": 1.25
+    },
+    {
+     "source": "lfo.2",
+     "param": "layers.ob2.rotX",
+     "low": -40,
+     "high": 40
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.ob2.hue",
+     "low": 0.6,
+     "high": 0.95
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "11 Countdown",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.75,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "user_sd_rings"
+    },
+    {
+     "id": "cl1",
+     "name": "cl1",
+     "source": "live",
+     "enabled": true,
+     "opacity": 0.3,
+     "blend": "screen",
+     "mask": null,
+     "params": {
+      "clip": "amiga_espiral.mp4"
+     }
+    },
+    {
+     "id": "sh2_10",
+     "name": "sh2_10",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando2": 0.0,
+      "mando3": 1.0,
+      "ch0": "textura:upload_sd_count_daf10fef"
+     },
+     "shader": "user_sd_bigword"
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.cl1.swirl",
+     "low": 0.1,
+     "high": 0.7
+    }
+   ],
+   "transition": "glitch"
+  },
+  {
+   "name": "12 Mega Drop",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.0,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.35,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 1.0,
+      "ch0": "textura:upload_sd_mega_2ba23691"
+     },
+     "shader": "user_sd_cubes"
+    },
+    {
+     "id": "ob2",
+     "name": "ob2",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "bull_head",
+      "material": "cromo",
+      "posX": 0,
+      "posY": 0.0,
+      "scale": 0.9,
+      "spin": 1.1,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "level": 1.0,
+      "hue": 0.11
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.1",
+     "param": "layers.ob2.scale",
+     "low": 0.98,
+     "high": 0.82
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.sh1.mando2",
+     "low": 0,
+     "high": 1
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.sh1.hue",
+     "low": 0.92,
+     "high": 0.14
+    },
+    {
+     "source": "lfo.2",
+     "param": "layers.ob2.rotX",
+     "low": -18,
+     "high": 18
+    }
+   ],
+   "transition": "wipe-up"
+  },
+  {
+   "name": "13 Live Cube",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.55,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch1": "textura:upload_sd_live_f3d3d3c0",
+      "ch0": "video:captura0"
+     },
+     "shader": "user_sd_livecube"
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ],
+   "transition": "glitch"
+  },
+  {
+   "name": "14 Screen Corridor",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.6,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "video:captura0"
+     },
+     "shader": "user_sd_hall"
+    },
+    {
+     "id": "ob2",
+     "name": "ob2",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "marble_bust_01",
+      "material": "cromo",
+      "posX": 0,
+      "posY": -0.04,
+      "scale": 1.05,
+      "spin": 0.7,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "level": 1.0,
+      "hue": 0.86
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.1",
+     "param": "layers.ob2.scale",
+     "low": 1.12,
+     "high": 1.0
+    },
+    {
+     "source": "lfo.2",
+     "param": "layers.ob2.rotZ",
+     "low": -10,
+     "high": 10
+    }
+   ],
+   "transition": "wipe-right"
+  },
+  {
+   "name": "15 Overdrive",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.0,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "cl1",
+     "name": "cl1",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "amiga_metabolas.mp4"
+     }
+    },
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_sd_overdrive_43229e4c"
+     },
+     "shader": "user_sd_ribbons"
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.sh1.mando2",
+     "low": 0,
+     "high": 1
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.sh1.hue",
+     "low": 0.0,
+     "high": 0.35
+    },
+    {
+     "source": "lfo.1",
+     "param": "layers.cl1.aberration",
+     "low": 0.7,
+     "high": 0
+    },
+    {
+     "source": "lfo.2",
+     "param": "layers.cl1.kaleidoscope",
+     "low": 0.0,
+     "high": 0.6
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "16 Greetings",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.0,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 1.0,
+   "layers": [
+    {
+     "id": "sh1",
+     "name": "sh1",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "user_sd_burst"
+    },
+    {
+     "id": "sh2",
+     "name": "sh2",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando2": 0.5,
+      "mando3": 0.19,
+      "ch1": "textura:upload_sd_logo_d5cf89a5",
+      "ch0": "textura:upload_sd_strip_55c71758"
+     },
+     "shader": "user_sd_scroller"
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    },
+    {
+     "source": "lfo.3",
+     "param": "layers.sh1.hue",
+     "low": 0.0,
+     "high": 0.3
+    }
+   ],
+   "transition": "dissolve"
+  }
+ ],
+ "cues": [
+  "01 Ignition",
+  "02 Copper Rising",
+  "03 Warp",
+  "04 Tunnel",
+  "05 Super Demo",
+  "06 Amiga 4000",
+  "07 Sunset",
+  "08 Abyss",
+  "09 Aurora",
+  "10 Crystal",
+  "11 Countdown",
+  "12 Mega Drop",
+  "13 Live Cube",
+  "14 Screen Corridor",
+  "15 Overdrive",
+  "16 Greetings"
+ ],
+ "quality": {
+  "mode": "manual",
+  "scale": 0.67
+ },
+ "tempo": {
+  "enabled": true,
+  "mode": "manual",
+  "bpm": 125,
+  "lfos": [
+   {
+    "id": 1,
+    "wave": "ramp",
+    "beats": 1
+   },
+   {
+    "id": 2,
+    "wave": "sine",
+    "beats": 8
+   },
+   {
+    "id": 3,
+    "wave": "sine",
+    "beats": 16
+   }
+  ]
+ },
+ "performance": {
+  "meter": {
+   "beats": 4,
+   "unit": 4
+  },
+  "events": [
+   {
+    "id": "s01",
+    "name": "01 Ignition",
+    "beat": 0.05,
+    "scene": "01 Ignition",
+    "effects": {}
+   },
+   {
+    "id": "s02",
+    "name": "02 Copper Rising",
+    "beat": 32,
+    "scene": "02 Copper Rising",
+    "effects": {}
+   },
+   {
+    "id": "s03",
+    "name": "03 Warp",
+    "beat": 48,
+    "scene": "03 Warp",
+    "effects": {}
+   },
+   {
+    "id": "s04",
+    "name": "04 Tunnel",
+    "beat": 64,
+    "scene": "04 Tunnel",
+    "effects": {}
+   },
+   {
+    "id": "s05",
+    "name": "05 Super Demo",
+    "beat": 96,
+    "scene": "05 Super Demo",
+    "effects": {}
+   },
+   {
+    "id": "s06",
+    "name": "06 Amiga 4000",
+    "beat": 112,
+    "scene": "06 Amiga 4000",
+    "effects": {}
+   },
+   {
+    "id": "s07",
+    "name": "07 Sunset",
+    "beat": 128,
+    "scene": "07 Sunset",
+    "effects": {}
+   },
+   {
+    "id": "s08",
+    "name": "08 Abyss",
+    "beat": 160,
+    "scene": "08 Abyss",
+    "effects": {}
+   },
+   {
+    "id": "s09",
+    "name": "09 Aurora",
+    "beat": 192,
+    "scene": "09 Aurora",
+    "effects": {}
+   },
+   {
+    "id": "s10",
+    "name": "10 Crystal",
+    "beat": 224,
+    "scene": "10 Crystal",
+    "effects": {}
+   },
+   {
+    "id": "s11",
+    "name": "11 Countdown",
+    "beat": 240,
+    "scene": "11 Countdown",
+    "effects": {}
+   },
+   {
+    "id": "s12",
+    "name": "12 Mega Drop",
+    "beat": 256,
+    "scene": "12 Mega Drop",
+    "effects": {}
+   },
+   {
+    "id": "s13",
+    "name": "13 Live Cube",
+    "beat": 288,
+    "scene": "13 Live Cube",
+    "effects": {}
+   },
+   {
+    "id": "s14",
+    "name": "14 Screen Corridor",
+    "beat": 304,
+    "scene": "14 Screen Corridor",
+    "effects": {}
+   },
+   {
+    "id": "s15",
+    "name": "15 Overdrive",
+    "beat": 320,
+    "scene": "15 Overdrive",
+    "effects": {}
+   },
+   {
+    "id": "s16",
+    "name": "16 Greetings",
+    "beat": 352,
+    "scene": "16 Greetings",
+    "effects": {}
+   }
+  ]
+ }
+}

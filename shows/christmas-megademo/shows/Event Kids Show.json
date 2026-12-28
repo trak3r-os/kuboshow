@@ -1,0 +1,836 @@
+{
+ "name": "Event Kids Show",
+ "duration": 60.0,
+ "loop": true,
+ "scenes": [
+  {
+   "name": "Hello",
+   "shader": "rainbow_rings_saturation",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 0.6,
+    "fit": "cover",
+    "deckA": "neon"
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "rainbow_rings_saturation"
+    },
+    {
+     "id": "smile",
+     "name": "Smile",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "sprite": "smile_face",
+      "sprite_x": 0,
+      "sprite_y": -0.15,
+      "sprite_scale": 1.1
+     }
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¡HOLA!",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ]
+  },
+  {
+   "name": "Astronaut",
+   "shader": "starfield_warp",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 0.5,
+    "fit": "cover",
+    "deckA": "neon"
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "starfield_warp"
+    },
+    {
+     "id": "astronaut",
+     "name": "Astronaut",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "sprite": "astronaut_float",
+      "sprite_x": 0,
+      "sprite_y": -0.3,
+      "sprite_scale": 1.1
+     }
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¡AL ESPACIO!",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "Duck Pond",
+   "shader": "moonlit_water",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 0.6,
+    "fit": "cover",
+    "deckA": "neon",
+    "hue": 0.55
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "moonlit_water"
+    },
+    {
+     "id": "duck",
+     "name": "Duck",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "rubber_duck_toy",
+      "material": "esmalte",
+      "posX": 0,
+      "posY": -0.15,
+      "scale": 1.2,
+      "spin": 0.5,
+      "hue": 0.14
+     }
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¡CUAC!",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ],
+   "transition": "wipe-right"
+  },
+  {
+   "name": "Butterflies",
+   "shader": "aurora_de_tinta",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "hue": 0.3
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "aurora_de_tinta"
+    },
+    {
+     "id": "one",
+     "name": "One",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "sprite": "butterflies",
+      "sprite_x": -0.3,
+      "sprite_y": 0.1,
+      "sprite_scale": 1.1
+     }
+    },
+    {
+     "id": "two",
+     "name": "Two",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "sprite": "butterflies",
+      "sprite_x": 0.4,
+      "sprite_y": -0.3,
+      "sprite_scale": 0.8,
+      "sprite_flip": true
+     }
+    }
+   ],
+   "transition": "dissolve"
+  },
+  {
+   "name": "Night Cat",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_monte.mp4"
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "nav_monte.mp4"
+     }
+    },
+    {
+     "id": "cat",
+     "name": "Cat",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "sprite": "cat_walk",
+      "sprite_x": 0,
+      "sprite_y": -0.45,
+      "sprite_scale": 1.0
+     }
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¡MIAU!",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ],
+   "transition": "crossfade"
+  },
+  {
+   "name": "Bouncing Ball",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_boing.mp4"
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "amiga_boing.mp4"
+     }
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¡BOING!",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "Happy Fish",
+   "shader": "aurora_de_tinta",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 0.7,
+    "fit": "cover",
+    "deckA": "neon"
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "aurora_de_tinta"
+    },
+    {
+     "id": "fish",
+     "name": "Fish",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "blub",
+      "material": "esmalte",
+      "posX": 0,
+      "posY": -0.1,
+      "scale": 1.3,
+      "spin": 0.5,
+      "hue": 0.04
+     }
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¡GLU GLU!",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ],
+   "transition": "wipe-up"
+  },
+  {
+   "name": "Robot Dance",
+   "shader": "disco_lights_tunnel",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 0.5,
+    "fit": "cover",
+    "deckA": "neon"
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "disco_lights_tunnel"
+    },
+    {
+     "id": "robot",
+     "name": "Robot",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "sprite": "robot_dance",
+      "sprite_x": 0,
+      "sprite_y": -0.1,
+      "sprite_scale": 1.3
+     }
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¡A BAILAR!",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ],
+   "transition": "wipe-right"
+  },
+  {
+   "name": "Cow",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 0.5,
+    "fit": "cover",
+    "deckA": "neon",
+    "hue": 0.35
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "plasma_clasico"
+    },
+    {
+     "id": "cow",
+     "name": "Cow",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "spot",
+      "material": "cuadros",
+      "posX": 0,
+      "posY": 0,
+      "scale": 1.3,
+      "spin": 0.6
+     }
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¡MUUU!",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "Christmas Tree",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_arbol.mp4"
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "nav_arbol.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 0,
+      "mando2": 0,
+      "mando3": 0,
+      "mando4": 0.4,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¡FELIZ NAVIDAD!",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ],
+   "transition": "dissolve"
+  },
+  {
+   "name": "Big Present",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_regalo.mp4"
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "nav_regalo.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 0,
+      "mando2": 0,
+      "mando3": 0,
+      "mando4": 0.3,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¿QUÉ HABRÁ?",
+      "posX": 0,
+      "posY": 0.72,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "Bye Bye",
+   "shader": "rainbow_rings_saturation",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 0.6,
+    "fit": "cover",
+    "deckA": "neon"
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "rainbow_rings_saturation"
+    },
+    {
+     "id": "confetti",
+     "name": "Confetti",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "sprite": "confetti_burst",
+      "sprite_x": 0,
+      "sprite_y": 0,
+      "sprite_scale": 1.6
+     }
+    },
+    {
+     "id": "words",
+     "name": "Words",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "¡ADIÓS!",
+      "posX": 0,
+      "posY": 0,
+      "scale": 0.8,
+      "font": "bungee",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "hue": 0.12
+     }
+    }
+   ],
+   "transition": "dissolve"
+  }
+ ],
+ "cues": [
+  "Hello",
+  "Astronaut",
+  "Duck Pond",
+  "Butterflies",
+  "Night Cat",
+  "Bouncing Ball",
+  "Happy Fish",
+  "Robot Dance",
+  "Cow",
+  "Christmas Tree",
+  "Big Present",
+  "Bye Bye"
+ ],
+ "tempo": {
+  "enabled": true,
+  "mode": "manual",
+  "bpm": 110,
+  "lfos": [
+   {
+    "id": 1,
+    "wave": "sine",
+    "beats": 16
+   },
+   {
+    "id": 2,
+    "wave": "sine",
+    "beats": 4
+   }
+  ]
+ },
+ "quality": {
+  "mode": "manual",
+  "scale": 0.67
+ }
+}

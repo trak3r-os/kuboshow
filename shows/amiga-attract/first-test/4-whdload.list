@@ -1,0 +1,3 @@
+# Step 4: WHDLoad with our own slave (colours only, no game). It must come back alone after about 15 s.
+# If it does not: press F10 on the Amiga keyboard, or reset (Ctrl + both Amiga keys). Nothing is lost.
+WHDLoad timeout|15|OWN|WHD|RAM:|C:WHDLoad WhdTest.slave NoWriteInfo

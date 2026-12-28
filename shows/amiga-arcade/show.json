@@ -1,0 +1,941 @@
+{
+ "name": "Amiga Arcade",
+ "duration": 791.0,
+ "loop": false,
+ "scenes": [
+  {
+   "name": "Insert Coin",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.0,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa01",
+     "name": "Insert Coin",
+     "source": "neon",
+     "shader": "user_aa_bookend",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando2": 0.0,
+      "ch0": "textura:upload_aa_coin_e2733d1d",
+      "hue": 0.0
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "Amiga Talks",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.55,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa02",
+     "name": "Amiga Talks",
+     "source": "neon",
+     "shader": "user_aa_monitor",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.05500000000000001,
+      "mando4": 0.0,
+      "ch0": "video:captura0",
+      "ch1": "textura:upload_aa_t_talk_66421d93",
+      "hue": 0.55
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "Monkey Island",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.78,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa03",
+     "name": "Monkey Island",
+     "source": "neon",
+     "shader": "user_aa_cabinet",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.2125,
+      "mando4": 0.0,
+      "ch0": "video:captura0",
+      "ch1": "textura:upload_aa_t_mi1_a3f31e4b",
+      "hue": 0.78
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "Requiem",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.08,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa04",
+     "name": "Requiem",
+     "source": "neon",
+     "shader": "user_aa_cube",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.1625,
+      "mando4": 0.0,
+      "ch0": "video:captura0",
+      "ch1": "textura:upload_aa_t_requiem_18966737",
+      "hue": 0.08
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "Beneath a Steel Sky",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.05,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa05",
+     "name": "Beneath a Steel Sky",
+     "source": "neon",
+     "shader": "user_aa_cinema",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.325,
+      "mando4": 0.0,
+      "ch0": "video:captura0",
+      "ch1": "textura:upload_aa_t_bass_0dcdd11b",
+      "hue": 0.05
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "Monitor Wall",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.55,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa06",
+     "name": "Monitor Wall",
+     "source": "neon",
+     "shader": "user_aa_wall",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "video:aa_wall_a",
+      "ch1": "video:aa_wall_b",
+      "ch2": "textura:upload_aa_coin_e2733d1d",
+      "hue": 0.55
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "The Settlers",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.3,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa07",
+     "name": "The Settlers",
+     "source": "neon",
+     "shader": "user_aa_crt",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.12,
+      "mando4": 0.0,
+      "ch0": "video:captura0",
+      "ch1": "textura:upload_aa_t_settlers_d3955855",
+      "hue": 0.3
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "Perfect Circle",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.52,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa08",
+     "name": "Perfect Circle",
+     "source": "neon",
+     "shader": "user_aa_corridor",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.125,
+      "mando4": 0.0,
+      "ch0": "video:captura0",
+      "ch1": "textura:upload_aa_t_circle_3a2f26f5",
+      "hue": 0.52
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "Worms",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.98,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa09",
+     "name": "Worms",
+     "source": "neon",
+     "shader": "user_aa_horizon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.15,
+      "mando4": 0.0,
+      "ch0": "video:captura0",
+      "ch1": "textura:upload_aa_t_worms_f4aa813a",
+      "hue": 0.98
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "Arla",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.62,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa10",
+     "name": "Arla",
+     "source": "neon",
+     "shader": "user_aa_cube",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.1875,
+      "mando4": 0.0,
+      "ch0": "video:captura0",
+      "ch1": "textura:upload_aa_t_arla_69c191f5",
+      "hue": 0.62
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "CyberCinematastic",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.6,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa11",
+     "name": "CyberCinematastic",
+     "source": "neon",
+     "shader": "user_aa_cinema",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.05500000000000001,
+      "mando4": 0.0,
+      "ch0": "video:captura0",
+      "ch1": "textura:upload_aa_t_cyber_1301695a",
+      "hue": 0.6
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "Concrete",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.1,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa12",
+     "name": "Concrete",
+     "source": "neon",
+     "shader": "user_aa_wait",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando3": 0.9,
+      "mando4": 0.0,
+      "ch0": "video:captura0",
+      "ch1": "textura:upload_aa_t_concrete_0e881431",
+      "ch2": "textura:upload_aa_precalc_002f9e00",
+      "hue": 0.1
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  },
+  {
+   "name": "Game Over",
+   "shader": "neon",
+   "base": {
+    "bloom": 0,
+    "aberration": 0,
+    "kaleidoscope": 0,
+    "pixelate": 0,
+    "feedback": 0,
+    "feedback_warp": 0,
+    "vignette": 0,
+    "mirror": 0,
+    "swirl": 0,
+    "ripple": 0,
+    "ink_edges": 0,
+    "neon_edges": 0,
+    "duotone": 0,
+    "thermal": 0,
+    "glitch": 0,
+    "crt": 0,
+    "solarize": 0,
+    "posterize": 0,
+    "led_wall": 0,
+    "text": "",
+    "deckA": "neon",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "hue": 0.05,
+    "mando1": 0.0,
+    "mando2": 0.5,
+    "mando3": 0.5,
+    "mando4": 0.0,
+    "ch0": "auto",
+    "clip": "",
+    "strobe": 0,
+    "flash": 0
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "aa13",
+     "name": "Game Over",
+     "source": "neon",
+     "shader": "user_aa_bookend",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando2": 1.0,
+      "ch0": "textura:upload_aa_coin_e2733d1d",
+      "ch1": "textura:upload_aa_greets1_daecd715",
+      "ch2": "textura:upload_aa_greets2_8bab4901",
+      "ch3": "textura:upload_aa_greets3_2b2d009e",
+      "hue": 0.05
+     }
+    }
+   ],
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "mando1",
+     "low": 1,
+     "high": 0
+    }
+   ]
+  }
+ ],
+ "cues": [
+  "Insert Coin",
+  "Amiga Talks",
+  "Monkey Island",
+  "Requiem",
+  "Beneath a Steel Sky",
+  "Monitor Wall",
+  "The Settlers",
+  "Perfect Circle",
+  "Worms",
+  "Arla",
+  "CyberCinematastic",
+  "Concrete",
+  "Game Over"
+ ],
+ "quality": {
+  "mode": "manual",
+  "scale": 0.67
+ },
+ "tempo": {
+  "enabled": true,
+  "mode": "manual",
+  "bpm": 125,
+  "lfos": [
+   {
+    "id": 1,
+    "wave": "ramp",
+    "beats": 1
+   }
+  ]
+ },
+ "performance": {
+  "meter": {
+   "beats": 4,
+   "unit": 4
+  },
+  "events": []
+ }
+}

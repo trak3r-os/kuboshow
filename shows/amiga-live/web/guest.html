@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0b2e">
+<title>Amiga Live</title>
+<style>
+:root{--ink:#0a0b2e;--blue:#0055aa;--white:#fff;--orange:#ff8800;--card:#151a54;--line:#2f3a8f;--soft:#b9c2ff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--ink) linear-gradient(#0a0b2e,#1a0f45 45%,#0a0b2e) fixed;color:var(--white);
+  font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:40px;min-height:100vh}
+header{position:relative;height:150px;overflow:hidden;border-bottom:4px solid var(--orange)}
+header canvas{position:absolute;inset:0;width:100%;height:100%}
+h1{position:absolute;left:18px;bottom:16px;font:900 44px/0.92 "Arial Black",Impact,system-ui,sans-serif;font-style:italic;
+  letter-spacing:-1px;color:#fff;text-shadow:0 0 0 #000,2px 2px 0 #000,4px 4px 0 #000,6px 6px 0 #00000080}
+h1 span{display:block;color:var(--orange)}
+main{max-width:520px;margin:0 auto;padding:0 14px}
+.now{margin:14px 0 0;background:#000;border:2px solid var(--line);border-radius:14px;padding:10px 14px;position:relative;overflow:hidden}
+.now small{color:var(--soft);text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700}
+.now b{display:block;font-size:19px}
+.now i{position:absolute;left:0;bottom:0;height:4px;width:0;background:linear-gradient(90deg,#f3a,#fd0,#4f3,#0cf);transition:width 1s linear}
+section{margin-top:20px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 8px 0 #00000055}
+h2{font-size:20px;font-weight:900;font-style:italic;margin-bottom:10px}
+h2::after{content:"";display:block;height:4px;margin-top:6px;border-radius:2px;
+  background:linear-gradient(90deg,#f43,#f90,#fe3,#4f3,#0cf,#b5f)}
+textarea,input{width:100%;background:#05061f;color:#fff;border:2px solid var(--blue);border-radius:12px;padding:12px;
+  font:700 20px/1.3 ui-monospace,Menlo,Consolas,monospace;outline:none;resize:none}
+input{font-size:17px;margin-top:8px}
+textarea:focus,input:focus{border-color:var(--orange)}
+.count{text-align:right;color:var(--soft);font-size:13px;margin-top:2px}
+.preview{margin-top:8px;height:58px;overflow:hidden;background:#000;border-radius:10px;white-space:nowrap;position:relative}
+.preview span{position:absolute;left:100%;top:2px;font:900 44px/54px "Arial Black",Impact,sans-serif;text-transform:uppercase;
+  background:repeating-linear-gradient(#ffd000 0 6px,#ff8800 6px 12px,#fff4b0 12px 15px);-webkit-background-clip:text;
+  background-clip:text;color:transparent;animation:scroll 9s linear infinite;padding-right:40px}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(calc(-100% - 100vw))}}
+button{font:900 20px/1 system-ui,sans-serif;border:0;border-radius:14px;cursor:pointer;color:#000}
+.send{width:100%;margin-top:12px;padding:18px;background:var(--orange);box-shadow:0 6px 0 #a35200;letter-spacing:1px;text-transform:uppercase}
+.send:active{transform:translateY(4px);box-shadow:0 2px 0 #a35200}
+.send:disabled{background:#5b5f86;box-shadow:0 6px 0 #33365a;color:#cfd2ee}
+.msg{margin-top:10px;font-weight:700;min-height:1.4em;color:#ffd34d}
+.mine{list-style:none;margin-top:6px}
+.mine li{margin-top:8px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:#0c0f3a}
+.mine q{display:block;font:700 15px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.steps{display:flex;gap:4px;margin:8px 0 4px}
+.steps u{flex:1;height:6px;border-radius:3px;background:#2c326d}
+.steps u.on{background:linear-gradient(90deg,#ff8800,#ffd000)}
+.state{font-size:13px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:#05061f;color:#fff;border:3px solid var(--line);border-radius:14px;overflow:hidden;text-align:left;position:relative;padding:0}
+.card img{display:block;width:100%;aspect-ratio:8/5;object-fit:cover;background:#101342}
+.card b{display:block;padding:8px 10px 2px;font-size:14px;line-height:1.2;min-height:2.7em}
+.card small{display:block;padding:0 10px 9px;color:var(--soft);font-size:12px;font-weight:600}
+.card.me{border-color:var(--orange);box-shadow:0 0 0 3px var(--orange),0 0 18px var(--orange)}
+.card .v{position:absolute;top:6px;right:6px;background:var(--orange);color:#000;border-radius:999px;padding:3px 10px;font-size:14px;font-weight:900}
+.card.me::before{content:"✓";position:absolute;top:6px;left:6px;width:28px;height:28px;border-radius:50%;background:#fff;color:#000;
+  display:grid;place-items:center;font-weight:900}
+.note{color:var(--soft);font-size:13px;margin:0 0 12px}
+footer{text-align:center;color:var(--soft);font-size:12px;margin-top:22px;padding:0 20px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><canvas id="sky"></canvas><h1>AMIGA<span>LIVE</span></h1></header>
+<main>
+  <div class="now"><small id="nowL"></small><b id="now">…</b><i id="bar"></i></div>
+  <section>
+    <h2 id="writeH"></h2>
+    <textarea id="text" rows="3" maxlength="80" autocomplete="off"></textarea>
+    <div class="count" id="count">0 / 80</div>
+    <input id="name" maxlength="16" autocomplete="nickname">
+    <div class="preview"><span id="preview"></span></div>
+    <button class="send" id="send"></button>
+    <div class="msg" id="said" role="status"></div>
+    <ul class="mine" id="mine"></ul>
+  </section>
+  <section>
+    <h2 id="voteH"></h2>
+    <p class="note" id="voteN"></p>
+    <div class="grid" id="grid"></div>
+  </section>
+  <footer id="foot"></footer>
+</main>
+<script>
+"use strict";
+const ES = (navigator.languages?.[0] || navigator.language || "en").toLowerCase().startsWith("es");
+const T = ES ? {
+  nowL: "Ahora en el Amiga", left: s => `quedan unos ${s} s`, playing: n => n, idle: "Esperando al Amiga…",
+  writeH: "Escribe al Amiga", ph: "Tu mensaje (máx. 80)", name: "Tu nombre (opcional)", send: "Enviar al Amiga",
+  sent: "¡Enviado!", wait: s => `Espera ${s} s para escribir otra vez`, closed: "El anfitrión ha cerrado el muro",
+  empty: "El Amiga no sabe dibujar eso. Prueba con letras.", long: "Demasiado largo (máx. 80)",
+  words: "Esas palabras no salen en el muro 🙂", full: "Hay demasiados mensajes en cola. Prueba en un momento.",
+  offline: "Sin conexión con el servidor", voteH: "¿Qué ponemos después?",
+  voteN: "Un voto por móvil en cada ronda. Puedes cambiarlo. Gana el más votado.", secs: s => `${s} s`,
+  votes: n => n === 1 ? "1 voto" : `${n} votos`,
+  state: {pending: "Esperando al anfitrión", queued: "En la cola", sent: "Camino de la pantalla", shown: "¡Ya ha salido en el muro!", no: "No se va a mostrar"},
+  ahead: n => ` · ${n} delante`, ordered: n => `El anfitrión ha elegido: ${n}`,
+  foot: "Un Amiga de verdad, un proyector y tu móvil. No se guarda nada."
+} : {
+  nowL: "Now on the Amiga", left: s => `about ${s} s left`, playing: n => n, idle: "Waiting for the Amiga…",
+  writeH: "Write to the Amiga", ph: "Your message (max 80)", name: "Your name (optional)", send: "Send to the Amiga",
+  sent: "Sent!", wait: s => `Wait ${s} s to write again`, closed: "The host has closed the wall",
+  empty: "The Amiga cannot draw that. Try some letters.", long: "Too long (max 80)",
+  words: "Those words do not go on the wall 🙂", full: "Too many messages waiting. Try in a moment.",
+  offline: "Cannot reach the server", voteH: "What should it play next?",
+  voteN: "One vote per phone each round. You can change it. Most votes wins.", secs: s => `${s} s`,
+  votes: n => n === 1 ? "1 vote" : `${n} votes`,
+  state: {pending: "Waiting for the host", queued: "In the queue", sent: "On its way to the screen", shown: "It has been on the wall!", no: "It will not be shown"},
+  ahead: n => ` · ${n} ahead`, ordered: n => `The host chose: ${n}`,
+  foot: "A real Amiga, a projector and your phone. Nothing is stored."
+};
+document.documentElement.lang = ES ? "es" : "en";
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+for (const k of ["nowL", "writeH", "voteH", "voteN", "foot"]) $(k).textContent = T[k];
+$("text").placeholder = T.ph; $("name").placeholder = T.name; $("send").textContent = T.send;
+try { $("name").value = localStorage.getItem("name") || ""; } catch (e) {}
+
+let cooldownUntil = 0, open = true, busy = false, info = null, total = 0;
+function typed() {
+  const t = $("text").value;
+  $("count").textContent = [...t].length + " / 80";
+  $("preview").textContent = t || "Amiga 4000 ♥";
+}
+$("text").addEventListener("input", typed); typed();
+
+function button() {
+  const left = Math.ceil((cooldownUntil - Date.now()) / 1000);
+  $("send").disabled = !open || busy || left > 0;
+  $("send").textContent = !open ? T.closed : left > 0 ? T.wait(left) : T.send;
+}
+async function post(url, body) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  return r.json();
+}
+$("send").addEventListener("click", async () => {
+  const text = $("text").value.trim();
+  if (!text) { $("text").focus(); return; }
+  busy = true; button();
+  try {
+    const name = $("name").value.trim();
+    try { localStorage.setItem("name", name); } catch (e) {}
+    const r = await post("/api/message", {text, name});
+    if (r.ok) { $("said").textContent = T.sent; $("text").value = ""; typed(); }
+    else $("said").textContent = r.error === "wait" ? T.wait(r.seconds) : T[r.error] || T.offline;
+  } catch (e) { $("said").textContent = T.offline; }
+  busy = false; await refresh();
+});
+
+const cards = new Map();
+function card(item) {
+  const b = el("button", "card"), img = el("img"), v = el("span", "v");
+  img.alt = ""; img.src = "/thumbs/" + item.pic + ".jpg"; img.onerror = () => { img.removeAttribute("src"); };
+  const name = el("b", "", item.name), small = el("small");
+  b.append(img, name, small, v);
+  b.addEventListener("click", async () => {
+    try { const r = await post("/api/vote", {item: item.name}); if (!r.ok) $("said").textContent = T[r.error] || ""; } catch (e) {}
+    refresh();
+  });
+  $("grid").append(b);
+  return {b, v, small};
+}
+function draw(d) {
+  info = d; open = d.open;
+  if (d.cooldown) cooldownUntil = Math.max(cooldownUntil, Date.now() + d.cooldown * 1000); else cooldownUntil = 0;
+  button();
+  const a = d.amiga;
+  if (a.playing) {
+    total = Math.max(total, a.left);
+    $("now").textContent = T.playing(a.playing) + (a.left ? " · " + T.left(a.left) : "");
+    $("bar").style.width = total && a.left ? (100 - 100 * a.left / total) + "%" : "0";
+    if (!a.left) total = 0;
+  } else { $("now").textContent = T.idle; $("bar").style.width = "0"; total = 0; }
+  if (d.order) $("now").textContent += " — " + T.ordered(d.order);
+  const list = d.mine.map(m => {
+    const li = el("li"), q = el("q", "", m.text), steps = el("div", "steps");
+    const n = {pending: 1, queued: 2, sent: 3, shown: 4, no: 0}[m.status];
+    for (let i = 1; i <= 4; i++) steps.append(el("u", i <= n ? "on" : ""));
+    li.append(q, steps, el("div", "state", T.state[m.status] + (m.status === "queued" && m.ahead ? T.ahead(m.ahead) : "")));
+    return li;
+  });
+  $("mine").replaceChildren(...list);
+  for (const item of d.items) {
+    if (!cards.has(item.name)) cards.set(item.name, card(item));
+    const c = cards.get(item.name);
+    c.b.classList.toggle("me", d.vote === item.name);
+    c.v.hidden = !item.votes; c.v.textContent = item.votes;
+    c.small.textContent = T.secs(item.secs) + (item.votes ? " · " + T.votes(item.votes) : "");
+  }
+}
+async function refresh() {
+  try { draw(await (await fetch("/api/info", {cache: "no-store"})).json()); }
+  catch (e) { $("now").textContent = T.offline; }
+}
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 2000);
+setInterval(button, 500);
+
+// the header: stars, copper bars and the ball
+const cv = $("sky"), g = cv.getContext("2d");
+const stars = Array.from({length: 70}, (_, i) => [Math.random(), Math.random(), 1 + i % 3]);
+function paint(t) {
+  const w = cv.width = cv.clientWidth * 2, h = cv.height = cv.clientHeight * 2;
+  t /= 1000;
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#05061f"); bg.addColorStop(1, "#27105c");
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#fff";
+  for (const [x, y, v] of stars) { g.globalAlpha = v / 3; g.fillRect(((x - t * v * .025) % 1 + 1) % 1 * w, y * h, v + 1, v + 1); }
+  g.globalAlpha = 1;
+  ["#ff2aa0", "#ff8800", "#00c8ff"].forEach((c, i) => {
+    const y = h * .5 + Math.sin(t * 1.7 + i * .7) * h * .34;
+    for (let k = -8; k <= 8; k++) { g.fillStyle = c; g.globalAlpha = (1 - Math.abs(k) / 9) * .8; g.fillRect(0, y + k * 2, w, 2); }
+  });
+  g.globalAlpha = 1;
+  const r = h * .3, cx = w - r - 36 + Math.sin(t * .9) * 26, cy = h - r - 14 - Math.abs(Math.sin(t * 2.3)) * (h - 2 * r - 30);
+  g.fillStyle = "#0007"; g.beginPath(); g.arc(cx + 14, cy + 8, r, 0, 7); g.fill();
+  const N = 8, spin = t * 1.6 % (Math.PI / 4);
+  g.save(); g.translate(cx, cy); g.rotate(-.29);
+  for (let j = 0; j < N; j++) for (let i = -5; i < N + 1; i++) {
+    const la0 = -Math.PI / 2 + j * Math.PI / N, la1 = la0 + Math.PI / N;
+    let lo0 = -Math.PI / 2 + i * Math.PI / N + spin, lo1 = lo0 + Math.PI / N;
+    lo0 = Math.max(lo0, -Math.PI / 2); lo1 = Math.min(lo1, Math.PI / 2);
+    if (lo1 <= lo0) continue;
+    g.fillStyle = (i + j) & 1 ? "#e3101f" : "#fff";
+    g.beginPath();
+    for (let s = 0; s <= 4; s++) { const la = la0 + (la1 - la0) * s / 4; g.lineTo(Math.cos(la) * Math.sin(lo0) * r, Math.sin(la) * r); }
+    for (let s = 4; s >= 0; s--) { const la = la0 + (la1 - la0) * s / 4; g.lineTo(Math.cos(la) * Math.sin(lo1) * r, Math.sin(la) * r); }
+    g.fill();
+  }
+  g.restore();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(paint);
+}
+requestAnimationFrame(paint);
+</script>
+</body>
+</html>

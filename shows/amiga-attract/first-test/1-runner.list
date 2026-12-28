@@ -1,0 +1,2 @@
+# Step 1: nothing but a program that waits 5 s and ends. No screen change, no disk writes.
+Self ending|5|OWN|-|RAM:|RAM:Probe SELF 5

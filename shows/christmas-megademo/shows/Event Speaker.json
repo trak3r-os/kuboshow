@@ -1,0 +1,574 @@
+{
+ "name": "Event Speaker",
+ "duration": 60.0,
+ "loop": true,
+ "scenes": [
+  {
+   "name": "Welcome",
+   "shader": "aurora_de_tinta",
+   "base": {
+    "text": "Bienvenidos",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 0.55,
+    "speed": 0.25,
+    "fit": "cover",
+    "deckA": "neon",
+    "vignette": 0.35
+   },
+   "fade": 1.2,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "aurora_de_tinta"
+    },
+    {
+     "id": "headline",
+     "name": "Headline",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "posX": 0,
+      "posY": 0.12,
+      "scale": 0.8,
+      "font": "michroma",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "speed": 1.0
+     }
+    },
+    {
+     "id": "small_line",
+     "name": "Small line",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "Empezamos enseguida",
+      "posX": 0,
+      "posY": -0.2,
+      "scale": 0.6,
+      "font": "sans",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "Speaker Intro",
+   "shader": "cintas_de_luz",
+   "base": {
+    "text": "Nombre del ponente",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 0.55,
+    "speed": 0.25,
+    "fit": "cover",
+    "deckA": "neon",
+    "vignette": 0.35
+   },
+   "fade": 1.2,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "cintas_de_luz"
+    },
+    {
+     "id": "headline",
+     "name": "Headline",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "posX": 0,
+      "posY": 0.12,
+      "scale": 0.8,
+      "font": "michroma",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "speed": 1.0
+     }
+    },
+    {
+     "id": "small_line",
+     "name": "Small line",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "Título de la charla",
+      "posX": 0,
+      "posY": -0.2,
+      "scale": 0.6,
+      "font": "sans",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "Talk",
+   "shader": "aurora_de_tinta",
+   "base": {
+    "text": "Nombre del ponente",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 0.35,
+    "speed": 0.15,
+    "fit": "cover",
+    "deckA": "neon",
+    "vignette": 0.35
+   },
+   "fade": 1.2,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "aurora_de_tinta"
+    },
+    {
+     "id": "headline",
+     "name": "Headline",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "posX": -0.4,
+      "posY": -0.8,
+      "scale": 0.5,
+      "font": "michroma",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "speed": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "Key Idea",
+   "shader": "aurora_de_tinta",
+   "base": {
+    "text": "Una idea clave",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 0.55,
+    "speed": 0.15,
+    "fit": "cover",
+    "deckA": "neon",
+    "vignette": 0.35,
+    "hue": 0.72
+   },
+   "fade": 1.2,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "aurora_de_tinta"
+    },
+    {
+     "id": "headline",
+     "name": "Headline",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "posX": 0,
+      "posY": 0.12,
+      "scale": 0.8,
+      "font": "michroma",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "speed": 1.0
+     }
+    },
+    {
+     "id": "small_line",
+     "name": "Small line",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "Escribe aquí la frase",
+      "posX": 0,
+      "posY": -0.2,
+      "scale": 0.6,
+      "font": "sans",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "Laptop",
+   "shader": "user_capture_full",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "ch0": "video:captura0"
+   },
+   "fade": 0.6
+  },
+  {
+   "name": "Questions",
+   "shader": "aurora_de_tinta",
+   "base": {
+    "text": "¿Preguntas?",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 0.55,
+    "speed": 0.25,
+    "fit": "cover",
+    "deckA": "neon",
+    "vignette": 0.35,
+    "hue": 0.6
+   },
+   "fade": 1.2,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "aurora_de_tinta"
+    },
+    {
+     "id": "bubbles",
+     "name": "Bubbles",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 0.9,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "sprite": "speech_bubbles",
+      "sprite_x": 0.55,
+      "sprite_y": 0.6,
+      "sprite_scale": 0.5
+     }
+    },
+    {
+     "id": "headline",
+     "name": "Headline",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "posX": 0,
+      "posY": 0.12,
+      "scale": 0.8,
+      "font": "michroma",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "speed": 1.0
+     }
+    },
+    {
+     "id": "small_line",
+     "name": "Small line",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "Levanta la mano",
+      "posX": 0,
+      "posY": -0.2,
+      "scale": 0.6,
+      "font": "sans",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "Coffee Break",
+   "shader": "cintas_de_luz",
+   "base": {
+    "text": "Pausa café",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 0.55,
+    "speed": 0.25,
+    "fit": "cover",
+    "deckA": "neon",
+    "vignette": 0.35,
+    "hue": 0.08
+   },
+   "fade": 1.2,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "cintas_de_luz"
+    },
+    {
+     "id": "headline",
+     "name": "Headline",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "posX": 0,
+      "posY": 0.12,
+      "scale": 0.8,
+      "font": "michroma",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "speed": 1.0
+     }
+    },
+    {
+     "id": "small_line",
+     "name": "Small line",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "Volvemos en 15 minutos",
+      "posX": 0,
+      "posY": -0.2,
+      "scale": 0.6,
+      "font": "sans",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "Thanks",
+   "shader": "aurora_de_tinta",
+   "base": {
+    "text": "¡Gracias!",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 0.55,
+    "speed": 0.25,
+    "fit": "cover",
+    "deckA": "neon",
+    "vignette": 0.35,
+    "hue": 0.85
+   },
+   "fade": 1.2,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "aurora_de_tinta"
+    },
+    {
+     "id": "headline",
+     "name": "Headline",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "posX": 0,
+      "posY": 0.12,
+      "scale": 0.8,
+      "font": "michroma",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0,
+      "speed": 1.0
+     }
+    },
+    {
+     "id": "small_line",
+     "name": "Small line",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "Hasta la próxima",
+      "posX": 0,
+      "posY": -0.2,
+      "scale": 0.6,
+      "font": "sans",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 1.0
+     }
+    }
+   ]
+  }
+ ],
+ "cues": [
+  "Welcome",
+  "Speaker Intro",
+  "Talk",
+  "Key Idea",
+  "Laptop",
+  "Questions",
+  "Coffee Break",
+  "Thanks"
+ ],
+ "tempo": {
+  "enabled": true,
+  "mode": "manual",
+  "bpm": 90,
+  "lfos": [
+   {
+    "id": 1,
+    "wave": "sine",
+    "beats": 16
+   },
+   {
+    "id": 2,
+    "wave": "sine",
+    "beats": 4
+   }
+  ]
+ },
+ "quality": {
+  "mode": "manual",
+  "scale": 0.67
+ },
+ "event": {
+  "notes": {
+   "Welcome": "Doors open. Low music, house lights half up.",
+   "Speaker Intro": "Write the speaker's name and press Send lower third before launching.",
+   "Talk": "Calm background with the name small at the bottom. Leave it on during the talk.",
+   "Key Idea": "One sentence on screen. Change it from the Event panel.",
+   "Laptop": "Shows the HDMI capture input: plug the speaker's laptop in place of the Amiga.",
+   "Questions": "House lights up, hand microphone ready.",
+   "Coffee Break": "15 minutes. Music on.",
+   "Thanks": "Close and thank the sponsors."
+  },
+  "timers": {
+   "Welcome": 600,
+   "Speaker Intro": 30,
+   "Talk": 1800,
+   "Questions": 600,
+   "Coffee Break": 900
+  },
+  "fallback": null
+ }
+}

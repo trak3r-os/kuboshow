@@ -8,3 +8,11 @@ __pycache__/
 data/
 kuboshow-data/
 rigdata/
+# shows: the addresses and keys of your rig, what the build scripts make, and recordings
+shows/rig.env
+shows/*/bin/
+shows/*/clips/
+shows/*/clips-raw/
+shows/*/sheets/
+shows/amiga-arcade/sheet.png
+shows/amiga-live/qr.*

@@ -1,0 +1,12 @@
+# The Amiga talks to the audience: a Shell on its own chip screen, typed by nobody.
+"prompt \">\"" r w10
+"echo \"*ec\"" r w30
+"echo \"HELLO, HUMANS.\"" r w60
+"echo \"I am an AMIGA 4000.\"" r w50
+"echo \"Born in 1992.\"" r w60
+"version" r w80
+"echo \"Nobody is typing this.\"" r w100
+"dir SYS:Games DIRS" r w130
+"echo \"I run this show.\"" r w70
+"echo \"Shall we play?\"" r w120
+"endcli" r w20

@@ -1,0 +1,696 @@
+{
+ "name": "Christmas Megademo",
+ "duration": 60.0,
+ "loop": true,
+ "scenes": [
+  {
+   "name": "Amiga Presents",
+   "shader": "user_amiga_screen",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "ch0": "video:captura0",
+    "vignette": 0.3,
+    "bloom": 0.2
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "video:captura0"
+     },
+     "shader": "user_amiga_screen"
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_amiga_87f7cb85",
+      "mando1": 0.8,
+      "mando2": 0.5,
+      "mando3": 0,
+      "mando4": 0,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ]
+  },
+  {
+   "name": "Merry Christmas",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_copos.mp4",
+    "bloom": 0.3
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "nav_copos.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 0.8,
+      "mando2": 0,
+      "mando3": 0,
+      "mando4": 0.35,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "Vector Tree",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_arbol.mp4",
+    "bloom": 0.35
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "nav_arbol.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 0,
+      "mando2": 0.45,
+      "mando3": 0,
+      "mando4": 0.3,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "dissolve"
+  },
+  {
+   "name": "Boing in the Snow",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_boing.mp4",
+    "crt": 0.35
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "amiga_boing.mp4"
+     }
+    },
+    {
+     "id": "night",
+     "name": "Night",
+     "source": "live",
+     "enabled": true,
+     "opacity": 0.4,
+     "blend": "multiply",
+     "mask": null,
+     "params": {
+      "clip": "nav_copos.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 0,
+      "mando2": 0.5,
+      "mando3": 0,
+      "mando4": 0.75,
+      "hue": 0.95
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "wipe-right"
+  },
+  {
+   "name": "Spinning Gift",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_regalo.mp4",
+    "bloom": 0.3
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "nav_regalo.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 0,
+      "mando2": 0.6,
+      "mando3": 1,
+      "mando4": 0.3,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "Candy Cane",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_caramelo.mp4",
+    "bloom": 0.2
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "nav_caramelo.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 0,
+      "mando2": 0.4,
+      "mando3": 1,
+      "mando4": 0.25,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "wipe-up"
+  },
+  {
+   "name": "Plasma on Ice",
+   "shader": "user_amiga_screen",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "ch0": "video:captura0",
+    "bloom": 0.25
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "video:captura0"
+     },
+     "shader": "user_amiga_screen"
+    },
+    {
+     "id": "flakes",
+     "name": "Flakes",
+     "source": "live",
+     "enabled": true,
+     "opacity": 0.75,
+     "blend": "screen",
+     "mask": null,
+     "params": {
+      "clip": "nav_copos.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_amiga_87f7cb85",
+      "mando1": 0.4,
+      "mando2": 0.4,
+      "mando3": 0,
+      "mando4": 0.3,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "crossfade"
+  },
+  {
+   "name": "Snowy Mountains",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_monte.mp4",
+    "vignette": 0.3
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "nav_monte.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 0,
+      "mando2": 0.3,
+      "mando3": 0,
+      "mando4": 0.85,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "dissolve"
+  },
+  {
+   "name": "Copper Christmas",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_copper.mp4",
+    "bloom": 0.25
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "nav_copper.mp4"
+     }
+    },
+    {
+     "id": "bobs",
+     "name": "Bobs",
+     "source": "live",
+     "enabled": true,
+     "opacity": 0.9,
+     "blend": "screen",
+     "mask": null,
+     "params": {
+      "clip": "amiga_bolas.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 0.4,
+      "mando2": 0.5,
+      "mando3": 0,
+      "mando4": 0.3,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "wipe-up"
+  },
+  {
+   "name": "Star Tunnel",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_tunel.mp4"
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "kaleidoscope": 0.5,
+      "clip": "amiga_tunel.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 0,
+      "mando2": 0.6,
+      "mando3": 1,
+      "mando4": 0.4,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "Shade Party",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_shadebobs.mp4",
+    "bloom": 0.4
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mirror": 0.5,
+      "clip": "amiga_shadebobs.mp4"
+     }
+    },
+    {
+     "id": "kefrens",
+     "name": "Kefrens",
+     "source": "live",
+     "enabled": true,
+     "opacity": 0.7,
+     "blend": "screen",
+     "mask": null,
+     "params": {
+      "clip": "amiga_kefrens.mp4"
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_amiga_87f7cb85",
+      "mando1": 0.2,
+      "mando2": 0.7,
+      "mando3": 1,
+      "mando4": 0.25,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "glitch"
+  },
+  {
+   "name": "Happy 2027",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_2027.mp4",
+    "bloom": 0.45
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "live",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "clip": "nav_2027.mp4"
+     }
+    },
+    {
+     "id": "confetti",
+     "name": "Confetti",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 0.9,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "sprite": "confetti_burst",
+      "sprite_x": 0,
+      "sprite_y": 0,
+      "sprite_scale": 1.6
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_xmas_33642cea",
+      "mando1": 1,
+      "mando2": 0.4,
+      "mando3": 0,
+      "mando4": 0.3,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "iris"
+  }
+ ],
+ "cues": [
+  "Amiga Presents",
+  "Merry Christmas",
+  "Vector Tree",
+  "Boing in the Snow",
+  "Spinning Gift",
+  "Candy Cane",
+  "Plasma on Ice",
+  "Snowy Mountains",
+  "Copper Christmas",
+  "Star Tunnel",
+  "Shade Party",
+  "Happy 2027"
+ ],
+ "tempo": {
+  "enabled": true,
+  "mode": "manual",
+  "bpm": 120,
+  "lfos": [
+   {
+    "id": 1,
+    "wave": "sine",
+    "beats": 16
+   },
+   {
+    "id": 2,
+    "wave": "sine",
+    "beats": 4
+   }
+  ]
+ },
+ "quality": {
+  "mode": "manual",
+  "scale": 0.67
+ }
+}

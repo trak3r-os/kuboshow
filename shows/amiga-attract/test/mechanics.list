@@ -1,0 +1,11 @@
+# name|seconds|screen|flags|directory|command   (test of the runner itself, stand-in programs only)
+Self ending|3|OWN|-|SYS:Attract|Probe SELF 3
+Waits for click|5|AGA|CLICK|SYS:Attract|Probe CLICK
+Click with Forbid|4|OWN|CLICK|SYS:Attract|Probe FORBID
+Illegal instruction|4|OWN|CLICK|SYS:Attract|Probe CRASH
+After the crash|3|OWN|-|SYS:Attract|Probe SELF 3
+Guru|4|OWN|-|SYS:Attract|Probe GURU
+After the guru|3|OWN|-|SYS:Attract|Probe SELF 3
+Never ends|4|OWN|CLICK|SYS:Attract|Probe HANG
+After the hang|3|OWN|-|SYS:Attract|Probe SELF 3
+WHDLoad timeout|8|OWN|WHD|SYS:Attract|WHDLoad WhdTest.slave

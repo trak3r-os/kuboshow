@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Amiga Live · host</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0a0b2e;color:#fff;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 14px 50px;
+  max-width:560px;margin:0 auto}
+header{margin:0 -14px;padding:14px 18px;background:#05a;border-bottom:4px solid #f80;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px;font-weight:900;font-style:italic}
+header small{font-weight:700;opacity:.85}
+.now{margin-top:14px;background:#000;border:2px solid #2f3a8f;border-radius:12px;padding:10px 14px}
+section{margin-top:14px;background:#151a54;border:2px solid #2f3a8f;border-radius:16px;padding:12px}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:2px;color:#b9c2ff;margin-bottom:8px}
+button{font:800 15px/1 system-ui,sans-serif;border:0;border-radius:11px;padding:13px 10px;cursor:pointer;background:#cfd5ff;color:#000;min-height:44px}
+button:active{filter:brightness(.8)}
+.go{background:#3ddc62}.no{background:#ff5a5a}.hot{background:#f80}
+.row{display:flex;gap:8px}.row>button{flex:1}
+.row+.row{margin-top:8px}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;font-weight:700}
+.switch button{width:74px;border-radius:999px;background:#444a7d;color:#fff}
+.switch button.on{background:#3ddc62;color:#000}
+.seg button{background:#2c326d;color:#fff}.seg button.on{background:#f80;color:#000}
+ul{list-style:none}
+li{background:#0c0f3a;border:2px solid #2f3a8f;border-radius:12px;padding:9px;margin-top:8px}
+li.on{border-color:#3ddc62;box-shadow:0 0 12px #3ddc6280}
+li p{font:700 17px ui-monospace,Menlo,monospace;overflow-wrap:anywhere;margin-bottom:8px}
+li small{color:#b9c2ff;font:600 12px system-ui;display:block}
+.prog{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+.prog span{flex:1;font-weight:700}
+.prog button{padding:9px 14px}
+.empty{color:#8b93d0;font-size:14px;padding:4px 2px}
+.err{color:#ff9d9d;font-weight:800;margin-top:10px;min-height:1.2em}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Amiga Live · <span id="hostT"></span></h1><small id="url"></small></header>
+<div class="err" id="err" role="status"></div>
+<div id="all" hidden>
+  <div class="now" id="now"></div>
+  <section>
+    <h2 id="pendH"></h2>
+    <ul id="pending"></ul>
+  </section>
+  <section>
+    <div class="row"><button class="hot" id="skip"></button><button id="guru">Guru ☠</button><button id="endwall"></button></div>
+    <div class="switch"><span id="openT"></span><button id="open"></button></div>
+    <div class="switch"><span id="autoT"></span><button id="auto"></button></div>
+    <div class="row seg" id="seg"><button data-v="wall"></button><button data-v="type"></button><button data-v="mix"></button></div>
+  </section>
+  <section><h2 id="queueH"></h2><ul id="queue"></ul></section>
+  <section><h2 id="shownH"></h2><ul id="shown"></ul></section>
+  <section><h2 id="progH"></h2><div id="items"></div></section>
+  <section><div class="row"><button class="no" id="clear"></button></div></section>
+</div>
+<script>
+"use strict";
+const ES = (navigator.language || "en").toLowerCase().startsWith("es");
+const T = ES ? {hostT: "anfitrión", pendH: "Para aprobar", queueH: "En cola", shownH: "Ya mostrados", progH: "Programas del Amiga",
+  ok: "Aprobar", no: "Rechazar", now: "Ya", again: "Repetir", skip: "Saltar", endwall: "Fin muro", clear: "Borrar todo",
+  sure: "¿Borrar todos los mensajes y votos?", openT: "Abierto a invitados", autoT: "Mostrar sin preguntar", on: "SÍ", off: "NO",
+  wall: "Scroller", type: "Tecleado", mix: "Alterno", none: "Nada", play: "Poner", next: n => `Siguiente: ${n}`,
+  playing: (n, s) => `▶ ${n}` + (s ? ` · quedan unos ${s} s` : ""), quiet: s => `El Amiga no contesta (visto hace ${s} s)`,
+  never: "El Amiga aún no ha aparecido", votes: n => `${n} voto(s)`, bad: "PIN incorrecto", locked: "Demasiados intentos: espera un minuto",
+  off_: "Sin conexión", pin: "PIN del anfitrión:"}
+  : {hostT: "host", pendH: "To approve", queueH: "Queue", shownH: "Shown", progH: "Programs of the Amiga",
+  ok: "Approve", no: "Reject", now: "Play now", again: "Again", skip: "Skip", endwall: "End wall", clear: "Clear all",
+  sure: "Delete every message and vote?", openT: "Open to guests", autoT: "Show without asking", on: "ON", off: "OFF",
+  wall: "Scroller", type: "Typed", mix: "Both", none: "Nothing", play: "Play next", next: n => `Next: ${n}`,
+  playing: (n, s) => `▶ ${n}` + (s ? ` · about ${s} s left` : ""), quiet: s => `The Amiga is not answering (seen ${s} s ago)`,
+  never: "The Amiga has not called yet", votes: n => `${n} vote(s)`, bad: "Wrong PIN", locked: "Too many tries: wait a minute",
+  off_: "Cannot reach the server", pin: "Host PIN:"};
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+for (const k of ["hostT", "pendH", "queueH", "shownH", "progH", "skip", "endwall", "clear", "openT", "autoT"]) $(k).textContent = T[k];
+for (const b of $("seg").children) b.textContent = T[b.dataset.v];
+let pin = new URLSearchParams(location.search).get("pin") || prompt(T.pin) || "";
+let state = null, stopped = false, last = "";
+
+async function act(action, extra) {
+  try {
+    const r = await fetch("/api/host", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(Object.assign({pin, action}, extra))});
+    if (r.status === 403 || r.status === 429) return refused(await r.json());
+  } catch (e) { $("err").textContent = T.off_; }
+  refresh();
+}
+function refused(r) {
+  stopped = true; $("all").hidden = true;
+  $("err").textContent = r.error === "locked" ? T.locked : T.bad;
+}
+$("skip").onclick = () => act("skip");
+$("guru").onclick = () => act("guru");
+$("endwall").onclick = () => act("endwall");
+$("clear").onclick = () => { if (confirm(T.sure)) act("clear"); };
+$("open").onclick = () => act("open", {value: !state.open});
+$("auto").onclick = () => act("auto", {value: !state.auto});
+for (const b of $("seg").children) b.onclick = () => act("style", {value: b.dataset.v});
+
+function button(cls, text, fn) { const b = el("button", cls, text); b.onclick = fn; return b; }
+function list(id, rows, buttons) {
+  const items = rows.map(m => {
+    const li = el("li", m.on ? "on" : ""), p = el("p", "", m.text), row = el("div", "row");
+    if (m.name) p.append(el("small", "", m.name));
+    for (const [cls, label, action] of buttons) row.append(button(cls, label, () => act(action, {id: m.id})));
+    li.append(p, row);
+    return li;
+  });
+  $(id).replaceChildren(...(items.length ? items : [el("li", "empty", T.none)]));
+}
+function draw(d) {
+  state = d; $("all").hidden = false; $("err").textContent = "";
+  $("url").textContent = d.url.replace("http://", "");
+  const a = d.amiga;
+  $("now").textContent = a.playing ? T.playing(a.playing, a.left) : a.seen === null ? T.never : a.alive ? "✓" : T.quiet(a.seen);
+  if (d.order) $("now").textContent += " — " + T.next(d.order);
+  for (const k of ["open", "auto"]) { $(k).textContent = d[k] ? T.on : T.off; $(k).className = d[k] ? "on" : ""; }
+  for (const b of $("seg").children) b.className = b.dataset.v === d.style ? "on" : "";
+  // the lists are only redrawn when they change, so that a finger does not lose its button
+  const key = JSON.stringify([d.pending, d.queue, d.shown, d.items, d.order]);
+  if (key === last) return;
+  last = key;
+  list("pending", d.pending, [["go", T.ok, "approve"], ["no", T.no, "reject"]]);
+  list("queue", d.queue, [["hot", T.now, "playnow"], ["no", T.no, "reject"]]);
+  list("shown", d.shown, [["", T.again, "playnow"]]);
+  $("items").replaceChildren(...d.items.map(i => {
+    const row = el("div", "prog");
+    row.append(el("span", "", i.name + (i.votes ? " · " + T.votes(i.votes) : "")),
+               button(d.order === i.name ? "hot" : "", T.play, () => act("next", {value: i.name})));
+    return row;
+  }));
+}
+async function refresh() {
+  if (stopped) return;
+  try {
+    const r = await fetch("/api/host", {headers: {"X-Pin": pin}, cache: "no-store"});
+    if (!r.ok) return refused(await r.json());
+    draw(await r.json());
+  } catch (e) { $("err").textContent = T.off_; }
+}
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 1500);
+</script>
+</body>
+</html>

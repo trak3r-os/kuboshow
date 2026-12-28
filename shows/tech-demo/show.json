@@ -1,0 +1,5538 @@
+{
+ "name": "Under the Hood",
+ "duration": 406.5,
+ "loop": true,
+ "scenes": [
+  {
+   "name": "01 UNDER THE HOOD",
+   "shader": "pulsr_wormhole",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "pulsr_wormhole"
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_amiga_87f7cb85",
+      "mando1": 0.4,
+      "mando2": 0,
+      "mando3": 0,
+      "mando4": 0,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "wipe-right"
+  },
+  {
+   "name": "02 ONE PROGRAM, EVERY PIXEL",
+   "shader": "user_tech_pixel",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "iris",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "03 PLASMA",
+   "shader": "user_tech_plasma",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "dissolve",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "04 SIGNED DISTANCE FIELDS",
+   "shader": "user_tech_sdf",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "wipe-up",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "05 RAY MARCHING",
+   "shader": "user_tech_march",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "glitch",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "06 FRACTAL NOISE",
+   "shader": "user_tech_fbm",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "crossfade",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "07 JULIA SET",
+   "shader": "user_tech_julia",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "wipe-right",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "08 THE 2D TUNNEL",
+   "shader": "user_tech_tunnel",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "iris",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "09 METABALLS",
+   "shader": "user_tech_metaballs",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "dissolve",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "10 TESSERACT",
+   "shader": "user_tech_tesseract",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "wipe-up",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "11 GRID RAYCASTER",
+   "shader": "raycaster_corridor",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "glitch"
+  },
+  {
+   "name": "12 HYPERBOLIC TILING",
+   "shader": "hyperbolic_poincare",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mando4": 0.5,
+      "mando2": 0.42
+     },
+     "shader": "hyperbolic_poincare"
+    }
+   ],
+   "transition": "crossfade"
+  },
+  {
+   "name": "13 TRUCHET TILES",
+   "shader": "scrolling_truchet",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "wipe-right"
+  },
+  {
+   "name": "14 LIGHT SHAFTS",
+   "shader": "user_tech_shafts",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "iris",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "15 SOUND",
+   "shader": "spectrum_bands",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "dissolve"
+  },
+  {
+   "name": "16 LIVE VIDEO IN",
+   "shader": "user_amiga_screen",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "ch0": "video:captura0",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "wipe-up"
+  },
+  {
+   "name": "17 68020 CODE",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_arbol.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "glitch"
+  },
+  {
+   "name": "18 MESHES AND MATERIALS",
+   "shader": "aurora_de_tinta",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "aurora_de_tinta"
+    },
+    {
+     "id": "bull",
+     "name": "Bull",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "bull_head",
+      "material": "cromo",
+      "posX": 0,
+      "posY": 0,
+      "scale": 1.25,
+      "spin": 1.2
+     }
+    }
+   ],
+   "transition": "crossfade"
+  },
+  {
+   "name": "19 EXTRUDED TEXT",
+   "shader": "pulsr_galaxy",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "pulsr_galaxy"
+    },
+    {
+     "id": "word",
+     "name": "Word",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "GLSL",
+      "posX": 0,
+      "posY": 0,
+      "scale": 0.85,
+      "font": "orbitron",
+      "material": "cromo",
+      "spin": 0.0,
+      "rotX": 8.0,
+      "rotY": -22.0,
+      "depth": 0.45,
+      "level": 1.0
+     }
+    }
+   ],
+   "transition": "wipe-right"
+  },
+  {
+   "name": "20 SIX LAYERS",
+   "shader": "starfield_warp",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "starfield_warp"
+    },
+    {
+     "id": "lasers",
+     "name": "Lasers",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "add",
+     "mask": null,
+     "params": {
+      "sprite": "laser_fan",
+      "sprite_x": 0,
+      "sprite_y": 0.2,
+      "sprite_scale": 1.5
+     }
+    },
+    {
+     "id": "crowd",
+     "name": "Crowd",
+     "source": "sprite",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "sprite": "crowd_hands",
+      "sprite_x": 0,
+      "sprite_y": -0.25,
+      "sprite_scale": 1.2
+     }
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_party_3bdc27ba",
+      "mando1": 0.2,
+      "mando2": 0,
+      "mando3": 0,
+      "mando4": 0,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "iris"
+  },
+  {
+   "name": "21 TWO DECKS, SEVEN BLENDS",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "live",
+    "mix": 0.5,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "blend": "screen",
+    "clip": "nav_copos.mp4",
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "dissolve",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mix",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "22 EVERYTHING IS A KNOB",
+   "shader": "aurora_de_tinta",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "aurora_de_tinta"
+    },
+    {
+     "id": "knot",
+     "name": "Knot",
+     "source": "object",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "model": "torus_knot_2_5",
+      "material": "esmalte",
+      "spin": 0.0,
+      "scale": 1.15
+     }
+    }
+   ],
+   "transition": "wipe-up",
+   "bindings": [
+    {
+     "source": "lfo.1",
+     "param": "hue",
+     "low": 0,
+     "high": 1
+    },
+    {
+     "source": "clock.phase.4",
+     "param": "rotY",
+     "low": -180,
+     "high": 180
+    },
+    {
+     "source": "lfo.2",
+     "param": "rotX",
+     "low": -35,
+     "high": 35
+    }
+   ]
+  },
+  {
+   "name": "23 GLOW",
+   "shader": "neon_plasma_orb",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 1.0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "glitch",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "bloom",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "24 CHROMATIC ABERRATION",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_boing.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 1.0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "crossfade",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "aberration",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "25 VIGNETTE",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_boing.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 1.0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-right",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "vignette",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "26 KALEIDOSCOPE",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_arbol.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 1.0
+   },
+   "fade": 0.35,
+   "transition": "iris",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "kaleidoscope",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "27 MIRROR",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_cubo.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 1.0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "dissolve",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "mirror",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "28 SWIRL",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_boing.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 1.0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-up",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "swirl",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "29 RIPPLE",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_boing.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 1.0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "glitch",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "ripple",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "30 FLUTED GLASS",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_arbol.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 1.0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "crossfade",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "fluted",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "31 PIXELATE",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_arbol.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0.4,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-right",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "pixelate",
+     "low": 0,
+     "high": 0.4
+    }
+   ]
+  },
+  {
+   "name": "32 TRAIL",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_bolas.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0.95,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "iris",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "feedback",
+     "low": 0,
+     "high": 0.95
+    }
+   ]
+  },
+  {
+   "name": "33 WARPED TRAIL",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_bolas.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0.75,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "dissolve",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "feedback_warp",
+     "low": 0,
+     "high": 0.75
+    }
+   ]
+  },
+  {
+   "name": "34 SLIT SCAN",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_rotozoom.mp4",
+    "mando4": 1.0,
+    "slit_scan": 1.0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-up",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "slit_scan",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "35 PIXEL SORT",
+   "shader": "neon_plasma_orb",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 1.0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "glitch",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "pixel_sort",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "36 INK EDGES",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_arbol.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 1.0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "crossfade",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "ink_edges",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "37 SCREEN PRINT",
+   "shader": "pulsr_retrosun",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 1.0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-right",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "screen_print",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "38 STIPPLE",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_metabolas.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 1.0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "iris",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "stipple",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "39 CROSSHATCH",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_boing.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 1.0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "dissolve",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "crosshatch",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "40 DUOTONE",
+   "shader": "pulsr_retrosun",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 1.0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-up",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "duotone",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "41 THERMAL",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_monte.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 1.0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "glitch",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "thermal",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "42 POSTERIZE",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0.9,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "crossfade",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "posterize",
+     "low": 0,
+     "high": 0.9
+    }
+   ]
+  },
+  {
+   "name": "43 SOLARIZE",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 1.0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-right",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "solarize",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "44 ONE BIT",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_arbol.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 1.0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "iris",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "one_bit",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "45 NEON EDGES",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_arbol.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 1.0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "dissolve",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "neon_edges",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "46 BLUEPRINT",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_cubo.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 1.0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-up",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "blueprint",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "47 NIGHT VISION",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_monte.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 1.0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "glitch",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "night_vision",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "48 HOLOGRAM",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_regalo.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 1.0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "crossfade",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "hologram",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "49 CRT SCREEN",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_boing.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 1.0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-right",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "crt",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "50 VHS TAPE",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "amiga_scroller.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 1.0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "iris",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "vhs",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "51 LED WALL",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_arbol.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 1.0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "dissolve",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "led_wall",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "52 GLITCH",
+   "shader": "pulsr_retrosun",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 1.0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-up",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "glitch",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "53 FILM GRAIN",
+   "shader": "plasma_clasico",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "clip": "nav_monte.mp4",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 1.0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "glitch",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "grain",
+     "low": 0,
+     "high": 1.0
+    }
+   ]
+  },
+  {
+   "name": "54 SAFE STROBE",
+   "shader": "pulsr_retrosun",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0.3,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "crossfade",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "strobe",
+     "low": 0,
+     "high": 0.3
+    }
+   ]
+  },
+  {
+   "name": "55 WHITE FLASH",
+   "shader": "pulsr_retrosun",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0.35,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.35,
+   "transition": "wipe-right",
+   "bindings": [
+    {
+     "source": "lfo.4",
+     "param": "flash",
+     "low": 0,
+     "high": 0.35
+    }
+   ]
+  },
+  {
+   "name": "56 WALLS WITH WINDOWS",
+   "shader": "user_tech_windows",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "transition": "iris",
+   "bindings": [
+    {
+     "source": "lfo.3",
+     "param": "mando4",
+     "low": 0.06,
+     "high": 1
+    }
+   ]
+  },
+  {
+   "name": "57 ONE JSON FILE",
+   "shader": "user_tech_tunnel",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "mando4": 1.0,
+    "slit_scan": 0,
+    "thermal": 0,
+    "grain": 0,
+    "ripple": 0,
+    "stipple": 0,
+    "hologram": 0,
+    "feedback_warp": 0,
+    "mirror": 0,
+    "feedback": 0,
+    "swirl": 0,
+    "led_wall": 0,
+    "posterize": 0,
+    "glitch": 0,
+    "ink_edges": 0,
+    "pixel_sort": 0,
+    "screen_print": 0,
+    "strobe": 0,
+    "bloom": 0,
+    "vignette": 0,
+    "duotone": 0,
+    "aberration": 0,
+    "neon_edges": 0,
+    "crt": 0,
+    "vhs": 0,
+    "crosshatch": 0,
+    "pixelate": 0,
+    "blueprint": 0,
+    "solarize": 0,
+    "flash": 0,
+    "fluted": 0,
+    "night_vision": 0,
+    "one_bit": 0,
+    "kaleidoscope": 0
+   },
+   "fade": 0.7,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {},
+     "shader": "user_tech_tunnel"
+    },
+    {
+     "id": "letters",
+     "name": "Letters",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "textura:upload_demo_amiga_87f7cb85",
+      "mando1": 0.4,
+      "mando2": 0.5,
+      "mando3": 0,
+      "mando4": 0,
+      "hue": 0.0
+     },
+     "shader": "user_demo_letters"
+    }
+   ],
+   "transition": "dissolve"
+  }
+ ],
+ "cues": [
+  "01 UNDER THE HOOD",
+  "02 ONE PROGRAM, EVERY PIXEL",
+  "03 PLASMA",
+  "04 SIGNED DISTANCE FIELDS",
+  "05 RAY MARCHING",
+  "06 FRACTAL NOISE",
+  "07 JULIA SET",
+  "08 THE 2D TUNNEL",
+  "09 METABALLS",
+  "10 TESSERACT",
+  "11 GRID RAYCASTER",
+  "12 HYPERBOLIC TILING",
+  "13 TRUCHET TILES",
+  "14 LIGHT SHAFTS",
+  "15 SOUND",
+  "16 LIVE VIDEO IN",
+  "17 68020 CODE",
+  "18 MESHES AND MATERIALS",
+  "19 EXTRUDED TEXT",
+  "20 SIX LAYERS",
+  "21 TWO DECKS, SEVEN BLENDS",
+  "22 EVERYTHING IS A KNOB",
+  "23 GLOW",
+  "24 CHROMATIC ABERRATION",
+  "25 VIGNETTE",
+  "26 KALEIDOSCOPE",
+  "27 MIRROR",
+  "28 SWIRL",
+  "29 RIPPLE",
+  "30 FLUTED GLASS",
+  "31 PIXELATE",
+  "32 TRAIL",
+  "33 WARPED TRAIL",
+  "34 SLIT SCAN",
+  "35 PIXEL SORT",
+  "36 INK EDGES",
+  "37 SCREEN PRINT",
+  "38 STIPPLE",
+  "39 CROSSHATCH",
+  "40 DUOTONE",
+  "41 THERMAL",
+  "42 POSTERIZE",
+  "43 SOLARIZE",
+  "44 ONE BIT",
+  "45 NEON EDGES",
+  "46 BLUEPRINT",
+  "47 NIGHT VISION",
+  "48 HOLOGRAM",
+  "49 CRT SCREEN",
+  "50 VHS TAPE",
+  "51 LED WALL",
+  "52 GLITCH",
+  "53 FILM GRAIN",
+  "54 SAFE STROBE",
+  "55 WHITE FLASH",
+  "56 WALLS WITH WINDOWS",
+  "57 ONE JSON FILE"
+ ],
+ "zones": [
+  {
+   "name": "Upper part",
+   "mode": "scene",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0.3
+    ],
+    [
+     0,
+     0.3
+    ]
+   ],
+   "source": {
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 0.3
+   },
+   "acts": [
+    {
+     "name": "02 ONE PROGRAM, EVERY PIXEL",
+     "start": 9.25,
+     "end": 16.75,
+     "content": "image",
+     "media": "upload_tech_02_cdd56487",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.3244444444444444,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.4444444444444444
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.4444444444444444
+      }
+     ]
+    },
+    {
+     "name": "06 FRACTAL NOISE",
+     "start": 53.25,
+     "end": 60.75,
+     "content": "image",
+     "media": "upload_tech_06_fc61e045",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.3244444444444444,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.4444444444444444
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.4444444444444444
+      }
+     ]
+    },
+    {
+     "name": "15 SOUND",
+     "start": 133.25,
+     "end": 140.75,
+     "content": "image",
+     "media": "upload_tech_15_0536d16a",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.3244444444444444,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.4444444444444444
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.4444444444444444
+      }
+     ]
+    },
+    {
+     "name": "16 LIVE VIDEO IN",
+     "start": 142.25,
+     "end": 149.75,
+     "content": "image",
+     "media": "upload_tech_16_c6287eba",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.26611111111111113,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.3861111111111111
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.3861111111111111
+      }
+     ]
+    },
+    {
+     "name": "17 68020 CODE",
+     "start": 151.25,
+     "end": 158.55,
+     "content": "image",
+     "media": "upload_tech_17_c5cf88df",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.26611111111111113,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.3861111111111111
+      },
+      {
+       "t": 7.3,
+       "x": 0.5,
+       "y": 0.3861111111111111
+      }
+     ]
+    },
+    {
+     "name": "18 MESHES AND MATERIALS",
+     "start": 159.25,
+     "end": 166.75,
+     "content": "image",
+     "media": "upload_tech_18_57cf57d5",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.26611111111111113,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.3861111111111111
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.3861111111111111
+      }
+     ]
+    },
+    {
+     "name": "19 EXTRUDED TEXT",
+     "start": 168.25,
+     "end": 175.55,
+     "content": "image",
+     "media": "upload_tech_19_7b0398d9",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.26611111111111113,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.3861111111111111
+      },
+      {
+       "t": 7.3,
+       "x": 0.5,
+       "y": 0.3861111111111111
+      }
+     ]
+    },
+    {
+     "name": "21 TWO DECKS, SEVEN BLENDS",
+     "start": 185.25,
+     "end": 192.75,
+     "content": "image",
+     "media": "upload_tech_21_78169ad9",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.3244444444444444,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.4444444444444444
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.4444444444444444
+      }
+     ]
+    },
+    {
+     "name": "22 EVERYTHING IS A KNOB",
+     "start": 194.25,
+     "end": 201.75,
+     "content": "image",
+     "media": "upload_tech_22_d8ef6bd4",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.26611111111111113,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.3861111111111111
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.3861111111111111
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Lower part",
+   "mode": "scene",
+   "points": [
+    [
+     0,
+     0.3
+    ],
+    [
+     1,
+     0.3
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "source": {
+    "x": 0,
+    "y": 0.3,
+    "w": 1,
+    "h": 0.7
+   },
+   "acts": [
+    {
+     "name": "01 UNDER THE HOOD",
+     "start": 0.25,
+     "end": 7.75,
+     "content": "image",
+     "media": "upload_tech_01_a1c70ea7",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.8795238095238096,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      }
+     ]
+    },
+    {
+     "name": "03 PLASMA",
+     "start": 19.25,
+     "end": 26.75,
+     "content": "image",
+     "media": "upload_tech_03_1c41055f",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.8795238095238096,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      }
+     ]
+    },
+    {
+     "name": "04 SIGNED DISTANCE FIELDS",
+     "start": 30.25,
+     "end": 37.75,
+     "content": "image",
+     "media": "upload_tech_04_a4f21d74",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9045238095238095,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      }
+     ]
+    },
+    {
+     "name": "05 RAY MARCHING",
+     "start": 41.25,
+     "end": 48.75,
+     "content": "image",
+     "media": "upload_tech_05_0ee06d1e",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.8795238095238096,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      }
+     ]
+    },
+    {
+     "name": "07 JULIA SET",
+     "start": 64.25,
+     "end": 71.75,
+     "content": "image",
+     "media": "upload_tech_07_5b6bbd52",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9045238095238095,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      }
+     ]
+    },
+    {
+     "name": "08 THE 2D TUNNEL",
+     "start": 75.25,
+     "end": 82.75,
+     "content": "image",
+     "media": "upload_tech_08_4af653c1",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9045238095238095,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      }
+     ]
+    },
+    {
+     "name": "09 METABALLS",
+     "start": 85.25,
+     "end": 92.55,
+     "content": "image",
+     "media": "upload_tech_09_d72a2c64",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.8795238095238096,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      },
+      {
+       "t": 7.3,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      }
+     ]
+    },
+    {
+     "name": "10 TESSERACT",
+     "start": 93.25,
+     "end": 100.55,
+     "content": "image",
+     "media": "upload_tech_10_25d0de9d",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.8795238095238096,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      },
+      {
+       "t": 7.3,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      }
+     ]
+    },
+    {
+     "name": "11 GRID RAYCASTER",
+     "start": 101.25,
+     "end": 108.55,
+     "content": "image",
+     "media": "upload_tech_11_7861c63a",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9045238095238095,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      },
+      {
+       "t": 7.3,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      }
+     ]
+    },
+    {
+     "name": "12 HYPERBOLIC TILING",
+     "start": 109.25,
+     "end": 116.55,
+     "content": "image",
+     "media": "upload_tech_12_895c584e",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9045238095238095,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      },
+      {
+       "t": 7.3,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      }
+     ]
+    },
+    {
+     "name": "13 TRUCHET TILES",
+     "start": 117.25,
+     "end": 124.55,
+     "content": "image",
+     "media": "upload_tech_13_206b9b27",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9045238095238095,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      },
+      {
+       "t": 7.3,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      }
+     ]
+    },
+    {
+     "name": "14 LIGHT SHAFTS",
+     "start": 125.25,
+     "end": 132.55,
+     "content": "image",
+     "media": "upload_tech_14_0373fa46",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.8795238095238096,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      },
+      {
+       "t": 7.3,
+       "x": 0.5,
+       "y": 0.8095238095238095
+      }
+     ]
+    },
+    {
+     "name": "20 SIX LAYERS",
+     "start": 176.25,
+     "end": 183.75,
+     "content": "image",
+     "media": "upload_tech_20_96e54a6b",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9045238095238095,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      }
+     ]
+    },
+    {
+     "name": "23 GLOW",
+     "start": 203.25,
+     "end": 208.05,
+     "content": "image",
+     "media": "upload_tech_23_a06d9b9f",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "24 CHROMATIC ABERRATION",
+     "start": 208.75,
+     "end": 213.55,
+     "content": "image",
+     "media": "upload_tech_24_36ba023c",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "25 VIGNETTE",
+     "start": 214.25,
+     "end": 219.05,
+     "content": "image",
+     "media": "upload_tech_25_005ce7b4",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "26 KALEIDOSCOPE",
+     "start": 219.75,
+     "end": 224.55,
+     "content": "image",
+     "media": "upload_tech_26_ba6536e7",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "27 MIRROR",
+     "start": 225.25,
+     "end": 230.05,
+     "content": "image",
+     "media": "upload_tech_27_b297e4a0",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "28 SWIRL",
+     "start": 230.75,
+     "end": 235.55,
+     "content": "image",
+     "media": "upload_tech_28_38eeb0dd",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "29 RIPPLE",
+     "start": 236.25,
+     "end": 241.05,
+     "content": "image",
+     "media": "upload_tech_29_8cb2c1bd",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "30 FLUTED GLASS",
+     "start": 241.75,
+     "end": 246.55,
+     "content": "image",
+     "media": "upload_tech_30_d7d923ce",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "31 PIXELATE",
+     "start": 247.25,
+     "end": 252.05,
+     "content": "image",
+     "media": "upload_tech_31_ad7c0416",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "32 TRAIL",
+     "start": 252.75,
+     "end": 257.55,
+     "content": "image",
+     "media": "upload_tech_32_d029e769",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "33 WARPED TRAIL",
+     "start": 258.25,
+     "end": 263.05,
+     "content": "image",
+     "media": "upload_tech_33_088e9b90",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "34 SLIT SCAN",
+     "start": 263.75,
+     "end": 268.55,
+     "content": "image",
+     "media": "upload_tech_34_adc6febc",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "35 PIXEL SORT",
+     "start": 269.25,
+     "end": 274.05,
+     "content": "image",
+     "media": "upload_tech_35_b321d550",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "36 INK EDGES",
+     "start": 274.75,
+     "end": 279.55,
+     "content": "image",
+     "media": "upload_tech_36_9a91f32f",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "37 SCREEN PRINT",
+     "start": 280.25,
+     "end": 285.05,
+     "content": "image",
+     "media": "upload_tech_37_a48b8032",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "38 STIPPLE",
+     "start": 285.75,
+     "end": 290.55,
+     "content": "image",
+     "media": "upload_tech_38_159075e1",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "39 CROSSHATCH",
+     "start": 291.25,
+     "end": 296.05,
+     "content": "image",
+     "media": "upload_tech_39_3f93df6c",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "40 DUOTONE",
+     "start": 296.75,
+     "end": 301.55,
+     "content": "image",
+     "media": "upload_tech_40_9de32cd0",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "41 THERMAL",
+     "start": 302.25,
+     "end": 307.05,
+     "content": "image",
+     "media": "upload_tech_41_6d159528",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "42 POSTERIZE",
+     "start": 307.75,
+     "end": 312.55,
+     "content": "image",
+     "media": "upload_tech_42_ac706473",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "43 SOLARIZE",
+     "start": 313.25,
+     "end": 318.05,
+     "content": "image",
+     "media": "upload_tech_43_de7e48a7",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "44 ONE BIT",
+     "start": 318.75,
+     "end": 323.55,
+     "content": "image",
+     "media": "upload_tech_44_d63b383e",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "45 NEON EDGES",
+     "start": 324.25,
+     "end": 329.05,
+     "content": "image",
+     "media": "upload_tech_45_19fda2ad",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "46 BLUEPRINT",
+     "start": 329.75,
+     "end": 334.55,
+     "content": "image",
+     "media": "upload_tech_46_ec61942e",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "47 NIGHT VISION",
+     "start": 335.25,
+     "end": 340.05,
+     "content": "image",
+     "media": "upload_tech_47_10358fda",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "48 HOLOGRAM",
+     "start": 340.75,
+     "end": 345.55,
+     "content": "image",
+     "media": "upload_tech_48_9048a631",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "49 CRT SCREEN",
+     "start": 346.25,
+     "end": 351.05,
+     "content": "image",
+     "media": "upload_tech_49_7db134cd",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "50 VHS TAPE",
+     "start": 351.75,
+     "end": 356.55,
+     "content": "image",
+     "media": "upload_tech_50_9cc945ce",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "51 LED WALL",
+     "start": 357.25,
+     "end": 362.05,
+     "content": "image",
+     "media": "upload_tech_51_07140867",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "52 GLITCH",
+     "start": 362.75,
+     "end": 367.55,
+     "content": "image",
+     "media": "upload_tech_52_329c4798",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "53 FILM GRAIN",
+     "start": 368.25,
+     "end": 373.05,
+     "content": "image",
+     "media": "upload_tech_53_e2c25948",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "54 SAFE STROBE",
+     "start": 373.75,
+     "end": 378.55,
+     "content": "image",
+     "media": "upload_tech_54_9fbd8d04",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "55 WHITE FLASH",
+     "start": 379.25,
+     "end": 384.05,
+     "content": "image",
+     "media": "upload_tech_55_6881c705",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9354761904761906,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      },
+      {
+       "t": 4.8,
+       "x": 0.5,
+       "y": 0.8654761904761905
+      }
+     ]
+    },
+    {
+     "name": "56 WALLS WITH WINDOWS",
+     "start": 384.75,
+     "end": 392.25,
+     "content": "image",
+     "media": "upload_tech_56_9b85655c",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9045238095238095,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      }
+     ]
+    },
+    {
+     "name": "57 ONE JSON FILE",
+     "start": 394.75,
+     "end": 402.25,
+     "content": "image",
+     "media": "upload_tech_57_99082598",
+     "fadeIn": 0.35,
+     "fadeOut": 0.45,
+     "motion": [
+      {
+       "t": 0,
+       "x": 0.5,
+       "y": 0.9045238095238095,
+       "curve": "ease"
+      },
+      {
+       "t": 0.45,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      },
+      {
+       "t": 7.5,
+       "x": 0.5,
+       "y": 0.8345238095238096
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "quality": {
+  "mode": "manual",
+  "scale": 0.67
+ },
+ "tempo": {
+  "enabled": true,
+  "mode": "manual",
+  "bpm": 120,
+  "lfos": [
+   {
+    "id": 1,
+    "wave": "sine",
+    "beats": 16
+   },
+   {
+    "id": 2,
+    "wave": "sine",
+    "beats": 12
+   },
+   {
+    "id": 3,
+    "wave": "triangle",
+    "beats": 16
+   },
+   {
+    "id": 4,
+    "wave": "sine",
+    "beats": 8
+   }
+  ]
+ },
+ "performance": {
+  "meter": {
+   "beats": 4,
+   "unit": 4
+  },
+  "events": [
+   {
+    "id": "s01",
+    "name": "01 UNDER THE HOOD",
+    "beat": 0.0,
+    "scene": "01 UNDER THE HOOD",
+    "effects": {}
+   },
+   {
+    "id": "s02",
+    "name": "02 ONE PROGRAM, EVERY PIXEL",
+    "beat": 18.0,
+    "scene": "02 ONE PROGRAM, EVERY PIXEL",
+    "effects": {}
+   },
+   {
+    "id": "s03",
+    "name": "03 PLASMA",
+    "beat": 38.0,
+    "scene": "03 PLASMA",
+    "effects": {}
+   },
+   {
+    "id": "s04",
+    "name": "04 SIGNED DISTANCE FIELDS",
+    "beat": 60.0,
+    "scene": "04 SIGNED DISTANCE FIELDS",
+    "effects": {}
+   },
+   {
+    "id": "s05",
+    "name": "05 RAY MARCHING",
+    "beat": 82.0,
+    "scene": "05 RAY MARCHING",
+    "effects": {}
+   },
+   {
+    "id": "s06",
+    "name": "06 FRACTAL NOISE",
+    "beat": 106.0,
+    "scene": "06 FRACTAL NOISE",
+    "effects": {}
+   },
+   {
+    "id": "s07",
+    "name": "07 JULIA SET",
+    "beat": 128.0,
+    "scene": "07 JULIA SET",
+    "effects": {}
+   },
+   {
+    "id": "s08",
+    "name": "08 THE 2D TUNNEL",
+    "beat": 150.0,
+    "scene": "08 THE 2D TUNNEL",
+    "effects": {}
+   },
+   {
+    "id": "s09",
+    "name": "09 METABALLS",
+    "beat": 170.0,
+    "scene": "09 METABALLS",
+    "effects": {}
+   },
+   {
+    "id": "s10",
+    "name": "10 TESSERACT",
+    "beat": 186.0,
+    "scene": "10 TESSERACT",
+    "effects": {}
+   },
+   {
+    "id": "s11",
+    "name": "11 GRID RAYCASTER",
+    "beat": 202.0,
+    "scene": "11 GRID RAYCASTER",
+    "effects": {}
+   },
+   {
+    "id": "s12",
+    "name": "12 HYPERBOLIC TILING",
+    "beat": 218.0,
+    "scene": "12 HYPERBOLIC TILING",
+    "effects": {}
+   },
+   {
+    "id": "s13",
+    "name": "13 TRUCHET TILES",
+    "beat": 234.0,
+    "scene": "13 TRUCHET TILES",
+    "effects": {}
+   },
+   {
+    "id": "s14",
+    "name": "14 LIGHT SHAFTS",
+    "beat": 250.0,
+    "scene": "14 LIGHT SHAFTS",
+    "effects": {}
+   },
+   {
+    "id": "s15",
+    "name": "15 SOUND",
+    "beat": 266.0,
+    "scene": "15 SOUND",
+    "effects": {}
+   },
+   {
+    "id": "s16",
+    "name": "16 LIVE VIDEO IN",
+    "beat": 284.0,
+    "scene": "16 LIVE VIDEO IN",
+    "effects": {}
+   },
+   {
+    "id": "s17",
+    "name": "17 68020 CODE",
+    "beat": 302.0,
+    "scene": "17 68020 CODE",
+    "effects": {}
+   },
+   {
+    "id": "s18",
+    "name": "18 MESHES AND MATERIALS",
+    "beat": 318.0,
+    "scene": "18 MESHES AND MATERIALS",
+    "effects": {}
+   },
+   {
+    "id": "s19",
+    "name": "19 EXTRUDED TEXT",
+    "beat": 336.0,
+    "scene": "19 EXTRUDED TEXT",
+    "effects": {}
+   },
+   {
+    "id": "s20",
+    "name": "20 SIX LAYERS",
+    "beat": 352.0,
+    "scene": "20 SIX LAYERS",
+    "effects": {}
+   },
+   {
+    "id": "s21",
+    "name": "21 TWO DECKS, SEVEN BLENDS",
+    "beat": 370.0,
+    "scene": "21 TWO DECKS, SEVEN BLENDS",
+    "effects": {}
+   },
+   {
+    "id": "s22",
+    "name": "22 EVERYTHING IS A KNOB",
+    "beat": 388.0,
+    "scene": "22 EVERYTHING IS A KNOB",
+    "effects": {}
+   },
+   {
+    "id": "s23",
+    "name": "23 GLOW",
+    "beat": 406.0,
+    "scene": "23 GLOW",
+    "effects": {}
+   },
+   {
+    "id": "s24",
+    "name": "24 CHROMATIC ABERRATION",
+    "beat": 417.0,
+    "scene": "24 CHROMATIC ABERRATION",
+    "effects": {}
+   },
+   {
+    "id": "s25",
+    "name": "25 VIGNETTE",
+    "beat": 428.0,
+    "scene": "25 VIGNETTE",
+    "effects": {}
+   },
+   {
+    "id": "s26",
+    "name": "26 KALEIDOSCOPE",
+    "beat": 439.0,
+    "scene": "26 KALEIDOSCOPE",
+    "effects": {}
+   },
+   {
+    "id": "s27",
+    "name": "27 MIRROR",
+    "beat": 450.0,
+    "scene": "27 MIRROR",
+    "effects": {}
+   },
+   {
+    "id": "s28",
+    "name": "28 SWIRL",
+    "beat": 461.0,
+    "scene": "28 SWIRL",
+    "effects": {}
+   },
+   {
+    "id": "s29",
+    "name": "29 RIPPLE",
+    "beat": 472.0,
+    "scene": "29 RIPPLE",
+    "effects": {}
+   },
+   {
+    "id": "s30",
+    "name": "30 FLUTED GLASS",
+    "beat": 483.0,
+    "scene": "30 FLUTED GLASS",
+    "effects": {}
+   },
+   {
+    "id": "s31",
+    "name": "31 PIXELATE",
+    "beat": 494.0,
+    "scene": "31 PIXELATE",
+    "effects": {}
+   },
+   {
+    "id": "s32",
+    "name": "32 TRAIL",
+    "beat": 505.0,
+    "scene": "32 TRAIL",
+    "effects": {}
+   },
+   {
+    "id": "s33",
+    "name": "33 WARPED TRAIL",
+    "beat": 516.0,
+    "scene": "33 WARPED TRAIL",
+    "effects": {}
+   },
+   {
+    "id": "s34",
+    "name": "34 SLIT SCAN",
+    "beat": 527.0,
+    "scene": "34 SLIT SCAN",
+    "effects": {}
+   },
+   {
+    "id": "s35",
+    "name": "35 PIXEL SORT",
+    "beat": 538.0,
+    "scene": "35 PIXEL SORT",
+    "effects": {}
+   },
+   {
+    "id": "s36",
+    "name": "36 INK EDGES",
+    "beat": 549.0,
+    "scene": "36 INK EDGES",
+    "effects": {}
+   },
+   {
+    "id": "s37",
+    "name": "37 SCREEN PRINT",
+    "beat": 560.0,
+    "scene": "37 SCREEN PRINT",
+    "effects": {}
+   },
+   {
+    "id": "s38",
+    "name": "38 STIPPLE",
+    "beat": 571.0,
+    "scene": "38 STIPPLE",
+    "effects": {}
+   },
+   {
+    "id": "s39",
+    "name": "39 CROSSHATCH",
+    "beat": 582.0,
+    "scene": "39 CROSSHATCH",
+    "effects": {}
+   },
+   {
+    "id": "s40",
+    "name": "40 DUOTONE",
+    "beat": 593.0,
+    "scene": "40 DUOTONE",
+    "effects": {}
+   },
+   {
+    "id": "s41",
+    "name": "41 THERMAL",
+    "beat": 604.0,
+    "scene": "41 THERMAL",
+    "effects": {}
+   },
+   {
+    "id": "s42",
+    "name": "42 POSTERIZE",
+    "beat": 615.0,
+    "scene": "42 POSTERIZE",
+    "effects": {}
+   },
+   {
+    "id": "s43",
+    "name": "43 SOLARIZE",
+    "beat": 626.0,
+    "scene": "43 SOLARIZE",
+    "effects": {}
+   },
+   {
+    "id": "s44",
+    "name": "44 ONE BIT",
+    "beat": 637.0,
+    "scene": "44 ONE BIT",
+    "effects": {}
+   },
+   {
+    "id": "s45",
+    "name": "45 NEON EDGES",
+    "beat": 648.0,
+    "scene": "45 NEON EDGES",
+    "effects": {}
+   },
+   {
+    "id": "s46",
+    "name": "46 BLUEPRINT",
+    "beat": 659.0,
+    "scene": "46 BLUEPRINT",
+    "effects": {}
+   },
+   {
+    "id": "s47",
+    "name": "47 NIGHT VISION",
+    "beat": 670.0,
+    "scene": "47 NIGHT VISION",
+    "effects": {}
+   },
+   {
+    "id": "s48",
+    "name": "48 HOLOGRAM",
+    "beat": 681.0,
+    "scene": "48 HOLOGRAM",
+    "effects": {}
+   },
+   {
+    "id": "s49",
+    "name": "49 CRT SCREEN",
+    "beat": 692.0,
+    "scene": "49 CRT SCREEN",
+    "effects": {}
+   },
+   {
+    "id": "s50",
+    "name": "50 VHS TAPE",
+    "beat": 703.0,
+    "scene": "50 VHS TAPE",
+    "effects": {}
+   },
+   {
+    "id": "s51",
+    "name": "51 LED WALL",
+    "beat": 714.0,
+    "scene": "51 LED WALL",
+    "effects": {}
+   },
+   {
+    "id": "s52",
+    "name": "52 GLITCH",
+    "beat": 725.0,
+    "scene": "52 GLITCH",
+    "effects": {}
+   },
+   {
+    "id": "s53",
+    "name": "53 FILM GRAIN",
+    "beat": 736.0,
+    "scene": "53 FILM GRAIN",
+    "effects": {}
+   },
+   {
+    "id": "s54",
+    "name": "54 SAFE STROBE",
+    "beat": 747.0,
+    "scene": "54 SAFE STROBE",
+    "effects": {}
+   },
+   {
+    "id": "s55",
+    "name": "55 WHITE FLASH",
+    "beat": 758.0,
+    "scene": "55 WHITE FLASH",
+    "effects": {}
+   },
+   {
+    "id": "s56",
+    "name": "56 WALLS WITH WINDOWS",
+    "beat": 769.0,
+    "scene": "56 WALLS WITH WINDOWS",
+    "effects": {}
+   },
+   {
+    "id": "s57",
+    "name": "57 ONE JSON FILE",
+    "beat": 789.0,
+    "scene": "57 ONE JSON FILE",
+    "effects": {}
+   }
+  ]
+ }
+}

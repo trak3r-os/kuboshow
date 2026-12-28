@@ -1,0 +1,139 @@
+{
+ "name": "Amiga Attract",
+ "duration": 60.0,
+ "loop": true,
+ "scenes": [
+  {
+   "name": "Amiga AGA CRT",
+   "shader": "user_amiga_screen",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "ch0": "video:captura0",
+    "crt": 0.35,
+    "bloom": 0.2,
+    "vignette": 0.3
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "ch0": "video:captura0"
+     },
+     "shader": "user_amiga_screen"
+    },
+    {
+     "id": "label",
+     "name": "Label",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "AMIGA 4000 LIVE",
+      "posX": 0,
+      "posY": -0.82,
+      "scale": 0.32,
+      "font": "orbitron",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "name": "Amiga Full",
+   "shader": "neon",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "live",
+    "video": "captura0",
+    "crt": 0.25,
+    "vignette": 0.2
+   },
+   "fade": 0.8
+  },
+  {
+   "name": "Amiga Wall",
+   "shader": "user_amiga_screen",
+   "base": {
+    "text": "",
+    "deckB": "texture",
+    "mix": 0,
+    "level": 1.0,
+    "speed": 1.0,
+    "fit": "cover",
+    "deckA": "neon",
+    "ch0": "video:captura0",
+    "bloom": 0.3
+   },
+   "fade": 0.8,
+   "layers": [
+    {
+     "id": "background",
+     "name": "Background",
+     "source": "neon",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "mirror": 0.5,
+      "ch0": "video:captura0"
+     },
+     "shader": "user_amiga_screen"
+    },
+    {
+     "id": "label",
+     "name": "Label",
+     "source": "text",
+     "enabled": true,
+     "opacity": 1.0,
+     "blend": "normal",
+     "mask": null,
+     "params": {
+      "text": "AMIGA",
+      "posX": 0,
+      "posY": -0.82,
+      "scale": 0.32,
+      "font": "orbitron",
+      "material": "esmalte",
+      "spin": 0.0,
+      "rotX": 0.0,
+      "rotY": 0.0,
+      "depth": 0.12,
+      "level": 0.9
+     }
+    }
+   ],
+   "transition": "crossfade"
+  }
+ ],
+ "cues": [
+  "Amiga AGA CRT",
+  "Amiga Full",
+  "Amiga Wall"
+ ]
+}

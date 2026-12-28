@@ -1,0 +1,14 @@
+# The list for the real Amiga. NOTHING IN IT HAS BEEN RUN THERE. Try items one by one before looping them.
+# name|seconds|screen|flags|directory|command
+# Games already on the Amiga (from the icons in the copy of SYS:Games; the game data itself was not in the copy).
+# WHD = WHDLoad ends the game by itself after <seconds>, if its slave leaves the CIA-A clock alone.
+Monkey Island|150|OWN|WHD|SYS:Games/MonkeyIsland|C:WHDLoad MonkeyIsland.slave Preload
+Monkey Island 2|150|OWN|WHD|SYS:Games/MonkeyIsland2|C:WHDLoad MonkeyIsland2.slave Preload
+Simon the Sorcerer|150|OWN|WHD|SYS:Games/SimonTheSorcerer|C:WHDLoad SimonTheSorcerer.slave Preload
+Beneath a Steel Sky|150|OWN|WHD|SYS:Games/BeneathASteelSky|C:WHDLoad BeneathASteelSky.slave Preload
+Lemmings 2|120|OWN|WHD|SYS:Games/Lemmings2|C:WHDLoad Lemmings2.slave Preload
+The Settlers|120|OWN|WHD|SYS:Games/TheSettlers|C:WHDLoad TheSettlers.slave Preload
+Dune 2|120|OWN|WHD|SYS:Games/Dune2|C:WHDLoad Dune2.slave Preload
+Worms DC|90|OWN|WHD|SYS:Games/WormsDC|C:WHDLoad WormsDC.slave Preload
+Colonization|90|OWN|WHD|SYS:Games/Colonization|C:WHDLoad Colonization.slave Preload
+# The free demos (demos.list) can be added once the "pro" set is installed: it was not, last time it was seen.

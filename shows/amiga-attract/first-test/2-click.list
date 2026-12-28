@@ -1,0 +1,2 @@
+# Step 2: does the software left click reach Pi4000? Probe gives up alone after 30 s (FAIL, code 5) if it does not.
+Software click|5|OWN|CLICK|RAM:|RAM:Probe CLICK 30

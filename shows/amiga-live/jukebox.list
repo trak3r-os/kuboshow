@@ -1,0 +1,19 @@
+# Amiga Live: what the real Amiga plays when nobody chooses. The list of Amiga Arcade, with the Wall and the two
+# showpieces. The names are the scenes of the KuboShow show "Amiga Live" and what the guests vote for.
+# %R becomes "HOST PORT" of the server the Jukebox talks to (nothing without REMOTE).
+# name|seconds|screen|flags|directory|command
+Insert Coin|12|OWN|-|RAM:|RAM:Probe SELF 12
+Amiga Wall|60|OWN|-|RAM:|RAM:Wall %R SECONDS 60
+Amiga Talks|60|OWN|-|RAM:|RAM:Hands TALK RAM:talk.hands
+Monkey Island|72|OWN|WHD|SYS:Games/MonkeyIsland|C:WHDLoad MonkeyIsland.slave Preload NoWriteInfo
+Requiem|80|AGA|CLICK,NOCACHE|RAM:D/Requiem|Requiem.exe
+Beneath a Steel Sky|75|OWN|WHD|SYS:Games/BeneathASteelSky|C:WHDLoad BeneathASteelSky.slave Preload NoWriteInfo
+CyberCinematastic|60|AGA|CLICK|RAM:D/CyberCinematastic|Cybercinematastic.exe
+Amiga Drag|36|OWN|-|RAM:|RAM:Drag SECONDS 36
+Monitor Wall|24|OWN|-|RAM:|RAM:Probe SELF 24
+The Settlers|75|OWN|WHD|SYS:Games/TheSettlers|C:WHDLoad TheSettlers.slave Preload NoWriteInfo
+Arla|60|AGA|CLICK|RAM:D/Arla|LNS-arla.exe
+Worms|60|OWN|WHD|SYS:Games/WormsDC|C:WHDLoad WormsDC.slave Preload NoWriteInfo
+Perfect Circle|110|AGA|CLICK,NOCACHE|RAM:D/PerfectCircle|PerfectCircle.exe
+Concrete|100|AGA|CLICK|RAM:D/Concrete|eph-concrete.exe
+Game Over|24|OWN|-|RAM:|RAM:Probe SELF 24

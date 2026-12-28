@@ -1,0 +1,22 @@
+# Demos of the 'pro' set (montaje/catalogo.json). name|seconds|screen|flags|directory|command
+# Columns: screen AGA/OCS/OWN; flags CLICK (software left click after <seconds>), NOCACHE, WHD.
+State of the Art|25|AGA|CLICK|SYS:Demos/Data/StateOfTheArt|StateOfTheArt.eXe
+Requiem|25|AGA|CLICK,NOCACHE|SYS:Demos/Data/Requiem|Requiem.exe
+Perfect Circle|25|AGA|CLICK,NOCACHE|SYS:Demos/Data/PerfectCircle|PerfectCircle.exe
+Senseless|25|AGA|CLICK,NOCACHE|SYS:Demos/Data/Senseless|Senseless.exe
+Interference|25|AGA|CLICK,NOCACHE|SYS:Demos/Data/Interference|Interference.exe
+Rink a Dink|25|AGA|CLICK|SYS:Demos/Data/RinkADink|Lemon.RinkPink
+Mental Hangover|25|AGA|CLICK,NOCACHE|SYS:Demos/Data/MentalHangover|MentalHangover
+Rain|25|AGA|CLICK|SYS:Demos/Data/Rain|rain.exe
+Arla|25|AGA|CLICK|SYS:Demos/Data/Arla|LNS-arla.exe
+CyberCinematastic|25|AGA|CLICK|SYS:Demos/Data/CyberCinematastic|Cybercinematastic.exe
+At the Movies|25|AGA|CLICK|SYS:Demos/Data/AtTheMovies|AtTheMovies.exe
+Jesus|25|AGA|CLICK|SYS:Demos/Data/Jesus|Jesus.EXE
+One Finger|25|AGA|CLICK|SYS:Demos/Data/OneFinger|OneFinger
+Concrete|25|AGA|CLICK|SYS:Demos/Data/Concrete|eph-concrete.exe
+Democratic|25|AGA|CLICK|SYS:Demos/Data/Democratic|Nature-Democratic
+Dreamscape|25|AGA|CLICK|SYS:Demos/Data/Dreamscape|Dreamscape
+Mindflow|25|AGA|CLICK|SYS:Demos/Data/Mindflow|mindflow
+Real|25|AGA|CLICK|SYS:Demos/Data/Real|Real.exe
+Odyssey|25|OCS|CLICK|SYS:Demos/Data/Odyssey|Odyssey
+Iso Opus 2|25|AGA|CLICK,NOCACHE|SYS:Demos/Data/Cyberia|Cyberia.exe
