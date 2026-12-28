@@ -34,6 +34,8 @@ KuboShow Live is a VJ desk controlled from a phone. The **unified desk** mixes G
 
 Shader Desk can record the generated projection with its live audio input to a local or mounted SMB folder and send the same feed over UDP. [Recording and streaming](docs/MANUAL.md#record-the-projection-with-audio)
 
+The audience can take part with their phones and nothing to install: painting with light, playing games on the windows of the building or drawing creatures that come alive on the wall. See [The audience takes part](#the-audience-takes-part).
+
 Beyond live VJing it runs song rehearsals with a timeline, staged cues (Preview and Take), event operation with a guest confidence display, unattended installations, offline renders and portable show packages. See [Features](#features).
 
 Optional operator access on the LAN protects editing and projection control.
@@ -90,6 +92,20 @@ The <b>+ Advanced</b> button in the rail adds the panels for finer control:
   </tr>
 </table>
 
+### The audience takes part
+
+<p align="center"><img src="docs/img/audience.jpg" alt="Six pictures of the wall: strokes of light, windows to break, an aquarium with drawn creatures, a pool with ripples, coloured windows to tap and a jungle" width="920"></p>
+
+Guests open a page on their phones, on the same Wi-Fi as the desk; the games and the creatures show its address and a QR code on the wall.
+
+| Page | What happens on the wall |
+|---|---|
+| `/touch` | **Touch the wall.** Fingers paint with light, water or sparks, each phone in its own colour. About 90 other shaders of the library also answer. [More](docs/MANUAL.md#touch-the-wall-paint-with-light-from-a-phone) |
+| `/game` | **Games on the wall.** Window Breaker, Building Pong and Whack the Window, for up to 24 phones, played on the outlines you mapped. [More](docs/MANUAL.md#games-on-the-wall) |
+| `/draw` | **Creatures.** Paint a fish, a bird or a monster and send it to an aquarium, a night sky, a jungle or over the show. The operator approves each drawing. [More](docs/MANUAL.md#creatures-the-audience-draws-what-is-on-the-wall) |
+
+They are started from **Play** and never change the show: stopping them brings back what was on. On a Pi 4 at 800 × 600 the touch looks run at 30 fps with three phones, the games at 60 with twenty and the creatures' worlds at 30 or more with 32 drawings. Those phones were simulated.
+
 ### What goes out to the projector
 
 Original demos, rendered as-is by the Shader Desk (640 × 360, Mesa EGL):
@@ -117,6 +133,11 @@ The first sixteen of the thirty-two post-processing effects applied to the same 
 - **Launchpad Mini, plug and play.** Looks, held effects, colour, speed and autopilot come mapped, with the lights following. An 8×8 grid editor in the frontend turns each pad into a momentary or toggle switch, a ± step, a set-value button, a scene launcher, or part of a slider made from a row of pads. The pad LEDs mirror the state (Mini MK3 and older Mini). [Configure it](docs/MANUAL.md#launchpad-pads)
 - **Finding the desk.** The output shows the desk's addresses in a corner panel after boot (and on demand from Devices), and `live/deploy/hotspot.sh` sets up a Wi-Fi hotspot at `10.42.0.1` for venues without a network. The panel also shows the `kshow.local` name and, with the optional `qrcode` package, a QR code; `live/deploy/optimize.sh` tunes the Pi for shows. [Connection banner and hotspot](docs/MANUAL.md#finding-the-desk-connection-banner-and-hotspot)
 - **Links and quick links.** One tap links a source to a control (Bass to Level, Beat to Pulse...), or press Learn and move a knob. Any source can be linked to any numeric parameter, with an editable low-high range.
+- **Set up a facade from a phone.** `/facade` lights four marks on the building, finds windows, doors and signs in one photo and fits a ready look to them, in about two minutes. [How it works](docs/MANUAL.md#set-up-a-facade-from-your-phone)
+- **Living walls.** Twelve shaders that know where the mapped openings are: rain that parts over the windows, fire that climbs out of them, ivy, bricks, cracks... [The list](docs/MANUAL.md#living-wall)
+- **Get the show ready.** One button goes through every scene before the audience arrives, so that nothing freezes the first time, and lists missing files, inputs that are off and slow scenes. [More](docs/MANUAL.md#get-the-show-ready)
+- **Text and logo on top.** A line, a ticker or a logo over whatever is playing, placed with a finger and saved with the scene. [More](docs/MANUAL.md#text-and-logo-on-screen)
+- **Amiga.** The Amiga panel plays the live effects of DemoConfig on a real or emulated Amiga and links its controls to the music. [More](docs/MANUAL.md#amiga)
 - **Play.** The first page: 40 ready looks in five moods, eight more that follow your mapped outlines, effects you hold with a finger, reaction to music and an autopilot that can start by itself when the Pi is switched on. It never edits the show.
 - **Create event checklist.** A guided checklist (name, check the projector, choose where to project, pick looks, animate, save) from an empty show to a saved project; the other panels stay in the rail, and **+ Advanced** adds the rest.
 - **Animate any control.** The Animate dialog turns a control into a timeline track with a style (fade, pulse, wave, steps, random...), a preview and a continuous option. **Ctrl K** searches controls, panels and actions.
@@ -172,6 +193,10 @@ live/
 │   ├── decks.py, decks_texture.py, decks_object.py, decks_text.py   A/B decks, image and video, 3D objects and text
 │   ├── texto3d.py, make_font.py   3D text triangulation and font
 │   ├── catalog.py, triggers.py    asset catalog and //! directives, triggers
+│   ├── instant.py, show_instant.py   Play: looks, held effects and autopilot
+│   ├── touch.py, game_*.py, creatures*.py   what the phones of the audience do on the wall
+│   ├── facade_kits.py, contour_field.py   ready looks for facades, shaders that see the outlines
+│   ├── prepare.py, amiga.py   Get the show ready, link to an Amiga
 │   ├── hub.py, hubctl.py   MIDI, audio, OSC and GPIO (and their MIDI/OSC feedback), and web management
 │   ├── feedback.py         MIDI/OSC encoding and change detection for the hub feedback
 │   ├── recorder.py         controller recording: simplification, quantization and merging into tracks
@@ -184,10 +209,11 @@ live/
 │   ├── installation.py, camera_motion.py   unattended installations and camera motion
 │   ├── confidence.html     guest confidence display
 │   ├── ui/             interface panels
-│   ├── shaders/        579 shaders (cited Shadertoy ones, imported batches under CC BY-NC-SA and KuboShow originals)
+│   ├── shaders/        607 shaders (cited Shadertoy ones, imported batches under CC BY-NC-SA and KuboShow originals)
 │   ├── demos/, assets/ demos, textures, video, OBJ objects and the 3D text font
 │   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext and glproyeccion (checks on Mesa)
 └── deploy/             installer and systemd service template
+shows/                  complete shows for events, demos and a real Amiga, with their build scripts
 ```
 
 ## Quick start
@@ -216,6 +242,12 @@ journalctl -u kuboshow -f                               # logs
 ```
 
 `mpv` is for the video running order and `alsa-utils` for MIDI (`aseqdump`) and audio (`arecord`). The installer creates and enables `kuboshow.service`, adds the user to the `video`, `render`, `audio`, `input` and `gpio` groups, and leaves the selector at `http://PI-IP:8079`. If it adds groups, reboot the Pi once. The output resolution (`--mode`, default 1280x720) is written into the unit, so after changing it re-run the installer and then `sudo systemctl daemon-reload && sudo systemctl restart kuboshow`; check with `tr '\0' ' ' < /proc/$(systemctl show -p MainPID --value kuboshow)/cmdline`. From there, profile, devices and running orders are managed on the web.
+
+## Ready-made shows
+
+[`shows/`](shows/README.md) holds the shows made for a real wall: a Christmas megademo, DJ sets, a speaker, a children's show, a facade, a full-screen demo and one that explains how it all works. It also has **Amiga Live**: a real Amiga that plays games and demos for hours, leads the scenes of the desk and shows on its own screen what the guests write on their phones.
+
+<p align="center"><img src="docs/img/amiga-live.jpg" alt="Amiga Live: a guest's message in giant letters, in a Shell window, two Amiga screens at once and the page of the guests" width="920"></p>
 
 ## Linkable sources
 
@@ -314,7 +346,7 @@ The same test grid rendered with Mesa in six configurations. The bottom row corr
 
 Project in development. What has been verified and what has not:
 
-**Verified in development (PC with Mesa):** 994 unit tests without a GPU, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
+**Verified in development (PC with Mesa):** 1493 unit tests without a GPU, 328 tests of the UI logic, the `tools/test_gpu.sh` suite (compilation, crop, blend, decks, channels, object, text, scenes, post-processing, quality, clips and projection), the full desk in Chromium (all panels and the mobile view), rendering of crop, blend, four-corner homography, keystone and warp mesh (pixel tests against a 30° wall and a cylinder), of the A/B decks, of textures and buffers as channels, of the 3D object and of the 3D text on OpenGL ES 3.2, and startup of the selector with the simulated hub.
 
 **Verified on the Raspberry Pi 4:**
 
@@ -325,8 +357,14 @@ Project in development. What has been verified and what has not:
 
 - A 30-minute soak at 1280 × 720 with all 22 demos, sixteen effects, Layers, XY Morph and scenes: desk RSS 156 to 160 MB with no growth, at least 507 MB of the 905 MB free, 47 to 52 °C, no throttling, no API errors, and the 833 unit tests pass on the Pi. Several heavy demos and effects fall under 25 fps at 720p. See [docs/PI_1GB.md](docs/PI_1GB.md).
 
+- Phones of the audience, at 800 × 600 and simulated: Light Paint at 30 fps with three phones and 20 to 26 with ten; the games at 60 with twenty; the creatures' worlds at 30 or more with 32 drawings, and 20 when they fly over a heavy scene. The first time a world is started the picture stands still for up to 1.3 s.
+- A whole night (12 hours) of scenes changed by a real Amiga through a USB capture stick, at 33 fps in every hour and 210 MB of memory. An earlier version had dropped to 20 fps after eight hours; the cause was not found. The Amiga ran 605 programs in 10 h 45 min. It ended when a demo damaged the memory of the Amiga; that is corrected. See [`shows/`](shows/README.md#tested).
+
 **Pending or limited:**
 
+- **A real audience.** The pages for guests and the photo of `/facade` have not been used with real phones on a real building.
+- **Guests and the desk.** With operator access off, which is the default, a guest who follows the QR code can also open the desk itself. With it on, `/draw`, `/game` and `/touch` ask for the operator's code. There is no "guests only" mode yet.
+- **Scene changes** can hold the picture for about 0.3 s.
 - **Real signals.** The audio interface has only been captured in silence, so the octave bands, onsets, beat detection and the audio presets have not been heard with music on the Pi. MIDI notes and CCs, the gamepad, Art-Net, sACN and the ADS1115 knobs have not been tested with real devices. MIDI feedback (`--midi-out`) has only been tested with simulated outputs and OSC feedback (`--osc-out`) over local UDP.
 - **Two projectors.** `--dual-drm` is measured on the GPU only (about 26 ms per frame with two 9 × 9 meshes at 720p). The test with two physical projectors, optical continuity of the blend and the black-level and RGB ramps are still to be done; those ramps were checked with pixels on Mesa.
 - **Cost of heavy content on the Pi.** Several passes, MSAA, long 3D text, the 3D object layer, history effects (trail, Feedback Warp, Slit Scan) and multi-pass buffers can drop below 25 fps; only a few have been measured. Live video input (HDMI or V4L2) as a channel is documented but not implemented.
