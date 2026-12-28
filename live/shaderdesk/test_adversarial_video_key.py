@@ -280,11 +280,6 @@ class AdversarialControlTests(unittest.TestCase):
         self.paso(vin=0.2, vout=0.8)
         self.assertEqual(self.v.dec.llamadas, [])
 
-    def test_vivo_decoder_returns_without_call(self):
-        self.v.dec.vivo = True
-        calls = self.paso(vin=0.2, vout=0.8, vpos=0.5)
-        self.assertEqual(calls, [])
-
     # --- clamping to range ---
 
     def test_out_of_range_fractions_are_clamped(self):

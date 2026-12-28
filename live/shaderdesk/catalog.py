@@ -24,6 +24,7 @@ Spanish for historical reasons; the English aliases in parentheses work too:
     void mainImage(out vec4 fragColor, in vec2 fragCoord) { ... }
 
   * channel spec: ninguno | textura:<asset> | cubo:<asset> | buffer:<A-D> | video[:<asset>] | contornos
+    | camera[:flow|past|plate] (the camera of the desk, with functions to read it: see camera_glsl.py)
     (`none`, `texture`, `cube`, `contours` also work). `contours` is the way to the nearest edge of the
     projection zones, with helper functions to read it (see contour_field.py). <asset> is the name in assets/ without extension.
   * options: filtro=lineal|cercano|mipmap, borde=sujeto|repetir, vflip=si|no (also
@@ -81,7 +82,7 @@ _MANDO_RE = re.compile(r'^\s*//\s*Mando\s*:\s*([1-4])\s*=\s*(\S.*?)\s*$', re.I)
 
 _TIPOS = {'ninguno': 'ninguno', 'none': 'ninguno', 'textura': 'textura', 'texture': 'textura',
           'cubo': 'cubo', 'cube': 'cubo', 'buffer': 'buffer', 'video': 'video',
-          'contornos': 'contornos', 'contours': 'contornos'}
+          'contornos': 'contornos', 'contours': 'contornos', 'camera': 'camera'}
 _FILTROS = {'lineal': 'lineal', 'linear': 'lineal', 'cercano': 'cercano', 'nearest': 'cercano',
             'mipmap': 'mipmap'}
 _BORDES = {'sujeto': 'sujeto', 'clamp': 'sujeto', 'repetir': 'repetir', 'repeat': 'repetir'}
@@ -94,7 +95,10 @@ _DEFECTOS = {   # tipo -> (filtro, borde, vflip)
     'buffer': ('lineal', 'sujeto', False),
     'video': ('lineal', 'sujeto', True),
     'contornos': ('lineal', 'sujeto', False),
+    'camera': ('lineal', 'sujeto', False),
 }
+CAMERA = 'camera'                       # the camera of the desk (camera.py), as a video and as a channel
+CAMERA_PARTS = ('picture', 'flow', 'past', 'plate')
 
 
 # ---------------------------------------------------------------------------
@@ -206,6 +210,17 @@ def es_captura(nombre) -> bool:
     return isinstance(nombre, str) and CAPTURA_RE.fullmatch(nombre) is not None
 
 
+def is_camera(name) -> bool:
+    """Whether a video is live: the camera of the desk or a capture device."""
+    return name == CAMERA or es_captura(name)
+
+
+def uses_camera(dir, ident) -> bool:
+    """Whether a shader reads the camera of the desk."""
+    entry = find_entry(str(dir), str(ident)) if ident else None
+    return bool(entry) and CAMERA in entry.get('channel_types', ())
+
+
 def dispositivo_captura(nombre) -> Optional[str]:
     """'capture0' -> '/dev/video0'; None if the name is not a capture."""
     m = CAPTURA_RE.fullmatch(nombre) if isinstance(nombre, str) else None
@@ -242,7 +257,7 @@ def opciones_canal(assets_dir: Optional[str] = None) -> List[str]:
     a = listar_assets(assets_dir)
     return (['auto', 'ninguno'] + ['buffer:' + b for b in BUFFERS]
             + ['textura:' + n for n in a['imagenes']] + ['video:' + n for n in a['videos']]
-            + ['video:' + n for n in listar_capturas()])
+            + ['video:' + n for n in [CAMERA] + listar_capturas()])
 
 
 def nombres_imagen(assets_dir: Optional[str] = None) -> List[str]:
@@ -250,8 +265,8 @@ def nombres_imagen(assets_dir: Optional[str] = None) -> List[str]:
 
 
 def nombres_video(assets_dir: Optional[str] = None) -> List[str]:
-    """Videos from assets/ and detected capture devices (captura<N>)."""
-    return list(listar_assets(assets_dir)['videos']) + listar_capturas()
+    """Videos from assets/, the camera of the desk and detected capture devices (captura<N>)."""
+    return list(listar_assets(assets_dir)['videos']) + [CAMERA] + listar_capturas()
 
 
 # ---------------------------------------------------------------------------
@@ -274,8 +289,14 @@ def parsear_canal(texto: str) -> Dict:
         nombre = nombre.upper()
         if nombre not in BUFFERS:
             raise ValueError('unknown buffer: %r (A, B, C or D)' % nombre)
+    elif tipo == 'video' and nombre == CAMERA:
+        tipo, nombre = 'camera', 'picture'
     elif tipo == 'video':
         nombre = nombre or None            # None = the first video in assets/
+    elif tipo == 'camera':
+        nombre = nombre.lower() or 'picture'
+        if nombre not in CAMERA_PARTS:
+            raise ValueError('unknown part of the camera: %r (flow, past or plate)' % nombre)
     elif not nombre:
         raise ValueError('channel %s needs an asset (%s:<nombre>)' % (tipo, tipo))
     if nombre is not None and tipo != 'buffer' and not _NOMBRE_RE.fullmatch(nombre):

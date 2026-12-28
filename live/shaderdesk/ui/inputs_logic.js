@@ -14,15 +14,17 @@ const InputsLogic = (() => {
     { id: 'dmx', label: 'Lighting desk (DMX)', hint: 'Channels from a lighting desk over Art-Net or sACN.' },
     { id: 'adc', label: 'Analog knobs', hint: 'Potentiometers and faders on the ADS1115 board.' },
     { id: 'bands', label: 'Sound bands', hint: 'Eight octave bands of the sound and their hits.', advanced: true },
+    { id: 'camera', label: 'Camera', hint: 'How much moves in front of the camera, and where.' },
     { id: 'other', label: 'Other', hint: '' },
   ];
+  const CAMERA_NAMES = { motion: 'Camera: movement', x: 'Camera: where, left to right', y: 'Camera: where, bottom to top' };
   const BAND_HZ = ['40-80', '80-160', '160-320', '320-640', '640-1.3k', '1.3k-2.6k', '2.6k-5k', '5k-10k'];
   const AUDIO_NAMES = {
     rms: 'Volume', level: 'Volume (level)', bass: 'Bass', mid: 'Mids', high: 'Treble', beat: 'Beat',
     bpm: 'Tempo heard in the sound',
   };
 
-  const SOURCE_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm|[bo][1-8])|clock\.(beat|bar|running|bpm|phase\.(1|2|4|8|16))|lfo\.[1-4]|osc\.[a-z0-9_]+(\.[a-z0-9_]+){0,2}|gpio\.\d+|pad\.(a\.(1[0-5]|\d)|b\.(3[01]|[12]?\d))|dmx\.([1-9]\d{0,1}|[1-4]\d\d|50\d|51[0-2])|adc\.[0-7])$/;
+  const SOURCE_RE = /^(midi\.(cc|note)\.\d+\.\d+|midi\.pitch\.\d+|audio\.(rms|level|bass|mid|high|beat|bpm|[bo][1-8])|clock\.(beat|bar|running|bpm|phase\.(1|2|4|8|16))|lfo\.[1-4]|osc\.[a-z0-9_]+(\.[a-z0-9_]+){0,2}|gpio\.\d+|pad\.(a\.(1[0-5]|\d)|b\.(3[01]|[12]?\d))|dmx\.([1-9]\d{0,1}|[1-4]\d\d|50\d|51[0-2])|adc\.[0-7]|camera\.(motion|x|y))$/;
   const isSource = s => typeof s === 'string' && s.length <= 48 && SOURCE_RE.test(s);
 
   function familyOf(id) {
@@ -63,6 +65,7 @@ const InputsLogic = (() => {
       case 'pad': label = p[1] === 'a' ? 'Gamepad axis ' + p[2] : 'Gamepad button ' + p[2]; break;
       case 'dmx': label = 'DMX channel ' + p[1]; break;
       case 'adc': label = 'Analog knob ' + (Number(p[1]) + 1); break;
+      case 'camera': label = CAMERA_NAMES[p[1]] || id; break;
     }
     const f = family(id);
     return { id, family: fam, familyLabel: f ? f.label : 'Other', label };

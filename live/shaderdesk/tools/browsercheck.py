@@ -31,6 +31,8 @@ def servidor(token=None, seed=None, extra=()):
         port = sock.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
     with TemporaryDirectory() as temp:
+        # Never the webcam of whoever runs this: the desk starts on the drawn practice figure.
+        Path(temp, "camera.json").write_text('{"chosen": "practice", "devices": {}}', encoding="utf-8")
         if seed:
             seed(Path(temp))
         with open(Path(temp, "desk.log"), "w+") as log:
@@ -176,6 +178,60 @@ def run_library():
         browser.close()
 
 
+def test_camera(page):
+    """The Camera page on a phone, with the practice figure: picture, cloth, empty background and the wall."""
+    panel = page.locator("#p-camera")
+    settings = "() => fetch('/api/camera').then(r => r.json()).then(s => s.settings)"
+    until = "([key, value]) => fetch('/api/camera').then(r => r.json()).then(s => (s.settings[key] ?? s[key]) === value)"
+    expect(panel.locator('.cam-dev[data-camera="practice"]')).to_have_attribute("aria-pressed", "true")
+    picture = panel.locator(".cam-stage img")
+    expect(picture).to_be_visible(timeout=20000)
+    assert page.evaluate("(m => m.scrollWidth <= m.clientWidth + 1)(document.getElementById('main'))")
+
+    before = page.evaluate(settings)["color"]
+    box = picture.bounding_box()
+    page.touchscreen.tap(box["x"] + box["width"] * .1, box["y"] + box["height"] * .3)
+    page.wait_for_function("old => fetch('/api/camera').then(r => r.json()).then(s => String(s.settings.color) !== old)",
+                           arg=",".join(format(v, "g") for v in before))
+    panel.get_by_role("button", name="Find the cloth").click()
+    expect(page.locator("#toasts")).to_contain_text("Cloth found")
+
+    panel.locator('[data-key="background"]').click()
+    expect(panel.get_by_label("Hold the light")).to_be_disabled()
+    panel.get_by_role("button", name="3 s", exact=True).click()
+    panel.get_by_role("button", name="Everybody out, learn the background").click()
+    expect(panel.locator(".cam-over")).to_contain_text("Get out of the picture")
+    page.wait_for_function(until, arg=["plate", True], timeout=30000)
+    panel.get_by_role("button", name="Forget it").click()
+    page.wait_for_function(until, arg=["plate", False])
+
+    wall = estado(page)["values"]
+    panel.get_by_role("button", name="Put me over what is on the wall").click()
+    page.wait_for_function("App.state.values.deckB === 'live' && App.state.values.video === 'camera'")
+    panel.get_by_role("button", name="Take me off").click()
+    page.wait_for_function("deck => App.state.values.deckB === deck", arg=wall["deckB"])
+    assert estado(page)["values"]["mix"] == wall["mix"]
+
+    page.evaluate("App.post('/api/camera', {action: 'select', id: 'none'})")
+    expect(picture).to_be_hidden()
+    page.evaluate("App.post('/api/camera', {action: 'select', id: 'practice'})")
+
+
+def run_camera():
+    with servidor() as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        page.set_default_timeout(5000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(url + "/#camera", wait_until="domcontentloaded")
+        page.wait_for_function("typeof App !== 'undefined' && App.state && App.current === 'camera'")
+        test_camera(page)
+        assert not errors, errors
+        browser.close()
+
+
 def run_access():
     token = "prueba-" + "x" * 32
     with servidor(token, seed=preparar_video) as url, sync_playwright() as playwright:
@@ -197,7 +253,7 @@ def run_styles():
 
 def main():
     panels = panel_checks()
-    others = {"shell": run_shell, "library": run_library, "access": run_access, "styles": run_styles}
+    others = {"shell": run_shell, "library": run_library, "access": run_access, "styles": run_styles, "camera": run_camera}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capturas", type=Path, help="directory for desktop and mobile captures")
     parser.add_argument("--part", action="append", choices=[*panels, *others],

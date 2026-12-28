@@ -1,72 +1,49 @@
+"""How much moves in front of the camera and around where, from a coarse grid of its brightness (pure Python)."""
 import time
+
+NOISE = 5.0             # difference of brightness (0..255) a camera makes by itself
+
 
 class MotionTracker:
     def __init__(self, grid_w=32, grid_h=18):
         self.grid_w = grid_w
         self.grid_h = grid_h
         self.size = (grid_w, grid_h)
-        self.prev_luma = None
-        self.last_time = None
         self.smoothed = 0.0
+        self.centre = (0.5, 0.5)            # x, y of the first row downwards: it stays where the last movement was
         self.mask = b'\x00' * (grid_w * grid_h)
+        self._before = None
+        self._shape = None
+        self._at = None
 
-    def _sample_luma(self, rgba, w, h):
-        if not rgba or len(rgba) != w * h * 4:
-            raise ValueError("Invalid RGBA data")
-        grid = []
-        for gy in range(self.grid_h):
-            row = []
-            y = int((gy + 0.5) * h / self.grid_h)
-            for gx in range(self.grid_w):
-                x = int((gx + 0.5) * w / self.grid_w)
-                idx = (y * w + x) * 4
-                r, g, b = rgba[idx], rgba[idx+1], rgba[idx+2]
-                luma = (77*r + 150*g + 29*b) >> 8
-                row.append(luma)
-            grid.append(row)
-        return grid
+    def _grid(self, data, width, height, channels):
+        if not data or len(data) < width * height * channels:
+            raise ValueError("Invalid picture")
+        columns = [int((x + 0.5) * width / self.grid_w) * channels for x in range(self.grid_w)]
+        rows = [int((y + 0.5) * height / self.grid_h) * width * channels for y in range(self.grid_h)]
+        if channels == 1:
+            return [data[row + column] for row in rows for column in columns]
+        return [(77 * data[at] + 150 * data[at + 1] + 29 * data[at + 2]) >> 8
+                for row in rows for column in columns for at in (row + column,)]
 
-    def update(self, rgba, width, height, now=None):
-        if now is None:
-            now = time.monotonic()
-
-        if self.prev_luma is None or (width, height) != (self._prev_w, self._prev_h):
-            self.prev_luma = self._sample_luma(rgba, width, height)
-            self._prev_w, self._prev_h = width, height
-            self.last_time = now
+    def update(self, data, width, height, now=None, channels=4):
+        """Smoothed share of the picture that moves, 0..1. `channels`: 4 for RGBA, 1 for a plane of brightness."""
+        now = time.monotonic() if now is None else now
+        grid = self._grid(data, width, height, channels)
+        before, shape = self._before, self._shape
+        elapsed = now - self._at if self._at is not None else 0.0
+        self._before, self._shape, self._at = grid, (width, height, channels), now
+        if before is None or shape != self._shape:
             self.smoothed = 0.0
             return 0.0
-
-        curr_luma = self._sample_luma(rgba, width, height)
-
-        diffs = []
-        for y in range(self.grid_h):
-            for x in range(self.grid_w):
-                diffs.append(curr_luma[y][x] - self.prev_luma[y][x])
-
-        mean_diff = sum(diffs) / len(diffs)
-        residuals = [abs(d - mean_diff) for d in diffs]
-
-        noise_floor = 5.0
-        active_cells = sum(1 for r in residuals if r > noise_floor)
-
-        self.mask = bytes(255 if r > noise_floor else 0 for r in residuals)
-
-        raw_score = active_cells / len(residuals)
-
-        dt = now - self.last_time if self.last_time else 0.01
-        alpha = min(1.0, dt * 10.0)
-        self.smoothed = (1 - alpha) * self.smoothed + alpha * raw_score
-        self.last_time = now
-
-        self.prev_luma = curr_luma
-
+        changes = [a - b for a, b in zip(grid, before)]
+        whole = sorted(changes)[len(changes) // 2]      # the light of the room changing is not movement
+        self.mask = bytes(255 if abs(change - whole) > NOISE else 0 for change in changes)
+        moving = [index for index, value in enumerate(self.mask) if value]
+        share = min(1.0, max(0.01, elapsed) * 10.0)
+        self.smoothed += (len(moving) / len(grid) - self.smoothed) * share
+        if len(moving) >= 3:
+            x = (sum(index % self.grid_w for index in moving) / len(moving) + 0.5) / self.grid_w
+            y = (sum(index // self.grid_w for index in moving) / len(moving) + 0.5) / self.grid_h
+            self.centre = tuple(old + (new - old) * share for old, new in zip(self.centre, (x, y)))
         return max(0.0, min(1.0, self.smoothed))
-
-    @property
-    def mask(self):
-        return self._mask
-
-    @mask.setter
-    def mask(self, value):
-        self._mask = value

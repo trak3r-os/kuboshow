@@ -139,6 +139,8 @@ PARAMS["image"] = _enum(
 # Uploaded pictures (user_images adds them to the options): a show may name one this desk does not have.
 PARAMS["image"]["user_pattern"] = r"upload_[a-z0-9_]{1,56}"
 PARAMS["video"] = _enum("Video", "Image and video", _VIDEOS[0], _VIDEOS)
+PARAMS["video"]["option_labels"] = {_catalog.CAMERA: "Camera"}
+PARAMS["video"]["user_pattern"] = r"captura[0-9]{1,2}"        # a capture device that is not plugged in now
 PARAMS["clip"] = _text("MP4 clip from the library", "Image and video", "", 128)
 PARAMS["fit"] = _enum("Fit", "Image and video", "cover", ["cover", "contain"])
 PARAMS["vin"] = _num("Loop in", "Image and video", 0.0, 0.0, 1.0, 0.001)
@@ -161,7 +163,11 @@ PARAMS["key_invert"] = _bool("Invert key", "Image and video", False)
 PARAMS["mask_strength"] = _num("Mask strength", "Channels", 0.0, 0.0, 1.0, 0.01)
 for _i in range(4):
     PARAMS["ch%d" % _i] = _enum("iChannel%d" % _i, "Channels", "auto", _catalog.opciones_canal())
-    PARAMS["ch%d" % _i]["user_pattern"] = r"textura:upload_[a-z0-9_]{1,56}"
+    PARAMS["ch%d" % _i]["user_pattern"] = r"textura:upload_[a-z0-9_]{1,56}|video:captura[0-9]{1,2}"
+# --- The camera of the desk (camera.py): where its picture goes in the shaders that use it ---
+PARAMS["cam_zoom"] = _num("Camera size", "Camera", 1.0, 0.2, 4.0, 0.01)
+PARAMS["cam_x"] = _num("Camera left / right", "Camera", 0.0, -1.0, 1.0, 0.01)
+PARAMS["cam_y"] = _num("Camera up / down", "Camera", 0.0, -1.0, 1.0, 0.01)
 
 # --- Animated alpha sprites (decks_sprite.py): sheets from assets/sprites ---
 _SPRITES = _catalog.nombres_sprite() or ["none"]
@@ -336,9 +342,7 @@ def source_ok(s):
         return False
     if parts[0] == "osc":
         return bool(_OSC_RE.match(s))
-    if s == "camera.motion":
-        return True
-    return False
+    return s in ("camera.motion", "camera.x", "camera.y")
 
 
 # ---------------------------------------------------------------------------

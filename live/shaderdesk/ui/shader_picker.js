@@ -118,7 +118,7 @@
   function load() {
     if (!shaderList) {
       shaderList = fetch('/api/shaders').then(res => res.json()).then(data => [...(data.shaders || []),
-        ...(data.unmeasured || []).filter(item => item.follows_contours)].filter(item => /^[\w-]{1,64}$/.test(item.id)))
+        ...(data.unmeasured || []).filter(item => item.follows_contours || item.uses_camera)].filter(item => /^[\w-]{1,64}$/.test(item.id)))
         .catch(() => { shaderList = null; return []; });
     }
     return shaderList;

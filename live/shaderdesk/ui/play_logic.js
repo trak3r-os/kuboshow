@@ -7,10 +7,12 @@ const PlayLogic = (() => {
 
   const hasZones = state => (state.show.outputs || []).some(o => (o.zones || []).some(z => z.enabled !== false));
 
+  const hasCamera = state => !!(state.camera && state.camera.present);
+
   /* Tabs of the page: the scenes of the show come first when it has any; the looks around the walls need zones to
-     draw around. */
+     draw around, and those of the camera need one. */
   const moods = (catalogue, state) => {
-    const list = catalogue.moods.filter(m => m.id !== 'walls' || hasZones(state));
+    const list = catalogue.moods.filter(m => m.id === 'walls' ? hasZones(state) : m.id !== 'camera' || hasCamera(state));
     return (state.show.scenes || []).length ? [{ id: SCENES, label: 'My scenes', color: 'white' }, ...list] : list;
   };
 

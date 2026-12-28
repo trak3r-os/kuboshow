@@ -1,6 +1,6 @@
 (() => {
   const A = App;
-  const LIVE_PANELS = ['play', 'mesa', 'scenes', 'morph', 'workspace', 'clips', 'macros', 'event'];
+  const LIVE_PANELS = ['play', 'mesa', 'scenes', 'morph', 'workspace', 'clips', 'macros', 'event', 'camera'];
 
   A.live = {
     active: false,

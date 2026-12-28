@@ -13,10 +13,13 @@ from typing import Callable
 from shaderbang import lib as sb
 from shaderbang.input import Input
 
+import camera
+import camera_gl
 import contour_field
 import decks
 import program_pool
 from banner_gl import BannerPass
+from decks_gl import _entero
 from zone_shaders import ZoneShaders, shader_names as zone_shader_names
 from output_gl import FRAGMENTO_SALIDA, FRAGMENTO_SALIDA_WARP, OutputPass  # noqa: F401 (reexportados)
 from output_gl import _recorte_efectivo
@@ -56,6 +59,8 @@ class Renderer(Input):
         self.frames = frames
         self.output_index = output_index
         self._offline = offline
+        if offline:
+            camera.current().disable()          # an export must not take the camera away from the wall
         self._rehearsals = {} if rehearse else None     # output index -> Rehearsal
 
         self._gl = None
@@ -171,8 +176,10 @@ class Renderer(Input):
         if prev == motion:
             return
         self._motion_prev = motion
+        _, x, y = camera.current().movement
         try:
-            self.store.input({'source': 'camera.motion', 'value': round(motion or 0.0, 3)})
+            for source, value in (('camera.motion', motion or 0.0), ('camera.x', x), ('camera.y', y)):
+                self.store.input({'source': source, 'value': round(min(1.0, max(0.0, value)), 3)})
         except AttributeError:
             pass
 
@@ -207,6 +214,7 @@ class Renderer(Input):
                 self._av_capture = None
         if self._frame % 8 == 0 and job is None:
             self._capture_staged(frame, time)
+        self._serve_camera()
         # Last, after every capture: the banner only goes to the physical output, never into
         # recordings, the preview or the feedback history.
         self._projections[0].select()
@@ -636,6 +644,18 @@ class Renderer(Input):
             from stage_preview_gl import StagePreviewGL
             self._stage_capture = StagePreviewGL(self._gl, self._canvas_width, self._canvas_height)
         self._stage_preview.capture(revision, frame, lambda: self._stage_capture.read(snapshot, time))
+
+    def _serve_camera(self):
+        """The Camera page shows the camera also while no picture on the wall uses it."""
+        if self._offline or not camera.current().views():
+            return
+        gl = self._gl
+        framebuffer = _entero(gl.glGetIntegerv(gl.GL_FRAMEBUFFER_BINDING))
+        gl.glBindVertexArray(self._vao)
+        gl.glDisable(gl.GL_BLEND)
+        if camera_gl.stage(gl).serve(lambda: gl.glDrawArrays(gl.GL_TRIANGLES, 0, 3)):
+            gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, framebuffer)
+            gl.glViewport(0, 0, self._width, self._height)
 
     def _read_preview(self):
         if self._preview_capture is None:

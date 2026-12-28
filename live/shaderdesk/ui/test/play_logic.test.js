@@ -15,6 +15,9 @@ test('walls and scenes are offered only when the show has them', () => {
   assert.deepEqual(P.moods(catalogue, state()).map(m => m.id), ['party']);
   const full = state({}, { outputs: [{ zones: [{ enabled: false }, {}] }], scenes: [{ name: 'Mine', shader: 'neon' }] });
   assert.deepEqual(P.moods(catalogue, full).map(m => m.id), ['scenes', 'party', 'walls']);     // the show's own come first
+  const withCamera = { ...catalogue, moods: [...catalogue.moods, { id: 'camera', label: 'Camera' }] };
+  assert.deepEqual(P.moods(withCamera, full).map(m => m.id), ['scenes', 'party', 'walls']);     // no camera, no tab
+  assert.deepEqual(P.moods(withCamera, { ...full, camera: { present: true } }).map(m => m.id), ['scenes', 'party', 'walls', 'camera']);
   assert.deepEqual(P.moods(catalogue, state({}, { outputs: [{ zones: [{ enabled: false }] }] })).map(m => m.id), ['party']);
 });
 

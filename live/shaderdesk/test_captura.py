@@ -1,14 +1,10 @@
-"""V4L2 capturer as video (capture<N>): detection in sysfs, names and decoder in
-direct with a fake ffmpeg. No GPU or hardware.
+"""V4L2 capturer as video (capture<N>): detection in sysfs and names. How its picture arrives is in test_camera.py.
 Run: python3 -m unittest -q test_captura   (in live/shaderdesk)."""
 import os
-import stat
 import tempfile
 import unittest
-from unittest.mock import patch
 
 import catalog
-import decks_texture as dt
 
 
 def _nodo(raiz, n, nombre, indice):
@@ -17,28 +13,6 @@ def _nodo(raiz, n, nombre, indice):
     for fichero, valor in (("name", nombre), ("index", str(indice))):
         with open(os.path.join(d, fichero), "w") as f:
             f.write(valor + "\n")
-
-
-class SharedCaptureTests(unittest.TestCase):
-    def test_two_consumers_share_a_camera_and_receive_the_latest_frame(self):
-        frame = (0.0, b"rgba")
-        with patch.object(dt, "DecodificadorVideo") as decoder:
-            reader = decoder.return_value
-            reader.tomar.side_effect = [frame, None, None, None]
-            first = dt._CaptureLease("v4l2:/dev/video0", 512, None).iniciar()
-            second = dt._CaptureLease("v4l2:/dev/video0", 512, None).iniciar()
-            self.addCleanup(first.cerrar)
-            self.addCleanup(second.cerrar)
-            self.assertIs(first.tomar(float("inf")), frame)
-            self.assertIs(second.tomar(float("inf")), frame)
-            self.assertIsNone(first.tomar(float("inf")))
-            self.assertIsNone(second.tomar(float("inf")))
-            decoder.assert_called_once()
-            reader.iniciar.assert_called_once()
-            first.cerrar()
-            reader.cerrar.assert_not_called()
-            second.cerrar()
-            reader.cerrar.assert_called_once()
 
 
 class PruebasNombres(unittest.TestCase):
@@ -64,33 +38,6 @@ class PruebasNombres(unittest.TestCase):
     def test_validar_no_exige_que_el_dispositivo_exista(self):
         spec = catalog.parsear_canal("video:captura0")
         self.assertEqual((spec["tipo"], spec["nombre"]), ("video", "captura0"))
-
-
-class PruebasDecodificadorVivo(unittest.TestCase):
-    def test_fotogramas_y_reintento(self):
-        w, h = dt._ajustar_lado(dt.CAPTURA_W, dt.CAPTURA_H, dt.LADO_VIDEO)
-        with tempfile.TemporaryDirectory() as d:
-            falso = os.path.join(d, "ffmpeg")
-            # 3 frames of bytes 7 and exits; checks that v4l2 is requested and the device.
-            with open(falso, "w") as f:
-                f.write(
-                "#!/bin/sh\n"
-                "case \"$*\" in *'-f v4l2'*'/dev/video9'*) ;; *) exit 3;; esac\n"
-                "python3 -c \"import sys; sys.stdout.buffer.write(bytes([7])*%d)\"\n" % (w * h * 4 * 3))
-            os.chmod(falso, os.stat(falso).st_mode | stat.S_IXUSR)
-            viejo = os.environ["PATH"]
-            os.environ["PATH"] = d + os.pathsep + viejo
-            self.addCleanup(os.environ.__setitem__, "PATH", viejo)
-            dec = dt.DecodificadorVideo("v4l2:/dev/video9").iniciar()
-            self.addCleanup(dec.cerrar)
-            self.assertTrue(dec.vivo)
-            self.assertEqual(dec.backend, "ffmpeg")
-            self.assertIsNone(dec.duracion)
-            self.assertTrue(dec.esperar(1, 5.0))
-            fr = dec.tomar(float("inf"))
-            self.assertIsNotNone(fr)
-            self.assertEqual(len(fr[1]), w * h * 4)
-            self.assertEqual(fr[1][0], 7)
 
 
 if __name__ == "__main__":

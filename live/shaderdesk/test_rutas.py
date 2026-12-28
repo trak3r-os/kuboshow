@@ -47,7 +47,7 @@ class Pruebas(unittest.TestCase):
                      "/api/av-output", "/api/venue", "/api/link", "/api/midi-clock", "/api/performance", "/api/timecode", "/api/exports", "/api/demo-stage",
                      "/api/shader/import", "/api/shader/delete", "/api/brand/zones", "/api/brand/delete",
                      "/api/images/delete", "/api/play", "/api/pads", "/api/amiga", "/api/facade", "/api/prepare", "/api/touch",
-                     "/api/game/control", "/api/creatures"}
+                     "/api/game/control", "/api/creatures", "/api/camera"}
         self.assertEqual(set(RUTAS_POST), esperadas)
 
     def test_ejecutar(self):

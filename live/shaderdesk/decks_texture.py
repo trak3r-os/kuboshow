@@ -29,13 +29,9 @@ never accumulated offset). Without PyAV or ffmpeg, the channel stays black and t
 decks.estado()["sources"][...]; the show does not crash. The video restarts automatically when
 reaching the end.
 
-HDMI/V4L2 CAPTURE (implemented and tested with an MS2109 on the Pi 4). A UVC capture device
-appears as /dev/videoN and is used as another video, with the name `captura<N>`: live deck
-`video=captura0`, shader channel `ch0=video:captura0`. The decoder launches ffmpeg with
-`-f v4l2 -input_format mjpeg -video_size 640x480 -framerate 25` and does not repeat when reaching EOF:
-if the device fails or is disconnected, ffmpeg is relaunched every ESPERA_REINTENTO_CAPTURA seconds
-and the texture stays on the last frame. Devices are detected by sysfs at startup (catalog.listar_capturas);
-only ffmpeg is needed (without PyAV).
+CAMERAS. The video `camera` is the camera of the desk, whatever it is (camera.py); `captura<N>` is the device
+/dev/video<N> as it comes. Both are drawn by camera_gl.py, which shares one picture among everything that shows it. In a
+shader, `//! iChannel0 = camera` also brings functions to read it (camera_glsl.py).
 
 SHADER CHANNELS. Each pass declares `//! iChannelN = ...` (catalog.py). In the final pass
 the desk parameters ch0..ch3 (auto | none | buffer:A..D | texture:<n> | video:<n>)
@@ -59,6 +55,8 @@ import time
 import traceback
 import importlib.util
 
+import camera_gl
+import camera_glsl
 import catalog
 import contour_field
 import decks
@@ -407,9 +405,6 @@ LADO_VIDEO_MIN, LADO_VIDEO_MAX = 160, 320
 COLA_VIDEO = 2
 COLA_VIDEO_FICHERO = 8           # files: enough queued frames to cover reopening at the loop point
 ANTICIPO_S = 1.0                 # ffmpeg backend: start the next pass this long before the current one ends
-PREFIJO_V4L2 = "v4l2:"
-CAPTURA_W, CAPTURA_H, CAPTURA_FPS = 640, 480, 25.0    # MJPEG mode announced by UVC capture devices
-ESPERA_REINTENTO_CAPTURA = 2.0
 
 
 class SinDecodificador(RuntimeError):
@@ -491,19 +486,10 @@ class DecodificadorVideo:
 
     def __init__(self, ruta, lado=LADO_VIDEO, backend=None, cola=COLA_VIDEO, bucle=True):
         self.ruta = ruta
-        self.vivo = str(ruta).startswith(PREFIJO_V4L2)
-        if self.vivo:
-            # Capturer: only via ffmpeg (-f v4l2), no probing; the always MJPEG mode is requested.
-            if not shutil.which("ffmpeg"):
-                raise SinDecodificador("the capturer needs ffmpeg")
-            self.backend = "ffmpeg"
-            w, h, self.fps, dur = CAPTURA_W, CAPTURA_H, CAPTURA_FPS, None
-            bucle = True
-        else:
-            self.backend = backend or elegir_backend()
-            if self.backend is None:
-                raise SinDecodificador("no PyAV or ffmpeg: install python3-av or ffmpeg")
-            w, h, self.fps, dur = sondear_video(ruta, self.backend)
+        self.backend = backend or elegir_backend()
+        if self.backend is None:
+            raise SinDecodificador("no PyAV or ffmpeg: install python3-av or ffmpeg")
+        w, h, self.fps, dur = sondear_video(ruta, self.backend)
         self.ancho, self.alto = _ajustar_lado(w, h, lado)
         self.duracion = dur if dur and dur > 0 else None
         self._medida = False                  # exact duration measured at the end of the first lap
@@ -587,10 +573,7 @@ class DecodificadorVideo:
 
     def reposicionar(self, origen=0.0, region=None):
         """Jumps to `origen` (seconds of the file) and loops over `region` = (a, b) or over
-        the entire file if it is None. The pts start again at 0 in the new epoch. Does
-        nothing with a capturer."""
-        if self.vivo:
-            return
+        the entire file if it is None. The pts start again at 0 in the new epoch."""
         with self._cv:
             self.region = tuple(region) if region else None
             lo, hi = self.region if self.region else (0.0, self.duracion)
@@ -658,36 +641,7 @@ class DecodificadorVideo:
             self._cv.notify_all()
             return True
 
-    def _bucle_vivo(self):
-        """Capturer: relaunches ffmpeg if the device fails or disconnects; the error is
-        cleared as soon as frames start arriving again."""
-        try:
-            while not self._parar:
-                n = 0
-                try:
-                    for t, datos in self._fotogramas_ffmpeg():
-                        if not self._publicar(self._base + t, datos):
-                            return
-                        n += 1
-                        self.error = None
-                except OSError as e:
-                    self.error = "%s: %s" % (type(e).__name__, e)
-                if self._parar:
-                    return
-                if n == 0:
-                    self.error = "cannot open the capturer %s" % self.ruta[len(PREFIJO_V4L2):]
-                    _aviso("video %s: %s" % (self.ruta, self.error))
-                self._base += n / self.fps + 1.0
-                with self._cv:
-                    self._cv.wait(ESPERA_REINTENTO_CAPTURA)
-        finally:
-            with self._cv:
-                self.terminado = True
-                self._cv.notify_all()
-
     def _bucle(self):
-        if self.vivo:
-            return self._bucle_vivo()
         try:
             while not self._parar:
                 with self._cv:
@@ -885,13 +839,8 @@ class DecodificadorVideo:
 
     # --- ffmpeg processes ---
     def _lanzar_ffmpeg(self, inicio, fin):
-        if self.vivo:
-            entrada = ["-fflags", "nobuffer", "-flags", "low_delay", "-f", "v4l2", "-input_format", "mjpeg",
-                       "-video_size", "%dx%d" % (CAPTURA_W, CAPTURA_H), "-framerate", "%g" % CAPTURA_FPS,
-                       "-i", self.ruta[len(PREFIJO_V4L2):]]
-        else:
-            entrada = (["-ss", "%.6f" % inicio] if inicio > 0.0 else []) + ["-i", self.ruta]
-        limite = ["-t", "%.6f" % max(0.04, fin - inicio)] if fin is not None and not self.vivo else []
+        entrada = (["-ss", "%.6f" % inicio] if inicio > 0.0 else []) + ["-i", self.ruta]
+        limite = ["-t", "%.6f" % max(0.04, fin - inicio)] if fin is not None else []
         cmd = ["ffmpeg", "-v", "error", "-nostdin"] + entrada + limite + ["-an",
                "-vf", "scale=%d:%d:flags=bilinear,vflip" % (self.ancho, self.alto),
                "-pix_fmt", "rgba", "-f", "rawvideo", "-"]
@@ -983,72 +932,6 @@ def _aviso(msg):
         decks._log(msg)
 
 
-class _CaptureLease:
-    """Share the latest frame across program and preview without reopening the camera."""
-
-    _cache = {}
-    _lock = threading.Lock()
-
-    def __init__(self, ruta, lado, backend):
-        self.ruta = ruta
-        self.lado = lado
-        self.backend = backend
-        self._dec = None
-        self._state = None
-        self._last_frame = None
-
-    def _acquire(self):
-        with self._lock:
-            if self._dec is not None:
-                return self
-            entry = self._cache.get(self.ruta)
-            if entry is None:
-                dec = DecodificadorVideo(self.ruta, self.lado, self.backend)
-                dec.iniciar()
-                entry = {"dec": dec, "refs": 0, "state": [None]}
-                self._cache[self.ruta] = entry
-            entry["refs"] += 1
-            self._dec = entry["dec"]
-            self._state = entry["state"]
-        return self
-
-    def iniciar(self):
-        if self._dec is None:
-            self._acquire()
-        return self
-
-    def tomar(self, _position):
-        if self._dec is None:
-            self._acquire()
-        with self._lock:
-            fr = self._dec.tomar(float("inf"))
-            if fr is not None:
-                self._state[0] = fr
-            latest = self._state[0]
-            if latest is self._last_frame:
-                return None
-            self._last_frame = latest
-            return latest
-
-    def cerrar(self):
-        with self._lock:
-            entry = self._cache.get(self.ruta)
-            if entry is None or entry["dec"] is not self._dec:
-                return
-            entry["refs"] -= 1
-            if entry["refs"] <= 0:
-                entry["dec"].cerrar()
-                del self._cache[self.ruta]
-            self._dec = None
-            self._state = None
-            self._last_frame = None
-
-    def __getattr__(self, name):
-        if self._dec is None:
-            self._acquire()
-        return getattr(self._dec, name)
-
-
 class VideoCanal:
     """A video ready to use as a texture: decoder + own GL RGBA8 texture that updates
     (glTexSubImage2D) only when a new frame arrives.
@@ -1061,8 +944,6 @@ class VideoCanal:
         self.nombre = nombre
         if ruta is not None:
             nombre = nombre or os.path.basename(ruta)
-        elif catalog.es_captura(nombre):
-            ruta = PREFIJO_V4L2 + catalog.dispositivo_captura(nombre)
         elif nombre:
             ruta = catalog.ruta_asset("videos", os.path.splitext(nombre)[0] if os.path.splitext(nombre)[1].lower()
                                       in catalog.EXT_VIDEO else nombre)
@@ -1073,10 +954,7 @@ class VideoCanal:
         if ruta is None:
             raise FileNotFoundError("video %r does not exist in assets/" % (self.nombre or "(ninguno)"))
         self.nombre = nombre
-        if str(ruta).startswith(PREFIJO_V4L2):
-            self.dec = _CaptureLease(ruta, lado, backend)
-        else:
-            self.dec = DecodificadorVideo(ruta, lado, backend, cola=COLA_VIDEO_FICHERO)
+        self.dec = DecodificadorVideo(ruta, lado, backend, cola=COLA_VIDEO_FICHERO)
         try:
             self.ancho, self.alto = self.dec.ancho, self.dec.alto
             self.filtro, self.borde = filtro, borde
@@ -1093,12 +971,6 @@ class VideoCanal:
         self.pausa = False          # freezes the clock (vhold)
         self.pts = 0.0              # pts of the displayed frame
         self.mostrados = 0
-        self._motion = None
-        self._motion_power = 0.0
-        self._motion_t = None
-        if getattr(self.dec, "vivo", False):
-            from camera_motion import MotionTracker
-            self._motion = MotionTracker()
 
     @property
     def tiempo(self):
@@ -1128,23 +1000,14 @@ class VideoCanal:
                 self._primero = False
                 self._t0 = ahora - (0.0 if self.pausa else fr[0])
         else:
-            pos = float("inf") if getattr(self.dec, "vivo", False) else ahora - self._t0     # in Perform: always the last one
-            fr = self.dec.tomar(pos)
+            fr = self.dec.tomar(ahora - self._t0)
         if fr is None:
             if position is None and self.dec.cola_vacia() and not self.dec.terminado:
                 self._t0 += ahora - self._ultimo          # the decoder goes behind: clock on pause
             self._ultimo = ahora
-            if self._motion is not None and (self._motion_t is None or ahora - self._motion_t > 0.8):
-                self._motion_power = 0.0
             return False
         self._ultimo = ahora
         self.pts, datos = fr
-        if self._motion is not None:
-            try:
-                self._motion_power = float(self._motion.update(datos, self.ancho, self.alto, ahora))
-                self._motion_t = ahora
-            except Exception:
-                pass
         t2d = _k(gl, "GL_TEXTURE_2D")
         gl.glBindTexture(t2d, self.tex)
         gl.glTexSubImage2D(t2d, 0, 0, 0, self.ancho, self.alto, _k(gl, "GL_RGBA"),
@@ -1161,9 +1024,6 @@ class VideoCanal:
                 "fps": round(d.fps, 3), "duracion": round(d.duracion, 3) if d.duracion else None}
         if detalle:
             info.update(posicion=round(self.tiempo, 3), vueltas=d.vueltas, mostrados=self.mostrados)
-        if self._motion is not None:
-            info["motion"] = round(self._motion_power, 3)
-        info["motionHealthy"] = self._motion_t is not None and self._ultimo is not None and self._ultimo - self._motion_t < .8 and not d.error
         if d.error:
             info["error"] = d.error
         return info
@@ -1184,6 +1044,8 @@ precision highp sampler2D;
 uniform highp sampler2D img;
 uniform vec3 iResolution;
 uniform vec2 tam;
+uniform vec2 shift;        // of its centre, in pixels
+uniform float outside;     // alpha around the picture without a key
 uniform int keymode;       // 0 off (opaque), 1 chroma key, 2 luma key
 uniform vec3 keycol;       // key colour (chroma)
 uniform vec4 keyp;         // x tolerance, y softness, z spill suppression, w invert (0/1)
@@ -1192,9 +1054,9 @@ vec2 cbcr(vec3 c) {
     return vec2(-0.169 * c.r - 0.331 * c.g + 0.5 * c.b, 0.5 * c.r - 0.419 * c.g - 0.081 * c.b);
 }
 void main() {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * (iResolution.xy - tam)) / tam;
+    vec2 uv = (gl_FragCoord.xy - shift - 0.5 * (iResolution.xy - tam)) / tam;
     vec3 c = vec3(0.0);
-    float a = keymode == 0 ? 1.0 : 0.0;
+    float a = keymode == 0 ? outside : 0.0;
     if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) {
         vec4 t = texture(img, uv);
         vec3 s = t.rgb;                    // key on the straight colour, not on the premultiplied one
@@ -1256,7 +1118,7 @@ class _DeckPantalla(decks.DeckSource):
         self.ancho, self.alto = w, h
         usar_gl(gl)
         self._prog = decks.compilar_programa(gl, decks.VERTICE_PANTALLA, FS_AJUSTE)
-        self._loc = {n: gl.glGetUniformLocation(self._prog, n) for n in ("img", "iResolution", "tam", "keymode", "keycol", "keyp")}
+        self._loc = {n: gl.glGetUniformLocation(self._prog, n) for n in ("img", "iResolution", "tam", "shift", "outside", "keymode", "keycol", "keyp")}
         self._marcador = None
         self._error = None
         self._aviso_log = None
@@ -1285,7 +1147,8 @@ class _DeckPantalla(decks.DeckSource):
             self._marcador.init(self.gl, self.ancho, self.alto)
         self._marcador.render(ctx)
 
-    def _dibujar(self, ctx, tex, iw, ih, ajuste, params=None):
+    def _dibujar(self, ctx, tex, iw, ih, ajuste, params=None, zoom=None, shift=(0.0, 0.0)):
+        """`zoom`: the picture is an object placed on the wall, with nothing around it."""
         gl = self.gl
         modo, col, kp = clave_uniformes(params or {})
         tw, th = encajar(iw, ih, ctx.ancho, ctx.alto, ajuste)
@@ -1294,7 +1157,9 @@ class _DeckPantalla(decks.DeckSource):
         gl.glBindTexture(_k(gl, "GL_TEXTURE_2D"), tex)
         gl.glUniform1i(self._loc["img"], 0)
         gl.glUniform3f(self._loc["iResolution"], float(ctx.ancho), float(ctx.alto), 1.0)
-        gl.glUniform2f(self._loc["tam"], tw, th)
+        gl.glUniform2f(self._loc["shift"], shift[0] * ctx.ancho, shift[1] * ctx.alto)
+        gl.glUniform2f(self._loc["tam"], tw * (zoom or 1.0), th * (zoom or 1.0))
+        gl.glUniform1f(self._loc["outside"], 1.0 if zoom is None else 0.0)
         gl.glUniform1i(self._loc["keymode"], modo)
         gl.glUniform3f(self._loc["keycol"], *col)
         gl.glUniform4f(self._loc["keyp"], *kp)
@@ -1360,6 +1225,7 @@ class LiveDeck(_DeckPantalla):
     in loop. Without PyAV or ffmpeg, it displays the marker and says it in status(). Param `fit`."""
 
     nombre = "live"
+    _camara = None                      # what the camera shows, while the video is one: see _dibujar_camara
 
     def init(self, gl, w, h):
         super().init(gl, w, h)
@@ -1416,7 +1282,11 @@ class LiveDeck(_DeckPantalla):
             self._falla("Clip not found " + clip)
             self._dibujar_marcador(ctx)
             return None
-        self._abrir(clip or str(params.get("video") or ""), ctx.ahora, ruta)
+        nombre = str(params.get("video") or "")
+        if not clip and catalog.is_camera(nombre):
+            return self._dibujar_camara(ctx, nombre)
+        self._camara = None
+        self._abrir(clip or nombre, ctx.ahora, ruta)
         v = self._video
         if v is None:
             self._dibujar_marcador(ctx)
@@ -1434,11 +1304,32 @@ class LiveDeck(_DeckPantalla):
         self._dibujar(ctx, v.tex, v.ancho, v.alto, self._ajuste(params), params)
         return None
 
+    def _dibujar_camara(self, ctx, nombre):
+        if self._video is not None:
+            self._video.cerrar()
+            self._video = None
+        self._pedido = self._aviso = None
+        params = ctx.params
+        tex, ancho, alto, error = camera_gl.stage(self.gl).video(nombre, ctx, frozen=bool(params.get("vhold")))
+        self._camara = {"video": nombre, "ancho": ancho, "alto": alto}
+        if error:
+            self._falla(error)
+        else:
+            self._error = self._aviso_log = None
+        if tex is None:
+            self._dibujar_marcador(ctx)
+        else:
+            place = {}
+            if nombre == catalog.CAMERA:        # as in the shaders: the person goes where cam_* say
+                place = {"zoom": max(0.01, float(params.get("cam_zoom", 1.0))),
+                         "shift": (0.5 * float(params.get("cam_x", 0.0)), 0.5 * float(params.get("cam_y", 0.0)))}
+            self._dibujar(ctx, tex, ancho, alto, self._ajuste(params), params, **place)
+
     def _play_musical(self, video, ctx):
         """Advance a managed clip against beat time rather than the render clock."""
         pad = ctx.params.get("_musical_clip")
         decoder = video.dec
-        if not pad or not decoder.duracion or getattr(decoder, "vivo", False):
+        if not pad or not decoder.duracion:
             return False
         duration = decoder.duracion
         start, end = pad["vin"] * duration, pad["vout"] * duration
@@ -1491,7 +1382,7 @@ class LiveDeck(_DeckPantalla):
         dec = v.dec
         v.pausa = bool(params.get("vhold", False))
         dur = dec.duracion
-        if getattr(dec, "vivo", False) or not hasattr(dec, "reposicionar"):
+        if not hasattr(dec, "reposicionar"):
             return
         revision = params.get("_clip_revision", 0)
         launch = self._clip_revision is not None and revision != self._clip_revision
@@ -1553,6 +1444,8 @@ class LiveDeck(_DeckPantalla):
 
     def estado(self):
         info = self._video.estado() if self._video else {}
+        if self._camara:
+            info = {**self._camara, **camera_gl.movement()}
         aviso = self._aviso or getattr(self._video and self._video.dec, "aviso_modo", None)
         if aviso:
             info["aviso"] = aviso
@@ -1568,10 +1461,11 @@ class LiveDeck(_DeckPantalla):
 _MARCA_PREAMBULO = "uniform bool blackout;\n"
 
 
-def preambulo_canales(tipos, contornos=None):
+def preambulo_canales(tipos, contornos=None, camara=None):
     """Shadertoy preamble of decks.py + iChannel0..3 (types: 4 of "sampler2D"|"samplerCube"),
     iChannelResolution/Time, iTimeDelta and iDate. Sampler in highp: in GLES 3 the default is lowp.
-    `contornos`: number of the channel with the contour field, which also brings its helper functions."""
+    `contornos`: number of the channel with the contour field, which also brings its helper functions.
+    `camara`: {part of the camera: channel}, which brings its own too."""
     base = decks._PREAMBULO_SHADERTOY
     if _MARCA_PREAMBULO not in base:
         raise RuntimeError("the Shadertoy preamble of decks.py changed: update decks_texture")
@@ -1579,7 +1473,8 @@ def preambulo_canales(tipos, contornos=None):
              "uniform float iTimeDelta;\nuniform vec4 iDate;\n"
              + "".join("uniform %s iChannel%d;\n" % (t, i) for i, t in enumerate(tipos))
              + "uniform vec3 iChannelResolution[4];\nuniform float iChannelTime[4];\n"
-             + (contour_field.helpers(contornos) if contornos is not None else ""))
+             + (contour_field.helpers(contornos) if contornos is not None else "")
+             + (camera_glsl.helpers(camara) if camara else ""))
     return base.replace(_MARCA_PREAMBULO, _MARCA_PREAMBULO + extra, 1)
 
 
@@ -1591,6 +1486,7 @@ class _Pasada:
         self.tipos = ["samplerCube" if canales.get(i, {}).get("tipo") == "cubo" else "sampler2D"
                       for i in range(4)]
         self.contornos = next((i for i, spec in canales.items() if spec["tipo"] == "contornos"), None)
+        self.camara = {spec["nombre"]: i for i, spec in canales.items() if spec["tipo"] == "camera"}
         self.prog = None
         self.locs = {}
 
@@ -1628,6 +1524,8 @@ class Plan:
         self._neutra_cubo = None
         self._videos = {}                 # nombre -> VideoCanal
         self._video_fallos = {}           # name -> instant of the failure
+        self._capturas = {}               # captura<N> -> (texture, width, height) of this frame
+        self._usa_camara = False
         self._muestreos = {}              # (target, tex) -> (filter, edge) already applied
         self._enlazados = []
         self._campo = (contour_field.ContourField(gl)
@@ -1644,7 +1542,7 @@ class Plan:
         try:
             for nombre in self.orden:
                 p = self.pasada[nombre]
-                fs = preambulo_canales(p.tipos, p.contornos) + p.codigo + "\n"
+                fs = preambulo_canales(p.tipos, p.contornos, p.camara) + p.codigo + "\n"
                 prog = decks.compilar_programa(gl, decks.VERTICE_PANTALLA, fs)
                 creados.append(prog)
                 if nombre != "imagen":
@@ -1792,6 +1690,12 @@ class Plan:
                     ("lineal" if spec["filtro"] == "mipmap" else spec["filtro"], spec["borde"]))
         if tipo == "contornos" and self._campo is not None and self._campo.texture:
             return (t2d, self._campo.texture, self._campo.width, self._campo.height, 0.0, None)
+        if tipo == "camera":
+            found = camera_gl.stage(gl).texture(spec["nombre"])
+            return (t2d, *found, 0.0, None) if found else neutro
+        if tipo == "video" and catalog.es_captura(spec["nombre"]):
+            found = self._capturas.get(spec["nombre"])
+            return (t2d, *found, 0.0, None) if found else neutro
         if tipo == "video":
             v = self._video(spec["nombre"])
             if v is None:
@@ -1801,20 +1705,36 @@ class Plan:
         return neutro
 
     def _actualizar_videos(self, ctx):
-        """Uploads the frame that touches for each video in use and closes those that are no longer used."""
-        usados = set()
+        """Uploads the frame that touches for each video in use and closes those that are no longer used.
+        True if a camera drew something, and so the framebuffer has to be put back."""
+        usados, partes = set(), set()
         for nombre in self.orden:
             p = self.pasada[nombre]
             for i in range(4):
                 spec = self._spec(p, i, ctx, nombre == "imagen")
                 if spec and spec["tipo"] == "video":
                     usados.add(spec["nombre"])
+                elif spec and spec["tipo"] == "camera":
+                    partes.add(spec["nombre"])
+        self._usa_camara = bool(partes)
+        if partes:
+            camera_gl.stage(self.gl).use(partes, ctx.dibujar)
+        capturas = {nombre for nombre in usados if catalog.es_captura(nombre)}
+        usados -= capturas
+        self._capturas = {}
+        for nombre in capturas:
+            tex, ancho, alto, error = camera_gl.stage(self.gl).video(nombre, ctx)
+            if error:
+                self._avisar("video %s: %s" % (nombre, error))
+            if tex is not None:
+                self._capturas[nombre] = (tex, ancho, alto)
         for nombre in usados:
             v = self._video(nombre)
             if v is not None:
                 v.actualizar(ctx.ahora)
         for nombre in [n for n in self._videos if n not in usados]:
             self._videos.pop(nombre).cerrar()
+        return bool(partes or capturas)
 
     # --- uniforms and binding of a pass ---
     def _loc(self, pasada):
@@ -1846,6 +1766,8 @@ class Plan:
             l = loc("iChannelTime[%d]" % i)
             if l != -1:
                 gl.glUniform1f(l, float(t))
+        if pasada.camara:
+            camera_gl.stage(gl).upload(loc)
         l = loc("iTimeDelta")
         if l != -1:
             gl.glUniform1f(l, self._dt)
@@ -1877,13 +1799,12 @@ class Plan:
         self._n += 1
         self._dt = 0.0 if self._tiempo_prev is None else max(0.0, ctx.tiempo - self._tiempo_prev)
         self._tiempo_prev = ctx.tiempo
-        self._actualizar_videos(ctx)
         frame = self.iframe
-        hay_buffers = False
+        hay_buffers = self._actualizar_videos(ctx)
         try:
             if self._campo is not None:
                 try:
-                    hay_buffers = self._campo.update(ctx.params.get("_contours"), ctx.ancho / ctx.alto, ctx.dibujar)
+                    hay_buffers |= self._campo.update(ctx.params.get("_contours"), ctx.ancho / ctx.alto, ctx.dibujar)
                 except RuntimeError as e:
                     hay_buffers = True
                     self._avisar("contours: %s" % e)
@@ -1951,6 +1872,8 @@ class Plan:
             "canales": {n: {str(i): catalog.texto_canal(s) for i, s in sorted(p.canales.items())}
                         for n, p in self.pasada.items() if p.canales},
         }
+        if self._usa_camara:
+            info.update(camera_gl.movement())
         if self._videos:
             info["videos"] = {n: v.estado() for n, v in self._videos.items()}
         if self.avisos:

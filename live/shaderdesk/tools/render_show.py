@@ -54,8 +54,9 @@ def load_show(path):
 
 
 def check_camera_replay(doc, media=None):
-    from catalog import es_captura
+    from catalog import is_camera, uses_camera
 
+    shaders = Path(__file__).resolve().parents[1] / "shaders"
     for entry in [doc, *(doc.get("scenes") or [])]:
         if not isinstance(entry, dict):
             continue
@@ -65,11 +66,16 @@ def check_camera_replay(doc, media=None):
             for layer in layers:
                 if layer.get("enabled", True) and layer.get("source") == "live":
                     params = {**base, **layer.get("params", {})}
-                    if not params.get("clip") and es_captura(params.get("video")):
+                    if not params.get("clip") and is_camera(params.get("video")):
                         raise SystemExit("Camera replay detected: live layer with camera input")
-        elif (not base.get("clip") and es_captura(base.get("video"))
+                elif (layer.get("enabled", True) and layer.get("source") == "neon"
+                      and uses_camera(shaders, layer.get("shader") or entry.get("shader") or doc.get("shader"))):
+                    raise SystemExit("Camera replay detected: layer with a camera shader")
+        elif (not base.get("clip") and is_camera(base.get("video"))
               and "live" in (base.get("deckA"), base.get("deckB"))):
             raise SystemExit("Camera replay detected: live deck with camera input")
+        elif "neon" in (base.get("deckA", "neon"), base.get("deckB")) and uses_camera(shaders, entry.get("shader")):
+            raise SystemExit("Camera replay detected: camera shader")
     from portable_show import _collect_clip_names
     for name in _collect_clip_names(doc):
         if media is None or media.resolve(name) is None:

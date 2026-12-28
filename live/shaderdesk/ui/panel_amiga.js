@@ -20,6 +20,7 @@
     .am-title span,.am-note{font-size:var(--t13);color:var(--dim);line-height:1.45}
     .am-note{margin:8px 0 0}
     .am-note.warn{color:var(--warn)}
+    .am-link{display:inline-block;color:var(--accent);padding-block:calc((var(--touch) - 1.45em) / 2);margin-block:calc((1.45em - var(--touch)) / 2)}
     .am-note:empty{display:none}
     .am-conn{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
     .am-field{display:flex;flex-direction:column;gap:4px;font-size:var(--t12);color:var(--dim)}
@@ -117,7 +118,9 @@
     r.screen = E('div', { class: 'card' }, E('h2', {}, 'Its screen'), r.pic, r.picNote,
       E('div', { class: 'am-keys' }, E('button', { class: 'btn', type: 'button', onclick: picture }, 'Take a picture'),
         E('label', { class: 'row' }, r.live, 'Every 3 seconds')),
-      E('p', { class: 'am-note' }, 'A still over the network, to check what is on. To mix the Amiga into the show, plug its HDMI into a USB capture device: it appears as the video “captura0”.'));
+      E('p', { class: 'am-note' }, 'A still over the network, to check what is on. To mix the Amiga into the show, plug its HDMI into a USB capture device: it appears as the video “captura0”.'),
+      E('p', { class: 'am-note' }, 'The same HDMI input can take a camera: see the ',
+        E('a', { class: 'am-link', href: '#camera', onclick: e => { e.preventDefault(); App.select('camera'); } }, 'Camera page'), '.'));
 
     r.ctl = E('div');
     r.speed = E('input', { type: 'range', min: 0, max: 400, step: 5, 'aria-label': 'Speed of everything',

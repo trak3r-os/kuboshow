@@ -5,6 +5,7 @@ import os
 import re
 
 import brand_assets
+import camera
 import catalog
 import creatures_http
 import launchpad
@@ -25,7 +26,7 @@ class HttpError(Exception):
 
 RUTAS_POST = {}
 # Posts that leave the picture alone: they do not stop the walk that gets the show ready (prepare.py).
-WALK_GOES_ON = {"prepare", "preview", "input_", "banner", "hub", "midi_clock", "link", "timecode", "amiga",
+WALK_GOES_ON = {"prepare", "preview", "input_", "banner", "hub", "midi_clock", "link", "timecode", "amiga", "camera_command",
                 "av_output", "exports_submit", "pads_route", "triggers", "launchpad_config", "import_shader",
                 "image_delete", "brand_delete", "touch"}
 
@@ -254,6 +255,12 @@ def amiga(server, payload):
     if link is None:
         raise HttpError(503, "The Amiga link is not available on this desk.")
     return link.command(payload)
+
+
+@ruta_post("/api/camera")
+def camera_command(server, payload):
+    """Which camera is used and what cuts people out of it (camera.py lists the actions). Never part of a show."""
+    return camera.current().command(payload)
 
 
 @ruta_post("/api/creatures")

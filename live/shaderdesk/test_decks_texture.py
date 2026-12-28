@@ -1315,12 +1315,10 @@ class PruebasControlVideo(unittest.TestCase):
         self.paso(vhold=False)
         self.assertFalse(self.v.pausa)
 
-    def test_sin_duracion_o_en_directo_no_hace_nada(self):
+    def test_sin_duracion_no_hace_nada(self):
         self.v.dec.duracion = 0.0
         self.assertEqual(self.paso(vpos=0.0), [])
         self.assertEqual(self.paso(vpos=0.7), [])
-        self.v.dec.duracion, self.v.dec.vivo = 10.0, True
-        self.assertEqual(self.paso(vpos=0.9), [])
 
     def test_los_parametros_estan_en_el_modelo(self):
         import model

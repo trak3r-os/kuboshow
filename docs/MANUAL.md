@@ -329,6 +329,39 @@ Open **Layers** to compose up to six sources from bottom to top. Each layer has 
 
 **Stage preview** opens the draft in the Desk for **Take**. **Apply to program** updates the active saved scene or the show's default composition. Save the program as a scene to reuse a composition after Take. The scene keeps its layer stack and participates in cue fades, recording, offline export and projection mapping. Remove all layers and apply to switch back to the A/B decks.
 
+## Camera: people on the wall
+
+Plug in a webcam, or a camera into the HDMI capture stick, and whoever stands in front of it is on the wall: cut out from a green cloth, on fire, made of letters, or as a giant behind the windows. The **Camera** panel is in **Connect**.
+
+![Eighteen of the camera looks, drawn with the practice figure](img/camera-looks.jpg)
+
+**Which camera.** A USB webcam works as soon as it is plugged in; there is nothing to install or restart. An HDMI camera goes into the USB capture stick, the same one that takes the Amiga: unplug one, plug in the other, and whatever arrives is the picture. **Automatic** takes a webcam first and the HDMI input if there is none. **No camera** lets go of it. The **Practice figure** is a drawn dancer, to rehearse without a camera. If the camera is unplugged, the picture fades out, the show goes on, and it comes back by itself.
+
+**Cut people out.** There are two ways, and the switch **Cut-out** over the live picture shows the result over a chequered ground:
+
+- **Green cloth.** Hang a green or blue cloth, press **Find the cloth** or tap it in the picture. What films call chroma key. Light the cloth evenly, keep a metre between it and the person, and do not wear its colour. **Remove the green glow** takes the reflection of the cloth off skin and hair.
+- **Without a cloth.** Everybody leaves the picture, the desk learns the empty background after a countdown, and from then on whatever is different is a person. The camera must not move, so the background is forgotten if you turn, mirror, crop or change the shape of the picture. Tick **Hold the light** first: a camera that corrects its exposure changes the whole room. Clothes or skin of the same colour as the wall behind them come out with holes; a cloth is always cleaner.
+
+**On the wall.** Tap one of the camera looks, here or in the **Camera** tab of Play, which only appears while there is a camera. **Put me over what is on the wall** keeps the show and puts the cut-out person on top; **Take me off** returns to what there was. **Size**, **Left – right** and **Down – up** place the person in both, so the camera can also be a small window in a corner. Two videos cannot play at once, so a clip has to leave the wall before you can go over it.
+
+| Looks | |
+|---|---|
+| Cut out | Hologram, Clones, Aura, Silhouette, Invisible, Sticker, Shadow, Disintegrate, Spotlight, Backdrop (sunset, space, sea or disco), Plain |
+| Drawn | Comic, Pop Art, Sketch, Oil, Mosaic, Bricks, Neon, Engraving, ASCII, Low Poly |
+| Machines | Amiga, 8 Bit, Rutt-Etra, Matrix, TV Wall, CCTV, VHS, Thermal, LED Wall, Glitch, X-Ray |
+| Movement | Fire, Sparks, Snow, Letters, Water, Paint, Slit Scan, RGB Delay, Echo, Kaleidoscope, Tunnel, Funhouse |
+| With the house | Windows, Touch the House, Giant: they use the zones of the show |
+
+They are ordinary shaders: four knobs, Hue, music, zones, scenes, bindings. Without a cut-out they treat the whole picture, so they also work on the Amiga or on any other HDMI source.
+
+**Movement as an input.** `camera.motion` (how much moves), `camera.x` and `camera.y` (where) can drive any control, like a MIDI knob.
+
+**For shader authors.** Write `//! iChannel0 = camera` and call `camera(uv)`: colour, and the cut-out in alpha. `camera:flow`, `camera:past` and `camera:plate` add the movement, the last two and a half seconds and the empty background. The functions are described at the top of `live/shaderdesk/camera_glsl.py`. `python3 live/shaderdesk/tools/glcamera.py cam_mine --out sheets` draws yours with the practice figure and guesses its cost on a Pi 4.
+
+The settings of each camera are kept on the desk (`<data>/camera.json`) and not in the show. The learnt background is saved as a PNG next to that file. Nothing else of the camera is stored by itself, but what is on the wall is in the recordings you make and in the small pictures of the scenes. When [operator access](#operator-access-on-the-lan) is on, only the operator sees the live picture in the browser.
+
+Status: tested on a PC with the practice figure, with real footage of a green cloth played as if it were a camera (`KUBOSHOW_CAMERA_FILE=video.mp4`), with a simulated capture stick, the unit tests and Chromium. It has **not** been tried yet with a real webcam, with a camera in the HDMI stick or on a Raspberry Pi. From the time they take on the GPU of a PC, a look should need 10 to 30 ms per frame on a Pi 4, and preparing the picture 6 to 20 ms more; that guess can be wrong by a factor of three, so run **Get ready** with your camera before an event.
+
 ## Amiga
 
 The **Amiga** panel (**Connect**) plays an Amiga, real or emulated, that runs **DemoConfig**, a program with live demoscene effects and a small server on port 6800. Control goes over the network; the picture goes over a cable.
@@ -341,7 +374,7 @@ The **Amiga** panel (**Connect**) plays an Amiga, real or emulated, that runs **
 
 **With each scene.** Each scene can bring an effect and a text; **Use what is on** keeps the effect, controls, speed and text as they are on the Amiga at that moment. They are sent when the scene is launched, also by the auto-cycle, a trigger or a Launchpad pad. A trigger can play an effect directly, too.
 
-**Its picture in the show.** Plug the HDMI output of the Amiga into a USB capture device on the Pi and restart the desk: it becomes the video `captura0` (see `live/CAPTURA.md`). The picture in the panel is only a still.
+**Its picture in the show.** Plug the HDMI output of the Amiga into a USB capture device on the Pi: it becomes the video `captura0` (see `live/CAPTURA.md`), and also the [camera](#camera-people-on-the-wall), so every camera look works on its picture. The picture in the panel is only a still.
 
 **If the Amiga freezes or goes away** the show goes on. The panel says so, the desk keeps trying, and the last effect you asked for plays when the Amiga is back. Knob moves made meanwhile are forgotten.
 
@@ -996,7 +1029,7 @@ The ramps share canvas coordinates to compare extremes and blend. The chart foll
 
 - **Decks.** *Deck A* and *Deck B* each choose a source: `neon` (the active shader), `texture` (image or video), `object` (3D object), `text` (3D text), `grid` (procedural grid in perspective), and `live` (a USB capture; draws a discrete marker when there is none), and `sprite` (an animated alpha sprite sheet). `mix` goes from 0 (only A) to 1 (only B), and `blend` chooses `normal`, `add`, `screen`, `multiply`, or one of the alpha blends described in [Masks, sprites and keying](#masks-sprites-and-keying). All are normal parameters, so they can be linked to MIDI or audio and automated in the *Timeline*.
 - **Image and video.** The parameters `image`, `video`, and `fit` (`cover` or `contain`) come from what's in `assets/` at startup. Images are reduced to 1024 px max and saved in a 64 MB cache; video is decoded in a separate thread (PyAV or `ffmpeg`).
-- **Textures, buffers, and video as a channel.** A shader declares its passes and channels with directives `//!`, for example `//! pass A` and `//! iChannel0 = buffer:A filter=linear edge=clamp`, or `//! iChannel0 = texture:circuitos filter=mipmap edge=repeat`. A buffer can read itself to make feedback. The parameters `ch0` to `ch3` replace the final pass's channels (`auto` leaves what the shader declares). Examples: `eco_cromatico.glsl` and `refraccion_circuitos.glsl`. A USB HDMI capture appears as video `captura0` (`captura1`, etc.): use it in a *live* deck (`video = captura0`) or as a channel (`ch0 = video:captura0`). It is detected at startup and needs ffmpeg; see `live/CAPTURA.md`.
+- **Textures, buffers, and video as a channel.** A shader declares its passes and channels with directives `//!`, for example `//! pass A` and `//! iChannel0 = buffer:A filter=linear edge=clamp`, or `//! iChannel0 = texture:circuitos filter=mipmap edge=repeat`. A buffer can read itself to make feedback. The parameters `ch0` to `ch3` replace the final pass's channels (`auto` leaves what the shader declares). Examples: `eco_cromatico.glsl` and `refraccion_circuitos.glsl`. A USB HDMI capture appears as video `captura0` (`captura1`, etc.): use it in a *live* deck (`video = captura0`) or as a channel (`ch0 = video:captura0`). It needs ffmpeg; see `live/CAPTURA.md`. For a webcam, or to cut people out, use `camera` instead ([Camera](#camera-people-on-the-wall)).
 - **3D object.** `model` chooses between `beveled_cube`, `icosphere`, `prism`, `supershape`, `terrain`, `torus`, and `trefoil_knot` (the OBJs from `assets/models/`, regenerable with `make_models.py`) and `material` between `weave`, `cobre`, `cian`, `holograma`, and `cromo`. Also: X/Y/Z rotation, `scale`, `posX`/`posY`, `spin` (auto-rotation), `pulse` (scale hit with exponential decay, meant to be linked to `audio.beat`), and `luz` (azimuth).
 - **3D text.** With a deck in `text`, the title (`text`, up to 24 characters) is drawn extruded, with `depth` from 0.02 to 1.0 and the same object controls. It is only scaled to fit the screen, at 4:3 as well as 16:9, and the mesh is recalculated only when the text or depth changes. With **Auto rotation** at 0 it turns back until it faces the front. While a deck is `text`, the plain title in the corner is hidden to avoid duplication. The field on the Desk counts the letters and says when the wall will cut them. **Title X**, **Title Y** and **Title scale** move and resize the plain corner title (a larger scale enlarges its small letters, so it looks softer; for big text use the **Text** button).
 - **Triggers.** The **Triggers** panel (Advanced group) holds up to 64 rules. Press **+ New rule**, or, when there are no rules yet, tap one of the example rules and change it to taste. A rule reads like a sentence: **When** [a source] [goes up past, is above, drops below, is below, or pulses, every N] → [an action]. In API terms the conditions are `rise`, `above`, `fall`, `below` (a threshold of 0 to 1) and `every` N rises. The actions are: launch a scene, switch blackout on or off, set a control to a value (`set`), change the shader, show or hide deck A or B, change the 3D object, change the image, or show a text. **Test** fires the rule with a made-up signal, so you can check it with no equipment. "Is above" keeps firing while the level stays high, so add a wait. Under **More options**, **Ignore repeats for** sets a minimum wait (`cooldown`), **Undo after (0 = keep)** reverses the action after that time (`duration`), both from 0 to 60 s, and **Fire** chooses **Right away** or **On the next beat**.

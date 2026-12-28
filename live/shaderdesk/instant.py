@@ -36,6 +36,10 @@ WALLS = ("walls", "Your walls", "yellow")
 # Looks that answer to fingers on the /touch page: that page offers them, Play has no tab for them.
 TOUCH = ("touch", "Touch", "cyan")
 
+# Looks made of the picture of the camera: only the web offers them, and only when the desk has one.
+CAMERA = ("camera", "Camera", "white")
+EXTRA_MOODS = (WALLS, CAMERA)
+
 # id, label, pad colour: eight, one per pad of a row
 HITS = (
     ("flash", "Flash", "white"),
@@ -64,7 +68,8 @@ HIT_VALUES = {
 ACTIONS = ("look", "next", "surprise", "hit", "autopilot", "music", "tap", "back", "startup")
 STARTUP = ("resume", "autopilot")
 
-# name, shader, values that differ from the neutral look. LOOKS_PER_MOOD per mood: all of them hold 30 fps on a Pi 4.
+# name, shader, values that differ from the neutral look. LOOKS_PER_MOOD per mood: all of them hold 30 fps on a Pi 4
+# but the last three groups, which are new or measured off screen only.
 _CATALOGUE = {
     "party": (
         ("Disco tunnel", "disco_lights_tunnel", {}),
@@ -134,6 +139,32 @@ _CATALOGUE = {
         ("Whirls", "swirly_radial_mobius", {}),
         ("Spiral", "wacky_spiral_hsb_distanc", {}),
     ),
+    "camera": (                                     # the first eight have a key on the keyboard
+        ("Hologram", "cam_hologram", {}),
+        ("On fire", "cam_fire", {}),
+        ("Dance crew", "cam_clones", {}),
+        ("Neon tubes", "cam_neon", {}),
+        ("Comic", "cam_comic", {}),
+        ("Rainbow echo", "cam_echo", {}),
+        ("Word rain", "cam_letters", {}),
+        ("Giant", "cam_giant", {}),
+        ("Aura", "cam_aura", {}),
+        ("Pop art", "cam_popart", {}),
+        ("Body paint", "cam_paint", {}),
+        ("Glitter", "cam_sparks", {}),
+        ("Snowfall", "cam_snow", {}),
+        ("Mirror water", "cam_water", {}),
+        ("Fun mirrors", "cam_funhouse", {}),
+        ("Kaleidoscope", "cam_kaleidoscope", {}),
+        ("Coloured shadows", "cam_shadow", {}),
+        ("Sunset figure", "cam_silhouette", {}),
+        ("Amiga demo", "cam_amiga", {}),
+        ("8 bit", "cam_8bit", {}),
+        ("Heat camera", "cam_thermal", {}),
+        ("Wall of TVs", "cam_tvwall", {}),
+        ("In the windows", "cam_windows", {}),
+        ("Touch the house", "cam_touch_house", {}),
+    ),
 }
 LOOKS = tuple({"id": "%s_%d" % (mood, n), "name": name, "mood": mood, "shader": shader, "base": base}
               for mood, rows in _CATALOGUE.items() for n, (name, shader, base) in enumerate(rows, 1))
@@ -151,10 +182,18 @@ def touches(ident):
     return ident in _BY_ID and _BY_ID[ident]["mood"] == TOUCH[0]
 
 
+def uses_camera(ident):
+    return ident in _BY_ID and _BY_ID[ident]["mood"] == CAMERA[0]
+
+
+def shader(ident):
+    return _BY_ID[ident]["shader"]
+
+
 def catalogue():
     """What the web page needs to draw its buttons (static: it is not part of the state)."""
     return {
-        "moods": [{"id": ident, "label": label, "color": color} for ident, label, color in MOODS + (WALLS,)],
+        "moods": [{"id": ident, "label": label, "color": color} for ident, label, color in MOODS + EXTRA_MOODS],
         "looks": [{key: look[key] for key in ("id", "name", "mood", "shader")} for look in LOOKS],
         "hits": [{"id": ident, "label": label, "color": color} for ident, label, color in HITS],
         "seconds": list(SECONDS),
@@ -221,7 +260,7 @@ class InstantPlayer:
     def autopilot(self, cmd):
         """Applies the command; True when it needs a look now."""
         mood, seconds = cmd.get("mood", self._auto["mood"]), cmd.get("seconds", self._auto["seconds"])
-        if mood != "all" and mood not in MOOD_IDS and mood != WALLS[0]:
+        if mood != "all" and mood not in MOOD_IDS and mood not in (WALLS[0], CAMERA[0]):
             raise ValueError("unknown mood")
         if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not SECONDS[0] <= seconds <= SECONDS[1]:
             raise ValueError("seconds must be between %d and %d" % SECONDS)

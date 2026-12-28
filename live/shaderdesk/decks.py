@@ -257,6 +257,9 @@ class Neon(DeckSource):
         info = {"shader": self._id, "pedido": self._pedido, "error": self._error}
         if self._plan is not None:
             info["canales"] = self._plan.estado()
+            for key in ("motion", "motionHealthy"):     # of the camera, if the shader uses it
+                if key in info["canales"]:
+                    info[key] = info["canales"].pop(key)
             if info["canales"].get("aviso"):          # e.g. video without decoder: visible, not an error
                 info["aviso"] = info["canales"]["aviso"]
         return info

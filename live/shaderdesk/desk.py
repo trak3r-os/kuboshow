@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, unquote
 
 import agent_api
 import brand_assets
+import camera
 import catalog
 import creatures
 import creatures_http
@@ -100,6 +101,8 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             self._send_json(200, brand_assets.listing())
         elif self.path == "/api/amiga" or self.path.partition("?")[0] == "/api/amiga/screen.bmp":
             self._serve_amiga()
+        elif self.path == "/api/camera" or self.path.partition("?")[0] == "/camera.jpg":
+            self._serve_camera()
         elif self.path == "/api/agent":
             self._send_json(200, agent_api.catalog())
         elif self.path == "/mcp":
@@ -417,6 +420,31 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(image)
 
+    def _serve_camera(self) -> None:
+        """What the camera sees belongs to the operator, like everything it can be told to do."""
+        if not self.operator_access.authorized(self.headers):
+            self._send_json(401, {"error": "Unauthorized"})
+            return
+        path, _, query = self.path.partition("?")
+        if path == "/api/camera":
+            self._send_json(200, camera.current().status())
+            return
+        try:
+            image = camera.current().look(parse_qs(query).get("view", ["picture"])[0])
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+            return
+        if image is None:
+            self.send_response(204)             # no picture yet; asking again is enough
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(image)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(image)
+
     def _serve_staged_preview(self) -> None:
         if not self.operator_access.authorized(self.headers):
             self._send_json(401, {"error": "Unauthorized"})
@@ -650,6 +678,7 @@ class Handler(OperatorMixin, BaseHTTPRequestHandler):
             "controls": e.get("controls", {}),
             "uses_channels": e["uses_channels"],
             "follows_contours": "contornos" in e.get("channel_types", ()),
+            "uses_camera": "camera" in e.get("channel_types", ()),
             "runnable": catalog.runnable(e),
         }
         for key in ("user", "gpu_ms", "note", "test_ms"):
@@ -816,6 +845,7 @@ def main() -> None:
     store.av_output = AVOutput(args.recording_dir or data_dir / "recordings",
                                create_directory=args.recording_dir is None)
     store.exports = ExportJobs(store.av_output, store.songs)
+    camera.install(camera.CameraDesk(data_dir)).start()
     store.amiga = AmigaLink(str(data_dir / "amiga.json"))
     store.amiga.start()             # only if it was left switched on
     if not args.no_recovery:
@@ -878,6 +908,7 @@ def main() -> None:
         store.health.stop()             # before the hub goes down: that is not a fault
         store.av_output.close()
         store.amiga.stop()
+        camera.current().close()
         mgr.stop()
         store.preview.close()
         store.stage_preview.close()

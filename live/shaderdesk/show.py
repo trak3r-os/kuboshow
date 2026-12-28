@@ -14,6 +14,7 @@ from threading import RLock
 from uuid import uuid4
 
 import audio_presets
+import camera
 from creatures_http import launches as creatures_launches
 from event_settings import rundown_status
 from history import EditHistory, Gesture, document_edit
@@ -482,6 +483,7 @@ class Store(SessionState, ShowPerformance, ShowInstant, ShowOverlay, ShowPrepare
             "recovery": self.recovery.status() if self.recovery is not None else None,
             "health": self.health.snapshot if self.health else None,
             "game": self.game.status() if self.game else None,
+            "camera": camera.current().summary(),
             **self._prepare_state(),
         }
 

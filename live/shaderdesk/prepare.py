@@ -23,6 +23,7 @@ import uuid
 from pathlib import Path
 from statistics import median
 
+import camera
 import catalog
 import instant
 from effects import KEYS as EFFECT_KEYS, active
@@ -414,11 +415,18 @@ def check_files(doc, media, hub=None, problems=None):
                     if kind == "textura":
                         want("picture", value, name)
                     elif kind == "video" and value.startswith("captura"):
+                        source("capture", name)
+                    elif kind == "camera" or (kind, value) == ("video", camera.VIDEO):
                         source("camera", name)
+                if catalog.uses_camera(HERE / "shaders", shader):
+                    source("camera", name)
             elif deck == "live":
                 want("clip", params.get("clip"), name)
-                if not params.get("clip") and str(params.get("video", "")).startswith("captura"):
+                video = "" if params.get("clip") else str(params.get("video", ""))
+                if video == camera.VIDEO:
                     source("camera", name)
+                elif video.startswith("captura"):
+                    source("capture", name)
             elif deck == "texture":
                 want("picture", params.get("image"), name)
         for binding in scene.get("bindings") or ():
@@ -432,6 +440,8 @@ def check_files(doc, media, hub=None, problems=None):
             where = "zone " + str(zone.get("name"))
             if zone.get("mode") == "shader":
                 want("shader", zone.get("shader"), where=where)
+                if catalog.uses_camera(HERE / "shaders", zone.get("shader")):
+                    source("camera")
             for act in zone.get("acts") or ():
                 kind = {"video": "clip", "image": "picture", "shader": "shader"}.get(act["content"])
                 if kind:
@@ -474,10 +484,11 @@ def check_files(doc, media, hub=None, problems=None):
         config = (hub or {}).get(kind)
         if kind in words and config is not None and not config.get("enabled") and not (hub or {}).get("simulate"):
             text = "The show reacts to an input, but %s (Devices)." % words[kind]
-        elif kind == "camera" and not catalog.listar_capturas():
-            text = "The show uses a camera and none is connected."
-        else:
+        elif not (kind == "capture" and not catalog.listar_capturas()
+                  or kind == "camera" and not camera.current().present()):
             continue
+        else:
+            text = "The show uses a camera and none is connected."
         for scene in scenes:
             problems.add("input", text, scene)
     return problems

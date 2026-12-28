@@ -17,6 +17,7 @@ import instant   # noqa: E402
 # id, chip, words a search finds it by, pattern on title and file name, Play moods, titles added, titles left out.
 # The added and left-out titles were chosen looking at the thumbnails: names alone miss and mislead.
 THEMES = (
+    ("camera", "Camera", "camera webcam person people mirror green screen chroma key body", r"\bcam_", ("camera",), (), ()),
     ("christmas", "Christmas & snow", "christmas xmas navidad snow nieve winter",
      r"christmas|navidad|xmas|snow|nieve", (),
      ("Floating Sandbox Rain", "StarField02", "starzzzz", "Starfield Test 1", "Simple perlin night sky stars",

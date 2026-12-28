@@ -14,6 +14,9 @@ test('friendly source names', () => {
   assert.equal(L.describe('clock.phase.4').label, 'Phrase phase, 4 bars');
   assert.equal(L.describe('osc.fader1').label, 'OSC /fader1');
   assert.equal(L.describe('adc.0').label, 'Analog knob 1');
+  assert.equal(L.describe('camera.motion').label, 'Camera: movement');
+  assert.equal(L.describe('camera.y').label, 'Camera: where, bottom to top');
+  assert.equal(L.familyOf('camera.x'), 'camera');
   assert.equal(L.describe('mystery.x').familyLabel, 'Other');
 });
 
@@ -28,9 +31,9 @@ test('families and grouping', () => {
 });
 
 test('source validation matches the server rules', () => {
-  for (const ok of ['audio.beat', 'audio.b8', 'midi.cc.1.7', 'midi.pitch.2', 'osc.fader1', 'osc.a.b', 'gpio.3', 'pad.b.31', 'dmx.512', 'adc.7', 'clock.phase.16', 'lfo.4'])
+  for (const ok of ['audio.beat', 'audio.b8', 'midi.cc.1.7', 'midi.pitch.2', 'osc.fader1', 'osc.a.b', 'gpio.3', 'pad.b.31', 'dmx.512', 'adc.7', 'clock.phase.16', 'lfo.4', 'camera.motion', 'camera.x', 'camera.y'])
     assert.ok(L.isSource(ok), ok);
-  for (const bad of ['', 'audio.x', 'midi.cc.1', 'dmx.513', 'pad.a.16', 'lfo.5', 'osc./x', 'gpio.', null])
+  for (const bad of ['', 'audio.x', 'midi.cc.1', 'dmx.513', 'pad.a.16', 'lfo.5', 'camera.z', 'osc./x', 'gpio.', null])
     assert.ok(!L.isSource(bad), String(bad));
 });
 

@@ -203,6 +203,17 @@
         ['Rehearsal', 'Makes up sound and knob movement so you can try links and rules with no hardware.'],
         ['Show the address', 'The button in Connection puts the QR and the addresses on the projector for 30 seconds so the crew can open the desk.'],
       ] },
+    { id: 'camera', title: 'Camera',
+      summary: 'Put people on the wall: choose a camera, cut them out of the room, and tap a camera look.',
+      items: [
+        ['Which camera', 'A USB camera, one plugged into the HDMI capture stick, or a drawn practice figure that needs no camera. Plugging one in shows here by itself. No camera lets go of it.'],
+        ['Live picture', 'Picture is what the camera sees, Cut-out is what is kept of it, Movement shows where something moves.'],
+        ['Green cloth', 'Hang a cloth of one plain colour behind the people and press Find the cloth, or tap the cloth in the picture. Then move How much is cut until only the people are left.'],
+        ['Without a cloth', 'Press the learn button and get everybody out of the picture until it is done. Learn it again if the camera is bumped or the lights change. Hold the light stops the camera from changing its exposure by itself.'],
+        ['Put me over', 'Shows you on top of what is already on the wall. Take me off puts it back as it was.'],
+        ['Camera looks', 'Effects made for the camera. Tap one; the sliders under them change your size and place in them.'],
+        ['In the inputs', 'How much moves, and where, can move any control: link it in Inputs.'],
+      ] },
     { id: 'amiga', title: 'Amiga',
       summary: 'Play an Amiga that runs DemoConfig: its effects, its controls and its scrolling text.',
       items: [

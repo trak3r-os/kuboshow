@@ -31,7 +31,7 @@ class Catalogue(unittest.TestCase):
                              ["%s_%d" % (mood, n) for n in range(1, LOOKS_PER_MOOD + 1)])
         self.assertEqual(len({look["name"] for look in LOOKS}), len(LOOKS))
         self.assertEqual(len({look["shader"] for look in LOOKS}), len(LOOKS))
-        for _, _, color in instant.MOODS + instant.HITS + (instant.WALLS,):
+        for _, _, color in instant.MOODS + instant.HITS + instant.EXTRA_MOODS:
             self.assertIn(color, launchpad.COLORS)
 
     def test_looks_run_and_hold_the_frame_rate_on_the_pi(self):
@@ -40,7 +40,7 @@ class Catalogue(unittest.TestCase):
         for look in LOOKS:
             entry = catalog.find_entry(os.path.join(HERE, "shaders"), look["shader"])
             self.assertTrue(entry and catalog.runnable(entry), look["shader"])
-            if look["mood"] not in (instant.WALLS[0], instant.TOUCH[0]):    # measured off screen only, or new
+            if look["mood"] not in (instant.WALLS[0], instant.TOUCH[0], instant.CAMERA[0]):    # measured off screen only, or new
                 self.assertGreaterEqual(measured[look["shader"]]["fps_min"], 29, look["shader"])
             for key, value in look["base"].items():
                 checked(key, value)

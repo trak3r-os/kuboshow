@@ -13,6 +13,8 @@ from glreal import glReadPixels
 from mesa import pbuffer
 from renderer import Renderer
 from show import Store
+import camera
+import camera_gl
 import catalog
 import instant
 
@@ -41,10 +43,14 @@ def renderizar(ids, folder, looks=False):
     store = Store(clock=lambda: now[0])
     store.update({"text": "", "deckA": "neon", "hue": .55, "level": .7, "mix": 0})
     rgba = ctypes.create_string_buffer(W * H * 4)
+    desk = camera.install(camera.CameraDesk())          # the practice figure plays the person in front of the camera
+    desk.command({"action": "select", "id": camera.PRACTICE})
     with pbuffer(W, H):
         renderer = Renderer("miniaturas", store, ROOT / "neon.glsl")
         renderer.init(W, H)
         gl = renderer._gl
+        ago = [0.0]                     # the dancer has a clock of their own, to be caught always at the same step
+        camera_gl.stage(gl).clock = lambda: now[0] - ago[0]
         try:
             for index, ident in enumerate(ids):
                 renderer._decks.liberar()
@@ -58,6 +64,10 @@ def renderizar(ids, folder, looks=False):
                 renderer._last_seconds = origin
                 if (instant.touches(ident) if looks else "iTouch" in catalog.load_source(str(ROOT / "shaders"), ident)):
                     origin = draw_with_two_fingers(store, renderer, now, origin)
+                elif instant.uses_camera(ident) if looks else ident.startswith("cam_"):
+                    start, steps = MOMENT.get(instant.shader(ident) if looks else ident, (109.4, 95))
+                    ago[0] = now[0] - start
+                    origin = dance(renderer, now, origin, steps)
                 for frame in range(16):
                     renderer.render(frame, origin + frame / 25)
                 renderer.render(62, origin + 2.5)
@@ -73,6 +83,19 @@ def renderizar(ids, folder, looks=False):
                 print(ident)
         finally:
             renderer._decks.liberar()
+
+
+# Where the dance starts and how many steps it lasts, for the shaders that need another moment: a fast arm, or the
+# person half gone.
+MOMENT = {"cam_sparks": (110.85, 95), "cam_paint": (112.2, 95), "cam_disintegrate": (109.4, 32)}
+
+
+def dance(renderer, now, origin, steps):
+    """A shader for the camera needs somebody who has been moving for a while: trails, fire and snow come from that."""
+    for step in range(steps):
+        now[0] += 1 / 25
+        renderer.render(step, origin + step / 25)
+    return origin + steps / 25
 
 
 def draw_with_two_fingers(store, renderer, now, origin):

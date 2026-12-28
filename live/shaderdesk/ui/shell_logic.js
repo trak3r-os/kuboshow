@@ -6,11 +6,11 @@ const ShellLogic = (() => {
   const RAIL_GROUPS = [
     { id: 'start', label: 'Start', panels: ['play', 'guide'] },
     { id: 'build', label: 'Build', panels: ['mesa', 'scenes', 'proj', 'timeline', 'lib'] },
-    { id: 'connect', label: 'Connect', panels: ['launchpad', 'inputs', 'devices', 'amiga'] },
+    { id: 'connect', label: 'Connect', panels: ['launchpad', 'inputs', 'devices', 'camera', 'amiga'] },
     { id: 'live', label: 'Live', advanced: true, panels: ['workspace', 'clips', 'morph', 'macros', 'event'] },
     { id: 'advanced', label: 'Advanced', advanced: true, panels: ['layers', 'song', 'tempo', 'arrangement', 'triggers'] },
   ];
-  const BASIC = ['play', 'guide', 'mesa', 'scenes', 'proj', 'timeline', 'inputs', 'lib', 'devices', 'launchpad', 'amiga'];
+  const BASIC = ['play', 'guide', 'mesa', 'scenes', 'proj', 'timeline', 'inputs', 'lib', 'devices', 'launchpad', 'camera', 'amiga'];
 
   /* panels: [{id, order}] → [{id, label, advanced, ids:[...]}] (empty groups dropped), in rail order. */
   const railLayout = panels => {
