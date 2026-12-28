@@ -17,7 +17,8 @@
 ![Inputs](https://img.shields.io/badge/inputs-MIDI%20%C2%B7%20audio%20%C2%B7%20OSC%20%C2%B7%20GPIO-ff3d9a)
 ![Multi-projector](https://img.shields.io/badge/multi--projector-crop%20%C2%B7%20blend%20%C2%B7%20homography%20%C2%B7%20mesh-8a5cf6)
 ![systemd](https://img.shields.io/badge/startup-systemd-30D475?logo=linux&logoColor=white)
-![Shaders](https://img.shields.io/badge/shaders-CC%20BY--NC--SA%203.0-EF9421?logo=creativecommons&logoColor=white)
+[![Original code: GPL-3.0](https://img.shields.io/badge/own%20code-GPL--3.0-blue)](LICENSE)
+[![Shaders and assets: individual licenses](https://img.shields.io/badge/shaders%20%26%20assets-individual%20licenses-EF9421)](#shaders-and-licenses)
 ![Status](https://img.shields.io/badge/status-in%20development-yellow)
 
 <br>
@@ -350,13 +351,17 @@ The previous batch of 190 shaders, from `seanmemery/shader_dataset`, keeps its o
 
 A second batch of 60 shaders, also from `seanmemery/shader_dataset`, follows the same rules: origin header, four controls (`mando1..4`), CC BY-NC-SA 3.0 (the Shadertoy default) and private research use only. They were selected from 43,482 candidates, compile under Mesa and cost at most about 14 ms at 640x360 (and 30 ms at 800x600) on the Raspberry Pi 4 (V3D), measured with `tools/medir_lote.py`. At 1280x720 on DRM, 51 of the 60 hold 25 fps and are in the Library (525 shaders in total). The other 9 (`fractal_kaleidoscope`, `hyperbolic_poincare`, `led_matrix_circles`, `palette_kaleido_lace`, `random_circle_blobs`, `refractive_rays`, `submarine_underwater`, `turbulent_marble_swirl`, `turing_color_cells`) stay out of the Library but run if you load them by name.
 
-KuboShow's original shaders keep their declared licenses. `eco_cromatico` uses feedback buffers and `refraccion_circuitos` shows textures as a channel. The original backgrounds are used in demos with tempo and cues.
+KuboShow's original shaders are GPL-3.0-only unless they already carry a separately declared license; existing license notices remain in effect. `eco_cromatico` uses feedback buffers and `refraccion_circuitos` shows textures as a channel. The original backgrounds are used in demos with tempo and cues.
 
 Open **Library → Demos → Generative studies** for Magnetic Etching, Diffusion Garden and a cue that applies Ink Edges and Screen Print. [Controls and inspiration](docs/MANUAL.md#generative-studies).
 
 The renderer builds on [shaderbang](https://github.com/astefanutti/shaderbang), MIT licensed. The 3D text offers twelve typefaces; each keeps its license text (DejaVu, SIL OFL…) in `live/shaderdesk/assets/fonts/`. The project generates nineteen of the 3D models (`make_models.py`, MIT); nine come from Keenan Crane's repository and eighteen from Poly Haven, decimated to about 5000 triangles (all CC0; credits in `live/shaderdesk/assets/models/CREDITOS.txt`). The project generates the ten neon emblems in `assets/` (helm, anchor, lighthouse, compass rose, projector, retro sun…) with `live/shaderdesk/make_emblemas.py` (MIT), and they serve as deck images or shader channels. The material textures come from [Poly Haven](https://polyhaven.com) (CC0); their attribution is in `live/shaderdesk/assets/TEXTURAS-CC0.txt`.
 
-No license has been declared yet for KuboShow Live's own code.
+### License scope
+
+KuboShow Live's own code is licensed under the **GNU General Public License, version 3 (GPL-3.0-only)**; see [LICENSE](LICENSE). Files already carrying a separate explicit license retain that license.
+
+Third-party contributions, dependencies, imported shaders, fonts, textures, models, and media retain their respective original licenses and attribution requirements. The GPL notice for KuboShow Live does not relicense third-party material, remove existing restrictions, or grant rights to material without a declared license. In particular, do not use CC BY-NC-SA shaders commercially; select assets whose individual licenses permit your intended use. Keep the corresponding copyright, attribution, and license notices when redistributing them.
 
 ### Projection geometry
 
