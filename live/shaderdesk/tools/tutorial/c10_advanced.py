@@ -107,7 +107,7 @@ def play(s):
 
     s.say("A macro moves several controls with one slider. This one, Energy, raises the speed, the colour and an effect together.")
     page.evaluate("App.post('/api/overlay', { text: null })")
-    show = shows.get(s.url, "/api/state")["show"]              # not before: a macro holds its controls, and XY Morph moves the same ones
+    show = shows.get(s.url, "/api/state")["show"]              # not before: a macro holds its controls from the moment it exists
     show["performance"]["macros"] = [MACRO]
     shows.post(s.url, "/api/configure", show)
     s.panel("Macros", after=.8)
