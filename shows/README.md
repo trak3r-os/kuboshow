@@ -62,7 +62,7 @@ A demo that never ends makes the Amiga restart (`WATCHDOG`), and so does one tha
 
 On the Pi 4 at 800 × 600, with the Amiga on a Raspberry Pi 3 and an MS2109 capture stick:
 
-- Amiga Live ran for 10 h 45 min on its first night, 605 programs, and stopped when a demo wrote over the name of its screen. That is corrected and was reproduced and tested on the same machine; a second whole night is still to be done.
+- Amiga Live ran for 10 h 45 min on its first night, 605 programs, and stopped when a demo wrote over the name of its screen. That is corrected and was reproduced and tested on the same machine. The next run stopped after about an hour with the same demo on (Concrete), and the cause was not found, so that demo is off the list. A second whole night is still to be done.
 - The wall held 33 fps on average in every hour of that night, the Amiga's own messages run at 50. A message is on the wall 2 to 4 s after it is approved.
 - Super Demo runs at 27 to 31 fps. Christmas Megademo runs at 16 to 20 fps in most of its scenes, below the 25 fps target.
 - Guests were simulated, up to 30 at once; it has not been used with a real audience yet.
