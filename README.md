@@ -45,31 +45,29 @@ The full usage and installation guide is in the [manual](docs/MANUAL.md).
 
 ## Video tutorial
 
-Eleven chapters, 22 minutes in all, with a synthetic voice and captions in English. The players start without sound: unmute them.
+<p align="center"><a href="https://no3z.github.io/KuboShow-Live/"><img src="docs/img/tutorial/watch.jpg" alt="Watch it all: the whole desk in 22 minutes" width="880"></a></p>
+
+Or go straight to a chapter:
 
 <table>
   <tr>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/e0837d69-da03-4666-ba92-094b79384e75"></video><b>1. A tour of the desk</b><br>2:35 · The bars, search, help, health, appearance and the desk on a phone.</td>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/684c4686-fb06-4c7f-9229-b1f042082c08"></video><b>2. Play: a picture in one tap</b><br>1:45 · Looks, moods, held effects, autopilot and moving with the music.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#1"><img src="docs/img/tutorial/01.jpg" alt="A tour of the desk"></a><br><b>1. A tour of the desk</b><br>2:35 · The bars, search, help, health, appearance and the desk on a phone.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#2"><img src="docs/img/tutorial/02.jpg" alt="Play: a picture in one tap"></a><br><b>2. Play: a picture in one tap</b><br>1:45 · Looks, moods, held effects, autopilot and moving with the music.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#3"><img src="docs/img/tutorial/03.jpg" alt="Create event: your first show"></a><br><b>3. Create event: your first show</b><br>1:39 · A checklist from an empty desk to a saved show.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/c011a67e-3108-4bbb-90ef-d9da439c65bb"></video><b>3. Create event: your first show</b><br>1:39 · A checklist from an empty desk to a saved show.</td>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/5d8eb752-ee42-4e1e-b1ae-d106848bb4b9"></video><b>4. The Desk: building a look</b><br>2:07 · Shader, effects, decks and mix, text, logos and controls.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#4"><img src="docs/img/tutorial/04.jpg" alt="The Desk: building a look"></a><br><b>4. The Desk: building a look</b><br>2:07 · Shader, effects, decks and mix, text, logos and controls.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#5"><img src="docs/img/tutorial/05.jpg" alt="Scenes, cues and the show itself"></a><br><b>5. Scenes, cues and the show itself</b><br>1:34 · Fades, transitions, Go and getting the show ready.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#6"><img src="docs/img/tutorial/06.jpg" alt="Projection: fitting the wall"></a><br><b>6. Projection: fitting the wall</b><br>2:20 · Corners, zones over windows and doors, frames and acts in time.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/08d0e7ca-4efe-44ee-9e67-9a1e0fdf3efc"></video><b>5. Scenes, cues and the show itself</b><br>1:34 · Fades, transitions, Go and getting the show ready.</td>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/2f512d7a-68be-4764-8c8c-014317648438"></video><b>6. Projection: fitting the wall</b><br>2:20 · Corners, zones over windows and doors, frames and acts in time.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#7"><img src="docs/img/tutorial/07.jpg" alt="A building, from your phone"></a><br><b>7. A building, from your phone</b><br>1:49 · One photo finds the windows; ready looks and living walls.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#8"><img src="docs/img/tutorial/08.jpg" alt="Movement: time, sound and rules"></a><br><b>8. Movement: time, sound and rules</b><br>2:31 · Animate, the timeline, sound, MIDI, OSC, tempo and triggers.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#9"><img src="docs/img/tutorial/09.jpg" alt="The Library: your content"></a><br><b>9. The Library: your content</b><br>1:36 · Clips, logos, projects, shaders, export and recording.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/d2d9429e-a744-4760-82ea-73e7b4dec108"></video><b>7. A building, from your phone</b><br>1:49 · One photo finds the windows; ready looks and living walls.</td>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/c531fc32-aacf-4d77-820b-9444729ee59f"></video><b>8. Movement: time, sound and rules</b><br>2:31 · Animate, the timeline, sound, MIDI, OSC, tempo and triggers.</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/ede68c18-af3e-4de6-ab46-3e6e6b474125"></video><b>9. The Library: your content</b><br>1:36 · Clips, logos, projects, shaders, export and recording.</td>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/412595cf-0998-4334-8c41-bf85422db6bb"></video><b>10. Advanced: tools for bigger shows</b><br>2:07 · Layers, XY Morph, Launchpad, Song, Event, Macros and Amiga.</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/ae4c3b73-d64c-4705-bc3a-fe99966b2dda"></video><b>11. The audience takes part</b><br>1:50 · Painting, games and drawings from the guests' phones.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#10"><img src="docs/img/tutorial/10.jpg" alt="Advanced: tools for bigger shows"></a><br><b>10. Advanced: tools for bigger shows</b><br>2:07 · Layers, XY Morph, Launchpad, Song, Event, Macros and Amiga.</td>
+    <td width="33%" valign="top"><a href="https://no3z.github.io/KuboShow-Live/#11"><img src="docs/img/tutorial/11.jpg" alt="The audience takes part"></a><br><b>11. The audience takes part</b><br>1:50 · Painting, games and drawings from the guests' phones.</td>
   </tr>
 </table>
 
