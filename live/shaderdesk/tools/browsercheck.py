@@ -445,6 +445,16 @@ def test_zone_morph(page):
     until("z[0].morph")
     press("Remove morph")
     until("!z[0].morph")
+    # A facade look fills the wall with a zone of its own: the living wall goes over it, and under the windows.
+    assert page.request.post(url + "/api/configure", data={"duration": 20, "outputs": [{"zones": [
+        {"name": "Wall", "mode": "scene", "points": [[0, 0], [1, 0], [1, 1], [0, 1]]},
+        {"name": "Window", "mode": "color", "color": "#ffad57", "points": square(.4)}]}]}).ok
+    page.reload()
+    page.get_by_role("button", name="Zones", exact=True).click()
+    page.get_by_role("group", name="Zone shape").get_by_role("button", name="Living wall").click()
+    chooser.get_by_role("button", name="Facade Rain", exact=True).click()
+    until("z.map(s => s.name).join() === 'Wall,Living wall,Window' && z[1].shader === 'facade_rain'")
+    chooser.get_by_role("button", name="Keep").click()
     assert page.request.post(url + "/api/configure", data=previous).ok
     page.reload()
 
@@ -559,6 +569,7 @@ def test_zone_crossfades(page):
     page.get_by_role("button", name="Zones", exact=True).click()
     page.get_by_role("button", name="Animate", exact=True).click()
     page.get_by_role("button", name="Blue wash", exact=True).click()
+    expect(page.locator(".za")).not_to_contain_text("undefined")
     page.get_by_label("Start transition").select_option("crossfade")
     duration = page.get_by_label("Crossfade duration (s)")
     expect(duration).to_have_value("0.5")

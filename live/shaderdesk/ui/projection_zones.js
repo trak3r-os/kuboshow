@@ -241,10 +241,14 @@
             const at = wall();
             if (at < 0 && zones.length >= limit) return error('Zone limit reached.');
             if (at < 0 && zones.filter(zone => zone.mode === 'shader').length >= shaderLimit) return error(ZoneLogic.SHADER_FULL);
+            // Over whatever already fills the wall (a facade look has such a zone) and under the windows and doors.
+            const small = zones.findIndex(zone => ZoneLogic.areaOf(zone.points) <= .9);
+            const place = at >= 0 ? at : small < 0 ? zones.length : small;
             handle = -1;
-            selection = Math.max(at, 0);
+            selection = place;
             commit(at >= 0 ? zones.map((zone, index) => index === at ? {...zone, shader} : zone) :
-              [{...newZone(ZoneLogic.shapePoints('full'), 'shader'), name: ZoneLogic.uniqueName(zones.map(z => z.name), 'Living wall'), shader}, ...zones]);
+              [...zones.slice(0, place), {...newZone(ZoneLogic.shapePoints('full'), 'shader'),
+                name: ZoneLogic.uniqueName(zones.map(z => z.name), 'Living wall'), shader}, ...zones.slice(place)]);
           }});
       }
       const emptyNote = el('p', {class: 'pz-empty'},

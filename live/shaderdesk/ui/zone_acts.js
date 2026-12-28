@@ -573,7 +573,7 @@
               : number('Fade in (s)', act.fadeIn, 0, length, fadeIn => patch({fadeIn})),
             number('Fade out (s)', act.fadeOut, 0, length, fadeOut => patch({fadeOut})),
             fadesToNext && el('span', {class: 'pj-note'}, `Crossfades into ${fadesToNext}`)),
-          outline?.el,
+          outline ? outline.el : '',
           ['video', 'shader'].includes(act.content) ? el('div', {class: 'za-fields'},
             number('Media offset (s)', act.offset, 0, 86400, offset => patch({offset})),
             number('Media speed', act.speed, .1, 4, speed => patch({speed}))) : '',

@@ -4,6 +4,8 @@ Usage and installation manual. The project presentation is in the [README](../RE
 
 Web-based desk for preparing an event and launching video or generated scenes on a Raspberry Pi 4 with 1 GB. The projector connects via HDMI to the Pi. The operator can close the browser or switch devices while playback continues.
 
+Prefer to watch? The [video tutorial](../README.md#video-tutorial) goes through every panel in eleven short chapters.
+
 ## Quick start: your first show in five steps
 
 With the Pi on and the projector connected, open the selector at `http://PI-IP:8079` and press **Open the desk** (or go straight to `http://PI-IP:8090`). The desk opens on **Play**, for a picture in one tap (see the next section). To build your own show, open **Create event**, a checklist that follows the steps below. A step ticks itself off when the show has what it needs, and the next one opens (the looks step stays open so you can add more scenes; press its **Next: …** button when you are done). Each open step has a **Next: …** button (**Skip to: …** while it is not done), finished steps fold into a one-line summary, and **?** opens help at any time. If the projector is off, the desk still works in preparation mode: see *Starting without a projector* below.

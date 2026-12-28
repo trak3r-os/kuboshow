@@ -42,6 +42,28 @@ Optional operator access on the LAN protects editing and projection control.
 
 The full usage and installation guide is in the [manual](docs/MANUAL.md).
 
+## Video tutorial
+
+The whole web interface, explained step by step: 11 short chapters, 22 minutes in all, with a synthetic voice and captions in English. Start with the first one, or go straight to what you need.
+
+<p align="center"><a href="docs/video/01-tour.mp4"><img src="docs/img/tutorial.gif" alt="Moments of the tutorial: a look on the wall, zones, a building lit from a phone and drawings that swim on the wall" width="720"></a><br><b>Press the picture to open chapter 1.</b></p>
+
+| | Chapter | What it shows | Length |
+|---|---|---|---|
+| 1 | [**A tour of the desk**](docs/video/01-tour.mp4) | The left bar, the top bar, search, help, health, appearance and the desk on a phone | 2:35 |
+| 2 | [**Play: a picture in one tap**](docs/video/02-play.mp4) | Looks, moods, held effects, autopilot and the picture that moves with the music | 1:45 |
+| 3 | [**Create event: your first show**](docs/video/03-event.mp4) | A checklist from an empty desk to a saved show: name, projector, looks, scenes | 1:39 |
+| 4 | [**The Desk: building a look**](docs/video/04-desk.mp4) | Shader, effects, live monitor, decks and mix, text, logos and the controls of each look | 2:07 |
+| 5 | [**Scenes, cues and the show itself**](docs/video/05-scenes.mp4) | Scenes and cues, <i>Go</i>, fades and transitions, <i>Get the show ready</i> | 1:34 |
+| 6 | [**Projection: fitting the wall**](docs/video/06-projection.mp4) | Corners and keystone, zones over windows and doors, frames, morphs and acts in time | 2:20 |
+| 7 | [**A building, from your phone**](docs/video/07-building.mp4) | One photo with a phone finds the windows; ready looks, lining up, living walls | 1:49 |
+| 8 | [**Movement: time, sound and rules**](docs/video/08-motion.mp4) | Animate, the timeline, sound, MIDI and OSC, links, tempo and triggers | 2:31 |
+| 9 | [**The Library: your content**](docs/video/09-library.mp4) | Clips, logos, projects, 500 shaders and how to import yours, export, recording | 1:36 |
+| 10 | [**Advanced: tools for bigger shows**](docs/video/10-advanced.mp4) | Layers, XY Morph, Launchpad, Song, Arrangement, Event, Macros, Clips, Live Workspace, Amiga | 2:07 |
+| 11 | [**The audience takes part**](docs/video/11-audience.mp4) | Painting on the wall, games on the windows and drawings that come alive, from the guests' phones | 1:50 |
+
+GitHub opens each chapter in its file page; if the player does not start there, use **Download raw file**. The videos are recorded from the real interface by a script, with simulated inputs and a drawn building, so they can be made again when the desk changes: `python3 live/shaderdesk/tools/tutorial/make.py --help`.
+
 ## Screenshots
 
 > All screenshots are real: the output was rendered with Mesa EGL via `--mesa` and the panels were captured with Chromium on a desk with a small "Saturday gala" show loaded and simulated inputs. `python3 live/shaderdesk/tools/docshots.py --out docs/img` regenerates them.
@@ -211,7 +233,7 @@ live/
 │   ├── ui/             interface panels
 │   ├── shaders/        607 shaders (cited Shadertoy ones, imported batches under CC BY-NC-SA and KuboShow originals)
 │   ├── demos/, assets/ demos, textures, video, OBJ objects and the 3D text font
-│   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext and glproyeccion (checks on Mesa)
+│   └── tools/          glcheck, glrender, gldecks, globject, glchannels, gltext and glproyeccion (checks on Mesa); tutorial/ records the videos
 └── deploy/             installer and systemd service template
 shows/                  complete shows for events, demos and a real Amiga, with their build scripts
 ```
