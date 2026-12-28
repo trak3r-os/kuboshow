@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KuboShow Live video tutorial</title>
+<meta name="description" content="The whole KuboShow Live desk explained in 22 minutes: eleven chapters that play one after another.">
+<meta property="og:title" content="KuboShow Live video tutorial">
+<meta property="og:description" content="The whole desk explained in 22 minutes, in eleven chapters.">
+<meta property="og:image" content="img/tutorial/cover.jpg">
+<style>
+@font-face{font-family:"Desk Tech";src:url(fonts/font_tech_700.woff2) format("woff2");font-weight:700;font-display:swap;size-adjust:112%}
+@font-face{font-family:"Desk Condensed";src:url(fonts/font_condensed.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0a0d12;--panel:#121821;--line:#232c38;--ink:#fbf7ee;--soft:#aab6c3;--amber:#ffb84d;--teal:#2ee6c5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 "Desk Condensed",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--amber);text-underline-offset:3px}
+h1,h2,.now b{font-family:"Desk Tech","Desk Condensed",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+header,main,footer{width:min(1240px,100% - 32px);margin-inline:auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding:18px 0}
+header img{height:38px;width:auto;margin-right:auto;display:block}
+header a{color:var(--soft);text-decoration:none;padding:10px 0}
+header a:hover{color:var(--ink)}
+/* the picture never pushes its bar and its title out of the window */
+.stage{position:relative;width:min(100%,(100vh - 236px)*16/9);min-width:min(100%,560px);margin-inline:auto;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+.stage video{width:100%;height:100%;display:block}
+.cover{position:absolute;inset:0;width:100%;border:0;padding:clamp(18px,4.5vw,60px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:clamp(8px,1.6vw,20px);text-align:left;background:linear-gradient(80deg,#070a0ff2 18%,#070a0fa6 45%,#070a0f00 72%),url(img/tutorial/cover.jpg) center/cover}
+.cover h1{font-size:clamp(26px,5vw,60px);max-width:7.6em}
+.cover span{max-width:21em;color:#d5dde6;font-size:clamp(15px,1.7vw,21px)}
+.cover i{display:inline-flex;align-items:center;gap:12px;font-style:normal;font-weight:700;font-size:clamp(16px,1.7vw,21px);color:#241500;background:var(--amber);border-radius:999px;padding:.62em 1.3em .62em 1.05em}
+.cover i::before{content:"";border:solid transparent;border-width:.5em 0 .5em .82em;border-left-color:#241500}
+.cover:hover i{background:#ffc877}
+.cover[hidden]{display:none}
+.bar{display:flex;gap:3px;margin:14px 0 0}
+.bar button{flex:var(--d) 1 0;height:26px;padding:9px 0;border:0;background:none}
+.bar button::before{content:"";display:block;height:8px;border-radius:3px;background:linear-gradient(90deg,var(--amber) var(--p,0%),#2b3542 var(--p,0%))}
+.bar button:hover::before{box-shadow:0 0 0 2px #56657a}
+.now{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:8px 0 44px}
+.now p{margin:0;flex:1 1 300px}
+.now b{display:block;font-size:clamp(21px,2.4vw,28px)}
+.now span,.chapters span{color:var(--soft)}
+.now button{border:1px solid var(--line);background:var(--panel);border-radius:8px;min-height:44px;padding:8px 18px}
+.now button:hover:not(:disabled){border-color:#56657a}
+.now button:disabled{opacity:.4;cursor:default}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:18px}
+.chapters{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:26px 20px}
+.chapters button{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
+.chapters div{position:relative;border-radius:8px;overflow:hidden;border:2px solid var(--line);margin-bottom:10px}
+.chapters img{display:block;width:100%;aspect-ratio:1.95;object-fit:cover}
+.chapters em{position:absolute;right:8px;bottom:8px;font-style:normal;font-variant-numeric:tabular-nums;font-size:15px;line-height:1;padding:5px 7px;border-radius:5px;background:#05070ae6}
+.chapters b{display:block;font-size:19px;line-height:1.25}
+.chapters button:hover div{border-color:#56657a}
+.chapters [aria-current] div{border-color:var(--amber)}
+.chapters [aria-current] b{color:var(--amber)}
+footer{color:var(--soft);padding:44px 0 56px;max-width:none}
+footer p{max-width:70ch;margin:0 0 8px}
+@media(max-width:600px){.stage{min-width:0}.bar{gap:2px}.cover span{display:none}.chapters{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.chapters span{display:none}.chapters b{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <img src="img/kuboshow-logo.svg" alt="KuboShow Live">
+  <a href="https://github.com/no3z/KuboShow-Live">Project on GitHub</a>
+  <a href="https://github.com/no3z/KuboShow-Live/blob/main/docs/MANUAL.md">Manual</a>
+</header>
+<main>
+  <div class="stage">
+    <video id="video" controls playsinline preload="metadata" src="video/01-tour.mp4"></video>
+    <button class="cover" id="cover" type="button"><h1>The whole desk in 22 minutes</h1><span>Eleven chapters, one after another. Voice and captions in English.</span><i>Watch it all</i></button>
+  </div>
+  <div class="bar" id="bar"></div>
+  <div class="now">
+    <p><b id="title"></b><span id="where"></span></p>
+    <button id="back" type="button">Previous</button>
+    <button id="next" type="button">Next chapter</button>
+  </div>
+  <h2>Chapters</h2>
+  <ol class="chapters" id="chapters"></ol>
+</main>
+<footer>
+  <p>Recorded from the real interface by a script, with a synthetic voice, simulated inputs and a drawn building.</p>
+</footer>
+<script>
+{
+  // file, title, seconds, what it shows
+  const chapters = [
+    ['01-tour', 'A tour of the desk', 155.74, 'The bars, search, help, health, appearance and the desk on a phone'],
+    ['02-play', 'Play: a picture in one tap', 105.11, 'Looks, moods, held effects, autopilot and moving with the music'],
+    ['03-event', 'Create event: your first show', 99.65, 'A checklist from an empty desk to a saved show'],
+    ['04-desk', 'The Desk: building a look', 127.9, 'Shader, effects, decks and mix, text, logos and controls'],
+    ['05-scenes', 'Scenes, cues and the show itself', 94.86, 'Fades, transitions, Go and getting the show ready'],
+    ['06-projection', 'Projection: fitting the wall', 140.18, 'Corners, zones over windows and doors, frames and acts in time'],
+    ['07-building', 'A building, from your phone', 109.28, 'One photo finds the windows; ready looks and living walls'],
+    ['08-motion', 'Movement: time, sound and rules', 151.86, 'Animate, the timeline, sound, MIDI, OSC, tempo and triggers'],
+    ['09-library', 'The Library: your content', 96.49, 'Clips, logos, projects, shaders, export and recording'],
+    ['10-advanced', 'Advanced: tools for bigger shows', 127.07, 'Layers, XY Morph, Launchpad, Song, Event, Macros and Amiga'],
+    ['11-audience', 'The audience takes part', 110.78, 'Painting, games and drawings from the guests\' phones'],
+  ];
+  const $ = id => document.getElementById(id), video = $('video'), cover = $('cover');
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const total = chapters.reduce((sum, c) => sum + c[2], 0);
+  const start = n => chapters.slice(0, n).reduce((sum, c) => sum + c[2], 0);
+  let now = 0, ahead = null;
+
+  chapters.forEach(([file, title, seconds, what], n) => {
+    const part = document.createElement('button');
+    part.type = 'button';
+    part.title = `${n + 1}. ${title}`;
+    part.setAttribute('aria-label', `Chapter ${n + 1}: ${title}`);
+    part.style.setProperty('--d', seconds);
+    part.onclick = event => {                                 // a click inside the bar goes to that moment, a key to the start
+      const box = part.getBoundingClientRect();
+      open(n, true, event.detail ? (event.clientX - box.left) / box.width * seconds : 0);
+    };
+    $('bar').append(part);
+    const item = document.createElement('li');
+    item.innerHTML = `<button type="button"><div><img src="img/tutorial/${file.slice(0, 2)}.jpg" alt="" loading="lazy"><em>${clock(seconds)}</em></div><b>${n + 1}. ${title}</b><span>${what}</span></button>`;
+    item.firstChild.onclick = () => { open(n, true); document.querySelector('.stage').scrollIntoView({ block: 'center' }); };
+    $('chapters').append(item);
+  });
+
+  const paint = () => {
+    const done = start(now) + video.currentTime;
+    [...$('bar').children].forEach((part, n) => part.style.setProperty('--p', n < now ? '100%' : n > now ? '0%' : `${video.currentTime / chapters[n][2] * 100}%`));
+    $('where').textContent = `Chapter ${now + 1} of ${chapters.length}, ${clock(done)} of ${clock(total)}`;
+    if (!ahead && now + 1 < chapters.length && video.currentTime > chapters[now][2] - 20) {   // the next one is ready when this ends
+      ahead = document.createElement('video');
+      ahead.preload = 'auto';
+      ahead.src = `video/${chapters[now + 1][0]}.mp4`;
+    }
+  };
+  const open = (n, play, at = 0) => {
+    if (n !== now) { now = n; ahead = null; video.src = `video/${chapters[n][0]}.mp4`; }
+    video.currentTime = at;
+    history.replaceState(null, '', n ? `#${n + 1}` : location.pathname);
+    $('title').textContent = chapters[n][1];
+    $('back').disabled = !n;
+    $('next').disabled = n === chapters.length - 1;
+    [...$('chapters').children].forEach((item, m) => m === n ? item.firstChild.setAttribute('aria-current', 'true') : item.firstChild.removeAttribute('aria-current'));
+    paint();
+    if (play) { cover.hidden = true; video.play().catch(() => {}); }
+  };
+  const asked = () => Math.min(Math.max(parseInt(location.hash.slice(1), 10) || 1, 1), chapters.length) - 1;
+  const arrive = () => {
+    const n = asked();
+    if (n) { cover.querySelector('h1').textContent = chapters[n][1]; cover.querySelector('i').textContent = `Watch chapter ${n + 1}`; cover.querySelector('span').textContent = chapters[n][3]; }
+    open(n, false);
+  };
+
+  cover.onclick = () => open(now, true);
+  $('back').onclick = () => open(now - 1, true);
+  $('next').onclick = () => open(now + 1, true);
+  video.ontimeupdate = paint;
+  video.onplay = () => { cover.hidden = true; };
+  video.onended = () => { if (now + 1 < chapters.length) open(now + 1, true); };
+  addEventListener('hashchange', () => { if (asked() !== now) open(asked(), !cover.hidden ? false : true); });
+  arrive();
+}
+</script>
+</body>
+</html>

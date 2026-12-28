@@ -44,88 +44,35 @@ The full usage and installation guide is in the [manual](docs/MANUAL.md).
 
 ## Video tutorial
 
-The whole web interface, explained step by step: 11 short chapters, 22 minutes in all, with a synthetic voice and captions in English. Start with the first one, or open what you need. The players start without sound: unmute them.
+Eleven chapters, 22 minutes in all, with a synthetic voice and captions in English. The players start without sound: unmute them.
 
-<p align="center"><img src="docs/img/tutorial.gif" alt="Moments of the tutorial: a look on the wall, zones, a building lit from a phone and drawings that swim on the wall" width="720"></p>
+<table>
+  <tr>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/e0837d69-da03-4666-ba92-094b79384e75"></video><b>1. A tour of the desk</b><br>2:35 · The bars, search, help, health, appearance and the desk on a phone.</td>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/684c4686-fb06-4c7f-9229-b1f042082c08"></video><b>2. Play: a picture in one tap</b><br>1:45 · Looks, moods, held effects, autopilot and moving with the music.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/c011a67e-3108-4bbb-90ef-d9da439c65bb"></video><b>3. Create event: your first show</b><br>1:39 · A checklist from an empty desk to a saved show.</td>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/5d8eb752-ee42-4e1e-b1ae-d106848bb4b9"></video><b>4. The Desk: building a look</b><br>2:07 · Shader, effects, decks and mix, text, logos and controls.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/08d0e7ca-4efe-44ee-9e67-9a1e0fdf3efc"></video><b>5. Scenes, cues and the show itself</b><br>1:34 · Fades, transitions, Go and getting the show ready.</td>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/2f512d7a-68be-4764-8c8c-014317648438"></video><b>6. Projection: fitting the wall</b><br>2:20 · Corners, zones over windows and doors, frames and acts in time.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/d2d9429e-a744-4760-82ea-73e7b4dec108"></video><b>7. A building, from your phone</b><br>1:49 · One photo finds the windows; ready looks and living walls.</td>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/c531fc32-aacf-4d77-820b-9444729ee59f"></video><b>8. Movement: time, sound and rules</b><br>2:31 · Animate, the timeline, sound, MIDI, OSC, tempo and triggers.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/ede68c18-af3e-4de6-ab46-3e6e6b474125"></video><b>9. The Library: your content</b><br>1:36 · Clips, logos, projects, shaders, export and recording.</td>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/412595cf-0998-4334-8c41-bf85422db6bb"></video><b>10. Advanced: tools for bigger shows</b><br>2:07 · Layers, XY Morph, Launchpad, Song, Event, Macros and Amiga.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><video src="https://github.com/user-attachments/assets/ae4c3b73-d64c-4705-bc3a-fe99966b2dda"></video><b>11. The audience takes part</b><br>1:50 · Painting, games and drawings from the guests' phones.</td>
+  </tr>
+</table>
 
-<details open>
-<summary><b>1. A tour of the desk</b> · 2:35<br>The left bar, the top bar, search, help, health, appearance and the desk on a phone</summary>
-
-https://github.com/user-attachments/assets/e0837d69-da03-4666-ba92-094b79384e75
-
-</details>
-
-<details>
-<summary><b>2. Play: a picture in one tap</b> · 1:45<br>Looks, moods, held effects, autopilot and the picture that moves with the music</summary>
-
-https://github.com/user-attachments/assets/684c4686-fb06-4c7f-9229-b1f042082c08
-
-</details>
-
-<details>
-<summary><b>3. Create event: your first show</b> · 1:39<br>A checklist from an empty desk to a saved show: name, projector, looks, scenes</summary>
-
-https://github.com/user-attachments/assets/c011a67e-3108-4bbb-90ef-d9da439c65bb
-
-</details>
-
-<details>
-<summary><b>4. The Desk: building a look</b> · 2:07<br>Shader, effects, live monitor, decks and mix, text, logos and the controls of each look</summary>
-
-https://github.com/user-attachments/assets/5d8eb752-ee42-4e1e-b1ae-d106848bb4b9
-
-</details>
-
-<details>
-<summary><b>5. Scenes, cues and the show itself</b> · 1:34<br>Scenes and cues, <i>Go</i>, fades and transitions, <i>Get the show ready</i></summary>
-
-https://github.com/user-attachments/assets/08d0e7ca-4efe-44ee-9e67-9a1e0fdf3efc
-
-</details>
-
-<details>
-<summary><b>6. Projection: fitting the wall</b> · 2:20<br>Corners and keystone, zones over windows and doors, frames, morphs and acts in time</summary>
-
-https://github.com/user-attachments/assets/2f512d7a-68be-4764-8c8c-014317648438
-
-</details>
-
-<details>
-<summary><b>7. A building, from your phone</b> · 1:49<br>One photo with a phone finds the windows; ready looks, lining up, living walls</summary>
-
-https://github.com/user-attachments/assets/d2d9429e-a744-4760-82ea-73e7b4dec108
-
-</details>
-
-<details>
-<summary><b>8. Movement: time, sound and rules</b> · 2:31<br>Animate, the timeline, sound, MIDI and OSC, links, tempo and triggers</summary>
-
-https://github.com/user-attachments/assets/c531fc32-aacf-4d77-820b-9444729ee59f
-
-</details>
-
-<details>
-<summary><b>9. The Library: your content</b> · 1:36<br>Clips, logos, projects, 500 shaders and how to import yours, export, recording</summary>
-
-https://github.com/user-attachments/assets/ede68c18-af3e-4de6-ab46-3e6e6b474125
-
-</details>
-
-<details>
-<summary><b>10. Advanced: tools for bigger shows</b> · 2:07<br>Layers, XY Morph, Launchpad, Song, Arrangement, Event, Macros, Clips, Live Workspace, Amiga</summary>
-
-https://github.com/user-attachments/assets/412595cf-0998-4334-8c41-bf85422db6bb
-
-</details>
-
-<details>
-<summary><b>11. The audience takes part</b> · 1:50<br>Painting on the wall, games on the windows and drawings that come alive, from the guests' phones</summary>
-
-https://github.com/user-attachments/assets/ae4c3b73-d64c-4705-bc3a-fe99966b2dda
-
-</details>
-
-The same chapters are in [`docs/video`](docs/video), to download and watch without a connection. They are recorded from the real interface by a script, with simulated inputs and a drawn building, so they can be made again when the desk changes: `python3 live/shaderdesk/tools/tutorial/make.py --help`.
+Recorded from the real interface by [a script](live/shaderdesk/tools/tutorial), with simulated inputs and a drawn building. The files are in [docs/video](docs/video).
 
 ## Screenshots
 
