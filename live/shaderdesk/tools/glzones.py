@@ -12,8 +12,8 @@ from glreal import GL, H, W, glReadPixels
 import output_gl
 from decks import Neon, crear_fbo
 from mesa import pbuffer
-from projection_zones import validate_zones
-from renderer import Renderer, _surface_snapshot
+from projection_zones import surface_snapshot, validate_zones
+from renderer import Renderer
 from show import Store
 from zone_outline import STYLES
 
@@ -155,7 +155,7 @@ def check_frames(store, renderer, pixel):
 
     # Transitions learn where the projector is lit: frames count, past the contour too.
     snapshot = store.snapshot
-    with patch.object(store, "snapshot", lambda: _surface_snapshot(snapshot())):
+    with patch.object(store, "snapshot", lambda: surface_snapshot(snapshot())):
         draw([framed(offset=30, outline={"style": "solid", "width": 4}, times=times, zone={"level": 0})], 1)
         assert pixel(.2 - 30 / W, .45) == (255, 255, 255, 255) and pixel(.2 - 40 / W, .45) == BLACK
         assert pixel(.2, .45) == BLACK

@@ -24,6 +24,7 @@ from zone_shaders import ZoneShaders, shader_names as zone_shader_names
 from output_gl import FRAGMENTO_SALIDA, FRAGMENTO_SALIDA_WARP, OutputPass  # noqa: F401 (reexportados)
 from output_gl import _recorte_efectivo
 from preview import _jpeg as encode_jpeg
+from projection_zones import output_region, surface_snapshot
 from quality import DEFAULT_QUALITY, Governor
 from rehearsal import Rehearsal
 from scene_gl import SURFACE_STYLES, SceneFade
@@ -283,7 +284,7 @@ class Renderer(Input):
             index = self._projections[0].index
             out = outputs[index if 0 <= index < len(outputs) else 0]
             if not out.get("zones"):        # zones are placed on the output picture itself
-                fingers = fingers.through(_recorte_efectivo(out["crop"], snapshot), _region(outputs, index))
+                fingers = fingers.through(_recorte_efectivo(out["crop"], snapshot), output_region(outputs, index))
         snapshot["_touch"] = fingers
 
     def _draw_game(self, game, picture, snapshot, time):
@@ -538,14 +539,14 @@ class Renderer(Input):
                 return
             if mix is not None and mix[0] in SURFACE_STYLES and not projection.fade.has_surface:
                 projection.fade.surface(lambda: output.draw(
-                    _surface_snapshot(snapshot), resultado, modo, self._frame, projection.index))
+                    surface_snapshot(snapshot), resultado, modo, self._frame, projection.index))
             if self._rehearsals is not None:
                 self._rehearsals.setdefault(projection.index, Rehearsal()).run(
                     output, snapshot, self._frame,
                     lambda picture: output.draw(picture, resultado, modo, self._frame, projection.index))
             output.draw(snapshot, resultado, modo, self._frame, projection.index)
             if mix is not None:
-                projection.fade.transition(*mix, _region(outputs, projection.index))
+                projection.fade.transition(*mix, output_region(outputs, projection.index))
             output.finish(snapshot)
             return
 
@@ -555,7 +556,7 @@ class Renderer(Input):
         def draw_previous():
             output.draw(snapshot, resultado, modo, self._frame, projection.index)
             if mix is not None:
-                projection.fade.transition(*mix, _region(outputs, projection.index))
+                projection.fade.transition(*mix, output_region(outputs, projection.index))
 
         projection.fade.freeze(draw_previous)
 
@@ -670,28 +671,6 @@ class Renderer(Input):
         self._projections[0].select()
         _, _, pixels = self._av_capture.read(self._width, self._height, size)
         return pixels
-
-
-def _region(outputs, index):
-    """Canvas area of an output, chosen as OutputPass.draw chooses the output."""
-    if not outputs:
-        return (0.0, 0.0, 1.0, 1.0)
-    region = outputs[index if 0 <= index < len(outputs) else 0]["region"]
-    return tuple(float(region[key]) for key in "xywh")
-
-
-def _surface_snapshot(snapshot):
-    """The same outputs, lit flat white: geometry, zones, masks and blend without a picture."""
-    outputs = []
-    for output in snapshot.get("outputs") or ():
-        flat = dict(output, calibrationPattern="white", testPattern=False)
-        if flat.get("zones"):
-            # A frame has its own brightness: a zone at level 0 keeps it lit.
-            flat["zones"] = [zone if zone.get("level", 1) > 0 else
-                             dict(zone, _dark=True) if "frame" in zone else dict(zone, enabled=False)
-                             for zone in flat["zones"]]
-        outputs.append(flat)
-    return dict(snapshot, outputs=outputs)
 
 
 @contextmanager

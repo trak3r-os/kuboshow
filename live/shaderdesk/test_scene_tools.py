@@ -3,7 +3,7 @@ import tempfile
 import unittest
 
 from model import compact_show, PARAMS, validate
-from renderer import _region, _surface_snapshot
+from projection_zones import output_region, surface_snapshot
 from scenes import TRANSITIONS
 from show import Store
 
@@ -91,15 +91,15 @@ class TransitionTest(Base):
         zones = [{"level": 1, "enabled": True}, {"level": 0, "enabled": True}]
         outputs = [{"testPattern": True, "zones": zones, "region": {"x": .5, "y": 0, "w": .5, "h": 1}},
                    {"testPattern": False, "region": {"x": 0, "y": 0, "w": 1, "h": 1}}]
-        flat = _surface_snapshot({"outputs": outputs})["outputs"]
+        flat = surface_snapshot({"outputs": outputs})["outputs"]
         self.assertEqual([o["calibrationPattern"] for o in flat], ["white", "white"])
         self.assertFalse(flat[0]["testPattern"])
         self.assertEqual([z["enabled"] for z in flat[0]["zones"]], [True, False])
         self.assertNotIn("zones", flat[1])
         self.assertNotIn("calibrationPattern", outputs[0])
-        self.assertEqual(_region(outputs, 0), (.5, 0.0, .5, 1.0))
-        self.assertEqual(_region(outputs, 7), (.5, 0.0, .5, 1.0))
-        self.assertEqual(_region([], 0), (0.0, 0.0, 1.0, 1.0))
+        self.assertEqual(output_region(outputs, 0), (.5, 0.0, .5, 1.0))
+        self.assertEqual(output_region(outputs, 7), (.5, 0.0, .5, 1.0))
+        self.assertEqual(output_region([], 0), (0.0, 0.0, 1.0, 1.0))
 
 
 class FreezeTest(Base):

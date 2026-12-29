@@ -166,3 +166,25 @@ def zone_geometry(zone):
 
     return bounds, [[a / width, b / height, c - a * left / width - b * top / height]
                     for a, b, c in inverse]
+
+
+def output_region(outputs, index):
+    """Canvas area of an output, chosen as OutputPass.draw chooses the output."""
+    if not outputs:
+        return (0.0, 0.0, 1.0, 1.0)
+    region = outputs[index if 0 <= index < len(outputs) else 0]["region"]
+    return tuple(float(region[key]) for key in "xywh")
+
+
+def surface_snapshot(snapshot):
+    """The same outputs, lit flat white: geometry, zones, masks and blend without a picture."""
+    outputs = []
+    for output in snapshot.get("outputs") or ():
+        flat = dict(output, calibrationPattern="white", testPattern=False)
+        if flat.get("zones"):
+            # A frame has its own brightness: a zone at level 0 keeps it lit.
+            flat["zones"] = [zone if zone.get("level", 1) > 0 else
+                             dict(zone, _dark=True) if "frame" in zone else dict(zone, enabled=False)
+                             for zone in flat["zones"]]
+        outputs.append(flat)
+    return dict(snapshot, outputs=outputs)
