@@ -35,7 +35,7 @@ jobs:
           done
       - name: Pruebas de Shader Desk
         working-directory: live/shaderdesk
-        run: python -m unittest discover -q
+        run: python "$GITHUB_WORKSPACE/.github/annotate.py" "Shader Desk" python -m unittest discover -q
       - name: Pruebas de la escaleta clásica
         working-directory: live
         run: python -m unittest -q test_live
@@ -57,4 +57,10 @@ jobs:
       - name: Pruebas de píxeles en Mesa
         run: bash live/shaderdesk/tools/test_gpu.sh python
       - name: Interacción en Chromium
-        run: python live/shaderdesk/tools/browsercheck.py
+        # Every part runs even if one before it failed, so one run shows all that is broken.
+        run: |
+          failed=0
+          for part in play desk looks zones shell library access styles camera; do
+            python .github/annotate.py "Chromium: $part" python live/shaderdesk/tools/browsercheck.py --part "$part" || failed=1
+          done
+          exit $failed
