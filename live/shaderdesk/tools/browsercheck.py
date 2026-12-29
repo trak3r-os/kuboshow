@@ -173,12 +173,22 @@ def run_panel_checks(checks, capturas=None):
         page.on("pageerror", lambda error: errores.append(str(error)))
         page.on("console", lambda message: errores.append(f"{message.text} {message.location['url']}")
                 if message.type == "error" else None)
+        sending = set()
+        page.on("request", lambda request: sending.add(request) if request.method == "POST" else None)
+        page.on("requestfinished", sending.discard)
+        page.on("requestfailed", sending.discard)
         page.goto(url + "/#mesa", wait_until="domcontentloaded")
         # A check that moves to another panel before the desk has started lands back on this one.
         page.wait_for_function("typeof App !== 'undefined' && App.state")
         for check in checks:
             check(page)
             page.set_default_timeout(5000)
+            # The last edit of a check leaves up to 50 ms later: arriving in the next one, it brought its zone back.
+            page.wait_for_timeout(100)
+            for _ in range(100):
+                if not sending:
+                    break
+                page.wait_for_timeout(50)
             # A notice left by one check can cover a button that the next one presses.
             page.evaluate("document.querySelectorAll('#toasts > *').forEach(toast => toast.remove())")
         assert not errores, errores
@@ -1278,7 +1288,7 @@ def test_zone_canvas_editing(page):
     canvas.press("Shift+ArrowRight")
     page.keyboard.press("Control+z")
     page.wait_for_timeout(900)
-    page.evaluate("window.fetch = window.realFetch")
+    page.evaluate("() => { window.fetch = window.realFetch; }")      # in braces: a function that comes back is called
     left = page.request.get(url + "/api/state").json()["show"]["outputs"][0]["zones"]
     assert [zone["name"] for zone in left] == ["Window", "Wall"] and left[0]["points"] == small, left
 
