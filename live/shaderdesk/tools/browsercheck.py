@@ -3305,7 +3305,8 @@ def test_creatures(page):
     board = phone.locator("#board")
     pixel = lambda x, y: phone.evaluate("([x, y]) => [...document.getElementById('board').getContext('2d')"
                                         ".getImageData(x, y, 1, 1).data.slice(0, 3)]", [x, y])
-    fin = pixel(262, 112)
+    phone.wait_for_function("document.getElementById('board').getContext('2d').getImageData(262, 112, 1, 1).data[3] === 255")
+    fin = pixel(262, 112)                      # the fish is painted on the next frame, not on the tap
     phone.locator('#colours [data-colour="#ff4757"]').tap()
     phone.locator("#tools [data-tool=fill]").tap()
     box = board.bounding_box()
