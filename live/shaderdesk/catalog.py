@@ -52,8 +52,10 @@ import importlib.util
 import json
 import os
 import re
+from copy import deepcopy
+from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 RAIZ_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSETS_DIR = os.path.join(RAIZ_DIR, 'assets')
@@ -398,14 +400,16 @@ def analizar_fuente(fuente: str) -> Dict:
                     l for l, d in zip(lineas, duenos) if d == 'comun'))))}
 
 
-def validar(decl: Dict, assets_dir: Optional[str] = None) -> List[str]:
+def validar(decl: Dict, assets_dir: Optional[str] = None, assets: Optional[Dict] = None) -> List[str]:
     """List of issues in a declaration (empty = valid): syntax errors, passes
-    without mainImage, non-existent read buffers, and non-existent assets."""
+    without mainImage, non-existent read buffers, and non-existent assets.
+    `assets` is a listar_assets() already made, for whoever validates many."""
     problemas = list(decl['errores'])
     for nombre, pasada in decl['pasadas'].items():
         if sum(spec['tipo'] == 'contornos' for spec in pasada['canales'].values()) > 1:
             problemas.append('the pass %s declares the contours twice' % nombre)
-    assets = listar_assets(assets_dir)
+    if assets is None:
+        assets = listar_assets(assets_dir)
     pasadas = decl['pasadas']
     for nombre in decl['orden']:
         p = pasadas[nombre]
@@ -442,8 +446,65 @@ def soporte_canales(tipos=()) -> bool:
 # Catalog
 # ---------------------------------------------------------------------------
 
+@lru_cache(maxsize=2048)
+def _describe(content: str) -> Tuple[Dict, Dict]:
+    """(entry fields, declaration) of a source: everything that depends only on its text. The library is listed
+    on every visit to a chooser, and reading 600 sources line by line takes seconds on a slow or busy machine."""
+    title, author, url, licencia = None, None, None, None
+    controls = {}
+    for line in content.split('\n'):
+        m = re.search(r'https?://[^\s]+', line)
+        if m and 'Copied from' in line:
+            url = url or m.group()
+        elif m and 'Created by' in line:
+            author = author or m.group()
+        else:
+            # original works: `// Autor: ...` and `// Licencia: ...` header
+            mm = _MANDO_RE.match(line)
+            if mm:
+                controls.setdefault('mando' + mm.group(1), mm.group(2)[:24])
+                continue
+            m = _CABECERA_RE.match(line)
+            if m:
+                if m.group(1).lower() == 'autor':
+                    author = author or m.group(2)
+                elif m.group(1).lower() == 'licencia':
+                    licencia = licencia or m.group(2)
+                elif m.group(1).lower() == 'título':
+                    title = m.group(2)
+    decl = analizar_fuente(content)
+    uses_channels = decl['usa_canales'] or decl['dirigido']
+    buffers = [b for b in decl['orden'] if b != 'imagen']
+    declared = {}
+    tipos = set()
+    for nombre, p in decl['pasadas'].items():
+        for i, spec in p['canales'].items():
+            declared.setdefault(nombre, {})[i] = texto_canal(spec)
+            tipos.add(spec['tipo'])
+    loops = len(re.findall(r'\b(?:for|while)\s*\(', content))
+    lines = len(content.split('\n'))
+    lims = [int(n) for n in re.findall(r'<=?\s*(\d+)\b', content)]
+    cost = 'high' if loops > 4 or lines > 400 or (lims and max(lims) > 64) else 'medium' if loops > 2 or lines > 200 else 'low'
+    return {
+        'title': title,
+        'author': author,
+        'url': url,
+        'license_note': licencia or 'Shadertoy license (CC-BY-NC-SA 3.0)',
+        'uses_channels': uses_channels,
+        'multipass': bool(buffers),
+        'buffers': buffers,
+        'channels': declared,
+        'channel_types': sorted(tipos),
+        'loops': loops,
+        'lines': lines,
+        'cost': cost,
+        'controls': controls,
+    }, decl
+
+
 def scan(dir: str, assets_dir: Optional[str] = None, *, shader_ids=None, verified=None) -> List[Dict]:
     entries = []
+    assets = None
     for file in os.listdir(dir):
         if not file.endswith('.glsl'):
             continue
@@ -461,61 +522,13 @@ def scan(dir: str, assets_dir: Optional[str] = None, *, shader_ids=None, verifie
             content = raw.decode('utf-8')
         else:
             content = path.read_text(encoding='utf-8')
-        title = id.replace('_', ' ').title()
-        author, url, licencia = None, None, None
-        controls = {}
-        for line in content.split('\n'):
-            m = re.search(r'https?://[^\s]+', line)
-            if m and 'Copied from' in line:
-                url = url or m.group()
-            elif m and 'Created by' in line:
-                author = author or m.group()
-            else:
-                # original works: `// Autor: ...` and `// Licencia: ...` header
-                mm = _MANDO_RE.match(line)
-                if mm:
-                    controls.setdefault('mando' + mm.group(1), mm.group(2)[:24])
-                    continue
-                m = _CABECERA_RE.match(line)
-                if m:
-                    if m.group(1).lower() == 'autor':
-                        author = author or m.group(2)
-                    elif m.group(1).lower() == 'licencia':
-                        licencia = licencia or m.group(2)
-                    elif m.group(1).lower() == 'título':
-                        title = m.group(2)
-        decl = analizar_fuente(content)
-        uses_channels = decl['usa_canales'] or decl['dirigido']
-        problems = validar(decl, assets_dir) if uses_channels else []
-        buffers = [b for b in decl['orden'] if b != 'imagen']
-        declared = {}
-        tipos = set()
-        for nombre, p in decl['pasadas'].items():
-            for i, spec in p['canales'].items():
-                declared.setdefault(nombre, {})[i] = texto_canal(spec)
-                tipos.add(spec['tipo'])
-        loops = len(re.findall(r'\b(?:for|while)\s*\(', content))
-        lines = len(content.split('\n'))
-        lims = [int(n) for n in re.findall(r'<=?\s*(\d+)\b', content)]
-        cost = 'high' if loops > 4 or lines > 400 or (lims and max(lims) > 64) else 'medium' if loops > 2 or lines > 200 else 'low'
-        entries.append({
-            'id': id,
-            'file': file,
-            'title': title,
-            'author': author,
-            'url': url,
-            'license_note': licencia or 'Shadertoy license (CC-BY-NC-SA 3.0)',
-            'uses_channels': uses_channels,
-            'multipass': bool(buffers),
-            'buffers': buffers,
-            'channels': declared,
-            'channel_types': sorted(tipos),
-            'problems': problems,
-            'loops': loops,
-            'lines': lines,
-            'cost': cost,
-            'controls': controls
-        })
+        fields, decl = _describe(content)
+        if fields['uses_channels'] and assets is None:
+            assets = listar_assets(assets_dir)
+        entry = deepcopy(fields)
+        entry.update(id=id, file=file, title=fields['title'] or id.replace('_', ' ').title(),
+                     problems=validar(decl, assets_dir, assets) if fields['uses_channels'] else [])
+        entries.append(entry)
         if verified is not None:
             entries[-1]['drm_fps'] = result['fps_min']
             if result.get('dual_ms_p95') is not None:
