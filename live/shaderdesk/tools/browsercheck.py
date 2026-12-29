@@ -1945,6 +1945,8 @@ def probar_escenas(page):
     # cue list: reorder with the arrows and by dragging the handle, then Go
     panel.get_by_role("button", name="Move cue 2 up").click()
     page.wait_for_function("App.state.show.cues.join() === 'Final,Input'")
+    # In the middle of the page: near an edge the list scrolls by itself, more the slower the machine.
+    panel.get_by_label("Drag to move cue 1").evaluate("node => node.scrollIntoView({block: 'center'})")
     grip = panel.get_by_label("Drag to move cue 1").bounding_box()
     last = panel.get_by_label("Drag to move cue 2").bounding_box()
     page.mouse.move(grip["x"] + grip["width"] / 2, grip["y"] + grip["height"] / 2)
@@ -2189,8 +2191,13 @@ def test_inputs_panel(page):
     row = page.locator(".pin-brow", has_text="audio.bass")
     expect(row.get_by_text("Bass", exact=True).first).to_be_visible()
     # live meters move with a simulated source
-    api_input(page, "audio.bass", .5)
-    expect(row.locator(".pin-mval").first).to_have_text("50%")
+    for _ in range(50):                    # the hub hears the real microphone, if there is one, and writes over it
+        api_input(page, "audio.bass", .5)
+        page.wait_for_timeout(100)
+        if row.locator(".pin-mval").first.inner_text() == "50%":
+            break
+    else:
+        raise AssertionError("The meter does not follow the source")
     # range in percent: "20".."80" are stored as .2 and .8
     row.get_by_label("Level range from").fill("20")
     row.get_by_label("Level range to").fill("80")
