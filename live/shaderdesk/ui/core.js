@@ -194,6 +194,7 @@ const App = (() => {
       if (!A.conn.ok) { A.conn.ok = true; A.emit('connection', true); }
     } else if (++A.conn.fails >= 2 && A.conn.ok) { A.conn.ok = false; A.emit('connection', false); }
   };
+  let changes = 0;                            // answers to a change applied so far
   A.post = async (path, body) => {
     if (!OperatorAccess.guard()) return null;
     let r;
@@ -203,7 +204,7 @@ const App = (() => {
     try { j = await r.json(); } catch (e) { /* a reply that is not JSON is handled below */ }
     if (!r.ok) { A.toast((j && j.error) || ('Error ' + r.status), 'bad'); return null; }
     if (!j) { A.toast('The desk sent a reply that could not be read.', 'bad'); return null; }
-    if (j.schema) A._setState(j);
+    if (j.schema) { changes++; A._setState(j); }
     return j;
   };
   A._setState = s => {
@@ -211,11 +212,14 @@ const App = (() => {
     A.state = s; A.schema = s.schema; A.outputSchema = s.outputSchema || {}; A.emit('state', s);
   };
   A.refresh = async () => {
-    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 8000);
+    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 8000), asked = changes;
     try {
       const r = await fetch('/api/state', { signal: abort.signal });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      A._setState(await r.json()); setConn(true); return true;
+      const state = await r.json();
+      // Asked before a change that has already been answered: it may be older, and would undo it on screen.
+      if (asked === changes) A._setState(state);
+      setConn(true); return true;
     } catch (e) { setConn(false); return false; }
     finally { clearTimeout(timer); }
   };

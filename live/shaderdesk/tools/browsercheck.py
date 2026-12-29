@@ -70,6 +70,31 @@ def servidor(token=None, seed=None, extra=()):
                         raise RuntimeError(log.read())
 
 
+def test_late_state(page):
+    """A state asked for before a change, but answered after it, does not undo the change on screen."""
+    before = estado(page)["values"]["hue"]
+    seen = page.evaluate("""async () => {
+      const real = window.fetch, seen = [];
+      let release, held = new Promise(ready => {
+        window.fetch = async (path, options) => {
+          const reply = await real(path, options);
+          if (path === '/api/state' && !release) await new Promise(done => { release = done; ready(); });
+          return reply;
+        };
+      });
+      try {
+        await held;                                   // the desk has answered this poll, the page has not seen it yet
+        await App.post('/api/update', {hue: .37});
+        App.on('state', state => { if (seen.length < 5) seen.push(state.values.hue); });
+        release();
+        while (seen.length < 5) await new Promise(done => setTimeout(done, 20));
+      } finally { window.fetch = real; }
+      return seen;
+    }""")
+    assert seen == [.37] * 5, seen
+    page.evaluate("hue => App.post('/api/update', {hue})", before)
+
+
 def test_get_ready(page):
     """Get the show ready: the walk runs from Scenes, stops by hand, lists what is missing and gives scenes pictures."""
     scene = "cmd => App.post('/api/scene', cmd)"
@@ -122,8 +147,8 @@ def panel_checks():
     """Checks that drive one phone-sized page, by part. Each part starts on its own fresh desk."""
     return {
         "play": (test_play, test_running_a_show, test_touch_pad, test_wall_games, test_creatures),
-        "desk": (probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar, test_overlay_card,
-                 probar_tempo,
+        "desk": (test_late_state, probar_monitor, probar_controles, probar_directo, probar_escenas, test_live_bar,
+                 test_overlay_card, probar_tempo,
                  test_tempo_panel, test_inputs_panel, test_devices_panel, test_triggers_panel, test_get_ready),
         "looks": (probar_grabacion, test_animation_dialog, probar_calidad, probar_efectos, test_effect_tiles,
                   probar_selector_de_shaders,
@@ -1971,7 +1996,11 @@ def test_live_bar(page):
     expect(page.get_by_role("group", name="Live show controls")).to_be_visible()
 
     # the notice stays off the bar, lets taps through (not on a button inside it) and leaves on its own
-    under = """() => { const t = document.querySelector('.toast.ok'), r = t.getBoundingClientRect();
+    # Perform mode's own notice lasts 1.8 s, and a slow machine gets here later: measure one put up now.
+    under = """async () => { App.toast('Notice', 'ok');
+      const t = [...document.querySelectorAll('.toast.ok')].at(-1);
+      await Promise.all(t.getAnimations().map(animation => animation.finished));
+      const r = t.getBoundingClientRect();
       const hit = e => { const b = e.getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); };
       const body = t.contains(hit(t)), action = App.el('button', {type: 'button'}, 'Act'); t.prepend(action);
       const tappable = hit(action) === action; action.remove();
