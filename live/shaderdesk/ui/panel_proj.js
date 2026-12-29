@@ -775,7 +775,11 @@
           meshInfo = App.el('div', { class: 'pj-note' })),
         section('venue', 'Venue profiles', { advanced: true, summary: () => (App.state.venues || []).length + ' saved' }, ...venueGroup));
 
-      App.on('history', () => { flush(); editUntil = 0; });    // undo shows at once, not after the edit's grace time
+      App.on('history', sending => {
+        flush();
+        sending.push(zoneSends, ...outputRequests);
+        editUntil = 0;                             // undo shows at once, not after the edit's grace time
+      });
       pane = App.el('div', { class: 'pj' }, leftCard, right);
       root.append(pane);
       cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove);

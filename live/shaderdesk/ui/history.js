@@ -1,8 +1,12 @@
 (() => {
-  // 'history' tells editors that hold edits of their own to send them now and to show what comes back.
+  // 'history' tells editors that hold edits of their own to send them now and to show what comes back. They add to
+  // `sending` what is on its way: an undo that reached the desk before the last edit would take back the one before it.
+  let last = Promise.resolve();
   const apply = action => {
-    App.emit('history');
-    return App.post('/api/history', { action });
+    const sending = [last];
+    App.emit('history', sending);
+    last = Promise.all(sending).then(() => App.post('/api/history', { action }));
+    return last;
   };
   App.stepHistory = apply;
   App.addCSS(`

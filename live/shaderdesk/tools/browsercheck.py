@@ -1271,6 +1271,16 @@ def test_zone_canvas_editing(page):
     assert len(zones()[0]["points"]) == 4
     undo.click()
     until("z[0].points[0][0] === .1")
+    # Undo pressed while the last move is still on its way takes back that move, not the edit before it.
+    page.evaluate("""() => { const real = window.realFetch = window.fetch; window.fetch = async (path, options) => {
+        if (path === '/api/output') await new Promise(done => setTimeout(done, 300));
+        return real(path, options); }; }""")
+    canvas.press("Shift+ArrowRight")
+    page.keyboard.press("Control+z")
+    page.wait_for_timeout(900)
+    page.evaluate("window.fetch = window.realFetch")
+    left = page.request.get(url + "/api/state").json()["show"]["outputs"][0]["zones"]
+    assert [zone["name"] for zone in left] == ["Window", "Wall"] and left[0]["points"] == small, left
 
     # Arrow keys move the whole zone and stop at the edge of the picture.
     canvas.press("Shift+ArrowDown")

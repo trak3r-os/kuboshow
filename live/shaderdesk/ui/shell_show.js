@@ -22,7 +22,7 @@
       { title: 'Open without saving?', ok: 'Open anyway', danger: true })) return;
     if (!await A.project('load', name)) return;
     A.select('play');
-    A.toast(`Opened “${name}”.`, 'ok', { ms: 8000, action: { label: 'Undo', run: () => A.post('/api/history', { action: 'undo' }) } });
+    A.toast(`Opened “${name}”.`, 'ok', { ms: 8000, action: { label: 'Undo', run: () => A.stepHistory('undo') } });
   }
 
   let dialog = null;

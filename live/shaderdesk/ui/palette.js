@@ -47,8 +47,8 @@
       act('Save project', () => A.saveProject(false), { keywords: 'store write' });
       act('Save project as…', () => A.saveProject(true), { keywords: 'rename name copy' });
       if (!perform) {
-        act('Undo', () => A.post('/api/history', { action: 'undo' }), { disabled: !s.history.undo, hint: 'Ctrl+Z' });
-        act('Redo', () => A.post('/api/history', { action: 'redo' }), { disabled: !s.history.redo, hint: 'Ctrl+Shift+Z' });
+        act('Undo', () => A.stepHistory('undo'), { disabled: !s.history.undo, hint: 'Ctrl+Z' });
+        act('Redo', () => A.stepHistory('redo'), { disabled: !s.history.redo, hint: 'Ctrl+Shift+Z' });
       }
     }
     act(perform ? 'Leave Perform mode' : 'Enter Perform mode', () => document.getElementById('direct').click(), { keywords: 'lock live event show' });
