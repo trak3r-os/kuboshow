@@ -23,7 +23,9 @@
 
 <br>
 
-<img src="docs/img/desk.png" alt="KuboShow Live desk: playback, shader, live output monitor, links and sections" width="880">
+**[Page](https://o3chords.com/kuboshow/)** · **[Video tutorial](https://trak3r-os.github.io/kuboshow/)** · **[Quick start](#quick-start)** · **[Manual](docs/MANUAL.md)**
+
+<a href="https://o3chords.com/kuboshow/#film"><img src="docs/img/video.jpg" alt="The KuboShow film: a house front lit by projected pictures" width="880"></a>
 
 </div>
 
@@ -76,6 +78,8 @@ Recorded from the real interface by [a script](live/shaderdesk/tools/tutorial), 
 ## Screenshots
 
 > All screenshots are real: the output was rendered with Mesa EGL via `--mesa` and the panels were captured with Chromium on a desk with a small "Saturday gala" show loaded and simulated inputs. `python3 live/shaderdesk/tools/docshots.py --out docs/img` regenerates them.
+
+<p align="center"><img src="docs/img/desk.png" alt="KuboShow Live desk: playback, shader, live output monitor, links and sections" width="880"><br><b>The desk.</b> Playback, the shader, the live output, the links and the sections of the show.</p>
 
 <p align="center"><img src="docs/img/play.png" alt="Play: the picture on the wall, the autopilot, the looks of a mood and the effects" width="880"><br><b>Play.</b> Tap a look, hold an effect, or press Autopilot and leave it running.</p>
 
@@ -408,6 +412,17 @@ Project in development. What has been verified and what has not:
 - **New event features.** Song timeline, export queue, offline render, portable show packages, the Ableton Link and timecode bridges, installation mode and the guest confidence display are covered by unit tests; the bridges and installation fallback have not been exercised against real Link peers, timecode sources or a real signal loss.
 - **Several Pis.** Synchronization between Pis (`peer.py`) is written but not connected to the desk.
 - **Security.** Operator access is off by default, so anyone on the network can edit and project. When it is turned on it protects editing and projection control with a token and a 12-hour session, but traffic is plain HTTP and guests can still read the status. Use it on an isolated event network.
+
+<!-- o3chords: the nine notes -->
+## One note of a chord
+
+Every project at [o3chords.com](https://o3chords.com/) is a note, and three notes make a chord. KuboShow is the G of G major.
+
+| Chord | | | |
+|---|---|---|---|
+| **C major** | **C** · [o3Chords](https://o3chords.com/)<br>a chord instrument you build | **E** · [rpi-audio](https://o3chords.com/rpi-audio/)<br>a USB audio box on a Raspberry Pi 5 | **G** · [zero-synth](https://o3chords.com/zero-synth/)<br>a synth on a Raspberry Pi Zero |
+| **F major** | **F** · [track3r-os](https://o3chords.com/track3r-os/)<br>firmware for the Polyend Tracker | **A** · [o3-303](https://o3chords.com/o3-303/)<br>the Tracker as an acid bass machine | **C** · [o3-voc03er](https://o3chords.com/o3-voc03er/)<br>the Tracker as a vocoder |
+| **G major** | **B** · [o3-sdk](https://o3chords.com/o3-sdk/)<br>the kit to write your own | **D** · [ScratchTJ](https://o3chords.com/scratchtj/)<br>a scratch deck you can print | **G** · **KuboShow**<br>live visuals and projection mapping |
 
 ## Credits
 
