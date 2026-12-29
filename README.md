@@ -283,7 +283,7 @@ journalctl -u kuboshow -f                               # logs
 
 [`shows/`](shows/README.md) holds the shows made for a real wall: a Christmas megademo, DJ sets, a speaker, a children's show, a facade, a full-screen demo and one that explains how it all works. It also has **Amiga Live**: a real Amiga that plays games and demos for hours, leads the scenes of the desk and shows on its own screen what the guests write on their phones.
 
-<p align="center"><img src="docs/img/amiga-live.jpg" alt="Amiga Live: a guest's message in giant letters, in a Shell window, two Amiga screens at once and the page of the guests" width="920"></p>
+<p align="center"><img src="docs/img/amiga-live.jpg" alt="Amiga Live: a guest's message in giant letters, two Amiga screens at once and the page of the guests" width="920"></p>
 
 ## Linkable sources
 

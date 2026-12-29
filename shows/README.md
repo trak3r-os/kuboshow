@@ -29,7 +29,7 @@ Each show has a script that makes its JSON file (`build.py`, `tech.py`, `christm
 
 ## A real Amiga on the wall
 
-![Amiga Live: a message from a phone in giant letters, the same in a Shell window, two screens at once with the copper, and the page of the guests](../docs/img/amiga-live.jpg)
+![Amiga Live: a message from a phone in giant letters, two screens at once with the copper, and the page of the guests](../docs/img/amiga-live.jpg)
 
 The Amiga (here a Raspberry Pi 3 that emulates an A4000) goes into the Pi 4 through a USB capture stick and becomes the video `captura0`. It leads the show: before each game or demo it asks the desk for the scene with that name.
 
