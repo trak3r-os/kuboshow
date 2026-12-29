@@ -143,237 +143,237 @@
   "cam_8bit": {
    "sha256": "e0174024f5fd79e48ca022dc3334c4e5a4df227f13033a435d38b0c638ccab02",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_amiga": {
    "sha256": "6f8251616bf206086f657df890ad59281df524c70477b724da212313ba3c3e5f",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_ascii": {
    "sha256": "7efce1ebfe0b953c9b4375b9eeefc2424878f853c5207c30e763d8bf3d9c491d",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 29 fps"
   },
   "cam_aura": {
    "sha256": "a2a2da94e6925a5b7a102d8b06858c0d160637505d35a627ef2f7adc725ba53b",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_backdrop": {
    "sha256": "5d0268533aecbc5837087c1fabf68dd10c96817ca12aa6e3cc6cf5d4f9b29774",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_bricks": {
    "sha256": "aa5ce4ae1227624499e0439b88b23328d7002d600aa0f096f62ee8225b038087",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_cctv": {
    "sha256": "15c84a491f53a4b62b1b3ebe283285fb883995edb4f321bda6edb8b7ac47ff2f",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_clones": {
    "sha256": "2bd900c950411ade55aabdf29e7d5fe0a7f3c73b225533e291b3f9169c3fd6fa",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_comic": {
    "sha256": "a2e9c476b0f4f5360bfb02ab3df0713d78e5ff89e97125d72e280e896fec9625",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_disintegrate": {
    "sha256": "802888eb1b7ba9c220a59ad73ce584aaafa75dc3d72f281471a08cfc96ca0113",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_echo": {
    "sha256": "8443195cbaee3c43d6b6c08c8e0d52ff373ee66b4fc052d00add8c3501387508",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_engraving": {
    "sha256": "6304fe2272ccfb576e3264038f3fcaa13fa28512db027132fe5d6843ec706125",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_fire": {
    "sha256": "b6249709691e08794f23c96245624c6c2daa2d6613c64eb46a95a600b1fab65c",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_funhouse": {
    "sha256": "06cc2e38538b60161f8785683792d72a8410645d30ecd4b347ea0b1799e0fcb4",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_giant": {
    "sha256": "d93ba598b7970684c3014ce1ca644de61d0981ad39b8b5f0c76a9abad040862b",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_glitch": {
    "sha256": "4e9bd3344ea575a2ef99949980722979234208b6405002ab03e6d89e23d8a1ff",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_hologram": {
    "sha256": "e30727b2fe360f4ad26cc510dd867e79917467a385c99417144e562bf6768872",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_invisible": {
    "sha256": "6607781ed3c79a07aa1b1ab04dadcf9ecab9d414a8d840b8e802a1da9ba993dc",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_kaleidoscope": {
    "sha256": "37b1eb13dd3f469d38d37c8ee74865499c521d8a05af6bdf10fe846562c68d7a",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_led": {
    "sha256": "0ea682c6a9fa183537a1d829fec8b7d152b1f21a70843ce3662e0fbef3d93e4a",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_letters": {
    "sha256": "c17959fb0085a75a3324480869edb3e0062c6b8e357026448f7352e5797b4d9d",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_lowpoly": {
    "sha256": "084ef49b7fba8acef267056a5f3b1aceb4f1eaa76d74dd90dba0b134f76b730b",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_matrix": {
    "sha256": "0520ea6ae407c123378708c19dbc493bba04403e5de3b0697762ce2fc203bd80",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_mosaic": {
    "sha256": "5acaf210b57e09b1c320de8686916539951cdcd683dca954d8bd22a4772162f6",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_neon": {
    "sha256": "0949602c3933ef8be83a46ad84df16f2f90e45de97f3add960b701d52517e7da",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_oil": {
    "sha256": "63d5db3930aa45bd3f7d8faaef0025fbd03703c8fb08cd873235431c3a688ffa",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_paint": {
    "sha256": "894234caa57a7a277eb17456f1dca7fa176454a59bb431bf78aedc408b4fce2a",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_plain": {
    "sha256": "af81bc63f3c3b2e7cca8150e7dcfdbc3def84a50095b5818a1dfb7bdacd844b9",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_popart": {
    "sha256": "7cdb061627ab3bf8d2aadd1524bb957ae1e29e882f3bf1d59e6327ee5671450e",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_rgb_delay": {
    "sha256": "4b4f7c0646ca6bc6f3c69a2b714f74e7ed4717406e8a5aa633d845428863e00a",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_rutt_etra": {
    "sha256": "29f966c2afd791e5e9e38e5fc06d3d712468718ea5de40b35a0810f32902e7cc",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_shadow": {
    "sha256": "1576a014948ccb7dd0c4a279786c9d173aef67290ff31b33486e3a7607f645eb",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_silhouette": {
    "sha256": "127031d2c5f70acc954d9f3f36ed0cb3d0b38c9cae284f57492758c0736f407d",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_sketch": {
    "sha256": "3d0ad7a605f93b8f37be415eed7bad499dc062ae0169d6ab244f7725372f8579",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_slitscan": {
    "sha256": "893c25b53d1bb59f7eca06a700cf69de7a6fa19a38d036d521424e83bb4ccfeb",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_snow": {
    "sha256": "2b2ddc7b9361858ced1e5715e9b5fe7ff8fb0b9a755ec81d16945b2c7589b88a",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_sparks": {
    "sha256": "60d3c37a6cdba86ed9398541059c5a6a307ea034977ea10172343458d5c36082",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_spotlight": {
    "sha256": "1016d9565c2b9fbcd33e2b1ac55ee6724fd140ab06211b303325a1835d96acd4",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_sticker": {
    "sha256": "c691f5aa553a4b17dd39e0bd18daf5c908a9c8d80056c9d217ca2a0c617259a8",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_thermal": {
    "sha256": "80281c5ca8fd788193df9cffc568a44335d1cbdc1f02759f663c3356beefae32",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 26 fps"
   },
   "cam_touch_house": {
    "sha256": "3fe3d203e8a279e334babaf901b78779f3bc297e4ece806cebc45b9c2041881d",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 20 fps (30 fps at 0.67 quality)"
   },
   "cam_tunnel": {
    "sha256": "41537139315b02b75989531b79ff99ede0187a0953490e3b723f02b73bac7d21",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_tvwall": {
    "sha256": "1bbaf4325e925462117bd4d69124ab8c699d026aadf08385e4c3b6e15fb01811",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_vhs": {
    "sha256": "2822c908f11c3cd5f1a5610159d7218972bdcbee1be5a695317e0532cfb6a791",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 28 fps"
   },
   "cam_water": {
    "sha256": "cdebdb0c2c8a50e5c725511dde258094357ea1ae08e1d1503a7a5767127fc008",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_windows": {
    "sha256": "2a76330283cb31c17ee27cd2949a99b591e859295fcc14fd81c4799329dd2181",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   },
   "cam_xray": {
    "sha256": "3248b4cfc87322b27b2da0d74e2105f88cc067ddfc02556e46d2ca9ba837eb60",
    "gpu_ms": null,
-   "note": "not measured on the Pi yet"
+   "note": "Pi 4 with an HDMI capture stick, 800x600, cut-out on: 30 fps"
   }
  }
 }

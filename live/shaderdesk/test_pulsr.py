@@ -39,7 +39,9 @@ class PulsrTest(unittest.TestCase):
         self.assertEqual(set(shown), set(listed), "a source changed: time it again on the Pi")
         for ident, entry in shown.items():
             self.assertEqual(entry["problems"], [])
-            if listed[ident]["note"] != "not measured on the Pi yet":
+            if entry["gpu_ms"] is None:         # then the note says what the Pi did on a projector, or that nobody knows
+                self.assertRegex(listed[ident]["note"], r"^not measured on the Pi yet$|: \d+ fps")
+            else:
                 self.assertGreater(entry["gpu_ms"], 0)
 
 

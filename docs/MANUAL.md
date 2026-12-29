@@ -360,7 +360,9 @@ They are ordinary shaders: four knobs, Hue, music, zones, scenes, bindings. With
 
 The settings of each camera are kept on the desk (`<data>/camera.json`) and not in the show. The learnt background is saved as a PNG next to that file. Nothing else of the camera is stored by itself, but what is on the wall is in the recordings you make and in the small pictures of the scenes. When [operator access](#operator-access-on-the-lan) is on, only the operator sees the live picture in the browser.
 
-Status: tested on a PC with the practice figure, with real footage of a green cloth played as if it were a camera (`KUBOSHOW_CAMERA_FILE=video.mp4`), with a simulated capture stick, the unit tests and Chromium. It has **not** been tried yet with a real webcam, with a camera in the HDMI stick or on a Raspberry Pi. From the time they take on the GPU of a PC, a look should need 10 to 30 ms per frame on a Pi 4, and preparing the picture 6 to 20 ms more; that guess can be wrong by a factor of three, so run **Get ready** with your camera before an event.
+Status: tested on a PC with the practice figure and with real footage of a green cloth played as if it were a camera (`KUBOSHOW_CAMERA_FILE=video.mp4`), and on a Raspberry Pi 4 with an HDMI capture stick that was showing a computer. It has **not** been tried yet with a real camera, neither a USB webcam nor one in the stick.
+
+Speed on that Pi 4, on a projector at 800 × 600 with the cut-out on: 31 of the 47 looks run at 26 to 30 fps. The other 16 (Backdrop, Bricks, CCTV, Clones, Comic, Glitch, Invisible, Letters, Low Poly, Mosaic, Oil, Pop Art, Rutt-Etra, Sketch, Spotlight and Touch the House) run at 20 fps, and at 30 when the quality is lowered to 0.67. The practice figure is slower than a camera, because the Pi has to draw it.
 
 ## Amiga
 

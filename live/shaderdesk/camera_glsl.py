@@ -65,17 +65,23 @@ uniform float aspect;
 uniform bool room;
 uniform bool empty;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float limb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+// Distances come as (distance, the way out of the shape): without derivatives a part can be skipped where it is not.
+vec3 disc(vec2 p, vec2 squash, float r) {
+    p *= squash;
+    float l = length(p);
+    return vec3(l - r, p / max(l, 1e-5));
+}
+vec3 limb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
     vec2 pa = p - a, ba = b - a;
     float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-    return length(pa - ba * h) - mix(ra, rb, h);
+    return disc(pa - ba * h, vec2(1.0), mix(ra, rb, h));
 }
-void part(inout vec3 col, float d, vec3 paint, float width) {
-    vec2 g = vec2(dFdx(d), dFdy(d));
-    g /= max(length(g), 1e-5);
+void part(inout vec3 col, vec3 shape, vec3 paint, float width) {
+    float d = shape.x, edge = 1.3 / size.y;
+    if (d > edge) return;
+    vec2 g = shape.yz;
     float round_ = clamp(1.0 + d / width, 0.0, 1.0);        // 0 in the middle, 1 at the rim
-    float light = 0.86 + 0.34 * dot(g, normalize(vec2(-0.6, 0.8))) * round_ - 0.16 * round_ * round_;
-    float edge = fwidth(d);
+    float light = 0.86 + 0.34 * dot(g, vec2(0.6, 0.8)) * round_ - 0.16 * round_ * round_;
     col = mix(col, paint * light, smoothstep(edge, -edge, d));
 }
 vec3 backdrop(vec2 uv, vec2 p) {
@@ -100,7 +106,7 @@ vec3 backdrop(vec2 uv, vec2 p) {
 vec3 source(vec2 uv, out vec3 calm) {
     vec2 p = vec2((uv.x - 0.5) * aspect, uv.y);
     vec3 col = backdrop(uv, p);
-    if (!empty) {
+    if (!empty && abs(p.x - sin(time * 0.55) * 0.20) < 0.50) {          // nobody is further out than that
         float beat = time * 5.2;
         float hop = abs(sin(beat * 0.5)) * 0.022;
         float sway = sin(beat * 0.5) * 0.035;
@@ -110,7 +116,7 @@ vec3 source(vec2 uv, out vec3 calm) {
         vec2 head = neck + vec2(sin(beat * 0.5 + 0.6) * 0.016, 0.092);
         const vec3 skin = vec3(0.86, 0.62, 0.48), jeans = vec3(0.16, 0.22, 0.42), hair = vec3(0.17, 0.09, 0.07);
         // legs
-        for (int i = 0; i < 2; i++) {
+        if (p.y < hips.y + 0.06) for (int i = 0; i < 2; i++) {
             float s = i == 0 ? -1.0 : 1.0;
             vec2 foot = vec2(hips.x * 0.75 + s * 0.088 - sway * 0.3, 0.035 + max(0.0, sin(beat * 0.5 + s * 1.57)) * 0.030);
             vec2 hip = hips + vec2(s * 0.040, -0.01);
@@ -132,27 +138,32 @@ vec3 source(vec2 uv, out vec3 calm) {
             hand[i] = elbow[i] + vec2(s * cos(b), sin(b)) * 0.125;
         }
         // body
-        float torso = min(limb(p, chest + vec2(-0.050, 0.018), chest + vec2(0.050, 0.018), 0.052, 0.052),
-                          limb(p, chest, hips + vec2(0.0, 0.030), 0.090, 0.064));
+        vec3 torso = limb(p, chest + vec2(-0.050, 0.018), chest + vec2(0.050, 0.018), 0.052, 0.052);
+        vec3 belly = limb(p, chest, hips + vec2(0.0, 0.030), 0.090, 0.064);
+        torso = belly.x < torso.x ? belly : torso;
         vec3 shirt = mix(vec3(0.93, 0.24, 0.20), vec3(0.97, 0.88, 0.72), step(0.55, fract((p.y - hips.y + (p.x - hips.x) * sway * 3.0) * 17.0)));
         part(col, limb(p, neck + vec2(0.0, -0.03), neck + vec2(0.0, 0.03), 0.028, 0.026), skin * 0.86, 0.028);
         part(col, torso, shirt, 0.080);
         for (int i = 0; i < 2; i++) {
             part(col, limb(p, elbow[i], hand[i], 0.026, 0.020), skin, 0.025);
-            part(col, length(p - hand[i] - normalize(hand[i] - elbow[i]) * 0.018) - 0.027, skin, 0.026);
+            part(col, disc(p - hand[i] - normalize(hand[i] - elbow[i]) * 0.018, vec2(1.0), 0.027), skin, 0.026);
             part(col, limb(p, shoulder[i], elbow[i], 0.040, 0.030), shirt, 0.038);
         }
         // head
-        part(col, length((p - head - vec2(0.0, 0.010)) * vec2(1.0, 0.90)) - 0.074, hair, 0.05);
-        part(col, length((p - head - vec2(0.0, -0.008)) * vec2(1.0, 0.82)) - 0.056, skin, 0.055);
-        part(col, max(length((p - head - vec2(0.0, 0.030)) * vec2(1.0, 1.1)) - 0.064, -(p.y - head.y - 0.028 - 0.25 * abs(p.x - head.x + 0.02))), hair, 0.05);
-        vec2 f = p - head - vec2(sin(time * 0.7) * 0.008, -0.004);
-        float blink = step(0.06, fract(time * 0.31));
-        float eyes = length(vec2(abs(f.x) - 0.021, f.y * mix(6.0, 1.0, blink))) - 0.0062;
-        col = mix(col, vec3(0.10, 0.07, 0.08), smoothstep(0.002, -0.001, eyes));
-        vec2 m = f + vec2(0.0, 0.030);
-        float smile = max(abs(length(m - vec2(0.0, 0.014)) - 0.019) - 0.0030, m.y - 0.004);
-        col = mix(col, vec3(0.62, 0.16, 0.16), smoothstep(0.002, -0.001, smile));
+        if (abs(p.x - head.x) < 0.1 && abs(p.y - head.y) < 0.12) {
+            part(col, disc(p - head - vec2(0.0, 0.010), vec2(1.0, 0.90), 0.074), hair, 0.05);
+            part(col, disc(p - head - vec2(0.0, -0.008), vec2(1.0, 0.82), 0.056), skin, 0.055);
+            vec3 fringe = disc(p - head - vec2(0.0, 0.030), vec2(1.0, 1.1), 0.064);
+            fringe.x = max(fringe.x, -(p.y - head.y - 0.028 - 0.25 * abs(p.x - head.x + 0.02)));
+            part(col, fringe, hair, 0.05);
+            vec2 f = p - head - vec2(sin(time * 0.7) * 0.008, -0.004);
+            float blink = step(0.06, fract(time * 0.31));
+            float eyes = length(vec2(abs(f.x) - 0.021, f.y * mix(6.0, 1.0, blink))) - 0.0062;
+            col = mix(col, vec3(0.10, 0.07, 0.08), smoothstep(0.002, -0.001, eyes));
+            vec2 m = f + vec2(0.0, 0.030);
+            float smile = max(abs(length(m - vec2(0.0, 0.014)) - 0.019) - 0.0030, m.y - 0.004);
+            col = mix(col, vec3(0.62, 0.16, 0.16), smoothstep(0.002, -0.001, smile));
+        }
         if (!room) col = mix(col, col * vec3(0.80, 1.12, 0.82), 0.25);     // the cloth colours what stands in front
     }
     col += (hash(uv * 913.0 + fract(time) * 7.0) - 0.5) * 0.035;
